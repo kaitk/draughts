@@ -49,6 +49,29 @@ the user chose its "Views over the room's angles" mode.
 Depends on task 105's grower (step T1) for the trees and on task 111's B3 (the view out's
 discs) for the blur the pictures stop carrying.
 
+## Reference: an open-grown oak measured from a splat (2026-11-27)
+
+A third-party Gaussian splat of an oak grown in the open (from a public claude.ai
+artifact), its skeleton extracted by code, radii by a pipe model fitted to the trunk alone.
+Measured per branch order in `build/notes/tree/oak-splat/index.html` (local; a copy in
+`handoff-117/notes/tree/oak-splat/`). The raw data (about 19 MB) and the decoder stay
+local: no license is stated. Lengths as shares of the height H; numbers for the step 1
+oak habit (`Habit`, `Whole` in `tree_whole.goose`):
+
+- Crown wider than tall: 1.1-1.24 H across, leaves from 0.10 to 0.95 H, 40% of them
+  below 0.3 H on low limbs. Trunk radius 0.033 H at the foot.
+- 22 limbs of 0.15 H or more (65 with stubs), the lowest at 0.07 H, the long scaffold
+  from 0.2 H; the trunk halves its radius by 0.45 H and wanders on to 0.88 H.
+- Limbs leave level at any height; their chords rise from 0° below 0.3 H to 35-50° above
+  0.6 H (`Whole.limbs` about 88, 45). Limbs end higher than they start; branches droop
+  14-15° from start to end.
+- Branches leave their parent at 82-89° median (the maple's habit 48-52°), are 0.2-0.25
+  of their parent long, from 0.15 of it on; a limb carries about 20 branches.
+- Crooked: path over chord 1.39 for limbs, 1.25 for branches (every fourth node), turning
+  about 77° along a limb. Cross-section share at a fork 0.24-0.26.
+- Unreliable: radii above order 2 (clamped to a floor), orders 5-6 (noise in the leaves),
+  the fine twigs (missing), the rotate angle (uniform), and jitter at the node spacing.
+
 ## Acceptance criteria
 
 - [ ] The park's trees from 15 to about 100 m are baked from grown trees, stand on the

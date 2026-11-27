@@ -116,3 +116,5 @@ parallax later.
 - `notes/bark-roots/`: the bark and roots brief and its photos.
 - `notes/leaves-earlier/`: an earlier leaf session's before and after pictures.
 - `notes/tree/index.html`, `notes/tree/img/`: the first research page of 2026-11-24.
+- `notes/tree/oak-splat/`: an open-grown oak measured from a third-party splat, for the
+  park's oak habit (task 113); the raw data in `source/` stays local (no license).
