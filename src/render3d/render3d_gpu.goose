@@ -1130,6 +1130,8 @@ fn make_hdr(own: Own&, g: render3d::Gpu&) {
     h.glow_first = gfx::pipeline(full, embed_shader("frag", shaders::GLOW_FIRST, shaders::GLOW_DOWN_FRAG));
     h.glow_down = gfx::pipeline(full, embed_shader("frag", shaders::GLOW_DOWN_FRAG));
     h.glow_up = gfx::pipeline(full, embed_shader("frag", shaders::GLOW_UP_FRAG), gfx::PipelineDesc { blend: gfx::BLEND_ALPHA });
+    h.adapt_first = gfx::pipeline(full, embed_shader("frag", shaders::ADAPT_FIRST, shaders::ADAPT_FRAG));
+    h.adapt_down = gfx::pipeline(full, embed_shader("frag", shaders::ADAPT_FRAG));
     h.haze_cross = gfx::pipeline(full, embed_shader("frag", shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::HAZE_BLOCK,
                                                     shaders::HAZE_CROSS_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::HAZE_CROSS_FRAG));
     let haze = embed_shader("frag", shaders::FS_SET, shaders::FRAME, shaders::HAZE_BLOCK, shaders::HAZE_FRAG);
@@ -1142,8 +1144,8 @@ fn make_hdr(own: Own&, g: render3d::Gpu&) {
 fn release_hdr(own: Own&, g: render3d::Gpu&) {
     let h = g.hdr_pipes;
     for p in [h.lit, h.fading, h.table, h.floor, h.planar, h.walls, h.paint, h.sill, h.metals, h.glass, h.lace, h.outside, h.motes, h.tone,
-              h.glow_first, h.glow_down, h.glow_up, h.haze_cross, h.haze, h.haze_full, h.haze_add, h.floor_kinds[0], h.floor_kinds[1],
-              h.planar_kinds[0], h.planar_kinds[1], h.floor_refl[0], h.floor_refl[1], h.floor_refl[2]] {
+              h.glow_first, h.glow_down, h.glow_up, h.adapt_first, h.adapt_down, h.haze_cross, h.haze, h.haze_full, h.haze_add,
+              h.floor_kinds[0], h.floor_kinds[1], h.planar_kinds[0], h.planar_kinds[1], h.floor_refl[0], h.floor_refl[1], h.floor_refl[2]] {
         if p.id != 0 { gfx::release(p); }
     }
     g.hdr_pipes = default<render3d::HdrPipelines>();
@@ -1162,6 +1164,7 @@ fn tone_pass(own: Own&, g: render3d::Gpu&, target: Texture) {
     let glow = render3d::glow_shown(g);
     gfx::bind_texture(gfx::FRAGMENT, 1, if glow { g.glow_levels[0] } else { g.hdr_image }, g.linear);
     gfx::bind_texture(gfx::FRAGMENT, 2, if glow { g.glow_levels[render3d::glow_smallest()] } else { g.hdr_image }, g.linear);
+    gfx::bind_texture(gfx::FRAGMENT, 3, if render3d::adapt_shown(g) { g.adapt_levels[render3d::ADAPT_LEVELS - 1] } else { g.hdr_image }, g.linear);
     gfx::uniforms(gfx::FRAGMENT, 0, render3d::hdr_tone_of(g));
     gfx::draw(3);
     gfx::end_pass();
@@ -1187,6 +1190,7 @@ fn glow_pass(own: Own&, g: render3d::Gpu&, size: int2) {
         gfx::begin_pass(g.glow_levels[k], gfx::Texture { 0 }, float4_0);
         gfx::bind(if k == 0 { h.glow_first } else { h.glow_down });
         gfx::bind_texture(gfx::FRAGMENT, 0, if k == 0 { g.hdr_image } else { g.glow_levels[k - 1] }, g.linear);
+        if k == 0 { gfx::bind_texture(gfx::FRAGMENT, 1, if render3d::adapt_shown(g) { g.adapt_levels[render3d::ADAPT_LEVELS - 1] } else { g.hdr_image }, g.linear); }
         let from = if k == 0 { size } else { render3d::glow_level_size(size, k - 1) };
         gfx::uniforms(gfx::FRAGMENT, 0, render3d::glow_step_of(from, render3d::glow_level_size(size, k), k == 0));
         gfx::draw(3);
@@ -1200,6 +1204,31 @@ fn glow_pass(own: Own&, g: render3d::Gpu&, size: int2) {
         gfx::bind(h.glow_up);
         gfx::bind_texture(gfx::FRAGMENT, 0, g.glow_levels[k + 1], g.linear);
         gfx::uniforms(gfx::FRAGMENT, 0, render3d::glow_step_of(render3d::glow_level_size(size, k + 1), render3d::glow_level_size(size, k), false));
+        gfx::draw(3);
+        gfx::end_pass();
+    }
+}
+
+// The camera's local adaptation's base (render3d::adapt_shown) from the HDR target the pass
+// resolved: the picture's stops picked into a quarter of its size, then halved; tone_pass
+// and the glow's first pick read the last.
+fn adapt_pass(own: Own&, g: render3d::Gpu&, size: int2) {
+    if g.adapt_size.x != size.x || g.adapt_size.y != size.y {
+        gfx::flush();
+        for k in render3d::ADAPT_LEVELS {
+            if g.adapt_levels[k].id != 0 { gfx::release(g.adapt_levels[k]); }
+            let q = render3d::glow_level_size(size, k);
+            g.adapt_levels[k] = gfx::render_target(q.x, q.y, gfx::R16F);
+        }
+        g.adapt_size = size;
+    }
+    let h .= g.hdr_pipes;
+    for k in render3d::ADAPT_LEVELS {
+        gfx::begin_pass(g.adapt_levels[k], gfx::Texture { 0 }, float4_0);
+        gfx::bind(if k == 0 { h.adapt_first } else { h.adapt_down });
+        gfx::bind_texture(gfx::FRAGMENT, 0, if k == 0 { g.hdr_image } else { g.adapt_levels[k - 1] }, g.linear);
+        let from = if k == 0 { size } else { render3d::glow_level_size(size, k - 1) };
+        gfx::uniforms(gfx::FRAGMENT, 0, render3d::adapt_step_of(g, from, render3d::glow_level_size(size, k)));
         gfx::draw(3);
         gfx::end_pass();
     }
@@ -2210,6 +2239,7 @@ fn release(own: Own&, g: render3d::Gpu&) {
     if g.window_map.id != 0 { gfx::release(g.window_map); }
     for t in [g.hdr_image, g.scene_depth] { if t.id != 0 { gfx::release(t); } }
     for t in g.glow_levels { if t.id != 0 { gfx::release(t); } }
+    for t in g.adapt_levels { if t.id != 0 { gfx::release(t); } }
     for b in [g.tree.wood_vb, g.tree.wood_ib, g.tree.leaves] { if b.id != 0 { gfx::release(b); } }
     for p in [g.tree.tube, g.tree.ribbon, g.tree.hdr_tube, g.tree.hdr_ribbon, g.tree.leaf, g.tree.hdr_leaf, g.tree.card_tube,
               g.tree.card_ribbon, g.tree.card_leaf, g.tree.card_draw, g.tree.hdr_card_draw] {

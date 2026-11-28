@@ -2,8 +2,11 @@
 # air: renders the sky all round with and without the sun's disc and integrates them, so
 # scene.py's --sky takes the sun's irradiance and colour and the sky from one input.
 #
-#   Blender -b --python-exit-code 1 --python tools/blender/sky_model.py -- --elevation 15
-#       [--aerosol 1] [--air 1] [--ozone 1] [--size 2048] [--out build/blender/sky.json]
+#   Blender -b --python-exit-code 1 --python tools/blender/sky_model.py -- [--season autumn]
+#       [--elevation 15] [--aerosol 1] [--air 1] [--ozone 1] [--size 2048] [--out build/blender/sky.json]
+#
+# --season takes the season's own air from seasons_air.json beside this script (each season's
+# sun height, aerosol, air and ozone densities, in one place; the flags given win over it).
 #
 # Writes JSON: sun (irradiance on a plane facing it, linear Rec.709, the model's units), sky
 # (irradiance on a level plane from the sky alone), the sky's mean radiance toward the
@@ -20,8 +23,12 @@ import numpy as np
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 F = {"elevation": "15", "aerosol": "1", "air": "1", "ozone": "1", "size": "2048", "rotation": "0",
      "out": "build/blender/sky.json"}
-for i in range(0, len(argv), 2):
-    F[argv[i][2:]] = argv[i + 1]
+given = {argv[i][2:]: argv[i + 1] for i in range(0, len(argv), 2)}
+if "season" in given:   # the season's own air (seasons_air.json), the flags over it
+    import os
+    air = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "seasons_air.json")))[given["season"]]
+    F.update({k: str(v) for k, v in air.items()})
+F.update(given)
 W = int(F["size"])
 H = W // 2
 

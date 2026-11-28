@@ -558,6 +558,10 @@ struct Gpu {
     // made with the HDR target's size.
     glow_levels: Texture[GLOW_LEVELS],
     glow_size:   int2,
+    // The camera's local adaptation's base (adapt_pass): a quarter of the pass's size and each
+    // half the last, as the glow's first ADAPT_LEVELS; made with the HDR target's size.
+    adapt_levels: Texture[ADAPT_LEVELS],
+    adapt_size:   int2,
     // The haze's (haze_pass): its light at the pre-pass's half size, that size, its panes
     // (haze_panes) as sent, and the beam's cross-section (HAZE_CROSS_SIZE).
     haze_image: Texture,
@@ -660,6 +664,9 @@ struct HdrPipelines {
     glow_first: Pipeline,
     glow_down:  Pipeline,
     glow_up:    Pipeline,
+    // The local adaptation's base (adapt_pass): its first level, a level halved.
+    adapt_first: Pipeline,
+    adapt_down:  Pipeline,
     // The haze's (haze_pass): the beam's cross-section, the haze into its half-size target,
     // added straight into the picture, and that target added bilinear.
     haze_cross:   Pipeline,
@@ -1698,7 +1705,10 @@ fn outside_shown(g: Gpu&) -> bool {
 // the floor's mirror, z how much brighter the view out is than its look (rooms::Room.planar.w),
 // drawn as its light before the tonemap; else 0.
 // Then the sun's look (SunLook) and, out of the mirror, the tree seen round it.
-struct OutsideBlock { exposure: float4, sun_disc: float4, sun_glare: float4, sun_tree: float4 }
+struct OutsideBlock { exposure: float4, sun_disc: float4, sun_glare: float4, sun_tree: float4, sky: float4 }
+// The sky's gain over the view out's pictures' (OUTSIDE_FRAG's sky_gain): the light tuner's
+// --light physical takes the season's air's (model3d::outside_light's SKY); 1 as made.
+var outside_sky: f32 = 1.0;
 // The sun in the view out (OUTSIDE_FRAG's sky and tree_seen): disc x its radius (degrees,
 // the real sun's 0.27), y its limb's darkening, z its edge's softness (degrees), w its
 // brightness over the sky's, linear; glare the haze's halo round it, x and y a tight core's
@@ -1719,17 +1729,12 @@ struct SunLook {
     veil:  float4 = float4 { 1.0, 1.5, 20.0, 1.0 },
 }
 var sun_look = SunLook {};
-// The camera's exposure for what is seen out of the windows, stops over the room's (the light
-// tuner's --window-ev under --light physical): the outside and the tree through the glass, not
-// their reflections. A camera's choice, as an HDR photograph's: the park lies 5 stops and more
-// over the room, the concepts hold it about 2 over (task 122, 2026-11-27).
-var window_ev: f32 = 0.0;
-fn seen_outside(g: Gpu&) -> f32 { let two: f32 = 2.0; return g.room.outside * pow(two, window_ev); }
 fn outside_block(g: Gpu&, in_mirror: bool = false) -> OutsideBlock {
-    OutsideBlock { float4 { if in_mirror { g.room.outside } else { seen_outside(g) }, sun_look.disc.w, if in_mirror { max(g.room.planar.w, 1.0) } else { 0.0 }, sun_veil },
+    OutsideBlock { float4 { g.room.outside, sun_look.disc.w, if in_mirror { max(g.room.planar.w, 1.0) } else { 0.0 }, sun_veil },
                    sun_look.disc, sun_look.glare,
                    if in_mirror || near_trees_left_out(g) { float4_0 }
-                   else { float4 { sun_look.tree.x, sun_look.tree.y, sun_look.tree.z, sun_look.tree.w * surfaces::METRE } } }
+                   else { float4 { sun_look.tree.x, sun_look.tree.y, sun_look.tree.z, sun_look.tree.w * surfaces::METRE } },
+                   float4 { outside_sky, 0.0, 0.0, 0.0 } }
 }
 
 // Whether the view out's near trees are left out of the main view: their pictures (the oak,
@@ -3039,6 +3044,11 @@ fn give_back<O>(o: O&, g: Gpu&) {
         g.glow_levels[k] = Texture { 0 };
     }
     g.glow_size = int2_0;
+    for k in ADAPT_LEVELS {
+        if g.adapt_levels[k].id != 0 { o.gpu_release(g.adapt_levels[k]); }
+        g.adapt_levels[k] = Texture { 0 };
+    }
+    g.adapt_size = int2_0;
     if g.haze_image.id != 0 { o.gpu_release(g.haze_image); }
     if g.haze_cross.id != 0 { o.gpu_release(g.haze_cross); }
     g.haze_image = Texture { 0 };
@@ -3441,7 +3451,7 @@ fn tree_block(g: Gpu&, samples: i32) -> TreeBlock {
     let from = a - b / (0.85 * far);
     let keep: f32 = 1e-4;
     let squeeze = (1.0 - keep - from) / max(a - from, 1e-6);
-    return TreeBlock { model3d::f4(o, samples), tree_light, float4 { seen_outside(g), tree_shade, tree_spread, tree_twig_px },
+    return TreeBlock { model3d::f4(o, samples), tree_light, float4 { g.room.outside, tree_shade, tree_spread, tree_twig_px },
                        float4 { from, squeeze, radians(tree_flutter.x), tree_flutter.y }, tree_tint, g.tree.layers,
                        float4 { if tree_bark { 1.0 } else { 0.0 }, tree_relief, trees::bark_age_scale(), trees::bark_age_from() },
                        float4 { tree_scatter, tree_rough, 0.0, 0.0 } };
@@ -4012,8 +4022,10 @@ fn draw<O>(o: O&, g: Gpu&, view_proj: Mat, eye: float3, out: Texture, screen: in
     if !hdr && board_in_shell(g) { o.make_lit_shell(g); }
     o.board_pass(g, if hdr { g.hdr_image } else { shown }, size, backdrop, outside, table_covers);
     if hdr && haze_shown(g) { o.haze_pass(g, size); }
+    if hdr && adapt_shown(g) { o.adapt_pass(g, size); }
     if hdr && glow_shown(g) {
         glow_exposure = camera_exposure(g);
+        glow_adapt = adapt_of(g);
         o.glow_pass(g, size);
     }
     if hdr { o.tone_pass(g, shown); }
@@ -4432,13 +4444,41 @@ struct HdrGlow {
 }
 var hdr_glow = HdrGlow {};
 var glow_exposure: f32 = 1.0;
+// The local adaptation's knee and share for the glow's first pick (adapt_of's), set with
+// glow_exposure.
+var glow_adapt = float4_0;
 fn glow_shown(g: Gpu&) -> bool { g.hdr && hdr_glow.look.x > 0.0 && hdr_glow.levels > 0 }
 // The glow's smallest level, which holds the sun's light blurred wide (HDR_TONE_FRAG's
 // share of it open).
 fn glow_smallest() -> i64 { clamp(hdr_glow.levels, 1, GLOW_LEVELS) - 1 }
 // GLOW_DOWN_FRAG's and GLOW_UP_FRAG's block; HDR_TONE_FRAG's.
-struct GlowStep { step: float4, look: float4 }
-struct HdrTone { glow: float4, sun: float4, veil: float4, disc: float4, white: float4, look: float4 }
+struct GlowStep { step: float4, look: float4, adapt: float4 }
+struct HdrTone { glow: float4, sun: float4, veil: float4, disc: float4, white: float4, look: float4, adapt: float4 }
+
+// The camera's local adaptation, as an eye adapts to where it looks (shaders::ADAPT_FRAG,
+// HDR_TONE_FRAG's adapt_gain): the picture's stops over grey, capped at `cap` so the sun's
+// disc doesn't drive it, averaged down to a 32nd of the picture (ADAPT_LEVELS halvings from
+// the quarter); over `knee` stops, `share` of the stops taken off, read edge-aware so a pane
+// takes the sky's level and its bars the room's. 0 share: none. Under AgX only; the light
+// tuner's --light physical takes 0.75 (task 122; tools/blender/app_camera.py's the same).
+struct LocalAdapt {
+    knee:  f32 = 0.5,
+    share: f32 = 0.0,
+    cap:   f32 = 9.0,
+}
+var local_adapt = LocalAdapt {};
+let ADAPT_LEVELS = 4;
+fn adapt_shown(g: Gpu&) -> bool { g.hdr && camera_toe > 2.5 && local_adapt.share > 0.0 }
+struct AdaptStep { step: float4, look: float4 }
+// A level's step from `from` into `to` (a source texel, a target pixel, in uv), and the camera's
+// exposure over grey.
+fn adapt_step_of(g: Gpu&, from: int2, to: int2) -> AdaptStep {
+    AdaptStep { float4 { 1.0 / from.x, 1.0 / from.y, 1.0 / to.x, 1.0 / to.y }, float4 { camera_exposure(g) / METER_GREY, local_adapt.cap, 0.0, 0.0 } }
+}
+fn adapt_of(g: Gpu&) -> float4 {
+    guard adapt_shown(g) else { return float4_0; }
+    float4 { local_adapt.knee, local_adapt.share, camera_exposure(g) / METER_GREY, local_adapt.cap }
+}
 fn glow_level_size(size: int2, k: i64) -> int2 {
     var q = int2 { max(size.x / 4, 1), max(size.y / 4, 1) };
     for i in k { q = int2 { max(q.x / 2, 1), max(q.y / 2, 1) }; }
@@ -4450,7 +4490,8 @@ fn glow_step_of(from: int2, to: int2, first: bool) -> GlowStep {
     let h = if first { float2 { 1.0 / from.x, 1.0 / from.y } } else { float2 { 0.5 / from.x, 0.5 / from.y } };
     let l = hdr_glow.look;
     let k = glow_exposure;
-    GlowStep { float4 { h.x, h.y, 1.0 / to.x, 1.0 / to.y }, float4 { l.y / k, l.z / k, hdr_glow.cap / k, clamp(l.w, 0.0, 1.0) } }
+    GlowStep { float4 { h.x, h.y, 1.0 / to.x, 1.0 / to.y }, float4 { l.y / k, l.z / k, hdr_glow.cap / k, clamp(l.w, 0.0, 1.0) },
+               if first { glow_adapt } else { float4_0 } }
 }
 // The tonemap's block: glow x the glow's strength (0 none), yz a pixel in uv, w the light
 // tuner's probe (tone_probe); sun the sun's place on the picture (pixels), the pixels a
@@ -4599,7 +4640,7 @@ fn hdr_tone_of(g: Gpu&) -> HdrTone {
     var t = HdrTone { float4 { if glow { hdr_glow.look.x } else { 0.0 }, 1.0 / g.size.x, 1.0 / g.size.y, tone_probe },
                       float4_0, sun_look.veil, float4 { 0.0, 0.0, camera_toe, k },
                       float4 { grade.white.x, grade.white.y, grade.white.z, grade.saturation },
-                      float4 { grade.slope, grade.offset, grade.power, 0.0 } };
+                      float4 { grade.slope, grade.offset, grade.power, 0.0 }, adapt_of(g) };
     t.veil.x = sun_look.veil.x / k;
     guard sun_look.veil.x > 0.0 else { return t; }
     let m = g.frame.view_proj;

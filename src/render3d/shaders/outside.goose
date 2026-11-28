@@ -60,7 +60,9 @@ let OUTSIDE_FRAG = """
     // power its light through is taken to (0 none, 1 as the map, more denser), y how far
     // from the sun (degrees), z its leaves' back light, w
     // how sharp: the distance along the view it is looked up from (world units).
-    layout(set = 3, binding = 1) uniform Outside { vec4 exposure; vec4 sun_disc; vec4 sun_glare; vec4 sun_tree; };
+    // sky_gain: x the sky's gain over the pictures' (render3d::outside_sky: the season's air's
+    // sky over the painted one, 1 as made).
+    layout(set = 3, binding = 1) uniform Outside { vec4 exposure; vec4 sun_disc; vec4 sun_glare; vec4 sun_tree; vec4 sky_gain; };
     // The haze's broad veil round the sun, some 10° (the forward scattering a low autumn
     // sun shows through the air), over the halo's two narrower terms.
     const float SUN_VEIL = 0.5;
@@ -130,7 +132,7 @@ let OUTSIDE_MAIN = """
         vec2 park_fw = fwidth(v_uv);
     #endif
         vec4 t;
-        if (v_mat < 12.5) t = vec4(sky(normalize(v_dir)), 1.0);
+        if (v_mat < 12.5) t = vec4(sky(normalize(v_dir)) * sky_gain.x, 1.0);
         else if (v_mat < 13.5) {
             // The band's ends faded over 2°, for the views along the wall.
             t = texture(band, v_uv) * smoothstep(0.0, 0.0156, min(v_uv.x, 1.0 - v_uv.x));

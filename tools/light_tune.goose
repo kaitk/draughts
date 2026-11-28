@@ -95,8 +95,8 @@
 //       that toe, or AgX at the metered exposure, the default)] [--camera-ev EV (AgX's exposure over the meter's; 0)]
 //       [--season-air hazy|clear (--light physical in autumn: the sun and the light from outside from the season's air,
 //       model3d::outside_light; clear PHYSICAL_SUN and the sky's one colour; hazy)]
-//       [--window-ev EV (the camera's exposure for what is seen out of the windows, stops over the room's; -3
-//       with --season-air hazy, else 0)]
+//       [--adapt KNEE,SHARE,CAP (--light physical under AgX: the camera's local adaptation, render3d::LocalAdapt;
+//       0.5,0.75,9; SHARE 0 none)]
 //       [--sun-color-height DEG (--light physical: the sun's colour as at this height, a hazier sky's; its own)]
 //       [--grade season|none (--light physical under AgX: the season's grade, render3d::GRADES, or none; season)]
 //       [--grade-ev season|-0.5|-1|-1.5|lift|lift2|match|match-dark (with the grade: stops under the season's;
@@ -360,25 +360,29 @@ var sun_color_height: f32 = -1.0;
 var sun_color_given = false;
 // The antique brass's level while the window's metal is the bronze (the Window section).
 var brass_level: f32 = 1.5;
-// --season-air hazy|clear: under --light physical in autumn, the sun and the light from outside from
-// the season's air (Blender's sky model at aerosol density 40, model3d::outside_light, task
-// 122, 2026-11-27): the sun's colour and strength as the model's, the bake's sky by direction
-// from the table (room_light::outside_on). clear: PHYSICAL_SUN and the sky's one colour.
+// --season-air hazy|clear: under --light physical in a season with its own air (Blender's sky
+// model, model3d::outside_light's block for the season, tools/blender/seasons_air.json; autumn
+// alone so far, task 122), the sun and the light from outside from that air: the sun's colour
+// and strength as the model's, the bake's sky by direction from the table
+// (room_light::outside_on), the view out and the sun's disc at its light. clear: PHYSICAL_SUN
+// and the sky's one colour.
 let AIR_WAYS = ["hazy", "clear"];
-let OUTSIDE_PHYSICAL: f32 = 2.07;
-// The camera's window exposure under the season's air (render3d::window_ev): the view's grass
-// and trees out of AgX's white, the view about the concepts' brightness (task 122, 2026-11-27).
-let WINDOW_EV: f32 = -3.0;
-var window_ev_given = false;
 var outside_given = false;
+var disc_given = false;
+var adapt_given = false;
 var air_hazy = true;
-fn air_on() -> bool { return air_hazy && light_season == 0; }
+fn air_on() -> bool { return air_hazy && outside_light::has_air(light_season); }
+// --light physical's camera adapts locally (render3d::local_adapt): the knee 0.5 stops over grey,
+// 0.75 of the stops over it taken off (task 122, 2026-11-28; build/notes/view-out/).
+let PHYSICAL_ADAPT = render3d::LocalAdapt { knee: 0.5, share: 0.75, cap: 9.0 };
+// The luminance of OUTSIDE_FRAG's sky's core colour, linear: the sun's disc is drawn times it.
+let CORE_Y: f32 = 0.9032;
 fn sun_color_as(height: f32) -> f32 { return if sun_color_height >= 0.0 { sun_color_height } else { height }; }
 fn physical_sun(made: rooms::Room, height: f32) -> float4 {
     let key = rooms::color_of(made.key_color);
     let y = 0.2126 * key.x + 0.7152 * key.y + 0.0722 * key.z;
     let grey = float3 { y, y, y };
-    let air = outside_light::AUTUMN_SUN;
+    let air = outside_light::sun_of(light_season);
     let air_y = 0.2126 * air.x + 0.7152 * air.y + 0.0722 * air.z;
     let sun = if air_on() { air * (y / air_y) } else if sun_by_height { rooms::sun_color_at(sun_color_as(height)) * y } else {
         grey + (key - grey) * render3d::ROOM_SUN_AS_MADE.x };
@@ -413,10 +417,11 @@ var light_season: i64 = 0;
 fn physical_light(r0: rooms::Room, made: rooms::Room, key_given: bool, exposure_given: bool) -> rooms::Room {
     var r = r0;
     r.key_color = physical_sun(made, r0.key.y);
-    let air = outside_light::AUTUMN_SUN;
+    let air = outside_light::sun_of(light_season);
     let strength = if air_on() { 0.2126 * air.x + 0.7152 * air.y + 0.0722 * air.z } else { PHYSICAL_SUN[light_season].x };
     if !key_given { r.key.z = made.key.z * made.shell_sun.y * PANES * strength; }
     room_light::outside_on = air_on();
+    if air_on() { room_light::outside_table = outside_light::outside_of(light_season); }
     r.shell_sun.y = 1.0;
     r.panes.w = if casement_depth { 1.0 } else { 0.0 };
     render3d::room_sun = float4 { 1.0, 1.0, 1.0, render3d::ROOM_SUN_AS_MADE.w };
@@ -428,10 +433,22 @@ fn physical_light(r0: rooms::Room, made: rooms::Room, key_given: bool, exposure_
     // No forward cone off the lace: the bake's lace cells already throw its light.
     render3d::window_view.y = 0.0;
     if !exposure_given { r.exposure = made.exposure * made.room_exposure / PANES; }
-    // The view out at the light Cycles' outside sends through the windows under the season's air
-    // (the reference view's window, task 122, 2026-11-27); the camera's window_ev on top.
-    if air_on() && !outside_given { r.outside = made.outside * OUTSIDE_PHYSICAL; }
-    if !window_ev_given { render3d::window_ev = if air_on() { WINDOW_EV } else { 0.0 }; }
+    // Under the season's air the view out's pictures at the light the air sends on them, in the
+    // HDR target's units (the sun's luminance times VIEW times the exposure), its painted sky at
+    // the air's sky (SKY over the pictures'), and the sun's disc at the air's sun over that sky
+    // (its irradiance over the disc's solid angle).
+    if air_on() {
+        let view = outside_light::view_of(light_season);
+        let key = rooms::color_of(r.key_color);
+        let sky = outside_light::sky_of(light_season);
+        if !outside_given { r.outside = r.exposure * r.key.z * (0.2126 * key.x + 0.7152 * key.y + 0.0722 * key.z) * view; }
+        render3d::outside_sky = sky;
+        let rad = radians(render3d::sun_look.disc.x);
+        if !disc_given { render3d::sun_look.disc.w = 1.0 / (PI * rad * rad * view * sky * CORE_Y); }
+    } else {
+        render3d::outside_sky = 1.0;
+    }
+    if !adapt_given { render3d::local_adapt = if render3d::camera_toe > 2.5 { PHYSICAL_ADAPT } else { render3d::LocalAdapt {} }; }
     r.room_exposure = 1.0;
     return r;
 }
@@ -1357,7 +1374,6 @@ fn room_flags(out: u8[>..]&, r: rooms::Room) {
     flag_one(out, "--exposure", r.exposure);
     flag_one(out, "--room-exposure", r.room_exposure);
     flag_one(out, "--outside-exposure", r.outside);
-    flag_one(out, "--window-ev", render3d::window_ev);
     flag_one(out, "--tree-blur", r.tree_blur);
 }
 
@@ -1785,9 +1801,13 @@ fn tune<O>(r3d: O&) {
     var wood_unread: bool[3] = [false, false, false];
     sun_by_height = pick(argv, "--sun-color", SUN_COLOR_WAYS, 0) == 0;
     air_hazy = pick(argv, "--season-air", AIR_WAYS, 0) == 0;
-    window_ev_given = has(argv, "--window-ev");
     outside_given = has(argv, "--outside-exposure");
-    render3d::window_ev = number(argv, "--window-ev", render3d::window_ev);
+    disc_given = has(argv, "--sun-disc");
+    adapt_given = has(argv, "--adapt");
+    if adapt_given {
+        let a = four(argv, "--adapt", float4 { 0.5, 0.75, 9.0, 0.0 });
+        render3d::local_adapt = render3d::LocalAdapt { knee: a.x, share: a.y, cap: a.z };
+    }
     sun_color_given = has(argv, "--sun-color-height");
     sun_color_height = number(argv, "--sun-color-height", PHYSICAL_SUN[light_season].y);
     render3d::room_sun.x = number(argv, "--room-sun", render3d::room_sun.x);
@@ -1842,6 +1862,7 @@ fn tune<O>(r3d: O&) {
     render3d::wind_time = number(argv, "--wind-time", 0.0);
     render3d::wind_kind = pick(argv, "--wind-kind", rooms::WIND_KINDS, rooms::WIND_NOISE);
     if physical { room = physical_light(room, rooms::get(room_take), has(argv, "--key"), has(argv, "--exposure")); }
+    sun_bright_log = log10(max(render3d::sun_look.disc.w, 1.0));
     g.room = room;
     g.room_tuned = true;
     render3d::window_pattern = pattern == 1;
@@ -2517,7 +2538,10 @@ fn tune<O>(r3d: O&) {
             if section(c, open, OUTSIDE) {
                 switch(c, "Outside (U)", outside_on, ["plain", "park"]);
                 slider(c, "Outside's exposure", room.outside, 0.3, 6.0);
-                if physical { slider(c, "Window EV", render3d::window_ev, -6.0, 1.0); }
+                if physical {
+                    slider(c, "Adaptation's knee", render3d::local_adapt.knee, -2.0, 4.0);
+                    slider(c, "Adaptation's share", render3d::local_adapt.share, 0.0, 1.0);
+                }
                 slider(c, "Sun's veil", render3d::sun_veil, 0.0, 4.0);
                 slider(c, "Sun's radius (deg)", render3d::sun_look.disc.x, 0.1, 3.0);
                 slider(c, "Its limb's darkening", render3d::sun_look.disc.y, 0.0, 1.0);
@@ -2642,7 +2666,10 @@ fn tune<O>(r3d: O&) {
         if room_take != shown_room {
             shown_room = room_take;
             room = rooms::get(room_take);
-            if physical { room = physical_light(room, room, false, false); }
+            if physical {
+                room = physical_light(room, room, false, false);
+                sun_bright_log = log10(max(render3d::sun_look.disc.w, 1.0));
+            }
         }
         if graded && (season != shown_season || exposure != shown_exposure) {
             render3d::grade = graded_as(season, exposure);
@@ -2655,7 +2682,10 @@ fn tune<O>(r3d: O&) {
                 room_take = rooms::for_season(season);
                 shown_room = room_take;
                 room = rooms::get(room_take);
-                if physical { room = physical_light(room, room, false, false); }
+                if physical {
+                    room = physical_light(room, room, false, false);
+                    sun_bright_log = log10(max(render3d::sun_look.disc.w, 1.0));
+                }
             }
             shown_season = season;
             shown_material = material;
@@ -2786,6 +2816,7 @@ fn tune<O>(r3d: O&) {
             flag_four(line, "--sun-tree", render3d::sun_look.tree);
             flag_four(line, "--sun-eye", render3d::sun_look.veil);
             flag_four(line, "--glow", render3d::hdr_glow.look);
+            if physical { flag_four(line, "--adapt", float4 { render3d::local_adapt.knee, render3d::local_adapt.share, render3d::local_adapt.cap, 0.0 }); }
             format(line, " --glow-levels ", render3d::hdr_glow.levels);
             format(line, " --aa ", r3d.aa_name(g.aa), " --hdr ", on_off(render3d::hdr_allowed), " --lens-view ", LENS_VIEWS[render3d::depth_view], " --dof ", on_off(render3d::lens.on), " --focus ", if focus_on_target { 0.0 } else { exp2(focus_log) },
                    " --aperture ", aperture);

@@ -2470,6 +2470,30 @@ to be is in tasks 042, 059, 071, 081, and 086.
   room's exposure. Replaces the view out's own exposure riding up with the room's meter.
   Rejected: physics alone (the near maple in Cycles covers only the upper panes and the
   view stays pale).
+- The camera adapts locally under `--light physical`, as an eye adapts to where it looks
+  (2026-11-28, task 122; `render3d::local_adapt`, `ADAPT_FRAG`, `HDR_TONE_FRAG`'s
+  `adapt_gain`): the picture's stops over grey, capped at 9 so the sun's disc doesn't drive
+  it, averaged to a 32nd of the picture; over 0.5 stops over grey, 0.75 of the stops taken
+  off; read edge-aware (each pixel weighs the base's 3 × 3 texels by how near each is to its
+  own level), so a pane takes the sky's level and its bars the room's. The glow's pick takes
+  the same gain before its cap. One rule for the whole picture: the windows, the lace in the
+  sun and the sun itself ease alike; `tools/blender/app_camera.py --adapt edge` runs the same
+  on Cycles. With it the view out's pictures, its painted sky and the sun's disc come from
+  the season's air, not fits: `model3d::outside_light`'s VIEW (the light on the pictures,
+  Cycles' panorama lit over the same panorama with the pictures as their own light) and SKY
+  (the panorama's sky over the painted one), and the disc at the air's sun over its solid
+  angle, about 14 stops over its sky in place of the look's 4.4. Replaces the window
+  exposure 3 stops under the room's and the view out's 2.07 fit (above, 2026-11-27): it
+  dimmed the sun looked at straight on to a dot in a grey sky, and the fit held only for
+  one air. Rejected (`build/notes/view-out/`): a blurred base (the casements and shutters by
+  a bright pane darken), and exposure fusion (several times the cost, the room flatter, the
+  sun's glow smeared over the panes). It costs about 0.9 ms a frame at 3840 × 2160 on the
+  Mac.
+- Each season's air is its own (2026-11-28): its sky model's inputs in
+  `tools/blender/seasons_air.json` (`sky_model.py --season`), its block in
+  `model3d::outside_light` (the sun, VIEW, SKY, the outside's table), its grade in
+  `render3d::GRADES`. The camera's adaptation is global and reads the active season's air; a
+  season without one keeps the sky's one colour, its own sun, and the view out as made.
 - The room's reflections from a map baked from the room (task 131, 2026-11-27): six 90°
   views from the room's middle packed octahedrally, one level per roughness, read along the
   reflected ray corrected to the room's box; the floor's grazing lobe as four taps up its

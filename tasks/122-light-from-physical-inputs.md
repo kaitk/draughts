@@ -97,7 +97,7 @@ The camera:
   −3.57 stops, a walk never).
 - A grade per season as data (`render3d::GRADES`): autumn's the light one (white 1.1, 1,
   0.85, power 0.9); winter, spring and summer neutral. The glow's threshold tied to the
-  exposure. The view out under its own window exposure (`--window-ev`, −3 with the hazy air).
+  exposure. Local adaptation (`render3d::local_adapt`, below) in place of the window exposure.
 
 ## How it got here (2026-11-26 to 27)
 
@@ -211,6 +211,42 @@ Results page `build/notes/sky-look/index.html`; scratch `build/sky-look/` (`cy.s
   still than the 0.62: the two errors still hide each other. The wainscot's and the rug's
   surplus are not the lace's.
 
+## The camera's local adaptation (2026-11-28)
+
+Results page `build/notes/view-out/index.html`; scratch `build/view-out/` (`make.py`,
+`page.py`, the batches `b2.sh` to `b7.sh`).
+
+- Undone: the window exposure (`--window-ev` −3) and `OUTSIDE_PHYSICAL` 2.07 (08f53d8c),
+  which left the sun looked at straight on a dot in a grey sky. In their place the camera
+  adapts locally (option A2 of three; A1 a blurred base left halos on the casements, A3
+  exposure fusion flattened the room and smeared the sun's glow): the base the picture's
+  stops over grey capped at 9, a quarter of the picture halved three times; over 0.5 stops
+  0.75 of the stops taken off, read with 9 taps weighted by how near each is to the pixel's
+  level. `app_camera.py --adapt edge` is the same on Cycles: the tuner's probes through it
+  give the tuner's shot within 0.30 levels on average, 5 at most (`--aa msaa`, glow off).
+- The view out from the season's air, not fits: VIEW 0.3317 (the light on the pictures over
+  the sun's luminance: Cycles' panorama lit over the same with the pictures as their own
+  light, the median), SKY 2.23 (the panorama's sky 20 to 45° up away from the sun over the
+  painted sky there). The pictures then 0.8 to 1.1 of Cycles' by row through the near
+  window; the painted sky was 0.4 of Cycles' without SKY. The sun's disc at the air's sun
+  over its solid angle: about 21,400 × the sky's colour by it (14.4 stops over it; the look's
+  was 8,000 over a sky 2.2 times darker; the sky model's disc in Cycles about 15 stops).
+- The reference view's regions with it (the tuner, sRGB): the view out 197 177 146 (the
+  concept 192 151 117, the window exposure's 196 175 145), the lit lace 180 160 135 (176 143
+  116); away from the windows nothing moves; the lit door 191 → 182, the floor's sun 165 →
+  162.
+- Cost (`tools/perf/mac_room_bench.py`, the same build with `--adapt 0.5,0,9` against
+  without, `--light physical`, 3840 × 2160, two rounds): room 18.3 → 19.1 ms (round 2;
+  round 1 disturbed), corner 19.35 → 20.15, menu 19.2 → 20.1, down 18.1 → 19.05: about 0.9 ms.
+  Most is likely the tone pass's 9 taps and weights a pixel; 4 taps would about halve it.
+- Each season's air its own: the inputs in `tools/blender/seasons_air.json`
+  (`sky_model.py --season`), `model3d::outside_light` a block a season with `has_air`,
+  `sun_of`, `view_of`, `sky_of`, `outside_of` by season (autumn alone); the tuner reads the
+  active season's.
+- Without `--light physical` the room, menu and straight-down views are byte-identical to
+  a9f64ed1's. gfx and ngfx: the sun view within 1 level but for 241 pixels; the reference
+  view differs on the floor and stove only (task 131's floor work in the checkout).
+
 ## Open
 
 Numbers are the app over Cycles in linear light at the reference view under the hazy air
@@ -220,8 +256,9 @@ Numbers are the app over Cycles in linear light at the reference view under the 
   - Hazy air 40 is not quite right: the light before it had a nicer orange, if slightly
     overdone (on the wainscot and elsewhere), while aerosol 25 already turns yellow. Look
     at the air's other inputs and the light grade again, side by side with the concept.
-  - The view out's correction (`OUTSIDE_PHYSICAL` 2.07 with `--window-ev` −3) to undo
-    without a hack: the sun is now very dim when looked at straight on.
+  - The view out's correction undone (2026-11-28, above). The air: B3 (haze 25, air
+    density 2, ozone 3) liked for the wood's warmth; B5 and B7 between B2 and B3 on
+    `build/notes/autumn-air/` wait for the pick.
 - The lace's forward light thrown into the room at several times Cycles' share (task 124):
   with `LACE_THROUGH` 0.65 the paper pier gains 1.13 of its no-throw light against Cycles'
   0.13; under the hazy air the lace adds ×1.67 to the paper in shade and ×1.33 to the
@@ -262,8 +299,10 @@ Numbers are the app over Cycles in linear light at the reference view under the 
 
 In this order:
 
-0. The user's look notes (Open, 2026-11-28): the air's orange against aerosol 40 and 25,
-   and the view out's correction undone, options side by side with the concept first.
+0. The air's pick (`build/notes/autumn-air/`, B5 or B7 or B3), then `outside_light.goose`
+   regenerated for it (its panorama with `--view-out pictures` and `emit`), the grade in
+   `render3d::GRADES` and `app_camera.py` together. The adaptation's tone pass at 4 taps if
+   0.9 ms is too much.
 1. With task 124: the bake's lace as a source against the tracer at the probes (the
    thread's light alone, `LACE_THROUGH` 0.65 against 0), the `abs(dot)` double count
    checked first; fix, then the "app over Cycles" list above measured again

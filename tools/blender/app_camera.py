@@ -3,7 +3,8 @@
 #
 #   python3 tools/blender/app_camera.py LIGHT --log TUNER_LOG --out OUT.png
 #       [--ev EV | --exposure K] [--units U] [--grade autumn|none] [--white R,G,B]
-#       [--look SLOPE,OFFSET,POWER] [--saturation S] [--compare TUNER.png]
+#       [--look SLOPE,OFFSET,POWER] [--saturation S] [--adapt none|blur|edge|fusion] [--adapt-knee K]
+#       [--adapt-share S] [--glow] [--compare TUNER.png]
 #
 # LIGHT is Cycles' combined light: scene.py's OUT-combined.npy, an .npz with `comb`, or the
 # EXR itself (read through Blender's own Python, which has OpenImageIO; $BLENDER_PYTHON or
@@ -23,13 +24,14 @@
 # The season's grade (render3d::GRADES, copied below: change both together) or the flags.
 #
 # Then HDR_TONE_FRAG's camera_curve and agx (src/render3d/shaders/passes.goose), in its
-# order: light × exposure × the white's gains; Rec.709 into AgX's inset; log2 over 0.18's
-# -10 to +6.5 stops; the degree-8 polynomial; (v × slope + offset) ^ power; the saturation
-# round the luminance; ^2.4; AgX's outset into Rec.709; sRGB; 8 bits. Not ported: the glow
-# (strength 0.006 over AgX's white, at most 3 levels in the reference view; --glow
-# 0,16,8,0.65 turns it off in the tuner), the eye's veil (off as made), the dither (half a
-# level) and SMAA, which runs on the 8-bit picture (shoot the tuner with --aa msaa to
-# compare like for like at the edges).
+# order: light × exposure; the local adaptation's gain (--adapt edge, as the tuner's --light
+# physical); × the white's gains; Rec.709 into AgX's inset; log2 over 0.18's -10 to +6.5
+# stops; the degree-8 polynomial; (v × slope + offset) ^ power; the saturation round the
+# luminance; ^2.4; AgX's outset into Rec.709; sRGB; 8 bits. The glow only roughly (--glow;
+# strength 0.006 over AgX's white, at most 3 levels in the reference view, the sun's in its
+# view; --glow 0,16,8,0.65 turns it off in the tuner). Not ported: the eye's veil (off as
+# made), the dither (half a level) and SMAA, which runs on the 8-bit picture (shoot the tuner
+# with --aa msaa to compare like for like at the edges).
 #
 # --compare prints the levels against the tuner's own shot. The port's check: the tuner's
 # probes (64, 4, 0.0625; --aa msaa, glow off) through this give its shot within 0.30 levels
@@ -69,6 +71,140 @@ def agx(c, white, look, saturation):
     lum = (v @ LUMA)[..., None]
     v = np.maximum(lum + saturation * (v - lum), 0.0) ** 2.4
     return v @ POST.T
+
+
+# Local adaptation (--adapt, render3d::LocalAdapt; shaders::ADAPT_FRAG and HDR_TONE_FRAG's
+# adapt_gain, kept the same): the camera eases its exposure where a region is far over the room,
+# as an eye adapts to where it looks. The base is the picture's log2 luminance over grey, capped
+# at ADAPT_CAP stops (the sun's disc doesn't drive it): a quarter of the picture first (each
+# 4 x 4 block the mean of its four 2 x 2 blocks' stops), then halved three times with a 1 3 3 1
+# tent, to a 32nd. "edge" reads its 3 x 3 texels round the pixel weighted by a tent and by how
+# near each is to the pixel's own stops (a joint bilateral upsample: a window's sky takes the
+# sky's texels, its bars the room's), the bilinear base as a floor; "blur" reads it bilinear.
+# Over the knee (stops over grey) the base is taken down by the share: a region 4 stops over
+# the knee at share 0.75 shows 1 over. The glow's pick takes the bilinear base's gain. "fusion"
+# is Mertens' exposure fusion of the room's exposure and others, blended by how well each
+# exposes a pixel over Laplacian pyramids (build/notes/view-out/'s option A3, not in the app).
+ADAPT_CAP = 9.0
+
+
+def down2(a):
+    h, w = a.shape[0] // 2 * 2, a.shape[1] // 2 * 2
+    a = a[:h, :w]
+    return 0.25 * (a[0::2, 0::2] + a[1::2, 0::2] + a[0::2, 1::2] + a[1::2, 1::2])
+
+
+def blur121(a):
+    p = np.pad(a, [(1, 1), (1, 1)] + [(0, 0)] * (a.ndim - 2), mode="edge")
+    a = 0.25 * p[:-2] + 0.5 * p[1:-1] + 0.25 * p[2:]
+    return 0.25 * a[:, :-2] + 0.5 * a[:, 1:-1] + 0.25 * a[:, 2:]
+
+
+def down_tent(a):
+    # Halved with a 1 3 3 1 tent (ADAPT_FRAG's four bilinear taps 0.75 of a texel out).
+    def axis(x):
+        n = x.shape[0] // 2
+        p = np.concatenate([x[:1], x, x[-1:]])
+        return (p[0:2 * n:2] + 3 * p[1:2 * n + 1:2] + 3 * p[2:2 * n + 2:2] + p[3:2 * n + 3:2]) / 8.0
+    return axis(axis(a).T).T
+
+
+def adapt_base(c, mode, sigma=1.0):
+    y = c @ LUMA
+    stops = lambda v: np.clip(np.log2(np.maximum(v / 0.18, 1e-12)), -12.0, ADAPT_CAP)
+    q = down2(stops(down2(y)))
+    for _ in range(3):
+        q = down_tent(q)
+    H, W = y.shape
+    h, w = q.shape
+    u = (np.arange(W) + 0.5) * w / W - 0.5
+    v = (np.arange(H) + 0.5) * h / H - 0.5
+    plain = upsample(q, (H, W))
+    if mode == "blur":
+        return plain
+    l = stops(y)
+    ic, jc = np.floor(u + 0.5).astype(int), np.floor(v + 0.5).astype(int)
+    num = np.zeros_like(l)
+    den = np.zeros_like(l)
+    for dj in (-1, 0, 1):
+        for di in (-1, 0, 1):
+            i, j = np.clip(ic + di, 0, w - 1), np.clip(jc + dj, 0, h - 1)
+            b = q[j][:, i]
+            ws = (np.maximum(1.5 - np.abs(ic + di - u), 0.0)[None, :] * np.maximum(1.5 - np.abs(jc + dj - v), 0.0)[:, None])
+            wr = np.exp(-0.5 * ((l - b) / sigma) ** 2)
+            num += ws * wr * b
+            den += ws * wr
+    return (num + 1e-3 * plain) / (den + 1e-3)
+
+
+def gain_of(b, knee, share):
+    x = b - knee
+    over = np.where(x > 1.0, x, np.where(x > -1.0, (x + 1.0) ** 2 / 4.0, 0.0))
+    return 2.0 ** (-share * over)
+
+
+def adapt_gain(c, mode, knee, share, sigma=1.0):
+    b = adapt_base(c, mode, sigma)
+    return gain_of(b, knee, share), b
+
+
+def laplacian(a, n):
+    g = [a]
+    for _ in range(n):
+        g.append(blur121(down2(g[-1])))
+    out = []
+    for k in range(n):
+        up = upsample(g[k + 1], g[k].shape)
+        out.append(g[k] - up)
+    out.append(g[n])
+    return out, g
+
+
+def upsample(a, shape):
+    H, W = shape[:2]
+    h, w = a.shape[:2]
+    u = np.clip((np.arange(W) + 0.5) * w / W - 0.5, 0, w - 1)
+    v = np.clip((np.arange(H) + 0.5) * h / H - 0.5, 0, h - 1)
+    i0, j0 = np.floor(u).astype(int), np.floor(v).astype(int)
+    i1, j1 = np.minimum(i0 + 1, w - 1), np.minimum(j0 + 1, h - 1)
+    fu, fv = (u - i0)[None, :], (v - j0)[:, None]
+    if a.ndim == 3:
+        fu, fv = fu[..., None], fv[..., None]
+    return (a[j0][:, i0] * (1 - fu) * (1 - fv) + a[j0][:, i1] * fu * (1 - fv)
+            + a[j1][:, i0] * (1 - fu) * fv + a[j1][:, i1] * fu * fv)
+
+
+def fusion(c, stops, tone, levels=7):
+    pics = [tone(c * 2.0 ** -s) for s in stops]                   # display-referred, 0..1
+    ws = [np.exp(-0.5 * (((encode(p) @ LUMA) - 0.5) / 0.2) ** 2) + 1e-6 for p in pics]
+    total = sum(ws)
+    out = None
+    for p, w in zip(pics, ws):
+        lp, _ = laplacian(encode(p), levels)
+        _, gw = laplacian(w / total, levels)
+        part = [a * b[..., None] for a, b in zip(lp, gw)]
+        out = part if out is None else [o + x for o, x in zip(out, part)]
+    r = out[-1]
+    for k in range(levels - 1, -1, -1):
+        r = upsample(r, out[k].shape) + out[k]
+    return decode(np.clip(r, 0.0, 1.0))
+
+
+# HDR_TONE_FRAG's glow, roughly (render3d::glow_pass): the light over the threshold picked into
+# a quarter of the picture, halved down GLOW_LEVELS levels, each widened back over the one
+# above by the reach. For the sun's view; the glow moves the room's views 3 levels at most.
+def glow(c, strength=0.006, threshold=16.0, knee=8.0, reach=0.65, levels=6, cap=60000.0, gain=None):
+    t = np.minimum(c * (1.0 if gain is None else gain[..., None]), cap)
+    bright = t.max(axis=2, keepdims=True)
+    soft = np.clip(bright - threshold + knee, 0.0, 2.0 * knee) ** 2 / (4.0 * knee)
+    pick = t * (np.maximum(soft, bright - threshold) / np.maximum(bright, 1e-4))
+    g = [blur121(down2(down2(pick)))]
+    for _ in range(levels - 1):
+        g.append(blur121(down2(g[-1])))
+    r = g[-1]
+    for k in range(levels - 2, -1, -1):
+        r = (1 - reach) * g[k] + reach * upsample(r, g[k].shape)
+    return strength * upsample(r, c.shape)
 
 
 def encode(c):
@@ -155,6 +291,12 @@ def main():
     a.add_argument("--white", help="R,G,B the white balance's gains (the grade's)")
     a.add_argument("--look", help="SLOPE,OFFSET,POWER on AgX's curve (the grade's; --grade-ev's picks change POWER)")
     a.add_argument("--saturation", type=float)
+    a.add_argument("--adapt", default="none", choices=["none", "blur", "edge", "fusion"],
+                   help="local adaptation (see ADAPT_CAP's comment)")
+    a.add_argument("--adapt-knee", type=float, default=0.5, help="stops over grey where it starts (0.5)")
+    a.add_argument("--adapt-share", type=float, default=0.75, help="the share of the stops over the knee taken off (0.75)")
+    a.add_argument("--adapt-stops", default="0,2.5,5", help="fusion's exposures, stops under the room's")
+    a.add_argument("--glow", action="store_true", help="add the glow, roughly (render3d::glow_pass)")
     a.add_argument("--out", required=True)
     a.add_argument("--compare", help="the tuner's shot: print the levels against it")
     f = a.parse_args()
@@ -175,7 +317,18 @@ def main():
     white = floats(f.white, 3) if f.white else white
     look = floats(f.look, 3) if f.look else look
     saturation = f.saturation if f.saturation is not None else saturation
-    pic = np.rint(encode(agx(c, white, look, saturation)) * 255.0).astype(np.uint8)
+    seen = c
+    if f.adapt in ("blur", "edge"):
+        seen = c * adapt_gain(c, f.adapt, f.adapt_knee, f.adapt_share)[0][..., None]
+    if f.glow:
+        g = gain_of(adapt_base(c, "blur"), f.adapt_knee, f.adapt_share) if f.adapt in ("blur", "edge") else None
+        seen = seen + glow(c, gain=g)
+    c = seen
+    if f.adapt == "fusion":
+        shown = fusion(c, [float(s) for s in f.adapt_stops.split(",")], lambda x: agx(x, white, look, saturation))
+    else:
+        shown = agx(c, white, look, saturation)
+    pic = np.rint(encode(shown) * 255.0).astype(np.uint8)
     Image.fromarray(pic).save(f.out)
     print(f"{f.out}: exposure {'%.4f' % k if f.probe else '2^%.4f × %.3f' % (ev, f.units)}, white {tuple(white)}, "
           f"look {tuple(look)}, saturation {saturation}")

@@ -822,8 +822,12 @@ it) and a CPU tracer for points and probes (`tools/path_trace.goose`).
   sun, about 3000 K, and a bright, warm sky round it. `model3d::outside_light` holds the
   outside's radiance by direction, in 5° cells over the sun's luminance: the sky, the lawn,
   the tree line and the oak as Cycles draws them from just outside the middle window
-  (`tools/blender/sky_model.py`, `outside_table.py`). The other seasons have no air yet:
-  they keep one sky colour in every direction and the sun at its own height's colour.
+  (`tools/blender/sky_model.py`, `outside_table.py`), and the view out's light: VIEW on its
+  pictures and SKY on its painted sky, over the sun's luminance, and the sun's disc at the
+  air's sun over its solid angle. Each season's inputs are in
+  `tools/blender/seasons_air.json` and its block in `model3d::outside_light`. The other
+  seasons have no air yet: they keep one sky colour in every direction and the sun at its
+  own height's colour.
   `--season-air clear` gives autumn one sky colour and a sun at 0.25 of the clear sun,
   coloured as at 8°.
 - **The bake.** The probes, the cells and the windows' probe volumes take the sky by
@@ -844,9 +848,11 @@ it) and a CPU tracer for points and probes (`tools/path_trace.goose`).
 - **The camera.** AgX at an exposure metered once at the bake (the room's surfaces'
   log-average to 0.18), or on the board where the board fills the frame. A season's grade
   follows as a light touch: autumn's white balance 1.1, 1, 0.85 and power 0.9 on AgX's
-  curve. The view out is drawn at Cycles' outside light, and the camera exposes it 3 stops
-  under the room (`render3d::window_ev`), as an HDR photograph would; the outside's
-  reflections keep the room's exposure.
+  curve. The camera adapts locally, as an eye does (`render3d::local_adapt`): a base of the
+  picture's stops over grey, capped at 9 and averaged to a 32nd of the picture in four
+  passes (`ADAPT_FRAG`), read edge-aware in the tone pass, takes 0.75 of the stops over 0.5
+  off, so the view out, the lace in the sun and the sun keep their colour and the room its
+  metered exposure. The glow's pick takes the same gain.
 - **Comparing with Cycles.** `tools/blender/app_camera.py` puts Cycles' light through the
   tuner's camera (its metered exposure, AgX and grade), so only the light differs. At the
   reference view the app's sunlit floor is within 10% of Cycles' light. The paper in shade

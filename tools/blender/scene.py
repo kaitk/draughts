@@ -18,6 +18,9 @@
 #       thread sends back from the room's side, or on through from the window's)]
 #       [--window-metal flat|LEVEL (the export's by default)] [--plan-eye X,Y,Z --plan-at X,Y,Z --fov DEG]   (the tuner's, in place of --view)
 #       [--tree-through SHARE (the maple's leaves' light on through the blade, with blender_export --tree on; 0.35)]
+#       [--view-out pictures|emit (emit: the view out's pictures as their own light, white 1, for the light on
+#       them: outside_table.py's VIEW)]
+#       [--sun-seen on (with --sky: the camera sees the sky model's sun disc; off)]
 #       [--pano X,Y,H (an equirectangular panorama from that plan point, 2:1, in place of a view: the middle looks
 #       along the plan's +y, u 0.75 along +x)]
 #
@@ -45,7 +48,7 @@ def flags():
          "paper": "physical", "paper-mask": "engraved", "paper-ground": None, "paper-gold": None, "paper-detail": None,
          "eye": None, "at": None, "fov": None,
          "window-metal": None, "lace": "described", "lace-seen": "as-made", "pano": None,
-         "sky": None, "sun-take": "0.25", "view-out": "off", "leaf": "0.3", "tree-through": "0.35", "lawn": "0.08,0.10,0.035"}
+         "sky": None, "sun-seen": "off", "sun-take": "0.25", "view-out": "off", "leaf": "0.3", "tree-through": "0.35", "lawn": "0.08,0.10,0.035"}
     i = 0
     while i < len(argv):
         name = argv[i][2:]
@@ -1037,12 +1040,33 @@ if F["sky"]:
     world.node_tree.links.new(tex.outputs["Color"], bg.inputs["Color"])
     bg.inputs["Strength"].default_value = units
     print("sky model: aerosol", M["aerosol"], "units", units, "sun", Es)
+    # --sun-seen on: the camera sees the model's sun disc; everything else is lit by the lamp.
+    if F["sun-seen"] == "on":
+        wn = world.node_tree.nodes
+        disc = wn.new("ShaderNodeTexSky")
+        for k in ("sky_type", "sun_elevation", "sun_rotation", "altitude", "air_density", "aerosol_density", "ozone_density"):
+            setattr(disc, k, getattr(tex, k))
+        disc.sun_disc = True
+        bg2 = wn.new("ShaderNodeBackground")
+        bg2.inputs["Strength"].default_value = units
+        world.node_tree.links.new(disc.outputs["Color"], bg2.inputs["Color"])
+        path = wn.new("ShaderNodeLightPath")
+        mix = wn.new("ShaderNodeMixShader")
+        wout = [n for n in wn if n.type == "OUTPUT_WORLD"][0]
+        seen = wn.new("ShaderNodeMath")   # through the panes the camera's ray is a transmission ray
+        seen.operation = "MAXIMUM"
+        world.node_tree.links.new(path.outputs["Is Camera Ray"], seen.inputs[0])
+        world.node_tree.links.new(path.outputs["Is Transmission Ray"], seen.inputs[1])
+        world.node_tree.links.new(seen.outputs[0], mix.inputs[0])
+        world.node_tree.links.new(bg.outputs[0], mix.inputs[1])
+        world.node_tree.links.new(bg2.outputs[0], mix.inputs[2])
+        world.node_tree.links.new(mix.outputs[0], wout.inputs["Surface"])
 
 # --view-out pictures: the app's view out (model3d::view_out) as things lit by the sun and sky,
 # not pictures of light: the lawn a metre under the floor, the tree line on its cylinder 110 m
 # round the middle window, the oak's card 70 m out, their pictures as albedo (sRGB decoded),
 # each leaf --leaf of its light through to the back (a translucent share).
-if F["view-out"] == "pictures":
+if F["view-out"] in ("pictures", "emit"):
     W_ = S["windows"]
     cx, cy = W_["x"][1], S["window_wall_outer_y"]
     lawn_z = -1.0
@@ -1066,6 +1090,10 @@ if F["view-out"] == "pictures":
         nt.links.new(t.outputs["Color"], tr.inputs["Color"])
         nt.links.new(d.outputs[0], mix.inputs[1])
         nt.links.new(tr.outputs[0], mix.inputs[2])
+        if F["view-out"] == "emit":   # the picture as its own light, 1 a white: what the app draws
+            e = nt.nodes.new("ShaderNodeEmission")
+            nt.links.new(t.outputs["Color"], e.inputs["Color"])
+            mix = e
         clear = nt.nodes.new("ShaderNodeBsdfTransparent")
         cut = nt.nodes.new("ShaderNodeMixShader")
         nt.links.new(t.outputs["Alpha"], cut.inputs[0])
@@ -1089,6 +1117,13 @@ if F["view-out"] == "pictures":
     # The lawn: --lawn's albedo, linear (grass with some fallen leaves; the app's LAWN colour, a
     # yellow of B/R 0.06 in linear light, sent a yellow bounce up onto the ceiling).
     lawn = diffuse("outside_lawn", [float(v) for v in F["lawn"].split(",")])[0]
+    if F["view-out"] == "emit":
+        lawn = bpy.data.materials.new("outside_lawn_off")   # no lawn: only the pictures are measured
+        lawn.use_nodes = True
+        lnt = lawn.node_tree
+        lnt.nodes.clear()
+        lout = lnt.nodes.new("ShaderNodeOutputMaterial")
+        lnt.links.new(lnt.nodes.new("ShaderNodeBsdfTransparent").outputs[0], lout.inputs["Surface"])
     mesh_of("outside_lawn", [(-300, cy, lawn_z), (300, cy, lawn_z), (300, 400, lawn_z), (-300, 400, lawn_z)],
             [(0, 1, 2, 3)], [(0, 0)] * 4, lawn)
     # The tree line, its picture's top row at v 1 (Blender's images are bottom up).
@@ -1107,6 +1142,13 @@ if F["view-out"] == "pictures":
     verts = [(foot.x - side.x, foot.y - side.y, lawn_z), (foot.x + side.x, foot.y + side.y, lawn_z),
              (foot.x + side.x, foot.y + side.y, lawn_z + 20), (foot.x - side.x, foot.y - side.y, lawn_z + 20)]
     mesh_of("outside_oak", verts, [(0, 1, 2, 3)], [(0, 0), (1, 0), (1, 1), (0, 1)], picture_material("outside_oak", "outside_oak.png"))
+    if F["view-out"] == "emit":   # a black world and no sun, so only the pictures show
+        sun.energy = 0.0
+        wn = world.node_tree.nodes
+        black = wn.new("ShaderNodeBackground")
+        black.inputs["Color"].default_value = (0.0, 0.0, 0.0, 1.0)
+        wout = [n for n in wn if n.type == "OUTPUT_WORLD"][0]
+        world.node_tree.links.new(black.outputs[0], wout.inputs["Surface"])
 
 
 # ---- camera
