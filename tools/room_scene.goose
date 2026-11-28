@@ -9,7 +9,7 @@ import math;
 // shots' --plan-eye framings in agents/perf.md), each its eye, its target (plan metres) and
 // vertical field of view.
 struct View { name: u8[..16], eye: float3, at: float3, fov: f32 }
-let VIEWS: View[13] = [
+let VIEWS: View[16] = [
     View { "down", float3 { 6.0, 3.0, 1.7 }, float3 { 6.0, 3.05, 0.0 }, 55.0 },
     View { "corner", float3 { 8.4, 0.6, 1.6 }, float3 { 2.0, 5.0, 0.5 }, 55.0 },
     View { "room", float3 { 8.4, 0.6, 1.7 }, float3 { 2.6, 5.8, 1.3 }, 60.0 },
@@ -23,6 +23,9 @@ let VIEWS: View[13] = [
     View { "base", float3 { 5.75, 4.75, 0.62 }, float3 { 4.5, 5.8, 0.36 }, 42.0 },
     View { "joint", float3 { 4.9, 4.9, 0.45 }, float3 { 4.254, 5.83, 0.62 }, 40.0 },
     View { "casement", float3 { 4.2, 6.15, 1.3 }, float3 { 4.75, 7.6, 1.55 }, 50.0 },
+    View { "reference", float3 { 6.5, 4.3, 1.4 }, float3 { 2.655, 5.403, 1.4 }, 73.0 },
+    View { "niche", float3 { 4.3, 6.8, 2.2 }, float3 { 4.5, 7.4, 2.42 }, 22.0 },
+    View { "handle", float3 { 4.3, 6.75, 1.55 }, float3 { 4.5, 7.4, 1.64 }, 20.0 },
 ];
 
 // The view of that name; false if there is none.
@@ -50,6 +53,10 @@ fn sh_at(sh: float4[9], d: float3) -> float3 {
 // through a clear sky (rooms::sun_color_at), or the key's at 0.6 of its saturation; either at
 // the key's luminance.
 var sun_by_height = true;
+// The sun as the tuner's --light physical has it in autumn (light_tune's PHYSICAL_SUN): x its
+// strength over the clear sky's, y the height in degrees its colour is taken as (below 0 the
+// sun's own height).
+var sun_take = float2 { 0.25, 8.0 };
 
 // sun_at: the sun's azimuth and height in degrees; window_turn: the window wall's turn.
 fn light_of(sun_at: float2, window_turn: f32) -> Light {
@@ -60,8 +67,9 @@ fn light_of(sun_at: float2, window_turn: f32) -> Light {
     let key = rooms::color_of(r.key_color);
     let y = 0.2126 * key.x + 0.7152 * key.y + 0.0722 * key.z;
     let grey = float3 { y, y, y };
-    let color = if sun_by_height { rooms::sun_color_at(sun_at.y) * y } else { grey + (key - grey) * room_sun_sat };
-    let sun = color * (r.key.z * r.shell_sun.y);
+    let height = if sun_take.y >= 0.0 { sun_take.y } else { sun_at.y };
+    let color = if sun_by_height { rooms::sun_color_at(height) * y } else { grey + (key - grey) * room_sun_sat };
+    let sun = color * (r.key.z * r.shell_sun.y * sun_take.x);
     let out = float3 { -f.into.x * 0.94, 0.342, -f.into.y * 0.94 };
     return Light { l, sun, sh_at(rooms::harmonics(r), out), float4 { f.along.x, f.along.y, f.into.x, f.into.y } };
 }

@@ -353,12 +353,16 @@ struct Gpu {
     scratch_tile: Texture,          // the floor's scratches' tile, R8 with its mips (surfaces::scratch_tile)
     wall_albedo:  Texture,
     wall_normal:  Texture,
-    paper_mask:   Texture,          // the wallpaper's mask, R8 with its mips (surfaces::PAPER_SIDE)
-    paper_tile:   f32,              // the wall a tile of it covers (world units), 0 surfaces::PAPER_TILE
-    room_frame:   surfaces::Frame,  // the room's frame this frame (put_room)
-    room_for:     float4,           // what the mesh was made for: the shell's key
-    shell_table:  float2,           // the games table's place in the plan the shell's mesh and view out were made round
-    mesh_ms:      f64,              // the mesh's making (measuring)
+    // The woods' pictures (Wood's way 2; the light tuner's, read from files): the panelling's,
+    // the floor's and the table's, each its albedo (RGBA8 sRGB, the roughness in A) and normal
+    // (the slopes in R and G, B 0.4, the normal's up in A), with their mips; 0 none.
+    wood_pictures: Texture[6],
+    paper_mask:    Texture,         // the wallpaper's mask, R8 with its mips (surfaces::PAPER_SIDE)
+    paper_tile:    f32,             // the wall a tile of it covers (world units), 0 surfaces::PAPER_TILE
+    room_frame:    surfaces::Frame, // the room's frame this frame (put_room)
+    room_for:      float4,          // what the mesh was made for: the shell's key
+    shell_table:   float2,          // the games table's place in the plan the shell's mesh and view out were made round
+    mesh_ms:       f64,             // the mesh's making (measuring)
     // The shell's corners' shade (model3d::corner_map), baked with its mesh: the atlas, R8,
     // the room's corners it was baked for, and the bake's time (measuring).
     corner_map:   Texture,
@@ -481,6 +485,27 @@ struct Gpu {
     planar_current: bool,
     planar_size:    int2,
     planar_sampler: Sampler,        // clamped, trilinear: the floor's blur picks its mip
+    // The room's reflection (refl_pass, task 131): the room drawn from refl_probe in six views
+    // (its groups' and the table's pipelines in shaders::MIRROR_PASS with PHYSICAL_COAT, the
+    // table wound as in the room) into refl_face, each packed into the octahedral refl_src
+    // (pack) with its mips (mip), then refl_map's levels, one a roughness (filter), which the
+    // glossy surfaces read.
+    refl_walls:  Pipeline,
+    refl_paint:  Pipeline,
+    refl_sill:   Pipeline,
+    refl_metals: Pipeline,
+    refl_glass:  Pipeline,
+    refl_lace:   Pipeline,
+    refl_floor:  Pipeline,
+    refl_table:  Pipeline,
+    refl_pack:   Pipeline,
+    refl_mip:    Pipeline,
+    refl_filter: Pipeline,
+    refl_face:   Texture,
+    refl_depth:  Texture,
+    refl_src:    Texture,
+    refl_map:    Texture,
+    refl_for:    float4[REFL_KEY],
     // A tuner's: the panelling oak's and the ceiling's tint (x, z their lightness, y, w their
     // saturation, as factors, 0 untouched), and the tree's and the shell's light kept as
     // they are, not baked again, while a slider is held, so a drag bakes once on release.
@@ -507,6 +532,10 @@ struct Gpu {
     // shell first shows, and the time it took.
     stone_tile:    Texture,
     stone_tile_ms: f64,
+    // The window hardware's antique brass tile (room_shell::brass_tile), RGBA8 with its mips,
+    // made when the box window first shows, and the time it took.
+    brass_tile:    Texture,
+    brass_tile_ms: f64,
     // The glass's wiping tile (model3d's glass_tile), RGBA8 with its mips, made when the
     // shell first shows, and the time it took.
     glass_tile:    Texture,
@@ -631,15 +660,16 @@ struct HdrPipelines {
     glow_up:    Pipeline,
     // The haze's (haze_pass): the beam's cross-section, the haze into its half-size target,
     // added straight into the picture, and that target added bilinear.
-    haze_cross:  Pipeline,
-    haze:        Pipeline,
-    haze_full:   Pipeline,
-    haze_add:    Pipeline,
-    pieces:      i32,
-    mapped:      bool,      // with the window's light map (window_map_on)
-    props_light: bool,      // the table's with shaders::PROPS_LIGHT (props_light)
-    volumes:     bool,      // the paint's, sills' and metals' with shaders::PROBE_VOLUMES (room_light::volumes_on)
-    coat:        bool,      // the walls' and floor's with shaders::PHYSICAL_COAT (physical_coat)
+    haze_cross:   Pipeline,
+    haze:         Pipeline,
+    haze_full:    Pipeline,
+    haze_add:     Pipeline,
+    pieces:       i32,
+    mapped:       bool,     // with the window's light map (window_map_on)
+    props_light:  bool,     // the table's with shaders::PROPS_LIGHT (props_light)
+    volumes:      bool,     // the paint's, sills' and metals' with shaders::PROBE_VOLUMES (room_light::volumes_on)
+    coat:         bool,     // the walls' and floor's with shaders::PHYSICAL_COAT (physical_coat)
+    board_probes: bool,     // the board's with shaders::PROPS_LIGHT (board_probes)
 }
 
 // The plain fade behind the 3D game: dimmed to 0.8, as the flat game's background is.
@@ -746,6 +776,54 @@ var props_light = false;
 // The varnish and wax as clear coats (shaders::PHYSICAL_COAT, the light tuner's --light
 // physical): the walls' and floor's groups on the desktop's HDR tier.
 var physical_coat = false;
+// The woods' own finishes (the light tuner's --woods, task 122): the panelling, the floor, and the
+// table with its chairs each as made (way 0), our maps stained and finished as the docx
+// manor_wood_materials_cycles says (1), a picture of its own read by the tuner under the same
+// finish (2, its maps in Gpu.wood_pictures, else as 1), or the floor's herringbone tuned toward
+// the parquet's (3), as tools/blender/scene.py's finished_wood takes them. The walls' and floor's
+// under PHYSICAL_COAT, the table's in any light.
+struct Wood {
+    dark:   float4,   // the stain's darkest colour (linear) and, w, the map's luminance it takes (its 5th percentile)
+    mid:    float4,   // its middle colour and, w, the map's luminance the lightest takes (its 95th)
+    light:  float4,   // its lightest colour and, w, the way
+    finish: float4,   // the base's roughness from x to y over the map's, the coat's weight z and roughness w
+    tile:   float4,   // x the picture's side (world units)
+}
+let WOOD_AS_MADE = 0;
+let WOOD_STAINED = 1;
+let WOOD_PICTURE = 2;
+let WOOD_OAK = 0;
+let WOOD_FLOOR = 1;
+let WOOD_TABLE = 2;
+var woods = [default<Wood>(); 3];
+// The floor's planks' cup (x) and tilt (y) in place of surfaces::LOOK's where 0 or more (the tuner's --floor-shape).
+var floor_shape = float2 { -1.0, -1.0 };
+// The light tuner's panoramas of what the reflections see (--env-pano): every floor or table-top
+// pixel shows, in place of itself, the light one lookup returns along the direction its place on
+// the screen stands for (equirectangular: the middle column toward [2], [1] to its right, up at
+// the top) from the point [0].xyz (world). [0].w the lookup: 0 none; on the floor 1 the
+// harmonics, 2 the room's probes (room_wide), 3 the room's box sharp (room_seen), 4 the floor's
+// wax as drawn (floor_reflection at [1].w's alpha); on the table 5 the props' probes
+// (grid_light), 6 their box sharp (props_seen_at), 7 the polish as drawn at [1].w.
+var env_pano = [float4_0, float4_0, float4_0];
+// The matt floor's reflection without the mirror (ROOM_FRAG's floor_reflection, in planar_look's
+// z and w): x 0 the room's box blurred by the wax's lobe, 1 only the room's light that way and
+// the windows' soft shapes; y the windows' light in it then. The tuner's --floor-box.
+var floor_box = float2 { 0.0, 1.0 };
+// The rows a shader reads for wood `k`: its way 2 only with its picture there, else 1.
+fn wood_rows(g: Gpu&, k: i64) -> float4[5] {
+    let w = woods[k];
+    var way = w.light.w;
+    if way == WOOD_PICTURE as f32 && g.wood_pictures[2 * k].id == 0 { way = WOOD_STAINED as f32; }
+    return [w.dark, w.mid, float4 { w.light.x, w.light.y, w.light.z, way }, w.finish, w.tile];
+}
+// The maps a wood's surface reads: its picture's (way 2) where there is one, else `own`.
+fn wood_maps(g: Gpu&, k: i64, albedo: Texture, normal: Texture) -> Texture, Texture {
+    if woods[k].light.w == WOOD_PICTURE as f32 && g.wood_pictures[2 * k].id != 0 {
+        return g.wood_pictures[2 * k], g.wood_pictures[2 * k + 1];
+    }
+    return albedo, normal;
+}
 var props_table_shade = false;
 var props_profile_ao = true;
 var props_wrap: f32 = 0.2;
@@ -778,10 +856,32 @@ fn bake_props_open<O>(o: O&, g: Gpu&, verts: const mesh::Vertex[:], indices: con
 // as the room's (light_box_of, light_grid_of), and props_look x 1 where the table keeps its
 // own shade terms (props_table_shade), y the sun's wrap (props_wrap), z 1 where the table
 // takes the bake's open part alone (props_profile_ao off).
-struct PropsLightBlock { light_box: float4, light_grid: float4, props_look: float4 }
+// props_look.w 1 where the polish sees the room's box (props_seen); then the box and its
+// surfaces as the room's block has them (TABLE_FRAG's props_seen_at), linear: the paper's
+// mean (its ground and a third of its gold), the doors' paint, the ceiling's.
+struct PropsLightBlock {
+    light_box: float4, light_grid: float4, props_look: float4,
+    room_box:  float4, room_doors: float4, room_heights: float4, lace_light: float4,
+    box_paper: float4, box_paint: float4, box_ceiling: float4,
+    env_pano:  float4[3],
+}
+// Whether the table's and chairs' polish reflects the room's box and its windows sharply
+// (TABLE_FRAG's props_seen_at) in place of the probes' light alone (the light tuner's
+// --props-seen, on under --light physical; task 122).
+var props_seen = false;
+// Whether the board and its pieces in the HDR views are lit as the table is: the probes'
+// light where each pixel is and the room's box in their varnish (LIT_FRAG with PROPS_LIGHT,
+// the props' probes and PropsLightBlock), not the look's harmonics (the light tuner's
+// --board-probes, on under --light physical; task 122). With props_light only.
+var board_probes = false;
 fn props_light_block(g: Gpu&) -> PropsLightBlock {
+    let s = surfaces_block(g);
+    let paper = model3d::linear4(s.paper);
+    let gold = model3d::linear4(s.gold);
     PropsLightBlock { light_box_of(), light_grid_of(),
-                      float4 { if props_table_shade { 1.0 } else { 0.0 }, props_wrap, if props_profile_ao { 0.0 } else { 1.0 }, 0.0 } }
+                      float4 { if props_table_shade { 1.0 } else { 0.0 }, props_wrap, if props_profile_ao { 0.0 } else { 1.0 }, if props_seen { 1.0 } else { 0.0 } },
+                      s.room_box, s.room_doors, s.room_heights, s.lace_light, paper + (gold - paper) * 0.3, model3d::linear4(s.paint),
+                      model3d::linear4(s.ceiling_light), env_pano }
 }
 
 // A chair's plan round its seat's middle (world units: half its width, its front, its back's
@@ -840,7 +940,7 @@ fn table_shown(g: Gpu&) -> bool { g.table && g.table_baked && g.table_side == g.
 struct TableBlock {
     pool:       float4, coat: float4, polish: float4, worn: float4, shape: float4, map: float4[4],
     room_light: float4[12], room_mix: float4, room_shade: float4, ssao: float4, base_wood: float4,
-    base_look:  float4,
+    base_look:  float4, wood_finish: float4[5],
 }
 // How the base reads its wood (shaders::TABLE_FRAG's base_wood, the light tuner's
 // --base-wood): x 0 as made, 1 its own, its grain along the column and the legs; then y its
@@ -863,7 +963,7 @@ fn table_block(g: Gpu&) -> TableBlock {
     TableBlock { t.light, t.coat, t.polish, t.wear, float4 { mesh::TABLE_R, surfaces::FLOOR_Y, sin(turn), cos(turn) }, map,
                  table_probes, float4 { if on { 1.0 } else { 0.0 }, r.baked.z, r.room_exposure, shade_fill },
                  float4 { shade.x, shade.y, shade.z, surfaces::METRE }, if on { ssao_block_of(g) } else { float4_0 }, base_wood,
-                 base_look }
+                 base_look, wood_rows(g, WOOD_TABLE) }
 }
 
 // The table's own shadow in the room (shaders::TABLE_MAP_FN): its top and base, and the
@@ -1105,11 +1205,11 @@ fn window_map_tree(g: Gpu&) -> bool {
 // casements' members have their depth (Frame's panes.w), the tree's place and map, and
 // whether the tree is in (never the wind: on the phone's tier the leaves stay
 // as they were when it was baked).
-let WINDOW_MAP_KEY = 14;
+let WINDOW_MAP_KEY = 15;
 fn window_map_key(g: Gpu&) -> float4[WINDOW_MAP_KEY] {
     let b = shell_block(g);
     let f = g.frame;
-    return [f.light_dir, b.axes, b.tile, b.shell, b.shell_mids, b.shell_niche, b.shell_glass, b.shell_sun, b.window_view,
+    return [f.light_dir, b.axes, b.tile, b.shell, b.shell_mids, b.shell_niche, b.shell_glass, b.shell_sun, b.window_view, b.shell_case,
             f.room, f.panes, f.tree, f.tree_blur, float4 { if window_map_tree(g) { 1.0 } else { 0.0 }, g.tree_bakes, g.lace_mask.id, g.tree_map.id }];
 }
 // The map baked again where what it is made from changed. Recording only, before the
@@ -1133,7 +1233,7 @@ fn window_map<O>(o: O&, g: Gpu&) {
 fn box_map_shown(g: Gpu&) -> bool {
     box_map_on && !ssao_allowed && sharp_box_allowed && window_map_shown(g) && light_baked(g) && g.light_volume.id != 0
 }
-let BOX_MAP_KEY = 53;
+let BOX_MAP_KEY = 54;
 fn box_map_key(g: Gpu&) -> float4[BOX_MAP_KEY] {
     let b = surfaces_block(g);
     let f = g.frame;
@@ -1153,6 +1253,70 @@ fn box_map_key(g: Gpu&) -> float4[BOX_MAP_KEY] {
     k[at] = float4 { g.light_volume.id, g.window_map.id, 0.0, 0.0 };
     return k;
 }
+// The room's reflection (refl_pass, task 131), under the physical light on the desktop's
+// tier: baked again when the room's light, its surfaces or the woods change. REFL_SIZE the
+// octahedral map's side, REFL_FACE a view's, REFL_LEVELS its levels, roughness 0 to 1 evenly.
+var refl_on = true;
+let REFL_SIZE = 256;
+let REFL_FACE = 128;
+let REFL_LEVELS = 6;
+let REFL_SAMPLES: f32 = 256.0;
+let REFL_HEIGHT:  f32 = 1.0;    // the probe's height over the floor, metres
+fn refl_shown(g: Gpu&) -> bool {
+    refl_on && physical_coat && g.room_ssao && room_shown(g) && light_baked(g) && g.light_volume.id != 0
+}
+// The probe: the middle of the room's box, REFL_HEIGHT over the floor (the world's).
+fn refl_probe(g: Gpu&) -> float3 { refl_probe_of(surfaces_block(g)) }
+fn refl_probe_of(b: SurfacesBlock) -> float3 {
+    let x = 0.5 * (b.room_box.x + b.room_box.y);
+    let z = 0.5 * (b.room_box.z + b.room_box.w);
+    return float3 { b.axes.x * x + b.axes.z * z, b.shell.z + REFL_HEIGHT * surfaces::METRE, b.axes.y * x + b.axes.w * z };
+}
+let REFL_KEY = BOX_MAP_KEY + 13;
+fn refl_key(g: Gpu&) -> float4[REFL_KEY] {
+    let b = surfaces_block(g);
+    var k: float4[REFL_KEY] = [float4_0; REFL_KEY];
+    let box = box_map_key(g);
+    for i in BOX_MAP_KEY { k[i] = box[i]; }
+    for i in 5 {
+        k[BOX_MAP_KEY + i] = b.wood_oak[i];
+        k[BOX_MAP_KEY + 5 + i] = b.wood_floor[i];
+    }
+    k[BOX_MAP_KEY + 10] = b.paper;
+    k[BOX_MAP_KEY + 11] = b.paper_detail;
+    k[BOX_MAP_KEY + 12] = float4 { g.room_vb.id, g.table_vb.id, if table_shown(g) { 1.0 } else { 0.0 }, 0.0 };
+    return k;
+}
+fn refl_map<O>(o: O&, g: Gpu&) {
+    guard refl_shown(g) else { return; }
+    let key = refl_key(g);
+    var same = g.refl_map.id != 0;
+    for k in REFL_KEY { same = same && same4(key[k], g.refl_for[k]); }
+    guard !same else { return; }
+    g.refl_for = key;
+    o.refl_pass(g);
+}
+// The frame of the probe's view `face` (+x, -x, +y, -y, +z, -z), 90° square.
+fn refl_frame(g: Gpu&, face: i64) -> Frame {
+    let at = refl_probe(g);
+    let dirs = [float3 { 1.0, 0.0, 0.0 }, float3 { -1.0, 0.0, 0.0 }, float3 { 0.0, 1.0, 0.0 },
+                float3 { 0.0, -1.0, 0.0 }, float3 { 0.0, 0.0, 1.0 }, float3 { 0.0, 0.0, -1.0 }];
+    let up = if face == 2 { float3 { 0.0, 0.0, -1.0 } } else if face == 3 { float3 { 0.0, 0.0, 1.0 } } else { float3 { 0.0, 1.0, 0.0 } };
+    var f = g.frame;
+    f.view_proj = gfx::mul(gfx::perspective(1.5707963, 1.0, 0.05 * surfaces::METRE, 40.0 * surfaces::METRE), gfx::look_at(at, at + dirs[face], up));
+    f.eye = float4 { at.x, at.y, at.z, 1.0 };
+    f.screen = float4 { REFL_FACE as f32, REFL_FACE as f32, 0.0, 0.0 };
+    return f;
+}
+// The pack's block for view `face`.
+struct ReflPack { face: float4[4], at: float4, size: float4 }
+fn refl_pack_of(g: Gpu&, f: Frame) -> ReflPack {
+    let at = refl_probe(g);
+    let exposure = max(g.frame.params.x * g.room.room_exposure, 1e-3);
+    ReflPack { [f.view_proj.c0, f.view_proj.c1, f.view_proj.c2, f.view_proj.c3], float4 { at.x, at.y, at.z, 1.0 / exposure },
+               float4 { REFL_SIZE as f32, REFL_SIZE as f32, 0.0, 0.0 } }
+}
+
 fn box_map<O>(o: O&, g: Gpu&) {
     guard box_map_shown(g) else { return; }
     let key = box_map_key(g);
@@ -1474,14 +1638,17 @@ fn room_textures(g: Gpu&, group: i64, ssao: bool, planar: bool, mirror: bool = f
     }
     let oak = g.aniso;
     if group == GROUP_FLOOR {
-        add_texture(t, g.floor_albedo, oak);
-        add_texture(t, g.floor_normal, oak);
+        // The woods' pictures in the room's own draw only: the mirror's world reads its fields.
+        let fa, fn_ = wood_maps(g, WOOD_FLOOR, g.floor_albedo, g.floor_normal);
+        add_texture(t, if mirror { g.floor_albedo } else { fa }, oak);
+        add_texture(t, if mirror { g.floor_normal } else { fn_ }, oak);
         add_texture(t, g.floor_noise, g.linear);
         add_texture(t, g.scratch_tile, g.aniso);
         add_texture(t, g.rug_map, g.aniso);
     } else if group == GROUP_WALLS {
-        add_texture(t, g.wall_albedo, oak);
-        add_texture(t, g.wall_normal, oak);
+        let wa, wn = wood_maps(g, WOOD_OAK, g.wall_albedo, g.wall_normal);
+        add_texture(t, if mirror { g.wall_albedo } else { wa }, oak);
+        add_texture(t, if mirror { g.wall_normal } else { wn }, oak);
         add_texture(t, g.paper_mask, g.aniso);
         add_texture(t, g.plaster_tone, g.aniso);
     } else if group == GROUP_PAINT {
@@ -1500,6 +1667,11 @@ fn room_textures(g: Gpu&, group: i64, ssao: bool, planar: bool, mirror: bool = f
     if ssao {
         add_texture(t, ssao_or_stand_in(g), g.linear);
         if !window_group(group) { add_texture(t, pre_place_or_stand_in(g), g.linear); }
+        if group == GROUP_METALS { add_texture(t, if g.brass_tile.id != 0 { g.brass_tile } else { g.crown_map }, g.aniso); }
+    }
+    // The room's reflection on the floor under the physical light (refl_map), else a stand-in.
+    if group == GROUP_FLOOR && ssao && !planar && !mirror && physical_coat {
+        add_texture(t, if g.refl_map.id != 0 { g.refl_map } else { g.crown_map }, g.planar_sampler);
     }
     if planar { add_texture(t, g.planar_map, g.planar_sampler); }
     return t;
@@ -1539,8 +1711,14 @@ struct SunLook {
     veil:  float4 = float4 { 1.0, 1.5, 20.0, 1.0 },
 }
 var sun_look = SunLook {};
+// The camera's exposure for what is seen out of the windows, stops over the room's (the light
+// tuner's --window-ev under --light physical): the outside and the tree through the glass, not
+// their reflections. A camera's choice, as an HDR photograph's: the park lies 5 stops and more
+// over the room, the concepts hold it about 2 over (task 122, 2026-11-27).
+var window_ev: f32 = 0.0;
+fn seen_outside(g: Gpu&) -> f32 { let two: f32 = 2.0; return g.room.outside * pow(two, window_ev); }
 fn outside_block(g: Gpu&, in_mirror: bool = false) -> OutsideBlock {
-    OutsideBlock { float4 { g.room.outside, sun_look.disc.w, if in_mirror { max(g.room.planar.w, 1.0) } else { 0.0 }, sun_veil },
+    OutsideBlock { float4 { if in_mirror { g.room.outside } else { seen_outside(g) }, sun_look.disc.w, if in_mirror { max(g.room.planar.w, 1.0) } else { 0.0 }, sun_veil },
                    sun_look.disc, sun_look.glare,
                    if in_mirror || near_trees_left_out(g) { float4_0 }
                    else { float4 { sun_look.tree.x, sun_look.tree.y, sun_look.tree.z, sun_look.tree.w * surfaces::METRE } } }
@@ -1607,6 +1785,7 @@ fn room_surfaces<O>(o: O&, g: Gpu&) {
     put_paper(o, g);
     if g.stone_tile.id == 0 { put_stone(o, g); }
     if g.glass_tile.id == 0 { put_glass_tile(o, g); }
+    if g.brass_tile.id == 0 && room_shell::box_window_on { put_brass_tile(o, g); }
     bake_room_light(o, g);
     // The view out of the shell's windows, round its middle window: made once, and again
     // with the shell's mesh where the games table moved in the plan (the room's frame is the
@@ -1663,6 +1842,7 @@ fn room_surfaces<O>(o: O&, g: Gpu&) {
         let whole = mesh::Vertex { v.pos, v.normal, v.uv, v.ao, kind };
         glass_room.push(corner_map::room_vertex(whole, float2 { v.mat - kind, 0.0 }, float2_0));
     }
+    keep_window_verts(glass_room);
     if g.room_vb.id != 0 { o.gpu_release_mesh(g.room_vb, g.room_ib); }
     if g.window_vb.id != 0 { o.gpu_release_mesh(g.window_vb, g.window_ib); }
     g.room_vb, g.room_ib = o.gpu_mesh(bytes_of(room), bytes_of(room_indices));
@@ -1676,6 +1856,7 @@ fn room_surfaces<O>(o: O&, g: Gpu&) {
     }
     g.room_for = key;
     g.shell_table = room_shell::LIBRARY.table;
+    if lace_lit_once { lace_into_mesh(o, g); }
     g.mesh_ms = (clock() - t0) * 1000.0;
     if g.corner_map.id != 0 {
         o.gpu_flush();
@@ -1737,7 +1918,7 @@ fn put_paper<O>(o: O&, g: Gpu&) {
         g.lace_put = g.lace_way;
     }
     guard g.paper_mask.id == 0 else { return; }
-    g.paper_mask = put_mask(o, 0);
+    g.paper_mask = if paper_close_on() { put_paper_with_grain(o) } else { put_mask(o, 0) };
     g.plaster_tone = put_mask(o, 1);
     g.book_atlas = put_books(o);
     g.rug_map = put_rug(o);
@@ -1771,6 +1952,15 @@ fn put_stone<O>(o: O&, g: Gpu&) {
         at += 4 * w * w;
     }
     g.stone_tile_ms = (clock() - t0) * 1000.0;
+}
+
+// The window hardware's brass tile made and put on the GPU with its mips.
+fn put_brass_tile<O>(o: O&, g: Gpu&) {
+    let t0 = clock();
+    var px: u8[>..] = [];
+    room_shell::brass_tile(px);
+    g.brass_tile = put_rgba(o, px, room_shell::BRASS_SIDE, room_shell::BRASS_SIDE, room_shell::BRASS_MIPS);
+    g.brass_tile_ms = (clock() - t0) * 1000.0;
 }
 
 // The glass's wiping tile made and put on the GPU with its mips.
@@ -1838,10 +2028,10 @@ fn rgba_bytes(w0: i64, h0: i64, mips: i64) -> i64 {
     return total;
 }
 
-// An RGBA8 picture on the GPU, its top level first in px and the rest made there, each level
+// An RGBA8 picture on the GPU (or `format`'s), its top level first in px and the rest made there, each level
 // the mean of four of the level above.
-fn put_rgba<O>(o: O&, px: u8[>..]&, w0: i64, h0: i64, mips: i64) -> Texture {
-    let tex = o.gpu_sampled(w0, h0, mips, RGBA8);
+fn put_rgba<O>(o: O&, px: u8[>..]&, w0: i64, h0: i64, mips: i64, format: i32 = RGBA8) -> Texture {
+    let tex = o.gpu_sampled(w0, h0, mips, format);
     var at = 0;
     for level in mips {
         let w = w0 >> level;
@@ -1983,13 +2173,20 @@ fn srgb_byte(v: f32) -> u8 {
 // Mask `which` (draughts_material_mask's) on the GPU, R8 with its mips, each level the
 // mean of four texels of the one above; 0 where it isn't built in.
 extern fn draughts_material_mask(which: i64, out: u8[:], side: i64) -> bool;
+// The wallpaper's mask read from a file in place of the built-in one, where the light tuner
+// set it (--paper-mask: the engraved one, tools/materials/wallpaper_engrave.py).
+var paper_png: const u8[:] = "";
+fn material_mask(which: i64, out: u8[:], side: i64) {
+    if which == 0 && paper_png.len > 0 { draughts_gray_png(paper_png, out, side, side); }
+    else { draughts_material_mask(which, out, side); }
+}
 fn put_mask<O>(o: O&, which: i64) -> Texture {
     let side = surfaces::PAPER_SIDE;
     var mips = 0;
     while side >> mips > 0 { mips++; }
     var px: u8[>..] = [];
     px.resize(texels_with_mips(side), 0);
-    draughts_material_mask(which, px[0..side * side], side);
+    material_mask(which, px[0..side * side], side);
     let mask = o.gpu_sampled(side, side, mips, R8);
     var at = 0;
     for level in mips {
@@ -2010,6 +2207,74 @@ fn put_mask<O>(o: O&, which: i64) -> Texture {
     return mask;
 }
 
+// The wallpaper's mask with the paper's grain beside it, RG8 with its mips: r the mask as
+// put_mask puts it, g the grain (paper_grain), for ROOM_FRAG's paper_close.
+fn put_paper_with_grain<O>(o: O&) -> Texture {
+    let side = surfaces::PAPER_SIDE;
+    var mips = 0;
+    while side >> mips > 0 { mips++; }
+    var mask: u8[>..] = [];
+    mask.resize(side * side, 0);
+    material_mask(0, mask[..], side);
+    var px: u8[>..] = [];
+    px.resize(2 * texels_with_mips(side), 0);
+    for y in side {
+        for x in side {
+            px[2 * (y * side + x)] = mask[y * side + x];
+            px[2 * (y * side + x) + 1] = (clamp(paper_grain(x, y, side), 0.0, 1.0) * 255.0 + 0.5) as u8;
+        }
+    }
+    let tex = o.gpu_sampled(side, side, mips, RG8);
+    var at = 0;
+    for level in mips {
+        let s = side >> level;
+        if level > 0 {
+            let up = at - 8 * s * s;
+            for y in s {
+                for x in s {
+                    for c in 2 {
+                        let a = up + 2 * (2 * y * 2 * s + 2 * x) + c;
+                        let sum = px[a] as i64 + px[a + 2] + px[a + 4 * s] + px[a + 4 * s + 2];
+                        px[at + 2 * (y * s + x) + c] = ((sum + 2) / 4) as u8;
+                    }
+                }
+            }
+        }
+        o.gpu_upload(tex, level, px[at..at + 2 * s * s]);
+        at += 2 * s * s;
+    }
+    return tex;
+}
+
+// The paper's grain at texel (x, y) of a tile `side` a side, repeating with it: three value
+// noises 2, 4 and 8 texels a cell, the finest the most, about 0.5 with a spread of 0.25.
+fn paper_grain(x: i64, y: i64, side: i64) -> f32 {
+    return 0.5 + 0.9 * (grain_noise(x, y, side, 2, 0.0) - 0.5) + 0.7 * (grain_noise(x, y, side, 4, 11.0) - 0.5)
+               + 0.5 * (grain_noise(x, y, side, 8, 23.0) - 0.5);
+}
+
+// A value noise over texel (x, y)'s middle, `cell` texels a cell, its lattice repeating
+// every `side` texels (surfaces::floor_hash's hashes, shifted by `seed`).
+fn grain_noise(x: i64, y: i64, side: i64, cell: i64, seed: f32) -> f32 {
+    let cells = side / cell;
+    let fx: f32 = (x as f32 + 0.5) / cell;
+    let fy: f32 = (y as f32 + 0.5) / cell;
+    let ix = floor(fx);
+    let iy = floor(fy);
+    let ux = (fx - ix) * (fx - ix) * (3.0 - 2.0 * (fx - ix));
+    let uy = (fy - iy) * (fy - iy) * (3.0 - 2.0 * (fy - iy));
+    let i0 = (ix as i64) % cells;
+    let j0 = (iy as i64) % cells;
+    let i1: f32 = ((i0 + 1) % cells) as f32 + seed;
+    let j1: f32 = ((j0 + 1) % cells) as f32 + seed;
+    let a = surfaces::floor_hash(i0 as f32 + seed, j0 as f32 + seed);
+    let b = surfaces::floor_hash(i1, j0 as f32 + seed);
+    let c = surfaces::floor_hash(i0 as f32 + seed, j1);
+    let d = surfaces::floor_hash(i1, j1);
+    let low = a + (b - a) * ux;
+    return low + (c + (d - c) * ux - low) * uy;
+}
+
 // A square texture's texels, `side` a side, with all its mips.
 fn texels_with_mips(side: i64) -> i64 {
     var level = side * side;
@@ -2025,19 +2290,21 @@ fn texels_with_mips(side: i64) -> i64 {
 // masks, one byte a texel; the view out's two pictures, four.
 fn room_bytes(g: Gpu&) -> i64 {
     guard g.room_side > 0 else { return 0; }
-    let paper = if g.paper_mask.id != 0 { 2 * texels_with_mips(surfaces::PAPER_SIDE) + lace_bytes() } else { 0 };
+    let grain = if paper_close_on() { texels_with_mips(surfaces::PAPER_SIDE) } else { 0 };
+    let paper = if g.paper_mask.id != 0 { 2 * texels_with_mips(surfaces::PAPER_SIDE) + grain + lace_bytes() } else { 0 };
     let b = view_out::BAND_TEXELS;
     let k = view_out::OAK_TEXELS;
     let outside = if g.outside_band.id != 0 { 4 * (b.x * b.y + k.x * k.y) } else { 0 };
     let relief = if g.paint_tile.id != 0 { room_shell::relief_bytes() } else { 0 };
     let stone = if g.stone_tile.id != 0 { room_shell::stone_bytes() } else { 0 };
     let glass = if g.glass_tile.id != 0 { glass_tile::bytes() } else { 0 };
+    let brass = if g.brass_tile.id != 0 { room_shell::brass_bytes() } else { 0 };
     let floor = if g.floor_noise.id != 0 { 2 * surfaces::FLOOR_NOISE_SIDE * surfaces::FLOOR_NOISE_SIDE } else { 0 };
     let scratches = if g.scratch_tile.id != 0 { texels_with_mips(surfaces::SCRATCH_SIDE) } else { 0 };
     let rug = if g.rug_map.id != 0 { rgba_bytes(RUG_W, RUG_H, RUG_MIPS) } else { 0 };
     let tapestry = if g.tapestry_map.id != 0 { rgba_bytes(TAPESTRY_SIDE, TAPESTRY_SIDE, TAPESTRY_MIPS) } else { 0 };
     let stove = if g.stove_relief.id != 0 { room_shell::stove_relief_bytes() } else { 0 };
-    return 4 * 4 * texels_with_mips(g.room_side) + paper + outside + relief + stone + glass + floor + scratches + rug + tapestry + stove;
+    return 4 * 4 * texels_with_mips(g.room_side) + paper + outside + relief + stone + glass + brass + floor + scratches + rug + tapestry + stove;
 }
 
 // ROOM_FRAG's block: surfaces::Look, the room's frame, where its walls and fields are, the
@@ -2086,14 +2353,21 @@ struct SurfacesBlock {
     sheen:         float4,
     room_sun:      float4,
     paint_quiet:   float4,
-    paint_steps:   float4,         // unused, kept so the block and room_fixed stay as they are
+    paper_detail:  float4,         // the wallpaper close up (paper_detail)
     sill:          float4,
-    sill_steps:    float4[2],      // unused as paint_steps
+    lace_back:     float4,         // the light on the lace's window side, its mean over the cloth (lace_on_vertices)
+    physical:      float4,         // the lace's light from the room (probes_on_lace) and stove_glaze
     window_view:   float4,
+    shell_case:    float4,
     lace_shade:    float4,
     table_map:     float4[4],
     book_cover:    float4[32],
     book_label:    float4[8],
+    wood_oak:      float4[5],      // the panelling's finish (Wood, wood_rows)
+    wood_floor:    float4[5],      // the floor's
+    window_metal:  float4,         // room_shell::window_metal, last so room_fixed's spans stay
+    env_pano:      float4[3],      // the light tuner's panoramas (env_pano)
+    refl:          float4,         // the room's reflection: its probe (world), its levels (0 none)
 }
 fn surfaces_block(g: Gpu&) -> SurfacesBlock {
     var b = room_block(g);
@@ -2114,7 +2388,8 @@ fn surfaces_block(g: Gpu&) -> SurfacesBlock {
     b.shell = float4 { n, shell_face(s), surfaces::FLOOR_Y, metre };
     b.shell_mids = float4 { mids[0], mids[1], mids[2], room_shell::lace_hang };
     b.shell_niche = float4 { 0.5 * o.width, o.sill, o.height, o.rise };
-    b.shell_glass = float4 { o.glass.x * metre, o.glass.y * metre, room_shell::LACE_OFF * metre, g.room.opening.w };
+    b.shell_glass = float4 { o.glass.x * metre, o.glass.y * metre, room_shell::LACE_OFF * metre,
+                             if lace_lit(g) { -lace_slant.x } else { g.room.opening.w } };
     // The end walls' u, for the floor's darker band along every wall.
     let stove_end = room_shell::room_of(s, s.walls[room_shell::STOVE_WALL].a);
     let far_end = room_shell::room_of(s, s.walls[room_shell::FAR_WALL].a);
@@ -2159,6 +2434,10 @@ fn surfaces_block(g: Gpu&) -> SurfacesBlock {
         let door = room_shell::door_mid(s, c.wall);
         b.book_cases = float4 { abs(c.mid - door) * metre, 0.5 * c.width * metre, c.height, 0.0 };
     }
+    if g.refl_map.id != 0 && refl_on && physical_coat {
+        let p = refl_probe_of(b);
+        b.refl = float4 { p.x, p.y, p.z, REFL_LEVELS as f32 };
+    }
     return b;
 }
 
@@ -2170,10 +2449,15 @@ fn room_block(g: Gpu&) -> SurfacesBlock {
     let s = room_shell::LIBRARY;
     let window_v = shell_face(s);
     let away = s.table.y * surfaces::METRE;
-    SurfacesBlock { k.plank, k.planks, k.worn, k.paper, k.gold, float4 { f.along.x, f.along.y, f.into.x, f.into.y },
+    // The floor's planks' cup and tilt as the tuner sets them (floor_shape), else the look's.
+    let plank = if floor_shape.x >= 0.0 { float4 { k.plank.x, k.plank.y, k.plank.z, floor_shape.x } } else { k.plank };
+    let planks = if floor_shape.y >= 0.0 { float4 { k.planks.x, k.planks.y, floor_shape.y, k.planks.w } } else { k.planks };
+    // The lace as room_light describes it (task 124), lit by the bake's light.
+    let described = lace_lit(g);
+    SurfacesBlock { plank, planks, k.worn, paper_ground, paper_gold, float4 { f.along.x, f.along.y, f.into.x, f.into.y },
                     float4 { window_v, away, surfaces::FLOOR_FIELD, surfaces::WALL_FIELD },
                     model3d::f4(rooms::color_of(g.room.bounce) * g.room.bounce.w, g.room.room_exposure),
-                    float4 { tile, surfaces::PLASTER_TILE, surfaces::LACE_TILE, 0.0 }, k.plaster_shade, k.plaster_light,
+                    float4 { tile, surfaces::PLASTER_TILE, surfaces::LACE_TILE, if paper_metal { 1.0 } else { 0.0 } }, k.plaster_shade, k.plaster_light,
                     k.ceiling_shade, k.ceiling_light, k.paint,
                     k.lace_thread, float4_0, float4_0, float4_0, float4_0, k.stone, float4_0, k.brass,
                     model3d::f4(rooms::color_of(k.lace_light) * g.room.outside, k.lace_light.w),
@@ -2181,10 +2465,14 @@ fn room_block(g: Gpu&) -> SurfacesBlock {
                     float4_0, float4_0, float4_0, float4_0, float4_0, float4_0,
                     float4 { if g.book_fade > 0.0 { g.book_fade } else { 1.0 }, books::FADE_MAX / books::FADE_STEPS, books::CODES, 0.0 },
                     float4_0, float4_0, ssao_block_of(g), planar_block_of(g), planar_look_of(g), contact_block_of(g), sheen_look, room_sun,
-                    float4 { k.paint_quiet.x, k.paint_quiet.y, k.paint_quiet.z, k.paint_quiet.w * paint_relief }, float4 { 1.0, 1.0, 1.0, 0.0 }, k.sill,
-                    [float4 { 1.0, 1.0, 1.0, 1.0 }, float4 { 1.0, 0.0, 0.0, 0.0 }], window_view, lace_shade,
+                    float4 { k.paint_quiet.x, k.paint_quiet.y, k.paint_quiet.z, k.paint_quiet.w * paint_relief }, paper_detail, k.sill,
+                    if described { model3d::f4(lace_back_mean, lace_self) } else { float4 { 1.0, 1.0, 1.0, 1.0 } },
+                    if described { model3d::f4(lace_room_mean, stove_glaze) } else { float4 { lace_room.x + lace_back.x, lace_room.y + lace_back.y, lace_room.z + lace_back.z, stove_glaze } },
+                    window_view, shell_case_of(g),
+                    float4 { lace_shade.x, lace_shade.y, if lace_probed && light_baked(g) { 1.0 } else { 0.0 }, if described { room_light::LACE_THROUGH } else { 0.0 } },
                     table_map_shown(g),
-                    books::COVER, books::LABEL }
+                    books::COVER, books::LABEL, wood_rows(g, WOOD_OAK), wood_rows(g, WOOD_FLOOR),
+                    room_shell::window_metal, env_pano, float4_0 }
 }
 
 // The tree's map at TREE_LEVEL kept on the CPU for the shell's baked light, where it fits.
@@ -2228,8 +2516,8 @@ fn light_baked(g: Gpu&) -> bool { g.room_on && g.room.baked.x + g.room.baked.y >
 
 // What the shell's baked light is made from: the key, the room's light, the tree, the
 // casements' members' depth (panes.w), whether the props take their nine harmonics
-// (props_light), the rug in the floor's cells and the exact gather (room_light::rug_in_bake,
-// gather_exact), the table's top, the bounces and the sun's saturation on the room, and the bake's own
+// (props_light), the rug in the floor's cells, the exact gather and the niche's light
+// (room_light::rug_in_bake, gather_exact, niche_light), the table's top, the bounces and the sun's saturation on the room, and the bake's own
 // settings (room_light's bounce_grey, lace_source, gather_near), and whether the windows
 // have their shutters (room_shell::shutters_on), how far the lace hangs over the opening
 // (room_shell::lace_hang), and where the games table stands in the plan.
@@ -2239,7 +2527,7 @@ fn light_key(g: Gpu&) -> float4[LIGHT_KEY] {
     let r = g.room;
     return [f.light_dir, f.light_color, r.baked, r.shell_sun, f.tree, f.room, f.panes, f.room_axes,
             float4 { if props_light { 1.0 } else { 0.0 }, if room_light::rug_in_bake { 1.0 } else { 0.0 },
-                     if room_light::gather_exact { 1.0 } else { 0.0 }, if room_light::volumes_on { room_light::cavity_up + 1000 * room_light::cavity_across } else { 0.0 } },
+                     (if room_light::gather_exact { 1.0 } else { 0.0 }) + (if room_light::niche_light { 2.0 } else { 0.0 }), if room_light::volumes_on { room_light::cavity_up + 1000 * room_light::cavity_across } else { 0.0 } },
             float4 { mesh::TABLE_R, g.tree_ms as f32, light_bounces as f32, room_sun.x },
             float4 { room_light::bounce_grey, room_light::lace_source, room_light::gather_near,
                      (if room_shell::shutters_on { 1.0 } else { 0.0 }) + 2.0 * room_shell::lace_hang },
@@ -2261,6 +2549,9 @@ var props_bytes:   u8[PROPS_BYTES];
 var light_patches: room_light::Patch[room_light::BINS];
 var light_tree:    f32[room_light::RAYS];
 var light_bounce:  room_light::Bounce;
+// The lace's own light on the window wall in the probes' light toward the room
+// (room_light::LACE_WALL_FLOATS), which the lace's room side leaves out (lace_into_mesh).
+var light_lace_wall: f32[room_light::LACE_WALL_FLOATS];
 // How many times the room's light is thrown on after the sun's patches (room_light::BOUNCES;
 // 0 the patches alone, the tuner's --bounces), and each step's time in the last bake:
 // the sun's rays, the first light, each bounce, the half grid's gather, the probes.
@@ -2341,7 +2632,8 @@ fn bake_room_light<O>(o: O&, g: Gpu&) {
     room_light::gather_half(sun, light_bounce);
     light_steps[5] = (clock() - at) * 1000.0;
     at = clock();
-    room_light::bake(sun, light_patches, n, light_bounce, light_atlas[..room_light::ATLAS_FLOATS], light_props[..]);
+    room_light::bake(sun, light_patches, n, light_bounce, light_atlas[..room_light::ATLAS_FLOATS], light_props[..],
+                     light_lace_wall[..]);
     light_steps[6] = (clock() - at) * 1000.0;
     at = clock();
     if room_light::volumes_on {
@@ -2350,7 +2642,10 @@ fn bake_room_light<O>(o: O&, g: Gpu&) {
     }
     light_steps[7] = (clock() - at) * 1000.0;
     probes_on_table(g);
+    if lace_probed { probes_on_lace(); }
+    if room_light::lace_described && lace_probed { lace_on_vertices(o, g, sun); }
     meter_light = meter_of(light_bounce, sun.bounce_gain);
+    board_light = board_light_of(sun, light_bounce);
     let rows = if room_light::volumes_on { room_light::FULL_H } else { room_light::ATLAS_H };
     let floats = room_light::ATLAS_W * rows * 4;
     for i in floats {
@@ -2448,6 +2743,189 @@ fn probes_on_table(g: Gpu&) {
             table_probes[k * 3 + c] = float4 { v.x, wx, v.z, wz };
         }
     }
+}
+
+// The lace's light from the probes (ROOM_FRAG's lace with lace_probed, the light tuner's
+// --lace-fill probes), as baked_light reads them, the mean over the three windows' six
+// panels at nine heights: lace_room the light on its room side, toward the room half a cell
+// out from the panels' middles; lace_back on its window side where the niche hides the sky
+// (over the piers, at the panels' outer parts), toward the window at the cloth. In place of
+// the lace's old fill, the harmonics and the room's even bounce at full, which the other
+// surfaces no longer take under --light physical (task 122).
+var lace_probed = false;
+var lace_room = float3_0;
+var lace_back = float3_0;
+// The light on the lace's room side and window side, the means over its vertices
+// (lace_on_vertices, with room_light::lace_described).
+var lace_room_mean = float3_0;
+var lace_back_mean = float3_0;
+// The stove's glaze's albedo over its own (ROOM_FRAG's STOVE_GLAZE), 0 as made (the light
+// tuner's --stove-glaze, --light physical only).
+var stove_glaze: f32 = 0.0;
+fn probes_on_lace() {
+    let s = room_shell::LIBRARY;
+    let face = s.walls[room_shell::WINDOW_WALL].a.y - room_shell::LACE_MIDDLE[0].y;
+    var room = float3_0;
+    var back = float3_0;
+    var n = 0;
+    for k in s.count {
+        let o = s.openings[k];
+        guard o.kind == room_shell::WINDOW else { continue; }
+        for side in 2 {
+            let sign: f32 = if side == 0 { -1.0 } else { 1.0 };
+            for j in 9 {
+                let h = 0.2 + 0.4 * j;
+                // The room's v grows away from the window wall, so +1 is toward the room.
+                room = room + probe_light(float3 { o.mid + 0.72 * sign, face - 0.5 * room_light::CELL, h }, 1.0);
+                back = back + probe_light(float3 { o.mid + 0.85 * sign, face, h }, -1.0);
+                n++;
+            }
+        }
+    }
+    lace_room = room * (1.0 / max(n, 1));
+    lace_back = back * (1.0 / max(n, 1));
+}
+// The lace's light on each vertex under room_light::lace_described (task 124), after each
+// bake. On its window side what it sees: the glazing's sky, its niche's faces and the window
+// wall (room_light::lace_views, kept in the vertex's box at the mesh's making; the wall's own
+// light by it, room_light::window_wall_light). On its room side the probes' light half a cell out,
+// less what the folds beside it hide (FOLD_HIDDEN over FOLD_DEEP of its corner's x, its
+// hidden share), where it sees the cloth beside it: through its open part the wall's light,
+// its thread the room's light sent back and what the cloth there throws on into the room
+// (room_light::lace_glow, the sun and sky on its window side). The window side's view of the
+// wall likewise meets the folds beside it, at their other phase (FOLD_HIDDEN less the room
+// side's hidden share): through their open part the room's light, their thread the window
+// side's sent back and the room's sent on. Each as its share of the cloth's mean (lace_room_mean,
+// lace_back_mean): the room side's in the vertex's corner's y, the window side's in its
+// material's fraction over LACE_BACK_SCALE (ROOM_FRAG's lace).
+let WINDOW_VERTS = 16384;
+let LACE_BACK_SCALE: f32 = 8.0;
+var window_verts: corner_map::RoomVertex[WINDOW_VERTS];
+var window_vert_count = 0;
+var lace_lums: float2[WINDOW_VERTS];
+var lace_sun = room_light::Sun { float3_0, float3_0, float3_0, float4_0, 0.0, 0.0 };
+var lace_lit_once = false;
+fn keep_window_verts(verts: corner_map::RoomVertex[>..]&) {
+    window_vert_count = 0;
+    guard room_light::lace_described && lace_probed && verts.len <= WINDOW_VERTS else { return; }
+    for v, i in verts {
+        var w = v;
+        if floor(v.mat + 0.001) == surfaces::MAT_LACE {
+            let p, n = plan_of(v.pos, v.normal);
+            let f = room_light::lace_views(p, n);
+            w.box = float2 { f.x, f.y };
+        }
+        window_verts[i] = w;
+    }
+    window_vert_count = verts.len;
+}
+// Whether the lace is lit as room_light describes it (ROOM_FRAG's lace_shade.w, LIGHT_FN's
+// lace_shadow by shell_glass.w under 0).
+fn lace_lit(g: Gpu&) -> bool { room_light::lace_described && lace_probed && light_baked(g) && lace_lit_once && window_vert_count > 0 }
+// The lace as one flat sheet for the sun (room_light::lace_flat: its folds' slant and the
+// density on the mask's blurred value; LIGHT_FN's lace_shadow by shell_glass.w and shell_case.y).
+var lace_slant = float2 { 1.0, 0.8 };
+// The sun's share through the cloth itself to its room side (lace_back.w): one crossing of
+// the flat sheet, the mask at its mean.
+var lace_self: f32 = 1.0;
+fn lace_on_vertices<O>(o: O&, g: Gpu&, sun: room_light::Sun) {
+    lace_slant = room_light::lace_flat(float3_0 - sun.toward);
+    lace_self = pow(1.0 - lace_slant.y * 0.5137, lace_slant.x);
+    lace_sun = sun;
+    lace_lit_once = true;
+    lace_into_mesh(o, g);
+}
+fn lace_into_mesh<O>(o: O&, g: Gpu&) {
+    guard window_vert_count > 0 && g.window_vb.id != 0 else { return; }
+    let sky = room_light::lace_sky(lace_sun);
+    let niches: float3[3] = [room_light::lace_niche(lace_sun, light_bounce, 0), room_light::lace_niche(lace_sun, light_bounce, 1),
+                             room_light::lace_niche(lace_sun, light_bounce, 2)];
+    let face = room_light::wall_face() - 0.5 * room_light::CELL;
+    let thread = 1.0 - room_light::lace_open_share(0.5);
+    let albedo = room_light::lace_albedo();
+    let through = room_light::LACE_THROUGH;
+    var front_sum = float3_0;
+    var back_sum = float3_0;
+    var n = 0;
+    for i in window_vert_count {
+        let v .= window_verts[i];
+        guard floor(v.mat + 0.001) == surfaces::MAT_LACE else { continue; }
+        let p, nrm = plan_of(v.pos, v.normal);
+        let wall = room_light::window_wall_light(lace_sun, light_bounce, p);
+        let window_part = sky * v.box.x + niches[room_light::window_near(p)] * (v.box.y - v.box.x);
+        let seen = window_part + wall * (1.0 - v.box.y);
+        let room = probe_light(float3 { p.x, face, p.z }, 1.0, true);
+        let hidden = min(v.corner.x * (room_shell::FOLD_HIDDEN / room_shell::FOLD_DEEP), 1.0);
+        let glow = room_light::lace_glow(light_bounce, p, seen);
+        let beside = wall * (1.0 - thread) + (albedo * (room * (1.0 - through)) + glow) * thread;
+        let front = room * (1.0 - hidden) + beside * hidden;
+        let hidden_back = max(room_shell::FOLD_HIDDEN - hidden, 0.0);
+        let beside_back = room * (1.0 - thread) + albedo * (seen * (1.0 - through) + room * through) * thread;
+        let back = window_part + (wall * (1.0 - hidden_back) + beside_back * hidden_back) * (1.0 - v.box.y);
+        front_sum = front_sum + front;
+        back_sum = back_sum + back;
+        n++;
+        lace_lums[i] = float2 { lum(front), lum(back) };
+    }
+    guard n > 0 else { return; }
+    lace_room_mean = front_sum * (1.0 / n);
+    lace_back_mean = back_sum * (1.0 / n);
+    let fl = max(lum(lace_room_mean), 1e-9);
+    let bl = max(lum(lace_back_mean), 1e-9);
+    for i in window_vert_count {
+        let v .= window_verts[i];
+        guard floor(v.mat + 0.001) == surfaces::MAT_LACE else { continue; }
+        v.corner.y = lace_lums[i].x / fl;
+        v.mat = surfaces::MAT_LACE + min(lace_lums[i].y / (bl * LACE_BACK_SCALE), 0.99);
+    }
+    o.gpu_update(g.window_vb, bytes_of(window_verts[..window_vert_count]));
+}
+// A point and normal of the room's mesh (its own frame, ROOM_VERT's a_pos: u along the window
+// wall, v into the room) in the plan's (metres, z up).
+fn plan_of(p: float3, n: float3) -> float3, float3 {
+    let t = room_shell::LIBRARY.table;
+    return float3 { t.x - p.x / surfaces::METRE, t.y - p.z / surfaces::METRE, (p.y - surfaces::FLOOR_Y) / surfaces::METRE },
+           float3 { -n.x, -n.z, n.y };
+}
+fn lum(c: float3) -> f32 { 0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z }
+
+// The grid's probes' light at a plan point (x, y, metres up) toward +v (toward 1) or -v,
+// trilinear as baked_light; without_lace leaves out the lace's own light on the window wall
+// (light_lace_wall), toward +v only.
+fn probe_light(p: float3, toward: f32, without_lace: bool = false) -> float3 {
+    let s = room_shell::LIBRARY;
+    let metre = surfaces::METRE;
+    let corner = room_shell::room_of(s, float2 { s.walls[room_shell::FAR_WALL].a.x - room_light::INSET, room_light::PLAN_Y0 });
+    let cell = room_light::CELL * metre;
+    let at = room_shell::room_of(s, float2 { p.x, p.y });
+    let gx = clamp((at.x - corner.x) / cell, 0.0, room_light::NX - 1.0);
+    let gh = clamp((p.z - room_light::INSET) / room_light::CELL, 0.0, room_light::NH - 1.0);
+    let gz = clamp((at.y - corner.y) / cell, 0.0, room_light::NZ - 1.0);
+    let x0 = floor(gx) as i64;
+    let h0 = floor(gh) as i64;
+    let z0 = floor(gz) as i64;
+    let x1 = min(x0 + 1, room_light::NX - 1);
+    let h1 = min(h0 + 1, room_light::NH - 1);
+    let z1 = min(z0 + 1, room_light::NZ - 1);
+    let fx = gx - x0;
+    let fh = gh - h0;
+    let fz = gz - z0;
+    var c3: f32[3] = [0.0; 3];
+    for c in 3 {
+        var v = float4_0;
+        for q in 8 {
+            let px = if (q & 1) != 0 { x1 } else { x0 };
+            let ph = if (q & 2) != 0 { h1 } else { h0 };
+            let pz = if (q & 4) != 0 { z1 } else { z0 };
+            let w = (if (q & 1) != 0 { fx } else { 1.0 - fx }) * (if (q & 2) != 0 { fh } else { 1.0 - fh })
+                    * (if (q & 4) != 0 { fz } else { 1.0 - fz });
+            let a = 4 * ((c * room_light::NZ + pz) * room_light::ATLAS_W + ph * room_light::NX + px);
+            v = v + float4 { light_atlas[a], light_atlas[a + 1], light_atlas[a + 2], light_atlas[a + 3] } * w;
+            if without_lace { v.x -= w * light_lace_wall[4 * (pz * room_light::ATLAS_W + ph * room_light::NX + px) + c]; }
+        }
+        c3[c] = max(v.x + toward * v.w, 0.0);
+    }
+    return float3 { c3[0], c3[1], c3[2] };
 }
 
 // The nine harmonics' light toward d.
@@ -2967,7 +3445,7 @@ fn tree_block(g: Gpu&, samples: i32) -> TreeBlock {
     let from = a - b / (0.85 * far);
     let keep: f32 = 1e-4;
     let squeeze = (1.0 - keep - from) / max(a - from, 1e-6);
-    return TreeBlock { model3d::f4(o, samples), tree_light, float4 { g.room.outside, tree_shade, tree_spread, tree_twig_px },
+    return TreeBlock { model3d::f4(o, samples), tree_light, float4 { seen_outside(g), tree_shade, tree_spread, tree_twig_px },
                        float4 { from, squeeze, radians(tree_flutter.x), tree_flutter.y }, tree_tint, g.tree.layers,
                        float4 { if tree_bark { 1.0 } else { 0.0 }, tree_relief, trees::bark_age_scale(), trees::bark_age_from() },
                        float4 { tree_scatter, tree_rough, 0.0, 0.0 }, float4 { tree_detail, tree_albedo, tree_lichen, tree_spec } };
@@ -3523,6 +4001,7 @@ fn draw<O>(o: O&, g: Gpu&, view_proj: Mat, eye: float3, out: Texture, screen: in
         g.shadow_dirty = false;
     }
     occlusion(o, g);
+    refl_map(o, g);
     // With the window's glow the pass draws into the image, and the glow adds it into the
     // target; not where the image is the target (the app's kept image, which shows no shell).
     let glowing = bloom_shown(g) && out.id != 0;
@@ -3853,8 +4332,8 @@ fn planar_block_of(g: Gpu&) -> float4 {
     return float4 { g.room.planar.x, view, across * 0.5 * g.planar_size.x, PLANAR_MIPS - 1 };
 }
 fn planar_look_of(g: Gpu&) -> float4 {
-    guard planar_seen_on_floor(g) else { return float4_0; }
-    return float4 { g.room.planar.z, g.room.planar.y, 0.0, 0.0 };
+    guard planar_seen_on_floor(g) else { return float4 { 0.0, 0.0, floor_box.x, floor_box.y }; }
+    return float4 { g.room.planar.z, g.room.planar.y, floor_box.x, floor_box.y };
 }
 // Whether the room's floor sees the mirror this frame (drawn with g.room_planar).
 fn planar_seen_on_floor(g: Gpu&) -> bool { g.planar_current && g.planar_map.id != 0 && g.room_planar.id != 0 }
@@ -3866,6 +4345,10 @@ fn mirror_surfaces_block(g: Gpu&) -> SurfacesBlock {
     b.planar = float4_0;
     b.planar_look = float4_0;
     b.contact = float4_0;
+    b.refl = float4_0;
+    // The mirror's world reads the woods' fields (room_textures): a picture's way as ours.
+    b.wood_oak[2].w = min(b.wood_oak[2].w, WOOD_STAINED as f32);
+    b.wood_floor[2].w = min(b.wood_floor[2].w, WOOD_STAINED as f32);
     return b;
 }
 
@@ -3883,6 +4366,18 @@ fn pre_place_or_stand_in(g: Gpu&) -> Texture { if g.pre_place.id != 0 { g.pre_pl
 // strength (0 none), y its roughness, z the paper's share, w the tuner's view (1: the sun's
 // highlights alone, ×4). The tuner's --sheen.
 var sheen_look = float4 { 2.0, 0.8, 1.0, 0.0 };
+// The wallpaper's ground and print (sRGB and roughness, surfaces::Look's paper and gold), and
+// with physical_coat whether the print is a metal (gold its colour at normal incidence) over
+// a matt ground. The light tuner's --paper-ground, --paper-gold and --paper-metal.
+var paper_ground = surfaces::LOOK.paper;
+var paper_gold = surfaces::LOOK.gold;
+var paper_metal = false;
+// The wallpaper close up with physical_coat and paper_metal (ROOM_FRAG's paper_close), each 0
+// off: x the print's sharp outline and lines, y the powder's tone and flecks, z the
+// paper's grain, w its relief; all 0 keeps the mask flat, and the mask without its grain
+// (paper_grain). The light tuner's --paper-detail.
+var paper_detail = float4_0;
+fn paper_close_on() -> bool { return paper_detail.x != 0.0 || paper_detail.y != 0.0 || paper_detail.z != 0.0 || paper_detail.w != 0.0; }
 // Whether one of the light tuner's views of the room is on (the screen's occlusion, the
 // indirect light, the sun's highlights, the floor's reflection alone): the room's pipelines
 // then carry their code (shaders::ROOM_VIEWS), else they leave it out.
@@ -3989,7 +4484,9 @@ let METER_GREY: f32 = 0.18;
 // The camera's grade under AgX, a season's (GRADES): ev stops over the meter (with
 // camera_ev), white the white balance's gains on the light (green 1), and a look on AgX's
 // curve as Blender's AgX looks: (v * slope + offset) ^ power, then the saturation round its
-// luminance. Autumn's is fitted to the autumn reference's regions (task 122, the sixth step).
+// luminance. Autumn's is a light touch over the light, whose colour comes from the season's air
+// (task 122, 2026-11-27: a third of the sixth step's 1.3, 1, 0.6 and power 0.8, which was fitted
+// to the autumn reference's regions under a clear sky's blue light).
 struct Grade {
     ev:         f32    = 0.0,
     white:      float3 = float3 { 1.0, 1.0, 1.0 },
@@ -3999,14 +4496,15 @@ struct Grade {
     saturation: f32    = 1.0,
 }
 // By looks' season: autumn, winter (neutral, not tuned yet), spring, summer.
-let GRADES: Grade[4] = [Grade { -3.6, float3 { 1.3, 1.0, 0.6 }, 1.0, 0.0, 0.8, 1.0 }, Grade {}, Grade {}, Grade {}];
+let GRADES: Grade[4] = [Grade { -3.6, float3 { 1.1, 1.0, 0.85 }, 1.0, 0.0, 0.9, 1.0 }, Grade {}, Grade {}, Grade {}];
 var grade = Grade {};
 fn meter_of(b: room_light::Bounce&, gain: f32) -> f32 {
     var sum:  f32 = 0.0;
     var area: f32 = 0.0;
     for c in room_light::LACE_C0 {
         let a = b.cells[c].area;
-        guard a > 0.0 else { continue; }
+        // Not the inner casements' fronts (niche_light), whose sunlit tops and sides they carry.
+        guard a > 0.0 && (c < room_light::CASE_C0 || c >= room_light::TABLE_C) else { continue; }
         let l = b.seen[c] + b.sun[c] * (gain / (PI * a));
         sum += a * log2(max(0.2126 * l.x + 0.7152 * l.y + 0.0722 * l.z, 1e-8));
         area += a;
@@ -4014,12 +4512,93 @@ fn meter_of(b: room_light::Bounce&, gain: f32) -> f32 {
     let two: f32 = 2.0;
     return if area > 0.0 { pow(two, sum / area) } else { 0.0 };
 }
+// The camera's board meter (the light tuner's --board-meter, on under --light physical):
+// where the board fills the frame, the camera exposes for it as a photographer meters the
+// subject, and the room round it falls darker; in the room's wide views, the room's meter.
+// board_light is the light leaving the board's middle as meter_of takes the table's top
+// (its bounce and sky, and the sun through the windows on the board, room_light::board_sun),
+// at the bake. The camera exposes it to METER_GREY times 2 to BOARD_KEY, but only ever
+// darker than the room's exposure: a board in shade leaves the room's. Its weight is the
+// board's share of the frame from BOARD_SHARE.x (none) to .y (all), smoothly, so a walk or
+// the camera's ease changes it without a step (task 122, 2026-11-27).
+var board_meter = false;
+var board_light: f32 = 0.0;
+let BOARD_KEY: f32 = 1.5;
+let BOARD_SHARE = float2 { 0.03, 0.25 };
+fn board_light_of(sun: room_light::Sun, b: room_light::Bounce&) -> f32 {
+    let r = mesh::FIELD * 1.128 / surfaces::METRE;     // the field's area as a disc
+    let l = b.seen[room_light::TABLE_C] + room_light::board_sun(sun, light_tree[..], r) * (sun.bounce_gain / PI);
+    return 0.2126 * l.x + 0.7152 * l.y + 0.0722 * l.z;
+}
+// The board's share of the frame: its outer square (the frame's edge, on the table's top)
+// projected by the view, cut to the near plane and to the picture, its area over the
+// picture's. Fixed arrays, no allocation; a few dozen flops a frame.
+fn board_share(m: Mat) -> f32 {
+    let h = mesh::INNER + mesh::FRAME_W;
+    let corners: float3[4] = [float3 { -h, 0.0, -h }, float3 { h, 0.0, -h }, float3 { h, 0.0, h }, float3 { -h, 0.0, h }];
+    var clip: float4[4] = [float4_0; 4];
+    for c, i in corners { clip[i] = m.c0 * c.x + m.c1 * c.y + m.c2 * c.z + m.c3; }
+    // Against the near side (w over a small floor), then into the picture's plane.
+    let near: f32 = 1e-3;
+    var a: float2[16] = [float2_0; 16];
+    var n = 0;
+    for i in 4 {
+        let p = clip[i];
+        let q = clip[(i + 1) % 4];
+        if p.w > near { a[n] = float2 { p.x / p.w, p.y / p.w }; n++; }
+        if (p.w > near) != (q.w > near) {
+            let t = (near - p.w) / (q.w - p.w);
+            let e = p + (q - p) * t;
+            a[n] = float2 { e.x / e.w, e.y / e.w };
+            n++;
+        }
+    }
+    // Against the picture's four edges, -1 to 1 each way.
+    var b: float2[16] = [float2_0; 16];
+    for side in 4 {
+        var k = 0;
+        let axis = side / 2;
+        let s: f32 = if side % 2 == 0 { -1.0 } else { 1.0 };
+        for i in n {
+            let p = a[i];
+            let q = a[(i + 1) % n];
+            let pv = if axis == 0 { p.x } else { p.y };
+            let qv = if axis == 0 { q.x } else { q.y };
+            let p_in = pv * s <= 1.0;
+            let q_in = qv * s <= 1.0;
+            if p_in { b[k] = p; k++; }
+            if p_in != q_in && k < 16 {
+                let t = (s - pv) / (qv - pv);
+                b[k] = p + (q - p) * t;
+                k++;
+            }
+        }
+        n = k;
+        for i in n { a[i] = b[i]; }
+    }
+    var area: f32 = 0.0;
+    for i in n {
+        let p = a[i];
+        let q = a[(i + 1) % n];
+        area += p.x * q.y - q.x * p.y;
+    }
+    return min(abs(area) * 0.125, 1.0);
+}
+// The board meter's weight in this frame, 0 to 1.
+fn board_weight(g: Gpu&) -> f32 {
+    let t = clamp((board_share(g.frame.view_proj) - BOARD_SHARE.x) / (BOARD_SHARE.y - BOARD_SHARE.x), 0.0, 1.0);
+    return t * t * (3.0 - 2.0 * t);
+}
+// The stops the board meter takes off the room's exposure at full weight (0 or less).
+fn board_cut() -> f32 { min(log2(meter_light / board_light) + BOARD_KEY, 0.0) }
 // What the tone pass multiplies the HDR target's light by before AgX: 1 unless metered. The
 // eye's veil is added divided by it, so it adds to the picture what it adds without it.
 fn camera_exposure(g: Gpu&) -> f32 {
     guard camera_toe > 2.5 && meter_light > 0.0 else { return 1.0; }
     let two: f32 = 2.0;
-    return METER_GREY * pow(two, camera_ev + grade.ev) / (meter_light * max(g.frame.params.x * g.room.room_exposure, 1e-6));
+    let room = METER_GREY * pow(two, camera_ev + grade.ev) / (meter_light * max(g.frame.params.x * g.room.room_exposure, 1e-6));
+    guard board_meter && board_light > 0.0 else { return room; }
+    return room * pow(two, board_weight(g) * board_cut());
 }
 fn hdr_tone_of(g: Gpu&) -> HdrTone {
     let glow = glow_shown(g);
@@ -4228,6 +4807,7 @@ struct DustBlock {
     shell_glass: float4,
     shell_sun:   float4,
     window_view: float4,
+    shell_case:  float4,
     u:           float4,
     v:           float4,
     w:           float4,
@@ -4239,7 +4819,7 @@ struct DustBlock {
 fn dust_block(g: Gpu&) -> DustBlock {
     var b = DustBlock { model3d::f4(dust.low, wind_time), model3d::f4(dust.span, 0.0),
                         float4 { 0.0, dust.blur, dust.bright, dust.focus }, float4 { 0.0, dust.ahead, 0.0, 0.0 },
-                        float4_0, float4_0, float4_0, float4_0, float4_0, float4_0, float4_0, float4_0,
+                        float4_0, float4_0, float4_0, float4_0, float4_0, float4_0, float4_0, float4_0, float4_0,
                         model3d::f4(dust.u, 0.0), model3d::f4(dust.v, 0.0), model3d::f4(dust.w, 0.0),
                         float4 { 0.0, 0.0, dust.fibres, dust.fibre_width }, dust.air,
                         float4 { dust.point_px, dust.glints, g.room.shell_sun.y * g.room.room_exposure, surfaces::METRE },
@@ -4262,6 +4842,7 @@ fn dust_block(g: Gpu&) -> DustBlock {
     b.shell_glass = s.shell_glass;
     b.shell_sun = s.shell_sun;
     b.window_view = s.window_view;
+    b.shell_case = s.shell_case;
     // Only the sun straight through the glass lights a mote, not the light the lace
     // scatters on.
     b.window_view.y = 0.0;
@@ -4321,6 +4902,7 @@ struct HazeBlock {
     shell_glass: float4,
     shell_sun:   float4,
     window_view: float4,
+    shell_case:  float4,
     light:       float4,
     look:        float4,
     plane:       float4,
@@ -4338,6 +4920,7 @@ struct HazeAdd { pixel: float4 }
 // left to right, into xs, and its rows, upward, into ys; how many of each. The lower sash is
 // one pane across a leaf and two up, the upper three by three, between the bars.
 fn casement_sash(niche: float4, upper: bool, xs: float2[12]&, ys: float2[12]&) -> int2 {
+    if room_shell::box_window_on { return room_shell::box_panes(room_shell::window_at(0.0), upper, xs, ys); }
     let bar: f32 = 0.024;
     let s = niche.y;
     let h = niche.y + niche.z;
@@ -4408,7 +4991,7 @@ fn haze_block(g: Gpu&, size: int2) -> HazeBlock {
     let along = float2 { s.axes.x, s.axes.y };
     let nw = float2 { -s.axes.z, -s.axes.w };
     let toward = l.x * nw.x + l.z * nw.y;
-    var b = HazeBlock { s.axes, s.tile, s.shell, s.shell_mids, s.shell_niche, s.shell_glass, s.shell_sun, s.window_view,
+    var b = HazeBlock { s.axes, s.tile, s.shell, s.shell_mids, s.shell_niche, s.shell_glass, s.shell_sun, s.window_view, s.shell_case,
                         float4_0, float4_0, float4_0, float4_0, float4 { 1.0 / size.x, 1.0 / size.y, haze.toward, 0.0 },
                         float4_0, float4_0, float4_0 };
     haze_count = 0;
@@ -4494,6 +5077,13 @@ struct ShellBlock {
     shell_glass: float4,
     shell_sun:   float4,
     window_view: float4,
+    shell_case:  float4,
+}
+// The shell's windows' casements: x 1 with task 127's box window (room_shell::box_window_on),
+// 0 window B's; y the lace's density as one flat sheet where it is lit as described (lace_lit,
+// lace_slant), else 0; z, w kept for a sash's opening.
+fn shell_case_of(g: Gpu&) -> float4 {
+    return float4 { if room_shell::box_window_on { 1.0 } else { 0.0 }, if lace_lit(g) { lace_slant.y } else { 0.0 }, 0.0, 0.0 };
 }
 fn shell_block(g: Gpu&) -> ShellBlock {
     var b = default<ShellBlock>();
@@ -4507,6 +5097,7 @@ fn shell_block(g: Gpu&) -> ShellBlock {
     b.shell_glass = s.shell_glass;
     b.shell_sun = s.shell_sun;
     b.window_view = s.window_view;
+    b.shell_case = s.shell_case;
     return b;
 }
 // Whether the board's pass lights the board and the table through the shell's windows: its

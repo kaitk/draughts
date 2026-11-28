@@ -73,7 +73,8 @@ let WINDOW_MAP_HEAD = """
     layout(set = 2, binding = 0) uniform sampler2D tree_map;
     layout(set = 2, binding = 1) uniform sampler2D lace_mask;
     layout(set = 3, binding = 1) uniform Shell { vec4 axes; vec4 tile; vec4 shell; vec4 shell_mids; vec4 shell_niche;
-                                                 vec4 shell_glass; vec4 shell_sun; vec4 window_view; };
+                                                 vec4 shell_glass; vec4 shell_sun; vec4 window_view;
+                                                 vec4 shell_case; };
     // x: 1 the tree's light baked in (render3d::window_map_tree).
     layout(set = 3, binding = 2) uniform WindowMapBake { vec4 map_tree; };
     """;
@@ -234,6 +235,12 @@ let ROOM_HEAD = """
     layout(set = 2, binding = 10) uniform sampler2D ssao_map;
     layout(set = 2, binding = 11) uniform sampler2D pre_place;
     #endif
+    #if defined(PHYSICAL_COAT) && defined(SHARP_BOX) && !defined(NO_SSAO) && !defined(PLANAR_FLOOR)
+    // The room's reflection (render3d::refl_pass, task 131): the room from its probe in an
+    // octahedral map, a level a roughness, in the room's units.
+    #define REFL_MAP 1
+    layout(set = 2, binding = 12) uniform sampler2D refl_map;
+    #endif
     #ifdef PLANAR_FLOOR
     // The room mirrored in the floor (render3d::planar_pass): its light in the room's units,
     // a the distance from the floor to what it shows along the reflection, with its mips.
@@ -281,6 +288,9 @@ let ROOM_HEAD = """
     #ifndef NO_SSAO
     layout(set = 2, binding = 7) uniform sampler2D ssao_map;
     layout(set = 2, binding = 8) uniform sampler2D pre_place;
+    // The window hardware's antique brass (room_shell::brass_tile): the rank, the pits; not on
+    // the phone's tier, which takes its mean.
+    layout(set = 2, binding = 9) uniform sampler2D brass_tile;
     #endif
     #endif
     #ifdef ROOM_GLASS
@@ -341,20 +351,31 @@ let ROOM_HEAD = """
     // y its reach in world units), baked into corner_map, not read here; ssao: the room's ambient occlusion (SSAO_FN); planar: the
     // floor's mirror (render3d::planar_block): x how strong (0 none, the room's box seen
     // instead), y the tuner's views, z the map's texels a world unit spans at w 1, w its
-    // last mip; planar_look: x the boards' own wax, y the blur over the wax's lobe; contact:
+    // last mip; planar_look: x the boards' own wax, y the blur over the wax's lobe, z and w the matt floor's
+    // reflection (render3d::floor_box); contact:
     // the sun's contact shadows (render3d::contact_look); sheen: the sun's broad sheen
     // (render3d::sheen_look); room_sun: the sun's saturation on the room, the panelling oak's
     // share of it, its saturation and share of the sheen (render3d::room_sun); paint_quiet:
-    // the quiet paint (surfaces::Look's); paint_steps: unused, kept so the block's layout
-    // and room_fixed's constants stay; sill: the sills' limestone (surfaces::Look's);
-    // sill_steps: unused as paint_steps; window_view: the window view's steps' strengths, 1 as made
+    // the quiet paint (surfaces::Look's); paper_detail: the wallpaper close up under
+    // PHYSICAL_COAT (render3d::paper_detail, paper_close's); sill: the sills' limestone
+    // (surfaces::Look's); lace_back: with lace_shade.w, the light on the lace's window side, its
+    // mean over the cloth (render3d::lace_on_vertices), w the sun's share through the cloth to
+    // its room side (render3d::lace_self); physical: under the light tuner's
+    // --light physical, xyz the probes' light on the lace's room side (render3d::probes_on_lace,
+    // with its window side's added; with lace_shade.w its mean over the cloth alone), taken in
+    // place of its old fill with lace_shade.z 1, w the stove's glaze's albedo over STOVE_GLAZE's
+    // (0 as made; render3d::stove_glaze); window_view: the window view's steps' strengths, 1 as made
     // (render3d::window_view: the lace's sun, its scattered light below, the glass's film,
-    // its scratches); lace_shade: the lace's room-side fill, x what is left of it where
+    // its scratches); shell_case: the casements' layout (render3d::shell_case_of); lace_shade: the lace's room-side fill, x what is left of it where
     // neither the sun nor the sky behind the niche reaches the cloth (1 as made), y how much
-    // the folds beside it hide (render3d::lace_shade); table_map:
+    // the folds beside it hide (render3d::lace_shade), w over 0 the lace as model3d's
+    // room_light describes it, the share of its thread's light scattered on through
+    // (render3d::room_block's described); table_map:
     // the table's own map's rows (TABLE_MAP_FN);
     // book_cover and book_label: books::COVER and books::LABEL (sRGB), the label's table
-    // ending in gilt, ink, the page edges plain and sprinkled.
+    // ending in gilt, ink, the page edges plain and sprinkled. wood_oak and wood_floor: the
+    // panelling's and the floor's finish under PHYSICAL_COAT (render3d::Wood, the tuner's
+    // --woods).
     layout(set = 3, binding = 1) uniform Surfaces {
         vec4 plank;
         vec4 planks;
@@ -397,14 +418,21 @@ let ROOM_HEAD = """
         vec4 sheen;
         vec4 room_sun;
         vec4 paint_quiet;
-        vec4 paint_steps;
+        vec4 paper_detail;
         vec4 sill;
-        vec4 sill_steps[2];
+        vec4 lace_back;
+        vec4 physical;
         vec4 window_view;
+        vec4 shell_case;
         vec4 lace_shade;
         vec4 table_map[4];
         vec4 book_cover[32];
         vec4 book_label[8];
+        vec4 wood_oak[5];
+        vec4 wood_floor[5];
+        vec4 window_metal;
+        vec4 env_pano[3];
+        vec4 refl;
     };
     """;
 
@@ -470,6 +498,48 @@ let ROOM_FRAG = """
     // The chairs at the table (mesh::CHAIRS): each seat's middle (x, z) and its turn's sine
     // and cosine; a foot's place from it across and forward (world units, chairs.goose's
     // legs' and back's feet), front and back, and the sphere at its foot that hides the sky.
+    // The windows' hardware (room_shell's box window): a dark bronze, its colour at normal
+    // incidence (sRGB) and roughness (the second of build/notes/box-window/hardware.html's three).
+    const vec4 WINDOW_BRASS = vec4(0.34, 0.25, 0.17, 0.5);
+    // How much of the panes beside it the hardware's reflection sees (niche_seen): window_metal.w.
+    // Task 129's antique brass (window_metal.x 1 to 5, room_shell::window_metal): one aged yellow
+    // brass in three states, bare (C260's f0), a light tarnish and dark deposits, their
+    // metalness and roughness; which covers a point is a threshold on the brass tile's rank
+    // (room_shell::brass_tile), soft over BRASS_EDGE. A level sets the share bare and the share
+    // deposit, a gain on the tarnish and deposits (on the bare metal to BRASS_BARE_POWER), the
+    // tarnish's tint, and the mean colour the colour's mottling is pulled toward
+    // (tools/blender/brass_tile.py --levels; level 5 has bronze B's mean). The rank is sunk by
+    // BRASS_SINK on all the hardware, as Cycles rendered every level the user judged (about
+    // half of it deposit, the bare metal only where rubbed, BRASS_RUB times the wear squared);
+    // BRASS_FAR and BRASS_FAR_SURFACE are the sunk material's mean colour, roughness and
+    // metalness, which the mottling fades to at a distance.
+    const vec3 BRASS_BARE = vec3(0.91, 0.778, 0.423);
+    const vec3 BRASS_TARNISH = vec3(0.55, 0.34, 0.13);
+    const vec3 BRASS_DEPOSIT = vec3(0.10, 0.055, 0.025);
+    const vec3 BRASS_ROUGH = vec3(0.28, 0.42, 0.58);
+    const vec3 BRASS_METAL = vec3(1.0, 0.9, 0.1);
+    const float BRASS_EDGE = 0.25;
+    const float BRASS_BARE_POWER = 0.75;
+    const vec4 BRASS_COVER[5] = vec4[5](vec4(0.35, 0.15, 1.000, 0.0), vec4(0.28, 0.20, 0.617, 0.0), vec4(0.22, 0.26, 0.389, 0.0), vec4(0.16, 0.32, 0.252, 0.0), vec4(0.10, 0.38, 0.168, 0.0));
+    const vec3 BRASS_TINT[5] = vec3[5](vec3(1.000, 1.000, 1.000), vec3(1.085, 0.950, 0.973), vec3(1.169, 0.912, 0.951), vec3(1.238, 0.888, 0.953), vec3(1.292, 0.880, 0.975));
+    const vec4 BRASS_MEAN[5] = vec4[5](vec4(0.6022, 0.4460, 0.2147, 0.0), vec4(0.3792, 0.2599, 0.1251, 0.0), vec4(0.2388, 0.1512, 0.0728, 0.0), vec4(0.1503, 0.0878, 0.0423, 0.0), vec4(0.0946, 0.0509, 0.0245, 0.0));
+    const float BRASS_SINK = 0.35;
+    const float BRASS_RUB = 0.26;
+    const vec4 BRASS_FAR[5] = vec4[5](vec4(0.3539, 0.2256, 0.0939, 0.0), vec4(0.2088, 0.1146, 0.0477, 0.0), vec4(0.1256, 0.0601, 0.0252, 0.0), vec4(0.0771, 0.0333, 0.0143, 0.0), vec4(0.0476, 0.0193, 0.0086, 0.0));
+    const vec2 BRASS_FAR_SURFACE[5] = vec2[5](vec2(0.491, 0.531), vec2(0.507, 0.469), vec2(0.520, 0.413), vec2(0.530, 0.364), vec2(0.540, 0.316));
+    // A level's entries, between the two levels either side of a continuous one: its cover,
+    // tint, the mottling's mean colour, the far colour (with the mottling at its slider's
+    // `mottle`), and the far roughness and metalness.
+    void brass_level(float level, float mottle, out vec4 cover, out vec3 tint, out vec3 mean, out vec3 far, out vec2 surface) {
+        float t = clamp(level, 1.0, 5.0) - 1.0;
+        int i = int(min(floor(t), 3.0));
+        float f = t - float(i);
+        cover = mix(BRASS_COVER[i], BRASS_COVER[i + 1], f);
+        tint = mix(BRASS_TINT[i], BRASS_TINT[i + 1], f);
+        mean = mix(BRASS_MEAN[i].rgb, BRASS_MEAN[i + 1].rgb, f);
+        far = mean + mottle * (mix(BRASS_FAR[i].rgb, BRASS_FAR[i + 1].rgb, f) - mean);
+        surface = mix(BRASS_FAR_SURFACE[i], BRASS_FAR_SURFACE[i + 1], f);
+    }
     const vec4 CHAIR_A = vec4(0.0, -27.884, 0.104528, 0.994522);
     const vec4 CHAIR_B = vec4(1.829, 24.64, -0.241922, -0.970296);
     const vec2 CHAIR_FRONT_FOOT = vec2(6.767, 5.852);
@@ -533,6 +603,22 @@ let ROOM_FRAG = """
             lit = min(lit, smoothstep(-wl, wl, d - LEG_HALF));
         }
         return lit;
+    }
+
+    // A plank's edge rounded down into a joint: its height h(y) = -sw k (1 - |y| / sw)² / 2 within
+    // sw of the joint (y from the joint, world units), so its slope is k at the joint and 0 at sw.
+    // x: the slope toward +y the normal tilts by, averaged over the pixel's footprint [y - e,
+    // y + e] (the height's difference over 2e); y: the slope's variance left unresolved there.
+    float joint_height(float y, float sw, float k) {
+        float r = max(1.0 - abs(y) / sw, 0.0);
+        return -0.5 * sw * k * r * r;
+    }
+    vec2 joint_slope(float y, float sw, float k, float e) {
+        e = max(e, 1e-5);
+        float mean = -(joint_height(y + e, sw, k) - joint_height(y - e, sw, k)) / (2.0 * e);
+        float near = 1.0 - smoothstep(sw, sw + 2.0 * e, abs(y));
+        float sq = k * k * min(sw / (3.0 * e), 1.0 / 3.0) * near;
+        return vec2(mean, max(sq - mean * mean, 0.0));
     }
 
     // The herringbone's plank at f (the floor's u and v in plank widths), its rows along
@@ -676,18 +762,24 @@ let ROOM_FRAG = """
     // The shell's box at h (the room's frame), a face whose inward normal in the room's frame
     // is nl: the surface there by where it is (the wainscot, the paper, the two doors' paint,
     // the bookcases, the plaster, the herringbone's mean). What room_seen meets, lit by
-    // box_irradiance and box_sun.
-    vec3 box_albedo(vec3 h, vec3 nl) {
-        float up = (h.y - shell.z) / shell.w;
-        vec3 wall = up < room_heights.z ? vec3(0.082, 0.046, 0.030) : mix(srgb(paper.rgb), srgb(gold.rgb), 0.3);
+    // box_irradiance and box_sun. Its edges `s` soft (smoothstep's half width, world units;
+    // x along the face, y up it), as wide as the lobe seeing them.
+    vec3 box_albedo(vec3 h, vec3 nl, vec2 s) {
+        float m = shell.w;
+        float up = h.y - shell.z;
+        float above = smoothstep(-s.y, s.y, up - room_heights.z * m);
+        vec3 wall = mix(vec3(0.082, 0.046, 0.030), mix(srgb(paper.rgb), srgb(gold.rgb), 0.3), above);
         if (nl.y != 0.0) return nl.y < 0.0 ? srgb(ceiling_light.rgb) : vec3(0.078, 0.045, 0.022);
+        float door_up = 1.0 - smoothstep(-s.y, s.y, up - room_heights.y * m);
         if (nl.x != 0.0) {
-            bool door = nl.x < 0.0 && abs(h.z - room_doors.z) < room_doors.w && up < room_heights.y;
-            return door ? srgb(paint.rgb) : wall;
+            if (nl.x > 0.0) return wall;
+            return mix(wall, srgb(paint.rgb), smoothstep(-s.x, s.x, room_doors.w - abs(h.z - room_doors.z)) * door_up);
         }
-        bool door = nl.z < 0.0 && abs(h.x - room_doors.x) < room_doors.y && up < room_heights.y;
-        bool cases = nl.z < 0.0 && abs(abs(h.x - room_doors.x) - book_cases.x) < book_cases.y && up < book_cases.z;
-        return door ? srgb(paint.rgb) : (cases ? vec3(0.046, 0.029, 0.019) : wall);
+        if (nl.z > 0.0) return wall;
+        float door = smoothstep(-s.x, s.x, room_doors.y - abs(h.x - room_doors.x)) * door_up;
+        float cases = smoothstep(-s.x, s.x, book_cases.y - abs(abs(h.x - room_doors.x) - book_cases.x))
+                    * (1.0 - smoothstep(-s.y, s.y, up - book_cases.z * m));
+        return mix(mix(wall, vec3(0.046, 0.029, 0.019), cases), srgb(paint.rgb), door);
     }
     // The world's normal of the box's face nl (the room's frame).
     vec3 box_normal(vec3 nl) { return vec3(axes.x * nl.x + axes.z * nl.z, nl.y, axes.y * nl.x + axes.w * nl.z); }
@@ -695,13 +787,18 @@ let ROOM_FRAG = """
     // so the box's map holds it (BOX_MAP_BAKE).
     vec3 box_irradiance(vec3 h, vec3 nl) { return room_irradiance(h, box_normal(nl)); }
     // The sun through the windows on the box at hw (the world's) for its face nl: its patches'
-    // edges as sharp as the window's light map's, so worked out where it is seen.
-    vec3 box_sun(vec3 hw, vec3 nl) {
+    // edges as sharp as the window's light map's, so worked out where it is seen, and `blur`
+    // softer again (world units) for the lobe seeing them.
+    vec3 box_sun(vec3 hw, vec3 nl, float blur) {
         vec3 n = box_normal(nl);
         vec3 l = light_dir.xyz;
         float nol = dot(n, l);
         if (nol <= 0.0) return vec3(0.0);
-        return room_sun_color(room_sun.x) * light_dir.w * shell_sun.y * nol / PI * window_light(hw);
+        float open = window_light(hw);
+    #ifdef SHELL_WINDOWS
+        if (room.y > 0.0 && shell.x > 0.5) open = mix(1.0 - room.y, 1.0, shell_open_soft(hw, blur));
+    #endif
+        return room_sun_color(room_sun.x) * light_dir.w * shell_sun.y * nol / PI * open;
     }
 
     // The box's map (render3d::box_map, task 115): box_irradiance a texel each BOX_MAP_TEXEL
@@ -749,7 +846,18 @@ let ROOM_FRAG = """
     // back in the room's units) between them, softer the farther and longer up the wall than
     // across it at a grazing look, as a waxed floor's streaks are. After the gilt and brass
     // study's proposal: no cube map.
-    vec3 room_seen(vec3 p, vec3 lp, vec3 r, vec3 lr, float alpha, float nov, float px) {
+    // The box's face nl at h (hw the world's), its edges soft_w soft and its sun blur softer.
+    vec3 box_face_seen(vec3 h, vec3 hw, vec3 nl, vec2 soft_w, float blur) {
+        #ifdef BOX_MAP
+        return box_albedo(h, nl, soft_w) * (box_map_at(h, nl) + box_sun(hw, nl, blur));
+        #else
+        return box_albedo(h, nl, soft_w) * (box_irradiance(h, nl) + box_sun(hw, nl, blur));
+        #endif
+    }
+    // Every edge in it, the windows' and the box's, blurred alike: as wide as the lobe is where
+    // it meets the box. win and rect: the window over the box alone and how much it covers.
+    vec3 room_seen_parts(vec3 p, vec3 lp, vec3 r, vec3 lr, float alpha, float nov, float px, out vec3 win, out float rect) {
+        rect = 0.0;
         float big = 1e6;
         float tx = abs(lr.x) < 1e-4 ? big : ((lr.x > 0.0 ? room_box.y : room_box.x) - lp.x) / lr.x;
         float tz = abs(lr.z) < 1e-4 ? big : ((lr.z > 0.0 ? room_box.w : room_box.z) - lp.z) / lr.z;
@@ -759,18 +867,31 @@ let ROOM_FRAG = """
         vec3 hw = p + r * t;
         vec3 nl = t == ty ? vec3(0.0, lr.y > 0.0 ? -1.0 : 1.0, 0.0)
                 : (t == tx ? vec3(lr.x > 0.0 ? -1.0 : 1.0, 0.0, 0.0) : vec3(0.0, 0.0, lr.z > 0.0 ? -1.0 : 1.0));
-        #ifdef BOX_MAP
-        vec3 c = box_albedo(h, nl) * (box_map_at(h, nl) + box_sun(hw, nl));
-        #else
-        vec3 c = box_albedo(h, nl) * (box_irradiance(h, nl) + box_sun(hw, nl));
-        #endif
-        // The windows, on the window wall.
-        if (t != tz || lr.z > 0.0) return c;
         float metre = shell.w;
         // The lobe's widening with distance, and the pixel's own spread of directions (a
-        // grooved panel's normals turn fast), so the windows' edges never alias.
+        // grooved panel's normals turn fast), so the edges never alias; longer up the wall
+        // than across it at a grazing look.
         float spread = 0.01 + 1.2 * alpha + 2.0 * px;
-        vec2 soft = vec2(1.0, 1.0 + 3.0 * (1.0 - nov)) * (0.01 * metre + t * spread) / metre;
+        vec2 soft_w = vec2(1.0, 1.0 + 3.0 * (1.0 - nov)) * (0.01 * metre + t * spread);
+        vec3 c = box_face_seen(h, p + r * t, nl, soft_w, t * spread);
+        // The edge to the next face the ray would meet (a corner, the ceiling's or floor's
+        // edge), as soft as the rest: within soft of it, half of each face's light at the edge.
+        float t2 = max(min(max(tx, ty), min(max(ty, tz), max(tx, tz))), 0.0);
+        if (t2 < big) {
+            vec3 nl2 = t2 == ty && t != ty ? vec3(0.0, lr.y > 0.0 ? -1.0 : 1.0, 0.0)
+                     : (t2 == tx && t != tx ? vec3(lr.x > 0.0 ? -1.0 : 1.0, 0.0, 0.0) : vec3(0.0, 0.0, lr.z > 0.0 ? -1.0 : 1.0));
+            vec3 h2 = lp + lr * t2;
+            float d = abs(dot(h2 - h, abs(nl2)));
+            float s = nl.y != 0.0 || nl2.y != 0.0 ? soft_w.y : soft_w.x;
+            if (d < s) {
+                vec3 c2 = box_face_seen(h2, p + r * t2, nl2, soft_w, t2 * spread);
+                c = mix(c, c2, 0.5 - 0.5 * smoothstep(0.0, s, d));
+            }
+        }
+        win = c;
+        // The windows, on the window wall.
+        if (t != tz || lr.z > 0.0) return c;
+        vec2 soft = soft_w / metre;
         float half_w = shell_niche.x;
         float rise = shell_niche.w;
         float radius = (half_w * half_w + rise * rise) / (2.0 * rise);
@@ -791,11 +912,18 @@ let ROOM_FRAG = """
         }
         vec2 w = vec2(along - mid, hw.y - shell.z) / metre;
         float head = arch_mid + sqrt(max(radius * radius - w.x * w.x, 0.0));
-        float rect = smoothstep(-soft.x, soft.x, half_w - abs(w.x))
-                   * smoothstep(-soft.y, soft.y, min(w.y - shell_niche.y, head - w.y));
-        if (rect < 0.001) return c;
+        rect = smoothstep(-soft.x, soft.x, half_w - abs(w.x))
+             * smoothstep(-soft.y, soft.y, min(w.y - shell_niche.y, head - w.y));
+        if (rect < 0.001) { rect = 0.0; return c; }
         vec2 wg = vec2(dot(qg.xz, axes.xy) - mid, qg.y - shell.z) / metre;
-        return mix(c, mix(bars, view, casement(wg, max(soft.x, soft.y), vec2(0.0))), rect);
+        win = mix(bars, view, casement(wg, max(soft.x, soft.y), vec2(0.0)));
+        return c;
+    }
+    vec3 room_seen(vec3 p, vec3 lp, vec3 r, vec3 lr, float alpha, float nov, float px) {
+        vec3 win;
+        float rect;
+        vec3 c = room_seen_parts(p, lp, r, lr, alpha, nov, px, win, rect);
+        return mix(c, win, rect);
     }
 
     // What a glossy surface sees along r through a GGX lobe alpha wide: the room seen
@@ -808,6 +936,125 @@ let ROOM_FRAG = """
         if (sharp < 0.001) return wide;
         vec3 lr = vec3(dot(r.xz, axes.xy), r.y, dot(r.xz, axes.zw));
         return mix(wide, room_seen(p, lp, r, lr, alpha, nov, px), sharp);
+    }
+
+    #ifdef REFL_MAP
+    // A direction's place in the reflection's octahedral map (passes.goose's OCTA_FN).
+    vec2 octa_uv(vec3 d) {
+        d /= abs(d.x) + abs(d.y) + abs(d.z);
+        vec2 e = d.y >= 0.0 ? d.xz : (1.0 - abs(d.zx)) * vec2(d.x >= 0.0 ? 1.0 : -1.0, d.z >= 0.0 ? 1.0 : -1.0);
+        return e * 0.5 + 0.5;
+    }
+    // What a surface at p sees along r through a GGX lobe alpha wide: the room's reflection
+    // where r meets the room's box, looked up from the probe (box-projected), at the level of
+    // its roughness.
+    vec3 refl_seen(vec3 p, vec3 r, float alpha) {
+        vec3 lp = vec3(dot(p.xz, axes.xy), p.y, dot(p.xz, axes.zw));
+        vec3 lr = vec3(dot(r.xz, axes.xy), r.y, dot(r.xz, axes.zw));
+        float big = 1e6;
+        float tx = abs(lr.x) < 1e-4 ? big : ((lr.x > 0.0 ? room_box.y : room_box.x) - lp.x) / lr.x;
+        float tz = abs(lr.z) < 1e-4 ? big : ((lr.z > 0.0 ? room_box.w : room_box.z) - lp.z) / lr.z;
+        float ty = abs(lr.y) < 1e-4 ? big : ((lr.y > 0.0 ? room_heights.x : shell.z) - lp.y) / lr.y;
+        float t = max(min(tx, min(ty, tz)), 0.0);
+        vec3 d = p + r * t - refl.xyz;
+        float lod = sqrt(clamp(alpha, 0.0, 1.0)) * (refl.w - 1.0);
+        return textureLod(refl_map, octa_uv(d), lod).rgb;
+    }
+    #endif
+
+    // The matt-waxed floor's (PHYSICAL_COAT without the mirror), by render3d::floor_box in
+    // planar_look: z 0 as room_reflection; 1 the walls, doors and ceiling only by their light
+    // that way (room_wide) and the windows' soft shapes over it; w the windows' light in it.
+    vec3 floor_reflection(vec3 p, vec3 lp, vec3 r, float alpha, float nov, float px) {
+    #ifdef REFL_MAP
+        // At a grazing look the wax's lobe is narrow across (about alpha times the look's
+        // sine) and long up and down, so one lookup of the map's round lobe spread each window
+        // sideways over the whole floor. Four taps up the reflection's own vertical plane, at
+        // the GGX slope's quartiles, each as wide as the lobe across and weighted by its
+        // Fresnel and masking; none under the floor. Against the GGX integral of the same map
+        // (task 131) the floor's error fell from 0.65 to 0.13.
+        if (refl.w > 0.5 && planar_look.z < 0.5) {
+            float a = clamp(alpha, 0.0, 1.0);
+            float a2 = a * a;
+            vec3 across = normalize(vec3(r.x, 0.0, r.z) + vec3(1e-5, 0.0, 0.0));
+            float up = asin(clamp(r.y, -1.0, 1.0));
+            vec3 v = vec3(-r.x, r.y, -r.z);
+            float narrow = a * 0.7 * clamp(r.y, 0.0, 1.0);
+            const float QUARTILES[4] = float[4](-1.1339, -0.2582, 0.2582, 1.1339);
+            vec3 sum = vec3(0.0);
+            float weight = 0.0;
+            for (int i = 0; i < 4; i++) {
+                float e = up + 2.0 * atan(a * QUARTILES[i]);
+                if (e <= 0.005) continue;
+                vec3 l = across * cos(e) + vec3(0.0, sin(e), 0.0);
+                float vh = sqrt(max(0.5 + 0.5 * dot(v, l), 0.0));
+                float c = sin(e);
+                float w = (0.04 + 0.96 * pow(1.0 - vh, 5.0)) * 2.0 * c / (c + sqrt(a2 + (1.0 - a2) * c * c));
+                sum += w * refl_seen(p, l, narrow);
+                weight += w;
+            }
+            return weight > 0.0 ? sum / weight : refl_seen(p, r, alpha);
+        }
+    #endif
+        if (planar_look.z < 0.5) return room_reflection(p, lp, r, alpha, nov, px);
+        vec3 lr = vec3(dot(r.xz, axes.xy), r.y, dot(r.xz, axes.zw));
+        vec3 win;
+        float rect;
+        room_seen_parts(p, lp, r, lr, alpha, nov, px, win, rect);
+        return mix(room_wide(lp, r), win * planar_look.w, rect);
+    }
+
+    // The light tuner's panoramas (render3d::env_pano): the lookup env_pano[0].w along the
+    // direction this pixel stands for, from env_pano[0].xyz.
+    vec3 env_pano_seen() {
+        vec2 uv = gl_FragCoord.xy / screen.xy;
+        float lon = (uv.x - 0.5) * 2.0 * PI;
+        float lat = (0.5 - uv.y) * PI;
+        vec3 d = normalize((env_pano[1].xyz * sin(lon) + env_pano[2].xyz * cos(lon)) * cos(lat) + vec3(0.0, sin(lat), 0.0));
+        vec3 q = env_pano[0].xyz;
+        vec3 lq = vec3(dot(q.xz, axes.xy), q.y, dot(q.xz, axes.zw));
+        vec3 ld = vec3(dot(d.xz, axes.xy), d.y, dot(d.xz, axes.zw));
+        float m = env_pano[0].w;
+        if (m < 1.5) return sh_eval(d) * params.z;
+        if (m < 2.5) return room_wide(lq, d);
+        if (m < 3.5) return room_seen(q, lq, d, ld, 0.0, 1.0, 0.0);
+    #ifdef REFL_MAP
+        if (m > 7.5) return refl.w > 0.5 ? refl_seen(q, d, env_pano[1].w) : vec3(1.0, 0.0, 1.0);
+    #endif
+        return floor_reflection(q, lq, d, env_pano[1].w, 1.0, 0.0);
+    }
+
+    // What the windows' hardware sees along r from p, in the niche outside the room's box: the
+    // window's glass where r meets it (the view out's light, the casement's members as the
+    // light map has them, blurred as the lobe widens and by the pixel's spread of reflected
+    // directions `spread` (radians; over the distance to the glass, not over the slant, which
+    // drew a bright ring where the rays turn parallel to it), so a pane's thin rim doesn't
+    // go under about a pixel and crawl as the eye moves), the room's wide light elsewhere.
+    // Cycles' highlights on the metal are the bright panes beside it.
+    vec3 niche_seen(vec3 p, vec3 lp, vec3 r, float alpha, float spread) {
+        vec2 nw = -axes.zw;
+        float toward = dot(r.xz, nw);
+        vec3 wide = room_wide(lp, r);
+        if (shell.x < 0.5 || toward < 1e-3) return wide;
+        float metre = shell.w;
+        float along = dot(p.xz, axes.xy);
+        float mid = shell_mids[0];
+        for (int i = 1; i < 3; i++) {
+            if (float(i) < shell.x && abs(along - shell_mids[i]) < abs(along - mid)) mid = shell_mids[i];
+        }
+        // Through both casements, each member as deep as it is at this slant (the box between
+        // the panes, its lining, takes the grazing rays).
+        vec2 slope = vec2(dot(r.xz, axes.xy), r.y) / toward;
+        float through = 1.0;
+        for (int k = 0; k < 2; k++) {
+            float t = (shell.y + (k == 0 ? shell_glass.x : shell_glass.y) - dot(p.xz, nw)) / toward;
+            if (t < 0.0) continue;
+            vec3 q = p + r * t;
+            vec2 w = vec2(dot(q.xz, axes.xy) - mid, q.y - shell.z) / metre;
+            through *= casement(w, (0.003 * metre + t * (0.01 + 1.2 * alpha + spread)) / metre, slope);
+        }
+        vec3 view = lace_light.rgb / max(params.x * shade.w, 1e-3);
+        return mix(wide, view, window_metal.w * through);
     }
     #endif
 
@@ -865,6 +1112,16 @@ let ROOM_FRAG = """
         float l = dot(a, vec3(0.2126, 0.7152, 0.0722));
         return max(mix(vec3(l), a, t.y), vec3(0.0)) * t.x;
     }
+
+    #ifdef PHYSICAL_COAT
+    // A wood stained by its luminance (render3d::Wood, as tools/blender/scene.py's
+    // finished_wood): the map's luminance from w[0].w to w[1].w onto the three colours w[0],
+    // w[1], w[2], evenly spaced.
+    vec3 wood_stained(vec3 a, vec4 w0, vec4 w1, vec4 w2) {
+        float t = clamp((dot(a, vec3(0.2126, 0.7152, 0.0722)) - w0.w) / max(w1.w - w0.w, 1e-4), 0.0, 1.0);
+        return t < 0.5 ? mix(w0.rgb, w1.rgb, 2.0 * t) : mix(w1.rgb, w2.rgb, 2.0 * t - 1.0);
+    }
+    #endif
 
     // The bookcases' own shade on the sun (model3d's bookcases.goose): a point inside a
     // case (lp, the room's frame) sees the sun only where the ray to it leaves by the open
@@ -977,6 +1234,10 @@ let ROOM_FRAG = """
     const float LACE_GLOW = 0.6;
     // The most of the sky the lace sees behind it (room_shell::LACE_SKY_VIEW, its ao).
     const float LACE_SKY_VIEW = 0.6;
+    #ifdef LACE_DESCRIBED
+    // render3d::LACE_BACK_SCALE: the most of the mean light a vertex's window side takes.
+    const float LACE_BACK_SCALE = 8.0;
+    #endif
     #endif
     #ifdef ROOM_GLASS
     // A kept house's glass, wiped with a cloth: its film, a faint haze of what the cloth left
@@ -1042,12 +1303,80 @@ let ROOM_FRAG = """
     }
     #endif
 
+    #if defined(PHYSICAL_COAT) && defined(ROOM_WALLS) && !defined(MIRROR_CHEAP) && !defined(BOX_MAP_BAKE)
+    // The wallpaper close up (paper_detail, each 0 off: x the print's engraved lines and edge,
+    // y the powder's tone, tarnish and flecks, z the paper's grain, w its relief): the print a
+    // bronze powder on a grained paper. uv is the mask's (a tile 1), m its value there. The grain is the mask's G (render3d::paper_grain), read at the mask's scale for
+    // the paper's mottle and PAPER_FINE times finer for its fibre. All of it fades out as a
+    // texel of the mask falls under a pixel, so from the room's distance the print is as flat
+    // as before.
+    const float PAPER_FINE = 6.0;
+    // The tarnished powder, a share of the print's colour (linear).
+    const vec3 PAPER_TARNISH = vec3(0.8, 0.68, 0.5);
+    // The print's relief and the paper's at relief 1 (metres).
+    const float PRINT_RELIEF = 40e-6;
+    const float GRAIN_RELIEF = 20e-6;
+    void paper_close(vec3 p, vec3 ng, vec2 uv, float m, inout vec3 albedo, inout float rough, inout float metal,
+                     inout float gloss, inout vec3 n) {
+        vec2 tx = dFdx(uv) * 1024.0;
+        vec2 ty = dFdy(uv) * 1024.0;
+        float near = clamp(1.0 - 0.5 * log2(max(max(dot(tx, tx), dot(ty, ty)), 1e-8)), 0.0, 1.0);
+        if (near <= 0.0) return;
+        vec4 d = paper_detail * near;
+        float coarse = texture(paper_mask, uv).g - 0.5;
+        float fine = texture(paper_mask, uv * PAPER_FINE + 0.37).g - 0.5;
+        // The print's outline drawn sharp, the mask's soft edge cut at 0.4 over a pixel, as a
+        // block's print is; inside it the engraving, the mask's own lines deepened about the
+        // print's mean (0.85), so it stays as bright, away from the outline only (by the mask
+        // two mips up), whose soft ramp would read as a dark blurred band. Below the cut the
+        // mask's faint mottle of the ground is kept, and near the print, where the mask's values
+        // are its soft edge, their mean on the ground, 0.03, instead.
+        float cut = max(0.75 * fwidth(m), 0.02);
+        float wide = textureLod(paper_mask, uv, 1.5).r;
+        float tone = mix(0.8, clamp(0.85 + 2.2 * (m - 0.85), 0.15, 1.0), smoothstep(0.45, 0.75, wide));
+        float mottle = mix(min(m, 0.08), 0.03, smoothstep(0.1, 0.3, wide));
+        float ink = mix(m, max(smoothstep(0.4 - cut, 0.4 + cut, m) * tone, mottle), d.x);
+        // The powder: its tone a little uneven where it lies thicker or thinner, a little
+        // tarnished browner in the mottle's low patches, burnished to small pale flecks on the
+        // paper's highest tops.
+        float tarnish = clamp(-2.0 * coarse, 0.0, 1.0) * 0.2 * d.y;
+        float burnish = smoothstep(0.33, 0.45, fine) * d.y;
+        vec3 print = srgb(gold.rgb) * (1.0 + d.y * (0.1 * coarse + 0.2 * fine)) * mix(vec3(1.0), PAPER_TARNISH, tarnish);
+        print = mix(print, min(srgb(gold.rgb) * 1.6, vec3(1.0)), burnish);
+        // The ground's mottle and grain, and a few pale flecks in it.
+        float fleck = smoothstep(0.4, 0.48, fine) * d.z;
+        vec3 ground = srgb(paper.rgb) * (1.0 + d.z * (0.35 * fine + 0.45 * coarse) + 0.5 * fleck);
+        albedo = mix(ground, print, ink);
+        rough = mix(paper.a, gold.a + d.y * (0.15 * tarnish - 0.08 * burnish + clamp(-0.3 * fine, -0.05, 0.15)), ink);
+        metal = ink;
+        gloss = ink;
+        // The relief: the print stands on the paper (by the mask as it is, whose soft edge
+        // turns the normal smoothly), the paper's grain under both.
+        float h = (d.w * PRINT_RELIEF * m + d.z * GRAIN_RELIEF * 2.0 * fine) * shell.w;
+        vec3 dpx = dFdx(p);
+        vec3 dpy = dFdy(p);
+        vec3 r1 = cross(dpy, ng);
+        vec3 r2 = cross(ng, dpx);
+        float det = dot(dpx, r1);
+        vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
+        n = normalize(abs(det) * ng - grad);
+    }
+    #endif
+
     #if !defined(MIRROR_CHEAP) && !defined(BOX_MAP_BAKE)
     void main() {
+    #if defined(ROOM_FLOOR) && defined(SHARP_BOX)
+        if (env_pano[0].w > 0.5 && (env_pano[0].w < 4.5 || env_pano[0].w > 7.5)) {
+            result = room_out(env_pano_seen() * params.x * shade.w, 1.0);
+            return;
+        }
+    #endif
         vec3 p = v_world;
         vec3 ng = normalize(v_normal);
         float kind = floor(v_extra.y + 0.001);
         float own = v_extra.y - kind;
+        // The windows' hardware: brass with its fraction about a half (room_shell::WINDOW_HARDWARE).
+        bool window_hw = kind > 11.5 && kind < 12.5 && own > 0.25;
         // ao: what the mesh and the analytic terms know of the indirect light hidden; fine:
         // the surface's own narrow lines (the floor's joints, the plinth's lip), which the
         // half-size occlusion can't see; screen_ao: the screen's occlusion (SSAO_FN).
@@ -1066,6 +1395,9 @@ let ROOM_FRAG = """
         // little of the grain's relief, which it fills.
         vec3 n_film = ng;
         float dull = 0.0;
+    #elif defined(ROOM_FLOOR) && defined(PHYSICAL_COAT)
+        // Without the mirror the room's box is seen through the same film.
+        vec3 n_film = ng;
     #endif
     #ifdef ROOM_WINDOW
         // Blend over the scene using premultiplied colour.
@@ -1121,8 +1453,29 @@ let ROOM_FRAG = """
         // valleys (v_corner.x: what the folds beside it hide, room_shell::fold_hidden).
         float reached = max(open, clamp(ao / LACE_SKY_VIEW, 0.0, 1.0));
         float fill = mix(lace_shade.x, 1.0, reached) * (1.0 - lace_shade.y * clamp(v_corner.x, 0.0, 1.0));
-        vec3 front = max(dot(nf, l), 0.0) * sun * light / PI + (sh_eval(nf) * params.z + shade.rgb) * fill * ssao_kept(screen_ao);
+        vec3 room_side = (sh_eval(nf) * params.z + shade.rgb) * fill;
+        // With lace_shade.z the room's light as the probes have it before the lace, less
+        // what the folds beside it hide.
+        if (lace_shade.z > 0.5) room_side = physical.rgb * (1.0 - clamp(v_corner.x, 0.0, 1.0));
+        vec3 front = max(dot(nf, l), 0.0) * sun * light / PI + room_side * ssao_kept(screen_ao);
         c = srgb(lace_thread.rgb) * (front + through);
+    #ifdef LACE_DESCRIBED
+        // With lace_shade.w the lace as model3d's room_light describes it (task 124): its thread
+        // scatters its albedo, lace_shade.w of it on through the cloth and the rest back. The
+        // light on its two sides is each vertex's share of the cloth's mean (physical, lace_back;
+        // render3d::lace_on_vertices): on its room side in v_corner.y, on its window side in
+        // the fraction of v_extra.y, over LACE_BACK_SCALE; and the sun, on its room side through
+        // the cloth (lace_back.w).
+        if (lace_shade.w > 0.0) {
+            float back_share = LACE_BACK_SCALE * (v_extra.y - floor(v_extra.y + 0.001));
+            // Its room side faces into the room, whichever side the eye sees: a fold's flank
+            // seen at a slant can show its window side, lit by the sun straight.
+            vec3 nr = dot(ng, vec3(axes.z, 0.0, axes.w)) >= 0.0 ? ng : -ng;
+            vec3 back = max(-dot(nr, l), 0.0) * sun * light / PI + lace_back.rgb * back_share;
+            vec3 room_lit = max(dot(nr, l), 0.0) * sun * lace_back.w * light / PI + physical.rgb * v_corner.y;
+            c = srgb(lace_thread.rgb) * (dot(nr, v) >= 0.0 ? mix(room_lit, back, lace_shade.w) : mix(back, room_lit, lace_shade.w));
+        }
+    #endif
     #endif
         result = room_out(c * params.x * shade.w, a);
     #ifdef ROOM_GLASS
@@ -1135,6 +1488,15 @@ let ROOM_FRAG = """
         vec3 albedo;
         float rough;
         float metal = 0.0;
+        // How much of the surface's dielectric reflection is kept: 0 on a matt one, whose
+        // light is all diffuse (the wallpaper's ground under PHYSICAL_COAT).
+        float gloss = 1.0;
+    #ifdef PHYSICAL_COAT
+        // The wood's own clear coat over its base's lobe (render3d::Wood's finish): its weight,
+        // 0 none, and roughness.
+        float coat_w = 0.0;
+        float coat_r = 0.0;
+    #endif
         vec3 n = ng;
         vec3 u_dir = vec3(axes.x, 0.0, axes.y);
         vec3 v_dir = vec3(axes.z, 0.0, axes.w);
@@ -1164,16 +1526,32 @@ let ROOM_FRAG = """
             vec2 gy = (pk.up > 0.5 ? ay : ay.yx) * sgn / place.z;
             vec4 a4 = textureGrad(floor_albedo, fp / place.z, gx, gy);
             vec4 n4 = textureGrad(floor_normal, fp / place.z, gx, gy);
+        #ifdef PHYSICAL_COAT
+            // A picture of its own, its planks in it (render3d::Wood's way 2): its tile laid on
+            // the floor's uv, as Cycles lays it, stained, its roughness in the finish's range.
+            bool picture = wood_floor[2].w > 1.5;
+            if (picture) {
+                float tile_w = wood_floor[4].x;
+                a4 = textureGrad(floor_albedo, uv / tile_w, dx / tile_w, dy / tile_w);
+                n4 = textureGrad(floor_normal, uv / tile_w, dx / tile_w, dy / tile_w);
+                a4.rgb = wood_stained(a4.rgb, wood_floor[0], wood_floor[1], wood_floor[2]);
+                a4.a = mix(wood_floor[3].x, wood_floor[3].y, a4.a);
+            }
+        #else
+            bool picture = false;
+        #endif
             albedo = a4.rgb;
             rough = a4.a;
-            // Each plank from its own tree: lighter or darker, warmer or greyer; a few
-            // patched with newer oak, paler, less ambered.
-            float tone = (h12(id + 5.5) - 0.5) * 2.0 * planks.x;
-            float warm = h12(id + 8.8) - 0.5;
-            albedo *= exp(tone) * vec3(1.0 + 0.1 * warm, 1.0, 1.0 - 0.14 * warm);
-            float patched = step(h12(id + 12.3), planks.y);
-            albedo *= mix(vec3(1.0), vec3(1.3, 1.2, 1.02), patched);
-            rough += 0.06 * patched;
+            if (!picture) {
+                // Each plank from its own tree: lighter or darker, warmer or greyer; a few
+                // patched with newer oak, paler, less ambered.
+                float tone = (h12(id + 5.5) - 0.5) * 2.0 * planks.x;
+                float warm = (h12(id + 8.8) - 0.5);
+                albedo *= exp(tone) * vec3(1.0 + 0.1 * warm, 1.0, 1.0 - 0.14 * warm);
+                float patched = step(h12(id + 12.3), planks.y);
+                albedo *= mix(vec3(1.0), vec3(1.3, 1.2, 1.02), patched);
+                rough += 0.06 * patched;
+            }
             // The plank's directions in the room: along and across, in u and v.
             vec2 dir_l = pk.up > 0.5 ? vec2(0.70710678, 0.70710678) : vec2(0.70710678, -0.70710678);
             vec2 dir_a = pk.up > 0.5 ? vec2(0.70710678, -0.70710678) : vec2(0.70710678, 0.70710678);
@@ -1182,19 +1560,52 @@ let ROOM_FRAG = """
             vec2 t = (n4.xy * 2.0 - 1.0) * sgn;
             float cup = -plank.w * (2.0 * pk.across - 1.0);
             vec2 tilt = planks.z * (vec2(h12(id + 14.1), h12(id + 15.7)) * 2.0 - 1.0);
-            vec2 s = vec2(t.x + cup + tilt.x, t.y + tilt.y);
-            vec2 suv = dir_a * s.x + dir_l * s.y;
-            n = normalize(vec3(0.0, 1.0, 0.0) + u_dir * suv.x + v_dir * suv.y);
-        #ifdef PLANAR_FLOOR
-            vec2 sf = vec2(0.25 * t.x + cup + tilt.x, 0.25 * t.y + tilt.y);
-            vec2 sfuv = dir_a * sf.x + dir_l * sf.y;
-            n_film = normalize(vec3(0.0, 1.0, 0.0) + u_dir * sfuv.x + v_dir * sfuv.y);
-        #endif
-            // The joints, open a little and dark with old wax.
+            // The joints' distances (world units) and the pixel's footprint.
             float fpw = max(length(dx), length(dy));
             float d_a = min(pk.across, 1.0 - pk.across) * w;
             float d_l = min(pk.along, plank.y - pk.along) * w;
+            // With the wood's own finish, each plank's edges rounded down into the joint
+            // (render3d::Wood's tile row: x the grain's share in the wax film, y the rounding's width, z its slope at the joint, w how
+            // dark the joint is, 1 as before), so the edge facing the light catches it. The
+            // slope is averaged over the pixel (joint_slope), so where a pixel spans the joint
+            // its two sides cancel, and what it can't resolve roughens the wax (shoulder_var).
+            vec2 shoulder = vec2(0.0);
+            float shoulder_var = 0.0;
+            float joint_dark = 1.0;
+            float film_grain = 0.25;    // the grain's share in the wax film's normal
+        #ifdef PHYSICAL_COAT
+            if (wood_floor[2].w > 0.5 && !picture) {
+                float sw = wood_floor[4].y;
+                if (sw > 0.0) {
+                    float k = wood_floor[4].z;
+                    vec2 ja = joint_slope(pk.across < 0.5 ? d_a : -d_a, sw, k, fpw);
+                    vec2 jl = joint_slope(pk.along < 0.5 * plank.y ? d_l : -d_l, sw, k, fpw);
+                    shoulder = vec2(ja.x, jl.x);
+                    shoulder_var = ja.y + jl.y;
+                }
+                joint_dark = wood_floor[4].w;
+                film_grain = wood_floor[4].x;
+            }
+        #endif
+            vec2 s = vec2(t.x + cup + tilt.x + shoulder.x, t.y + tilt.y + shoulder.y);
+            vec2 suv = dir_a * s.x + dir_l * s.y;
+            n = normalize(vec3(0.0, 1.0, 0.0) + u_dir * suv.x + v_dir * suv.y);
+        #if defined(PLANAR_FLOOR) || defined(PHYSICAL_COAT)
+            vec2 sf = vec2(film_grain * t.x + 0.25 * shoulder.x + cup + tilt.x, film_grain * t.y + 0.25 * shoulder.y + tilt.y);
+            vec2 sfuv = dir_a * sf.x + dir_l * sf.y;
+            n_film = normalize(vec3(0.0, 1.0, 0.0) + u_dir * sfuv.x + v_dir * sfuv.y);
+        #endif
+            if (picture) {
+                // The picture's slopes along u and v, its planks' own; no tilt or cup of ours.
+                t = n4.xy * 2.0 - 1.0;
+                n = normalize(vec3(0.0, 1.0, 0.0) + u_dir * t.x + v_dir * t.y);
+            #if defined(PLANAR_FLOOR) || defined(PHYSICAL_COAT)
+                n_film = normalize(vec3(0.0, 1.0, 0.0) + 0.25 * (u_dir * t.x + v_dir * t.y));
+            #endif
+            }
+            // The joints, open a little and dark with old wax.
             float joint = max(line_cover(d_a, plank.z, fpw), line_cover(d_l, plank.z, fpw));
+            if (picture) joint = 0.0;
             // Worn: the paths round the table and along the room lighter and duller, the
             // floor along the walls darker under more wax.
             float r = length(p.xz - vec2(0.0, TABLE_Z));
@@ -1218,13 +1629,26 @@ let ROOM_FRAG = """
             float sc = textureGrad(scratch_tile, uv / SCRATCH_TILE, dx / SCRATCH_TILE, dy / SCRATCH_TILE).r * planks.w * (0.35 + wear);
             albedo *= 1.0 + 0.4 * sc;
             rough += 0.3 * sc;
-            albedo = mix(albedo, albedo * vec3(0.22, 0.18, 0.16), joint);
+            albedo = mix(albedo, albedo * vec3(0.22, 0.18, 0.16), joint * joint_dark);
             rough = mix(rough, 0.6, joint);
             fine *= 1.0 - 0.5 * joint;
+        #ifdef PHYSICAL_COAT
+            // Our floor stained and finished as the docx says (render3d::Wood), over all that is
+            // laid, as Cycles takes floor_albedo.png; the picture was stained as it was read.
+            if (wood_floor[2].w > 0.5) {
+                if (!picture) {
+                    albedo = wood_stained(albedo, wood_floor[0], wood_floor[1], wood_floor[2]);
+                    rough = mix(wood_floor[3].x, wood_floor[3].y, clamp(rough, 0.0, 1.0));
+                }
+                coat_w = wood_floor[3].z;
+                // The joints' unresolved rounding widens the wax's lobe (alpha² + 2 variance).
+                coat_r = sqrt(sqrt(pow(wood_floor[3].w, 4.0) + 2.0 * shoulder_var));
+            }
+        #endif
         #ifdef PLANAR_FLOOR
             // Each board waxed and worn a little its own way: its mirror stronger or weaker,
             // and sharper or softer, so the reflection steps from board to board.
-            float own_wax = (h12(id + 21.7) * 2.0 - 1.0) * planar_look.x;
+            float own_wax = picture ? 0.0 : (h12(id + 21.7) * 2.0 - 1.0) * planar_look.x;
             // The film worn thin where feet go (the paths, the scratches), in slow patches
             // waxed less, and over the grain's open pores: there the oak's own rough sheen
             // shows through it (planar_floor's blur), a little weaker, so the window's
@@ -1266,6 +1690,9 @@ let ROOM_FRAG = """
                 wax *= 1.0 - cover;
                 n_film = normalize(mix(n_film, ng, cover));
             #endif
+            #ifdef PHYSICAL_COAT
+                coat_w *= 1.0 - cover;
+            #endif
                 if (!on_top && !on_side) {
                     float off = length(max(out_q, 0.0));
                     ao *= mix(0.4, 1.0, sqrt(smoothstep(0.0, 0.035, off)));
@@ -1301,8 +1728,24 @@ let ROOM_FRAG = """
             // The panelling: the wall's field at the piece's place,
             // the normal by the field's frame worked out from the derivatives.
             vec2 fuv = v_uv / place.w;
+        #ifdef PHYSICAL_COAT
+            // A picture of its own (render3d::Wood's way 2): its tile on the piece's uv, as
+            // Cycles lays it.
+            if (wood_oak[2].w > 1.5) fuv = vec2(v_uv.x, -v_uv.y) / wood_oak[4].x;
+        #endif
             vec4 a4 = texture(wall_albedo, fuv);
             vec4 n4 = texture(wall_normal, fuv);
+        #ifdef PHYSICAL_COAT
+            // Stained and finished as the docx says (render3d::Wood).
+            if (wood_oak[2].w > 0.5) {
+                a4.rgb = wood_stained(a4.rgb, wood_oak[0], wood_oak[1], wood_oak[2]);
+                a4.a = mix(wood_oak[3].x, wood_oak[3].y, a4.a);
+                coat_w = wood_oak[3].z;
+                coat_r = wood_oak[3].w;
+                // The picture's v runs down the piece.
+                if (wood_oak[2].w > 1.5) n4.y = 1.0 - n4.y;
+            }
+        #endif
             albedo = a4.rgb * (1.0 + 0.16 * (own - 0.5));
             if (table.z > 0.0) albedo = tinted(albedo, table.zw);
             rough = a4.a;
@@ -1332,6 +1775,15 @@ let ROOM_FRAG = """
             float m = texture(paper_mask, vec2(v_uv.x, -v_uv.y) / tile.x).r;
             albedo = mix(srgb(paper.rgb), srgb(gold.rgb), m);
             rough = mix(paper.a, gold.a, m);
+        #ifdef PHYSICAL_COAT
+            // The print as bronze powder on the paper (tile.w): a metal, gold.rgb its colour
+            // at normal incidence, over a matt ground that reflects nothing.
+            if (tile.w > 0.5) {
+                metal = m;
+                gloss = m;
+                if (dot(abs(paper_detail), vec4(1.0)) > 0.0) paper_close(p, ng, vec2(v_uv.x, -v_uv.y) / tile.x, m, albedo, rough, metal, gloss, n);
+            }
+        #endif
         } else if (kind < 8.5) {
             // The shell's lime plaster: its tone laid on the face's plane in the room's frame,
             // a slow noise over it so the 4 m tile's patches don't repeat; the cornice (own
@@ -1530,6 +1982,7 @@ let ROOM_FRAG = """
             float sharp = 1.0 - smoothstep(0.003, 0.012, pw);
             vec2 lean = vec2(0.0);
             vec3 body = srgb(STOVE_GLAZE) * (0.96 + 0.08 * rnd.z) * (0.97 + 0.06 * vnoise(v_uv * vec2(3.0, 2.5)));
+            if (physical.w > 0.0) body *= physical.w;
             body *= mix(vec3(1.0), rnd.w > 0.5 ? vec3(0.98, 1.0, 1.035) : vec3(1.025, 1.0, 0.955), abs(rnd.w - 0.5) * 2.0);
             if (code < 4.5) {
                 lean = (rnd.xy - 0.5) * (2.0 * STOVE_TILT);
@@ -1589,10 +2042,50 @@ let ROOM_FRAG = """
             c = mix(c, lum * vec3(1.08, 0.98, 0.82) + 0.06, fade * (1.0 - 0.6 * g));
             albedo = srgb(clamp(c, 0.0, 1.0));
         } else {
-            // The curtains' brass, a metal.
-            albedo = srgb(brass.rgb);
-            rough = brass.a;
+            // The curtains' brass, a metal; the windows' hardware (its material's fraction a
+            // half) the darker, rougher brass of the box window's specification.
+            bool dark = own > 0.25;
+            albedo = srgb(dark ? WINDOW_BRASS.rgb : brass.rgb);
+            rough = dark ? WINDOW_BRASS.a : brass.a;
             metal = 1.0;
+            if (dark && window_metal.x >= 1.0) {
+                // Task 127's hardware in task 129's antique brass (BRASS_*): the tile laid by the
+                // world position from three sides, blended by the normal; the rank sunk, and
+                // lifted by the vertex's wear (its fraction about a half, room_shell::WEAR_SPAN)
+                // on the grip's rubbed parts. Under a millimetre to four a pixel the mottling
+                // fades to the level's far mean, which the phone's tier takes alone.
+                vec4 cover;
+                vec3 tint;
+                vec3 mean;
+                vec3 far;
+                vec2 surface;
+                brass_level(window_metal.x, window_metal.y, cover, tint, mean, far, surface);
+                albedo = far;
+                rough = surface.x;
+                metal = surface.y;
+    #ifndef NO_SSAO
+                float wear = clamp((own - 0.5) / 0.2, -1.0, 1.0);
+                vec3 q = p / (0.064 * shell.w);
+                vec3 w3 = ng * ng;
+                w3 *= w3;
+                w3 /= w3.x + w3.y + w3.z;
+                vec2 t = texture(brass_tile, q.yz).rg * w3.x + texture(brass_tile, q.xz).rg * w3.y + texture(brass_tile, q.xy).rg * w3.z;
+                float rub = max(wear, 0.0);
+                float rank = clamp(t.x - BRASS_SINK + BRASS_RUB * rub * rub, 0.0, 1.0);
+                float deposit = 1.0 - smoothstep(cover.y - BRASS_EDGE, cover.y + BRASS_EDGE, rank);
+                float bare = smoothstep(1.0 - cover.x - BRASS_EDGE, 1.0 - cover.x + BRASS_EDGE, rank);
+                float tarnish = clamp(1.0 - deposit - bare, 0.0, 1.0);
+                vec3 c = (bare * BRASS_BARE * pow(cover.z, BRASS_BARE_POWER)
+                          + (tarnish * BRASS_TARNISH + deposit * BRASS_DEPOSIT) * cover.z * tint) * (1.0 - 0.4 * t.y);
+                float fp = length(fwidth(p)) / shell.w;
+                float near = 1.0 - smoothstep(0.001, 0.004, fp);
+                albedo = mix(far, mean + window_metal.y * (c - mean), near);
+                vec3 states = vec3(bare, tarnish, deposit);
+                rough = mix(rough, dot(states, BRASS_ROUGH) + 0.15 * t.y - 0.05 * rub, near);
+                metal = mix(metal, dot(states, BRASS_METAL), near);
+    #endif
+                rough = clamp(rough + window_metal.z, 0.05, 1.0);
+            }
         }
     #endif
 
@@ -1708,8 +2201,9 @@ let ROOM_FRAG = """
         // The brass's hinges and levers turn their normals within a few pixels: the lobe
         // widened by the normals' spread over the pixel (Tokuyoshi and Kaplanyan's kernel,
         // its variance half a pixel, at most 0.5), or the highlights break into dashes as the
-        // eye moves; the books' gilt as the rest.
-        ar = sqrt(clamp(ar * ar + (metal > 0.9 ? min(dot(du, du) + dot(dv, dv), 0.5) : min(2.0 * variance, 0.3)), 0.0, 1.0));
+        // eye moves; the books' gilt as the rest. The window's hardware takes it all over, its
+        // antique brass's tarnish and deposits too.
+        ar = sqrt(clamp(ar * ar + (metal > 0.9 || window_hw ? min(dot(du, du) + dot(dv, dv), 0.5) : min(2.0 * variance, 0.3)), 0.0, 1.0));
     #else
         ar = sqrt(clamp(ar * ar + min(2.0 * variance, 0.3), 0.0, 1.0));
     #endif
@@ -1740,6 +2234,18 @@ let ROOM_FRAG = """
         // floor and the metals see the room sharply (SHARP_BOX): the panelling's grain turns
         // its normals too fast for a window's edge to hold.
         vec3 rv = reflect(-v, ns);
+        float ar_env = ar;
+        bool matt_floor = false;
+    #if defined(ROOM_FLOOR) && defined(PHYSICAL_COAT) && !defined(PLANAR_FLOOR)
+        // The wood's finish: the box seen in the wax, along its film's normal (little of the
+        // grain and the joints' rounding, or their slopes swing a window's edges pixel by pixel)
+        // and as rough as the coat.
+        if (coat_w > 0.0) {
+            rv = reflect(-v, n_film);
+            ar_env = clamp(coat_r * coat_r, 0.05, 1.0);
+            matt_floor = true;
+        }
+    #endif
         float spec_ao = clamp(pow(nov + ao, exp2(-16.0 * ar - 1.0)) - 1.0 + ao, 0.0, 1.0);
     #ifdef PLANAR_FLOOR
         // The floor sees the mirror, through the wax's film over the oak, smoother than the
@@ -1748,6 +2254,10 @@ let ROOM_FRAG = """
         // what stands there and hides itself, so no occlusion of its own goes on top; past the
         // screen's edge it fades to the room's light that way.
         float film = clamp(mix(rough * planar_look.y, rough, dull), 0.03, 1.0);
+    #ifdef PHYSICAL_COAT
+        // With the wood's own finish the mirror is its coat's, at the coat's roughness.
+        if (coat_w > 0.0) film = clamp(mix(coat_r, rough, dull), 0.03, 1.0);
+    #endif
         vec4 seen = planar_seen(p, reflect(-v, n_film), film * film, nov);
         // The room's box only where the mirror doesn't hold all of it (near the screen's edge),
         // so its probes' taps are left out where the mirror covers.
@@ -1764,14 +2274,24 @@ let ROOM_FRAG = """
     #else
     #ifdef SHARP_BOX
     #ifdef ROOM_FLOOR
-        float px = length(fwidth(rv));
+        // The pixel's spread of reflected directions from the flat floor's: the planks' tilt
+        // jumps at the joints, and its derivatives there, taken over pixels in pairs, dot
+        // the joints with alternate blurs.
+        float px = length(fwidth(reflect(-v, ng)));
     #else
         // The brass sees the room sharp over half its pixel's spread of directions (a
         // quarter sparkled on the hinges: the sun's leaves on the walls it shows), the gilt
         // over a quarter.
         float px = metal > 0.5 ? (metal > 0.9 ? 0.5 : 0.25) * length(fwidth(rv)) : (kind > 14.5 ? 0.5 * length(fwidth(rv)) : 1.0);
     #endif
-        vec3 env = room_baked.x > 0.5 ? room_reflection(p, v_local, rv, ar, nov, px) : sh_eval(rv) * params.z;
+        // The windows' hardware stands in a niche, outside the room's box, where the box's sharp
+        // lookup reads far too bright (1.4 times Cycles' on the grip): the room's wide light
+        // there, the window's from the niche below.
+        // The pixel's spread of reflected directions, for the panes' rims in niche_seen; at most
+        // 0.08, or the silhouettes' turning normals average the panes into a bright outline.
+        float spread = min(length(fwidth(rv)), 0.08);
+        vec3 env = room_baked.x > 0.5 ? (window_hw ? niche_seen(p, v_local, rv, ar, spread) : (matt_floor ? floor_reflection(p, v_local, rv, ar_env, nov, px) : room_reflection(p, v_local, rv, ar_env, nov, px)))
+                                      : sh_eval(rv) * params.z;
     #else
         vec3 env = room_baked.x > 0.5 ? room_wide(v_local, rv) : sh_eval(rv) * params.z;
     #endif
@@ -1779,11 +2299,32 @@ let ROOM_FRAG = """
     #endif
     #ifdef ROOM_METALS
         // Brass in a window's niche (the shutters' hinges) sees the window and the lit reveals
-        // the way it faces out, not the room's box behind the glass.
-        if (metal > 0.9 && v_local.z < room_box.z)
+        // the way it faces out, not the room's box behind the glass; the windows' own hardware
+        // (its fraction a half) sees the panes beside it (niche_seen).
+        if (metal > 0.9 && !window_hw && v_local.z < room_box.z)
             env = mix(env, lace_light.rgb / max(params.x * shade.w, 1e-3), clamp(0.6 - dot(rv.xz, axes.zw), 0.15, 1.0));
     #endif
+        spec *= gloss;
+        fc *= gloss;
         vec3 color = (base * (1.0 - fc) + spec + env * fc * spec_ao) * params.x * shade.w;
+    #ifdef PHYSICAL_COAT
+        if (coat_w > 0.0) {
+            // The wood's own finish (render3d::Wood), as Cycles' Principled takes it with the
+            // base's specular 0 (scene.py's finished_wood): the wood matt under its coat, the
+            // film and the wood of nearly one index, and the coat's lobe at its own weight and
+            // roughness reflecting the room (on the floor the mirror), the wood lit by what it
+            // leaves. The base's own rough lobe was a milky veil (task 122, Cycles' s1).
+            float ca = coat_r * coat_r + 0.0023;
+            vec3 coat_spec = coat_w * d_ggx(noh, ca) * v_smith(nov, nl, ca) * f_schlick(f0, voh) * nl * light * open * kept;
+            vec3 coat_fc = coat_w * env_brdf(f0, coat_r, nov);
+            vec3 coat_env = env * spec_ao;
+        #ifdef PLANAR_FLOOR
+            coat_fc = coat_w * env_brdf(f0, film, nov);
+            coat_env = env / max(planar.x, 1e-3);
+        #endif
+            color = (base * (1.0 - coat_fc) + coat_spec + coat_env * coat_fc) * params.x * shade.w;
+        }
+    #endif
     #ifdef ROOM_VIEWS
         // The tuner's view of the sun's highlights alone, ×4.
         if (sheen.w > 0.5) color = spec * 4.0 * params.x * shade.w;
@@ -1804,6 +2345,9 @@ let ROOM_FRAG = """
             bool absurd = max(max(color.r, color.g), color.b) > 64.0;
             result = broken ? vec4(1.0, 0.0, 0.0, 1.0) : (absurd ? vec4(1.0, 1.0, 0.0, 1.0) : vec4(result.rgb * 0.25, 1.0));
         }
+        // The tuner's views of the material as Cycles' passes have it (sRGB of the linear
+        // values): its diffuse colour (Diffuse Color) or its reflectance (Glossy Color).
+        if (ssao.y > 4.5) result = vec4(to_srgb(ssao.y < 5.5 ? albedo * (1.0 - metal) : fc), 1.0);
     #endif
     #endif
     }
@@ -1953,7 +2497,14 @@ let ROOM_FRAG = """
         } else if (kind < 9.5) {
             albedo = srgb(paint.rgb);
         } else if (kind < 13.5) {
-            albedo = srgb(brass.rgb);
+            albedo = srgb(kind > 11.5 && own > 0.25 ? WINDOW_BRASS.rgb : brass.rgb);
+            if (kind > 11.5 && own > 0.25 && window_metal.x >= 1.0) {
+                vec4 cover;
+                vec3 tint;
+                vec3 mean;
+                vec2 surface;
+                brass_level(window_metal.x, window_metal.y, cover, tint, mean, albedo, surface);
+            }
         } else if (kind > 14.5) {
             // The stove's glaze, its body's colour.
             albedo = srgb(vec3(0.804, 0.835, 0.745)) * 0.95;
@@ -2019,6 +2570,9 @@ let ROOM_SILL = "#define ROOM_SILL 1\n";
 let ROOM_METALS = "#define ROOM_METALS 1\n";
 let ROOM_GLASS = "#define ROOM_WINDOW 1\n#define ROOM_GLASS 1\n";
 let ROOM_LACE = "#define ROOM_WINDOW 1\n#define ROOM_LACE 1\n";
+// The lace as model3d's room_light describes it, its HDR pipeline's under the light tuner's
+// --light physical (room_light::lace_described, task 124).
+let LACE_DESCRIBED = "#define LACE_DESCRIBED 1\n";
 // The floor that sees the mirror (render3d::planar_shown), the standard and high tiers';
 // without it the floor sees the room's box.
 let PLANAR_FLOOR = "#define PLANAR_FLOOR 1\n";

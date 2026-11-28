@@ -24,7 +24,8 @@
 //
 // The panel is in sections that open and close (SECTIONS, kept for the session; Keys
 // lists the keys). A drag that starts on the panel holds the tree's and the probes' bakes
-// till it is let go, so a slider bakes once, not each step.
+// till it is let go, so a slider bakes once, not each step. tools/light_tune_ngfx.goose draws
+// the same through goose-ngfx, without the panel, for headless shots on both renderers.
 //
 //   scripts/mac.py tools/light_tune.goose
 //   cd tools && ../build/light_tune [--season autumn|winter|spring|summer (the season's room, rooms::for_season)]
@@ -84,22 +85,58 @@
 //       [--wallpaper-tile M (the wall a tile of the wallpaper covers, metres)]
 //       [--oak-tint L,S | --ceiling-tint L,S (the panelling oak's, the ceiling's lightness and saturation, 1,1 as made)]
 //       [--books on|off] [--book-fade K (how much of the books' fade shows, 1 as made)] [--shutters on|off]
+//       [--box-window on|off (task 127's box window, its casements from room_shell's box_window.goose; on; off window B's, to be dropped)]
+//       [--window-metal LEVEL,MOTTLE,ROUGH,PANES (its hardware's antique brass, task 129: LEVEL 1 to 5, under 1 the
+//        flat bronze; how much of the mottling shows, 0.5; added roughness, 0; how much of the panes beside it its
+//        reflection sees, 0 to 1; 1.5,0.5,0,1 under --light physical, else 0,0.5,0,0)]
 //       [--rug on|off (the rug under the games table)] [--chairs on|off (the two chairs at it)]
 //       [--props-light off|on|kept (the table and the chairs lit from the room's probes where each pixel is, through
 //       their occlusion baked per vertex, render3d::props_light; kept: the table's own shade terms kept beside the bake)]
 //       [--light today|physical (the room's light from physical inputs, physical_light; today as made)]
 //       [--camera-toe room|neutral|none|agx (--light physical's one curve after the HDR pass: the shoulder after
 //       that toe, or AgX at the metered exposure, the default)] [--camera-ev EV (AgX's exposure over the meter's; 0)]
+//       [--season-air hazy|clear (--light physical in autumn: the sun and the light from outside from the season's air,
+//       model3d::outside_light; clear PHYSICAL_SUN and the sky's one colour; hazy)]
+//       [--window-ev EV (the camera's exposure for what is seen out of the windows, stops over the room's; -3
+//       with --season-air hazy, else 0)]
+//       [--sun-color-height DEG (--light physical: the sun's colour as at this height, a hazier sky's; its own)]
 //       [--grade season|none (--light physical under AgX: the season's grade, render3d::GRADES, or none; season)]
+//       [--grade-ev season|-0.5|-1|-1.5|lift|lift2|match|match-dark (with the grade: stops under the season's;
+//       lift, lift2, match, match-dark at -1.5, -1.75, -1, -1 with AgX's look power 0.7, 0.65, 0.65, 0.7; season)]
+//       [--lace-light described|old (--light physical with --lace-fill probes: the lace's light as model3d's
+//       room_light describes it, task 124, room_light::lace_described; or as before; described)]
+//       [--lace-fill probes|old (--light physical: the lace's room side lit by the probes' light before it,
+//       render3d::lace_probed, or the old harmonics and even bounce; probes)] [--stove-glaze K (--light physical:
+//       the stove's glaze's albedo over its own, render3d::stove_glaze; PHYSICAL_STOVE_GLAZE, 1 as made)]
 //       [--coat on|off (--light physical: the varnish and the wax as clear coats on the walls and floor,
-//       render3d::physical_coat; on)] [--sun-color height|key (--light physical: the sun's colour by its
+//       render3d::physical_coat; on)] [--paper-metal on|off (with the coat: the wallpaper's print a metal over a
+//       matt ground; on)] [--paper-ground R,G,B,ROUGH] [--paper-gold R,G,B,ROUGH (the wallpaper's ground and print,
+//       sRGB; with --paper-metal the print's colour at normal incidence)] [--paper-detail LINES,POWDER,GRAIN,RELIEF
+//       (with --paper-metal the wallpaper close up, render3d::paper_detail: the print's sharp outline and lines, the powder's
+//       tone and flecks, the paper's grain, the relief, each 1 as made, 0 off; 0,0,0,0 the flat print)]
+//       [--paper-mask today|engraved (the wallpaper's mask: the app's, or with veins drawn in its leaves and petals,
+//       design/materials/wallpaper_engraved.png; engraved under --light physical, else today)] [--table-wood R,G,B,ROUGH (the table
+//       top's wood, sRGB, and its polish's roughness; tables::Table.wood)] [--table-coat X,Y,Z,W (its polish,
+//       tables::Table.coat: y its strength)] [--sun-color height|key (--light physical: the sun's colour by its
 //       height through a clear sky, or the key's at 0.6 of its saturation; height)]
 //       [--props-wrap K (--light physical: how far past its terminator the sun wraps on the table and chairs; 0)]
+//       [--woods WAY|WAINSCOT,TABLE,FLOOR (--light physical: the woods' finishes, render3d::Wood, one way for all or
+//       one each: today as made; ours, our maps stained and finished as manor_wood_materials_cycles.docx says; picks,
+//       the downloaded textures under the same finish, read from build/wood-candidates/ (tools/wood_pictures.goose;
+//       ours where they aren't there); tuned, the floor's herringbone tuned toward the parquet's; ours,today,tuned)]
 //       [--casement-depth on|off (--light physical: the sun through the casements' members with their depth, in the bake
 //       and on every surface, rooms::Room's panes.w; on)] [--stove on|off]
 //       [--volumes on|off (--light physical: the probe volumes, room_light::volumes_on, the windows' spaces between
 //       the panes; on)] [--cavity-up N --cavity-across N (their probes up and across, room_light::cavity_up and
-//       cavity_across; 20, 7)]
+//       cavity_across; 20, 7)] [--niche-light on|off (--light physical: the niche's light, room_light::niche_light, the
+//       sun the inner casement's members catch in the niche thrown on, the probes under the sill and over the head
+//       the niche's; on)]
+//       [--props-seen on|off (--light physical: the table's and chairs' polish reflects the room's box and
+//       its windows sharply, render3d::props_seen, not the probes' light over half the room alone; on)]
+//       [--board-probes on|off (--light physical: the board and pieces lit as the table, the probes' light
+//       where they are and the room's box in their varnish, render3d::board_probes, not the look's harmonics; on)]
+//       [--board-meter on|off (--light physical: the camera exposes for the board where it fills the frame, never
+//       brighter than the room's meter, render3d::board_meter; on)]
 //       [--paint-relief K (the painted wood's relief tile's strength, 1 as made)]
 //       [--lace-hang M (the lace panels' inner edges further over the opening, metres, on all three windows;
 //       0.15 by default, 0 as made; Y switches 0.15 and 0)]
@@ -120,8 +157,9 @@
 //       [--dump-light PATH (the probes' atlas, a float a line, with --shot; with the props' light their nine harmonics' atlas
 //       too, PATH.props)] [--print (the command line printed on the first frame, as P)]
 //       [--dump-room-block PATH (the room's Surfaces block as its raw bytes, with --shot; scripts/room_fixed.py)]
-//       [--ssao-view off|alone|kept|light|broken (light: the indirect light alone on grey; broken: red where a
-//       term isn't finite, yellow where the light is over 64)]
+//       [--ssao-view off|alone|kept|light|broken|diffuse|glossy (light: the indirect light alone on grey; broken:
+//       red where a term isn't finite, yellow where the light is over 64; diffuse, glossy: the material's
+//       diffuse colour and reflectance as Cycles' passes, sRGB)]
 //       [--contact STRENGTH,LENGTH,STEPS,THICKNESS (the sun's contact shadows, world units; 0.8,3,12,1.5; 0 off)]
 //       [--room-sun K (the sun's saturation on the room, 0.6; 1 as the key)]
 //       [--oak-sun SHARE,SAT,SHEEN (the panelling oak's share of the room's sun, its saturation and share of the sheen)]
@@ -175,6 +213,7 @@ import strings from "../strings";
 import board from "../src/board";
 import model3d from "../src/model3d";
 import render3d from "../src/render3d";
+import .wood_pictures;
 
 // Asks SDL for the app's GPU driver before the window opens (src/native/display.c).
 extern fn draughts_choose_gpu();
@@ -222,6 +261,82 @@ fn park_frag(part: i64, hdr: bool) -> const u8[:] {
 let BASE_WOODS = ["today", "own"];
 let PROPS_WAYS = ["off", "on", "kept"];
 let LIGHT_WAYS = ["today", "physical"];
+// --woods (render3d::Wood's ways), by render3d's WOOD_OAK, WOOD_FLOOR, WOOD_TABLE; the flag and the
+// panel take them as the wainscot, the table and chairs, the floor.
+let WOOD_WAYS = ["today", "ours", "picks"];
+let WOOD_FLAG_ORDER: i64[3] = [render3d::WOOD_OAK, render3d::WOOD_TABLE, render3d::WOOD_FLOOR];
+// The docx's finishes (manor_wood_materials_cycles.docx; tools/blender/woods/ours.json), by wood:
+// the stain's three colours (sRGB), the base's roughness from x to y over its map's, the coat's
+// weight z and roughness w. The panelling stained oak under a satin varnish, the floor waxed oak,
+// the table and chairs French-polished mahogany. The floor's stain three quarters of the docx's in
+// linear light (task 122: the sun patches nearer the autumn reference's orange) and its wax matt,
+// half a coat at 0.5, as the concepts' floor (2026-11-27, task 130; a full coat at 0.08 before).
+let WOOD_STAINS: float3[9] = [float3 { 0x43, 0x27, 0x19 }, float3 { 0x69, 0x43, 0x2B }, float3 { 0x90, 0x60, 0x3D },
+                              float3 { 0x45, 0x2D, 0x1A }, float3 { 0x6A, 0x47, 0x2D }, float3 { 0x90, 0x65, 0x3C },
+                              float3 { 0x35, 0x1C, 0x13 }, float3 { 0x58, 0x30, 0x20 }, float3 { 0x87, 0x50, 0x34 }];
+let WOOD_FINISHES: float4[3] = [float4 { 0.4, 0.52, 0.35, 0.33 }, float4 { 0.36, 0.48, 0.5, 0.5 }, float4 { 0.28, 0.4, 0.78, 0.2 }];
+// Our maps' luminance at their 5th and 95th percentiles (linear), as scene.py's map_percentiles
+// reads blender_export's wall_albedo.png, floor_albedo.png (the floor as laid) and table_albedo.png.
+var OUR_RANGES: float2[3] = [float2 { 0.01811, 0.07711 }, float2 { 0.02882, 0.07343 }, float2 { 0.01716, 0.12983 }];
+
+// Our floor's joints (--floor-joint): x the planks' edges rounded over this many millimetres,
+// y the rounding's slope at the joint, z how dark the joint is (1 as before). 2 mm at 0.19, no dark
+// line: the user's, tuned in the tuner (2026-11-27, task 130); 0, 0, 1 the joints as before.
+var FLOOR_JOINT = float4 { 2.0, 0.19, 0.0, 0.0 };
+// The grain's share in our floor's wax film, the normal its reflection is seen along
+// (--floor-film-grain): none (the user, 2026-11-27, task 130; 0.25 before, and still without the
+// wood's finish).
+var FLOOR_FILM_GRAIN: f32 = 0.0;
+
+fn linear_of(c: f32) -> f32 {
+    let v = c / 255.0;
+    return if v <= 0.04045 { v / 12.92 } else { pow((v + 0.055) / 1.055, 2.4 as f32) };
+}
+
+// Wood k's finish the way `way` says (WOOD_WAYS), the picture's range where it is read.
+fn wood_of(k: i64, way: i64) -> render3d::Wood {
+    guard way > 0 else { return default<render3d::Wood>(); }
+    var range = OUR_RANGES[k];
+    var tile: f32 = 0.0;
+    if way == render3d::WOOD_PICTURE && wood_pictures::pictured[k].w > 0.0 {
+        range = float2 { wood_pictures::pictured[k].x, wood_pictures::pictured[k].y };
+        tile = wood_pictures::pictured[k].z;
+    }
+    let a = WOOD_STAINS[3 * k];
+    let b = WOOD_STAINS[3 * k + 1];
+    let c = WOOD_STAINS[3 * k + 2];
+    return render3d::Wood { float4 { linear_of(a.x), linear_of(a.y), linear_of(a.z), range.x },
+                            float4 { linear_of(b.x), linear_of(b.y), linear_of(b.z), range.y },
+                            float4 { linear_of(c.x), linear_of(c.y), linear_of(c.z), way }, WOOD_FINISHES[k],
+                            if k == render3d::WOOD_FLOOR && way == render3d::WOOD_STAINED {
+                                float4 { FLOOR_FILM_GRAIN, FLOOR_JOINT.x * surfaces::METRE / 1000.0, FLOOR_JOINT.y, FLOOR_JOINT.z }
+                            } else { float4 { tile, 0.0, 0.0, 0.0 } } };
+}
+
+// --woods: one way for all, or the wainscot's, the table's and the floor's.
+fn wood_ways_of(argv: u8[:][>..]&) -> i64[3] {
+    // The user's picks (2026-11-27): ours for all; the floor's tuned way, toward the Poly Haven parquet, dropped (task 130).
+    var ways: i64[3] = [0, 0, 0];
+    ways[render3d::WOOD_OAK] = 1;
+    ways[render3d::WOOD_TABLE] = 1;
+    ways[render3d::WOOD_FLOOR] = 1;
+    let at = flag_value(argv, "--woods");
+    guard at > 0 else { return ways; }
+    var rest: const u8[:] = argv[at];
+    for i in 3 {
+        let part, after, more = split_once(rest, ",");
+        var found = -1;
+        for n, j in WOOD_WAYS { if n == part { found = j; } }
+        guard found >= 0 else { abort(str("--woods: no ", part, " (", WOOD_WAYS[0], ", ", WOOD_WAYS[1], ", ", WOOD_WAYS[2], ")")); }
+        ways[WOOD_FLAG_ORDER[i]] = found;
+        if !more {
+            if i == 0 { ways = [found, found, found]; }
+            break;
+        }
+        rest = after;
+    }
+    return ways;
+}
 
 // The two panes' share of the sun (0.92 each), as tools/path_trace.goose takes them.
 let PANES: f32 = 0.8464;
@@ -241,16 +356,47 @@ fn srgb_of(c: f32) -> f32 {
 // Either at the key's luminance, so the exposure stays.
 let SUN_COLOR_WAYS = ["height", "key"];
 var sun_by_height = true;
+// --sun-color-height: the sun's colour as at this height (a hazier sky reddens it as a lower sun's
+// does), its own height's when negative.
+var sun_color_height: f32 = -1.0;
+var sun_color_given = false;
+// The antique brass's level while the window's metal is the bronze (the Window section).
+var brass_level: f32 = 1.5;
+// --season-air hazy|clear: under --light physical in autumn, the sun and the light from outside from
+// the season's air (Blender's sky model at aerosol density 40, model3d::outside_light, task
+// 122, 2026-11-27): the sun's colour and strength as the model's, the bake's sky by direction
+// from the table (room_light::outside_on). clear: PHYSICAL_SUN and the sky's one colour.
+let AIR_WAYS = ["hazy", "clear"];
+let OUTSIDE_PHYSICAL: f32 = 2.07;
+// The camera's window exposure under the season's air (render3d::window_ev): the view's grass
+// and trees out of AgX's white, the view about the concepts' brightness (task 122, 2026-11-27).
+let WINDOW_EV: f32 = -3.0;
+var window_ev_given = false;
+var outside_given = false;
+var air_hazy = true;
+fn air_on() -> bool { return air_hazy && light_season == 0; }
+fn sun_color_as(height: f32) -> f32 { return if sun_color_height >= 0.0 { sun_color_height } else { height }; }
 fn physical_sun(made: rooms::Room, height: f32) -> float4 {
     let key = rooms::color_of(made.key_color);
     let y = 0.2126 * key.x + 0.7152 * key.y + 0.0722 * key.z;
     let grey = float3 { y, y, y };
-    let sun = if sun_by_height { rooms::sun_color_at(height) * y } else { grey + (key - grey) * render3d::ROOM_SUN_AS_MADE.x };
+    let air = outside_light::AUTUMN_SUN;
+    let air_y = 0.2126 * air.x + 0.7152 * air.y + 0.0722 * air.z;
+    let sun = if air_on() { air * (y / air_y) } else if sun_by_height { rooms::sun_color_at(sun_color_as(height)) * y } else {
+        grey + (key - grey) * render3d::ROOM_SUN_AS_MADE.x };
     return float4 { srgb_of(sun.x), srgb_of(sun.y), srgb_of(sun.z), made.key_color.w };
 }
 // --light physical's sun's broad sheen (render3d::sheen_look): none, as no lobe of the kind is
 // in the references (Cycles' paper and paint have their gloss alone).
 let PHYSICAL_SHEEN = float4 { 0.0, 0.8, 1.0, 0.0 };
+// --light physical's wallpaper (render3d::paper_ground, paper_gold, paper_metal): the print as
+// bronze powder, a metal of a pale dulled gold, over a matt ground (sRGB, roughness). Both fitted
+// through the light and autumn's grade to the autumn reference's print and ground in shade
+// (task 122): the ground's albedo bluish, as the warm light and the grade's white take its blue.
+let PHYSICAL_PAPER_GROUND = float4 { 0.226, 0.207, 0.261, 0.66 };
+let PHYSICAL_PAPER_GOLD = float4 { 0.686, 0.612, 0.43, 0.42 };
+// --light physical's wallpaper close up (render3d::paper_detail): each part as made.
+let PHYSICAL_PAPER_DETAIL = float4 { 1.0, 1.0, 1.0, 1.0 };
 
 // The room's light from physical inputs (task 122), as the path tracer takes them: one sun on
 // every surface, the room's (its strength and saturation), through the panes; the bake's
@@ -260,10 +406,19 @@ let PHYSICAL_SHEEN = float4 { 0.0, 0.8, 1.0, 0.0 };
 // made, never scaled from what `r0` holds, so the command line the tuner prints gives the
 // same light again: the sun's strength unless `key_given` (--key's is the physical sun's),
 // the exposure unless `exposure_given`.
+// The physical sun by season (light_season): its strength's share of the clear sky's, and its
+// colour as at this height (a hazier sky's; negative: its own height's). Autumn's 2 stops under
+// and as at 8 degrees meet the autumn reference's sunlit floor and door through the season's
+// grade (task 122, 2026-11-27); the others as made until tuned.
+let PHYSICAL_SUN: float2[4] = [float2 { 0.25, 8.0 }, float2 { 1.0, -1.0 }, float2 { 1.0, -1.0 }, float2 { 1.0, -1.0 }];
+var light_season: i64 = 0;
 fn physical_light(r0: rooms::Room, made: rooms::Room, key_given: bool, exposure_given: bool) -> rooms::Room {
     var r = r0;
     r.key_color = physical_sun(made, r0.key.y);
-    if !key_given { r.key.z = made.key.z * made.shell_sun.y * PANES; }
+    let air = outside_light::AUTUMN_SUN;
+    let strength = if air_on() { 0.2126 * air.x + 0.7152 * air.y + 0.0722 * air.z } else { PHYSICAL_SUN[light_season].x };
+    if !key_given { r.key.z = made.key.z * made.shell_sun.y * PANES * strength; }
+    room_light::outside_on = air_on();
     r.shell_sun.y = 1.0;
     r.panes.w = if casement_depth { 1.0 } else { 0.0 };
     render3d::room_sun = float4 { 1.0, 1.0, 1.0, render3d::ROOM_SUN_AS_MADE.w };
@@ -275,10 +430,16 @@ fn physical_light(r0: rooms::Room, made: rooms::Room, key_given: bool, exposure_
     // No forward cone off the lace: the bake's lace cells already throw its light.
     render3d::window_view.y = 0.0;
     if !exposure_given { r.exposure = made.exposure * made.room_exposure / PANES; }
+    // The view out at the light Cycles' outside sends through the windows under the season's air
+    // (the reference view's window, task 122, 2026-11-27); the camera's window_ev on top.
+    if air_on() && !outside_given { r.outside = made.outside * OUTSIDE_PHYSICAL; }
+    if !window_ev_given { render3d::window_ev = if air_on() { WINDOW_EV } else { 0.0 }; }
     r.room_exposure = 1.0;
     return r;
 }
 let TREE_GROWS = ["shadow", "whole"];
+// --light physical's stove glaze over the one as made (--stove-glaze).
+let PHYSICAL_STOVE_GLAZE: f32 = 1.0;
 
 // The views (V cycles them): the board's orbit, then the room's from a person's eyes, in
 // the plan's metres (room_shell): the whole room from the far corner by the hall; the
@@ -291,8 +452,9 @@ let OFF_ON = ["off", "on"];
 let WOOD_TIERS = ["high", "standard", "phone"];
 let TABLE_WINDOW = 5;
 // What the room shows (render3d::ssao_view): itself, its screen occlusion alone, or all its
-// indirect light keeps, or the indirect light alone on grey, or its broken values marked.
-let SSAO_VIEWS = ["off", "alone", "kept", "light", "broken"];
+// indirect light keeps, or the indirect light alone on grey, or its broken values marked, or
+// the material's diffuse colour or reflectance (Cycles' Diffuse Color and Glossy Color).
+let SSAO_VIEWS = ["off", "alone", "kept", "light", "broken", "diffuse", "glossy"];
 // The camera's curves (render3d::camera_toe): the shoulder after a toe on the luminance,
 // Khronos PBR Neutral's toe on the least channel, or none; AgX.
 let TOES = ["room", "neutral", "none", "agx"];
@@ -300,10 +462,27 @@ let TOES = ["room", "neutral", "none", "agx"];
 // read into spare_laces at the start.
 let LACE_WAYS = ["f3", "f2", "f", "d"];
 var spare_laces: u8[>..] = [];
+// The wallpaper's masks (--paper-mask): today's built in, or the engraved one read from
+// design/materials/wallpaper_engraved.png (tools/materials/wallpaper_engrave.py).
+let PAPER_MASKS = ["today", "engraved"];
+var engraved_paper: u8[>..] = [];
 // --light physical's camera curve (render3d::camera_toe): AgX, as Cycles takes it.
 let CAMERA_TOE = render3d::CAMERA_AGX;
 // --light physical's grade (--grade): the season's (render3d::GRADES) or none.
 let GRADE_WAYS = ["season", "none"];
+// --grade-ev: darker takes on the season's grade, to choose the current look by eye
+// (task 122): stops under it, and AgX's look power (the darks' lift) in its place. match
+// (-1, power 0.65) meets the autumn reference's log-average (0.063 against 0.058) with 1.5% of
+// the reference view near white (the season's grade 3.0%, the reference 0.7%).
+let EXPOSURES = ["season", "-0.5", "-1", "-1.5", "lift", "lift2", "match", "match-dark"];
+let EXPOSURE_EV:    f32[8] = [0.0, -0.5, -1.0, -1.5, -1.5, -1.75, -1.0, -1.0];
+let EXPOSURE_POWER: f32[8] = [0.0, 0.0, 0.0, 0.0, 0.7, 0.65, 0.65, 0.7];
+fn graded_as(season: i64, exposure: i64) -> render3d::Grade {
+    var g = render3d::GRADES[season];
+    g.ev += EXPOSURE_EV[exposure];
+    if EXPOSURE_POWER[exposure] > 0.0 { g.power = EXPOSURE_POWER[exposure]; }
+    return g;
+}
 // The depth of field's depth shown over the picture (render3d::depth_view): none, the
 // distance, the lens's disc.
 let LENS_VIEWS = ["off", "depth", "coc"];
@@ -465,6 +644,7 @@ let POINTS_FIBRES: f32 = 0.15;
 // window (its window_open without the shell) says there: its opening is placed on the line
 // from the board's middle to the sun, so it lets the sun on wherever the shell's walls are.
 fn casement_at(o: room_shell::Opening, x: f32, y: f32) -> f32, f32 {
+    if room_shell::box_window_on { return room_shell::box_open_at(room_shell::box_casement(o, o.glass.x), x, y); }
     let bar: f32 = 0.024;
     let s = o.sill;
     let h = o.sill + o.height;
@@ -759,7 +939,7 @@ let LOAD_STEPS = 3;
 let LOAD_BAR_W: f32 = 216.0;    // ui units, or 60% of the screen where that is less
 let LOAD_BAR_H: f32 = 4.0;
 
-fn loading_frame(c: ui::Context, scale: f32, done: f32) {
+fn loading_frame<O>(r3d: O&, c: ui::Context, scale: f32, done: f32) {
     let s = gfx::screen_size();
     let r = ui::rect(0.0, 0.0, s.x / scale, s.y / scale);
     // The window past the screen's edges, so its own padding and border don't show.
@@ -772,7 +952,7 @@ fn loading_frame(c: ui::Context, scale: f32, done: f32) {
         if done > 0.0 { ui::fill_rect(c, ui::rect(x, y, max(floor(w * done + 0.5), LOAD_BAR_H), LOAD_BAR_H), 0.5 * LOAD_BAR_H, ui::Color { 255, 255, 255, 230 }); }
     }
     ui::end(c);
-    ui::render(c);
+    r3d.draw_panel(c);
 }
 
 // The touch walk (--touch): one finger at a time, as gfx gives touches as the mouse. A
@@ -924,7 +1104,7 @@ fn meter_text(m: Meter&, a: u8[..96]&, b: u8[..96]&, still: bool) {
 fn squares_of(st: Setup) -> i64 { if st.n == 1 { 10 } else { 8 } }
 
 // The board's pieces and the table's, put on the GPU.
-fn place(r3d: render3d::Own&, g: render3d::Gpu&, st: Setup) {
+fn place<O>(r3d: O&, g: render3d::Gpu&, st: Setup) {
     var s = view3d::Scene {};
     var squares: float4[200] = [float4_0; 200];
     var marks:   float4[100] = [float4 { 0.0, 0.0, 0.0, -1.0 }; 100];
@@ -947,11 +1127,11 @@ fn place(r3d: render3d::Own&, g: render3d::Gpu&, st: Setup) {
 }
 
 // place(), for main, where `place` is the placement's number.
-fn place_pieces(r3d: render3d::Own&, g: render3d::Gpu&, st: Setup) { place(r3d, g, st); }
+fn place_pieces<O>(r3d: O&, g: render3d::Gpu&, st: Setup) { place(r3d, g, st); }
 
 // The season's look in the material, its wood and finish as the app picks them
 // (draw3d::choose_look), baked with the table.
-fn put_look(r3d: render3d::Own&, g: render3d::Gpu&, season: i64, material: i64, st: Setup) {
+fn put_look<O>(r3d: O&, g: render3d::Gpu&, season: i64, material: i64, st: Setup) {
     let look = looks::of(season, material);
     if look == looks::SPRING { g.spring = 0; }
     let shown = looks::shown(look, g.spring);
@@ -1117,8 +1297,8 @@ fn report(r: rooms::Room, take: i64, flags: const u8[:]) {
 }
 
 // A square texture's first level as a binary PPM, its alpha left out.
-fn dump_rgb(t: gfx::Texture, side: i64, path: const u8[:]) {
-    let px = gfx::read_pixels(t);
+fn dump_rgb<O>(r3d: O&, t: gfx::Texture, side: i64, path: const u8[:]) {
+    let px = r3d.read_back(t);
     var out: u8[>..] = [];
     format(out, "P6\n", side, " ", side, "\n255\n");
     for i in side * side {
@@ -1179,6 +1359,7 @@ fn room_flags(out: u8[>..]&, r: rooms::Room) {
     flag_one(out, "--exposure", r.exposure);
     flag_one(out, "--room-exposure", r.room_exposure);
     flag_one(out, "--outside-exposure", r.outside);
+    flag_one(out, "--window-ev", render3d::window_ev);
     flag_one(out, "--tree-blur", r.tree_blur);
 }
 
@@ -1187,11 +1368,11 @@ fn room_flags(out: u8[>..]&, r: rooms::Room) {
 // open at the start.
 let SECTIONS = ["Scene", "Light", "Sun and tree", "Wallpaper", "Wainscot and panelling", "Ceiling", "Curtains and lace",
                 "Bookcases and books", "Table", "Outside", "Dust in the sunbeam (D)", "Camera and views", "Debug", "Keys",
-                "Lens and depth of field", "Light in detail (the board's)", "The sun", "The tree", "Wind", "The board's window", "Noise leaves"];
+                "Lens and depth of field", "Window", "Light in detail (the board's)", "The sun", "The tree", "Wind", "The board's window", "Noise leaves"];
 let SECTION_NAMES = ["scene", "light", "sun", "wallpaper", "wainscot", "ceiling", "curtains", "books", "table", "outside", "dust",
-                     "camera", "debug", "keys", "lens", "detail", "sun-itself", "tree", "wind", "window", "noise"];
-let OPEN_AT_START: i64[21] = [1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0];
-let PARTS_FROM = 15;
+                     "camera", "debug", "keys", "lens", "window", "detail", "sun-itself", "tree", "wind", "board-window", "noise"];
+let OPEN_AT_START: i64[22] = [1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0];
+let PARTS_FROM = 16;
 let SCENE = 0;
 let LIGHT = 1;
 let SUN = 2;
@@ -1207,12 +1388,13 @@ let CAMERA = 11;
 let DEBUG = 12;
 let KEYS = 13;
 let LENS = 14;
-let DETAIL = 15;
-let SUN_ITSELF = 16;
-let TREE = 17;
-let WIND = 18;
-let WINDOW = 19;
-let NOISE = 20;
+let WINDOW = 15;
+let DETAIL = 16;
+let SUN_ITSELF = 17;
+let TREE = 18;
+let WIND = 19;
+let BOARD_WINDOW = 20;
+let NOISE = 21;
 
 let KEY_HELP = ["drag: orbit, scroll: zoom", "R: reset the orbit and the view", "P: print the room and its flags",
                 "V: the views in turn", "U: the park or a plain sky outside",
@@ -1224,12 +1406,12 @@ let KEY_HELP = ["drag: orbit, scroll: zoom", "R: reset the orbit and the view", 
                 "walking: C seated, Q down, E up", "R: back to the view, P: the walk's camera"];
 
 // The sections open at the start: OPEN_AT_START, or --sections NAME,NAME.. (or all).
-fn open_sections(argv: u8[:][>..]&) -> i64[21] {
+fn open_sections(argv: u8[:][>..]&) -> i64[22] {
     var open = OPEN_AT_START;
     let at = flag_value(argv, "--sections");
     guard at > 0 else { return open; }
     let all = argv[at] == "all";
-    for i in 21 { open[i] = if all { ui::MAXIMIZED } else { ui::MINIMIZED }; }
+    for i in 22 { open[i] = if all { ui::MAXIMIZED } else { ui::MINIMIZED }; }
     guard !all else { return open; }
     var rest: const u8[:] = argv[at];
     while rest.len > 0 {
@@ -1249,7 +1431,7 @@ fn open_sections(argv: u8[:][>..]&) -> i64[21] {
 }
 
 // A section's tab (or a part's node inside one): true while open, when tree_state_pop follows.
-fn section(c: ui::Context, open: i64[21]&, i: i64) -> bool {
+fn section(c: ui::Context, open: i64[22]&, i: i64) -> bool {
     let kind = if i >= PARTS_FROM { ui::TREE_NODE } else { ui::TREE_TAB };
     return ui::tree_state_push(c, kind, SECTIONS[i], open[i]);
 }
@@ -1363,7 +1545,26 @@ fn dump_glass_tile(prefix: const u8[:]) {
     guard write_file(str(prefix, "-lit.ppm"), lit[..]) else { abort("could not write the preview"); }
 }
 
+// On gfx; tools/light_tune_ngfx.goose runs tune() on goose-ngfx, its window and frame
+// (open_window..) its own.
 fn main() {
+    var r3d = default<render3d::Own>();
+    tune(r3d);
+}
+
+// gfx's window, frame and screen for tune().
+fn open_window(o: render3d::Own&, title: const u8[:], w: i64, h: i64, flags: i64) {
+    guard gfx::open(title, w, h, flags) else { abort(str("gfx: ", gfx::error())); }
+}
+fn close_window(o: render3d::Own&) { gfx::close(); }
+fn next_frame(o: render3d::Own&) -> bool { gfx::frame() }
+fn screen_of(o: render3d::Own&) -> gfx::Texture { gfx::screen() }
+fn save_screen(o: render3d::Own&, path: const u8[:]) -> bool { gfx::screenshot(path) }
+fn draw_panel(o: render3d::Own&, c: ui::Context) { ui::render(c); }
+fn panel_input(o: render3d::Own&, c: ui::Context) { ui::input_from_gfx(c); }
+fn read_back(o: render3d::Own&, t: gfx::Texture) -> u8[>..] { gfx::read_pixels(t) }
+
+fn tune<O>(r3d: O&) {
     let argv = args();
     let capture = flag_value(argv, "--gpu-capture");
     let capturing = capture > 0;
@@ -1395,6 +1596,7 @@ fn main() {
         h = y;
     }
     var season = pick(argv, "--season", SEASONS, looks::AUTUMN);
+    light_season = season;
     var material = pick(argv, "--material", MATERIALS, looks::MATERIAL_AUTO);
     var take = pick(argv, "--table", tables::NAMES, tables::FLAME);
     var room_take = rooms::for_season(season);
@@ -1406,8 +1608,8 @@ fn main() {
     draughts_choose_gpu();   // Vulkan on Windows, as the app draws
     tuner_landscape();
     let vsync = if has(argv, "--no-vsync") { gfx::NO_VSYNC } else { 0 };
-    guard gfx::open("Draughts: the room's light", w, h, gfx::WINDOW_RESIZABLE | vsync) else { abort(str("gfx: ", gfx::error())); }
-    defer gfx::close();
+    r3d.open_window("Draughts: the room's light", w, h, gfx::WINDOW_RESIZABLE | vsync);
+    defer r3d.close_window();
     // On a phone the whole screen, the status and navigation bars hidden, as the benches
     // frame it; the app itself keeps the bars (platform/android/res's theme).
     if on_phone { set_fullscreen(true); }
@@ -1416,7 +1618,6 @@ fn main() {
     }
 
     var g = default<render3d::Gpu>();
-    var r3d = default<render3d::Own>();
     // The park on the ground outside (--park): the view out's mesh with the lawn and the
     // trees' cards, its shaders the park's; autumn's leaves only in autumn.
     let park = pick(argv, "--park", PARK_NAMES, 0);
@@ -1426,12 +1627,12 @@ fn main() {
         render3d::tuned_frags[render3d::TUNED_OUTSIDE] = park_frag(part, false);
         render3d::tuned_frags[render3d::TUNED_OUTSIDE_HDR] = park_frag(part, true);
     }
-    render3d::setup(r3d, g, render3d::SAMPLES, if phone_tier { render3d::SHADOW_4 } else { render3d::SHADOW_16 });
+    r3d.setup(g, render3d::SAMPLES, if phone_tier { render3d::SHADOW_4 } else { render3d::SHADOW_16 });
     // --aa off|smaa|msaa: the scene's antialiasing, SMAA by default in the room (task 115:
     // cheaper on the tablet, the Pixel and the 4090; the app's board alone keeps 4× MSAA,
     // render3d::AA).
     let aa_way = pick(argv, "--aa", AA_NAMES, 1);
-    render3d::set_aa(r3d, g, AA_WAYS[aa_way]);
+    r3d.set_aa(g, AA_WAYS[aa_way]);
     render3d::choose(g, -1, looks::MARBLE, looks::SPRING_LOOK);
     render3d::scatter_allowed = true;
     g.table = true;
@@ -1440,16 +1641,20 @@ fn main() {
     casement_depth = !(flag_value(argv, "--casement-depth") > 0 && argv[flag_value(argv, "--casement-depth")] == "off");
     g.table_spec = tables::get(take);
     if physical { g.table_spec.light.y = 1.0; }
+    g.table_spec.wood = four(argv, "--table-wood", g.table_spec.wood);
+    g.table_spec.coat = four(argv, "--table-coat", g.table_spec.coat);
     // --light physical: one camera curve for the whole picture after the HDR pass, the
     // surfaces writing their light linear: --camera-toe's, AgX at the metered exposure
     // compensated by --camera-ev unless it names a toe.
     let graded = physical && pick(argv, "--grade", GRADE_WAYS, 0) == 0;
+    var exposure = pick(argv, "--grade-ev", EXPOSURES, 0);
     if physical {
         render3d::tone_toe = float4 { 2.0, 2.0, 2.0, render3d::tone_toe.w };
         render3d::camera_toe = pick(argv, "--camera-toe", TOES, CAMERA_TOE) as f32;
         render3d::camera_ev = number(argv, "--camera-ev", 0.0);
+        render3d::board_meter = pick(argv, "--board-meter", OFF_ON, 1) == 1;
     }
-    if graded { render3d::grade = render3d::GRADES[season]; }
+    if graded { render3d::grade = graded_as(season, exposure); }
     var room = rooms::get(room_take);
     room.key.x = number(argv, "--azimuth", room.key.x);
     room.key.y = number(argv, "--sun-height", room.key.y);
@@ -1497,6 +1702,10 @@ fn main() {
         render3d::ssao_allowed = false;
         render3d::planar_allowed = false;
     }
+    // Under --light physical the floor's wax is matt (task 130): its reflection is the room's box
+    // through the film, as wide as Cycles' (the mirror's blur stops at its last mip, far too
+    // narrow and twice as bright); no mirror pass.
+    if physical { room.planar.x = 0.0; }
     room.planar = four(argv, "--planar", room.planar);
     render3d::planar_view = pick(argv, "--planar-view", PLANAR_VIEWS, 0);
     render3d::planar_scale = whole(argv, "--planar-size", 3) as i32;
@@ -1529,14 +1738,60 @@ fn main() {
     room_light::gather_exact = physical;
     room_light::niche_faces = physical;
     room_light::stove_stops_sun = physical;
+    room_light::table_sides = physical && !(flag_value(argv, "--table-sides") > 0 && argv[flag_value(argv, "--table-sides")] == "off");
+    render3d::props_seen = physical && !(flag_value(argv, "--props-seen") > 0 && argv[flag_value(argv, "--props-seen")] == "off");
+    render3d::board_probes = physical && !(flag_value(argv, "--board-probes") > 0 && argv[flag_value(argv, "--board-probes")] == "off");
     room_light::sill_settle = physical;
     room_light::volumes_on = physical && !(flag_value(argv, "--volumes") > 0 && argv[flag_value(argv, "--volumes")] == "off");
+    room_light::niche_light = physical && !(flag_value(argv, "--niche-light") > 0 && argv[flag_value(argv, "--niche-light")] == "off");
     room_light::cavity_up = number(argv, "--cavity-up", room_light::cavity_up) as i64;
     room_light::cavity_across = number(argv, "--cavity-across", room_light::cavity_across) as i64;
     render3d::contact_look = four(argv, "--contact", render3d::contact_look);
     render3d::sheen_look = four(argv, "--sheen", if physical { PHYSICAL_SHEEN } else { render3d::sheen_look });
     render3d::physical_coat = physical && !(flag_value(argv, "--coat") > 0 && argv[flag_value(argv, "--coat")] == "off");
+    render3d::lace_probed = physical && !(flag_value(argv, "--lace-fill") > 0 && argv[flag_value(argv, "--lace-fill")] == "old");
+    room_light::lace_described = render3d::lace_probed && !(flag_value(argv, "--lace-light") > 0 && argv[flag_value(argv, "--lace-light")] == "old");
+    render3d::stove_glaze = if physical { number(argv, "--stove-glaze", PHYSICAL_STOVE_GLAZE) } else { 0.0 };
+    render3d::paper_metal = render3d::physical_coat && !(flag_value(argv, "--paper-metal") > 0 && argv[flag_value(argv, "--paper-metal")] == "off");
+    render3d::paper_ground = four(argv, "--paper-ground", if render3d::paper_metal { PHYSICAL_PAPER_GROUND } else { render3d::paper_ground });
+    render3d::paper_gold = four(argv, "--paper-gold", if render3d::paper_metal { PHYSICAL_PAPER_GOLD } else { render3d::paper_gold });
+    render3d::paper_detail = if render3d::paper_metal { four(argv, "--paper-detail", PHYSICAL_PAPER_DETAIL) } else { float4_0 };
+    // The woods' finishes (--woods), with the coat only; a picture read when first asked for.
+    var wood_ways = if render3d::physical_coat { wood_ways_of(argv) } else { [0, 0, 0] };
+    // --floor-finish: the floor's finish in place of WOOD_FINISHES' (the base's roughness x to y,
+    // the coat's weight z and roughness w), for trying how glossy the wax is.
+    let floor_finish = four(argv, "--floor-finish", float4 { 0.0, 0.0, -1.0, 0.0 });
+    // --floor-range: the map's luminance the floor's stain takes from its darkest to its lightest
+    // (OUR_RANGES'); wider, the grain softer.
+    let floor_range = OUR_RANGES[render3d::WOOD_FLOOR];
+    let range4 = four(argv, "--floor-range", float4 { floor_range.x, floor_range.y, 0.0, 0.0 });
+    OUR_RANGES[render3d::WOOD_FLOOR] = float2 { range4.x, range4.y };
+    FLOOR_JOINT = four(argv, "--floor-joint", FLOOR_JOINT);
+    FLOOR_FILM_GRAIN = number(argv, "--floor-film-grain", FLOOR_FILM_GRAIN);
+    // --floor-shape CUP,TILT: the planks' cup (the slope at their edges) and tilt (each one's
+    // slope at most), in place of surfaces::LOOK's 0.012 and 0.01; under --light physical no cup
+    // and a tilt of 0.02 (the user, 2026-11-27, task 130; 0.03 and 0.03 before).
+    let shape4 = four(argv, "--floor-shape", if physical { float4 { 0.0, 0.02, 0.0, 0.0 } } else { float4 { -1.0, -1.0, 0.0, 0.0 } });
+    render3d::floor_shape = float2 { shape4.x, shape4.y };
+    // --floor-box CHEAP,WINDOWS: the matt floor's reflection without the mirror (render3d::floor_box),
+    // the room's box blurred by the wax's lobe (0) or only its light and the windows (1).
+    let box4 = four(argv, "--floor-box", float4 { 0.0, 1.0, 0.0, 0.0 });
+    render3d::floor_box = float2 { box4.x, box4.y };
+    // --env-pano MODE,X,Y,H (and --env-pano-alpha A): a panorama of what one of the reflections'
+    // lookups sees from the plan's point (render3d::env_pano); frame the floor or the table's top
+    // filling the screen.
+    // --refl off: the floor's matt wax back on the analytic box (task 131's room's reflection on).
+    render3d::refl_on = !(flag_value(argv, "--refl") > 0 && argv[flag_value(argv, "--refl")] == "off");
+    let pano4 = four(argv, "--env-pano", float4_0);
+    let pano_alpha = number(argv, "--env-pano-alpha", 0.25);
+    var wood_unread: bool[3] = [false, false, false];
     sun_by_height = pick(argv, "--sun-color", SUN_COLOR_WAYS, 0) == 0;
+    air_hazy = pick(argv, "--season-air", AIR_WAYS, 0) == 0;
+    window_ev_given = has(argv, "--window-ev");
+    outside_given = has(argv, "--outside-exposure");
+    render3d::window_ev = number(argv, "--window-ev", render3d::window_ev);
+    sun_color_given = has(argv, "--sun-color-height");
+    sun_color_height = number(argv, "--sun-color-height", PHYSICAL_SUN[light_season].y);
     render3d::room_sun.x = number(argv, "--room-sun", render3d::room_sun.x);
     let oak_sun = four(argv, "--oak-sun", float4 { render3d::room_sun.y, render3d::room_sun.z, render3d::room_sun.w, 0.0 });
     render3d::room_sun = float4 { render3d::room_sun.x, oak_sun.x, oak_sun.y, oak_sun.z };
@@ -1641,6 +1896,11 @@ fn main() {
         lace_at[w + 1] = spare_laces.len;
     }
     g.lace_way = pick(argv, "--lace", LACE_WAYS, 0);
+    // The engraved mask by default under --light physical (the user, 2026-11-27).
+    if pick(argv, "--paper-mask", PAPER_MASKS, if physical { 1 } else { 0 }) == 1 {
+        if !read_file("../design/materials/wallpaper_engraved.png", engraved_paper) { abort("--paper-mask: no design/materials/wallpaper_engraved.png"); }
+        render3d::paper_png = engraved_paper[..];
+    }
     // The bookcases' books in or out, and how much of their fade shows (1 as made).
     var books_on = !(flag_value(argv, "--books") > 0 && argv[flag_value(argv, "--books")] == "off");
     var rug_on = !(flag_value(argv, "--rug") > 0 && argv[flag_value(argv, "--rug")] == "off");
@@ -1658,6 +1918,8 @@ fn main() {
     }
     var shutters_on = !(flag_value(argv, "--shutters") > 0 && argv[flag_value(argv, "--shutters")] == "off");
     room_shell::shutters_on = shutters_on;
+    room_shell::box_window_on = !(flag_value(argv, "--box-window") > 0 && argv[flag_value(argv, "--box-window")] == "off");
+    room_shell::window_metal = four(argv, "--window-metal", if physical { room_shell::WINDOW_METAL_PHYSICAL } else { room_shell::WINDOW_METAL_OFF });
     // The stove in its corner.
     room_shell::stove_on = !(flag_value(argv, "--stove") > 0 && argv[flag_value(argv, "--stove")] == "off");
     render3d::paint_relief = number(argv, "--paint-relief", 1.0);
@@ -1776,6 +2038,7 @@ fn main() {
     let c = ui::create(13.0, scale);
     guard c.id != 0 else { abort(str("ui: ", ui::error())); }
     var shown_season = season;
+    var shown_exposure = exposure;
     var shown_material = material;
     var shown_take = take;
     var shown_room = room_take;
@@ -1822,7 +2085,7 @@ fn main() {
     // a timed run, which keep their frames as they were.
     let loading = !(shot > 0 || walk_frames > 0 || walk_test > 0 || capturing || meter_for > 0.0);
     var load_step = if loading { 0 } else { LOAD_STEPS };
-    while gfx::frame() {
+    while r3d.next_frame() {
         frames++;
         let frame_at = gfx::time();
         let still = pattern == 0 || render3d::wind_kind == rooms::WIND_STILL || room.wind.y == 0.0;
@@ -1835,7 +2098,7 @@ fn main() {
         if meter_for > 0.0 && frame_at > meter_for { break; }
         let capture_frame = capturing && frames == 5;
         if capture_frame {
-            gfx::flush();
+            r3d.gpu_flush();
             guard tuner_capture_start(argv[capture]) else { abort("could not start Metal capture"); }
         }
         if walk_test > 0 { walk_test_input(frames); }
@@ -1845,19 +2108,19 @@ fn main() {
             let k = frames - WALK_PATH_START - 2;
             if k >= 0 && k < walk_count {
                 let name = str(argv[walk_frames], "/", if k < 10 { "00" } else if k < 100 { "0" } else { "" }, k, ".png");
-                guard gfx::screenshot(name) else { abort(str("could not save ", name)); }
+                guard r3d.save_screen(name) else { abort(str("could not save ", name)); }
             }
         }
         if shot > 0 && frames == shot_frame {
-            guard gfx::screenshot(argv[shot]) else { abort(str("could not save ", argv[shot])); }
+            guard r3d.save_screen(argv[shot]) else { abort(str("could not save ", argv[shot])); }
             if g.tree_ms > 0.0 { print("the tree baked in ", g.tree_ms, " ms"); }
             if g.tree.ms > 0.0 { print("the tree's geometry made in ", g.tree.ms, " ms"); }
             if g.tree.card_ms > 0.0 { print("the tree's card drawn in ", g.tree.card_ms, " ms (the GPU waited for)"); }
             let oak = flag_value(argv, "--dump-oak");
             if oak > 0 && g.room_baked {
-                dump_rgb(g.floor_albedo, g.room_side, str(argv[oak], "-floor.ppm"));
-                dump_rgb(g.wall_albedo, g.room_side, str(argv[oak], "-wall.ppm"));
-                dump_rgb(g.floor_normal, g.room_side, str(argv[oak], "-floor-normal.ppm"));
+                dump_rgb(r3d, g.floor_albedo, g.room_side, str(argv[oak], "-floor.ppm"));
+                dump_rgb(r3d, g.wall_albedo, g.room_side, str(argv[oak], "-wall.ppm"));
+                dump_rgb(r3d, g.floor_normal, g.room_side, str(argv[oak], "-floor-normal.ppm"));
             }
             if g.room_ms > 0.0 {
                 print("the room's oak baked in ", g.room_ms, " ms, ", g.room_side, " texels a side, ",
@@ -1866,6 +2129,7 @@ fn main() {
                 print("the paint's relief tile made in ", g.paint_tile_ms, " ms, ", room_shell::relief_bytes(), " bytes");
                 print("the sills' limestone tile made in ", g.stone_tile_ms, " ms, ", room_shell::stone_bytes(), " bytes");
                 print("the glass's tile made in ", g.glass_tile_ms, " ms, ", glass_tile::bytes(), " bytes");
+                if g.brass_tile_ms > 0.0 { print("the window metal's brass tile made in ", g.brass_tile_ms, " ms, ", room_shell::brass_bytes(), " bytes"); }
             }
             if g.corner_ms > 0.0 {
                 print("the corners' map baked in ", g.corner_ms, " ms, ", corner_map::chart_count, " charts in ",
@@ -1900,6 +2164,21 @@ fn main() {
                     let k = render3d::camera_exposure(g);
                     print("the camera's meter ", render3d::meter_light, ", its exposure ", k, " over Frame's ", g.frame.params.x,
                           ": EV ", log2(k * g.frame.params.x * g.room.room_exposure));
+                    if render3d::board_meter {
+                        print("the board meter ", render3d::board_light, ": ", render3d::board_cut(), " stops at full weight; the board ",
+                              render3d::board_share(g.frame.view_proj), " of the frame, its weight ", render3d::board_weight(g));
+                    }
+                }
+                if render3d::lace_probed {
+                    let lr = render3d::lace_room;
+                    let lb = render3d::lace_back;
+                    print("the lace's light from the room ", lr.x, ", ", lr.y, ", ", lr.z, ", on its back ", lb.x, ", ", lb.y, ", ", lb.z);
+                    if room_light::lace_described {
+                        let mr = render3d::lace_room_mean;
+                        let mb = render3d::lace_back_mean;
+                        print("the lace's light over its vertices: its room side ", mr.x, ", ", mr.y, ", ", mr.z, ", its window side ",
+                              mb.x, ", ", mb.y, ", ", mb.z);
+                    }
                 }
             }
             if g.props_baked { print("the props' occlusion baked in ", g.props_ms, " ms, ", g.table_count / 3, " triangles"); }
@@ -1917,7 +2196,7 @@ fn main() {
             ui::input_end(c);
             ui::set_delta_time(c, gfx::delta_time() as f32);
         } else {
-            ui::input_from_gfx(c);
+            r3d.panel_input(c);
         }
         // --print: the command line printed on the first frame too, as P prints it.
         var print_it = gfx::key_pressed("P") || (frames == 1 && has(argv, "--print"));
@@ -1964,7 +2243,7 @@ fn main() {
             }
             if gfx::key_pressed("M") { upscale = 1 - upscale; }
             if gfx::key_pressed("X") { render3d::hdr_allowed = !render3d::hdr_allowed; }
-            if gfx::key_pressed("2") { render3d::set_aa(r3d, g, render3d::aa_next(r3d, g.aa)); }
+            if gfx::key_pressed("2") { r3d.set_aa(g, r3d.aa_next(g.aa)); }
             if gfx::key_pressed("1") { render3d::depth_view = (render3d::depth_view + 1) % LENS_VIEWS.len; }
         }
         let flags = ui::WINDOW_BORDER | ui::WINDOW_TITLE | ui::WINDOW_MOVABLE | ui::WINDOW_SCALABLE;
@@ -1976,6 +2255,7 @@ fn main() {
             if ui::button_label(c, "Reset room") { shown_room = -1; }
             if section(c, open, SCENE) {
                 choice(c, "Season", season, SEASONS);
+                if graded { choice(c, "Exposure", exposure, EXPOSURES); }
                 choice(c, "Board", material, MATERIALS);
                 ui::tree_state_pop(c);
             }
@@ -2026,7 +2306,14 @@ fn main() {
                 if section(c, open, DETAIL) {
                     color_sliders(c, "Sun", room.key_color);
                     slider(c, "Exposure", room.exposure, 0.5, 2.0);
-                    if physical && render3d::camera_toe > 2.5 { slider(c, "Camera EV", render3d::camera_ev, -4.0, 4.0); }
+                    if physical && render3d::camera_toe > 2.5 {
+                        slider(c, "Camera EV", render3d::camera_ev, -4.0, 4.0);
+                        switch(c, "Board meter", render3d::board_meter, ["off", "on"]);
+                        if render3d::board_meter && render3d::board_light > 0.0 {
+                            note(c, str("board ", floor(100.0 * render3d::board_share(g.frame.view_proj) + 0.5) as i64, "% of the frame, ",
+                                        floor(10.0 * render3d::board_weight(g) * render3d::board_cut() - 0.5) / 10.0, " EV"));
+                        }
+                    }
                     slider(c, "Sky round", room.fill.x, -30.0, 150.0);
                     slider(c, "Sky height", room.fill.y, 0.0, 80.0);
                     slider(c, "Sky strength", room.fill.z, 0.0, 3.0);
@@ -2050,7 +2337,8 @@ fn main() {
                     slider(c, "Across the wall", room.window.y, -60.0, 60.0);
                     slider(c, "Height", room.key.y, 3.0, 70.0);
                     slider(c, "Round (turns the room)", room.key.x, -180.0, 180.0);
-                    slider(c, "Strength", room.key.z, 0.0, 12.0);
+                    slider(c, "Strength", room.key.z, 0.0, if physical { 40.0 } else { 12.0 });
+                    if physical { slider(c, "Colour as at (deg)", sun_color_height, -1.0, 30.0); }
                     slider(c, "Shadow", room.key.w, 0.0, 1.0);
                     ui::tree_state_pop(c);
                 }
@@ -2085,7 +2373,7 @@ fn main() {
                     slider(c, "Gust reach", room.gust.w, 0.0, 1.0);
                     ui::tree_state_pop(c);
                 }
-                if section(c, open, WINDOW) {
+                if section(c, open, BOARD_WINDOW) {
                     slider(c, "Shade", room.pattern.x, 0.0, 1.0);
                     slider(c, "Softness", room.pattern.y, 0.0, 0.05);
                     slider(c, "Wall away", room.window.x, 10.0, 80.0);
@@ -2122,9 +2410,38 @@ fn main() {
                 if ui::button_label(c, "0.65") { paper_m = 0.65; }
                 if ui::button_label(c, "0.9") { paper_m = 0.9; }
                 if ui::button_label(c, "1.4") { paper_m = 1.4; }
+                if render3d::physical_coat {
+                    switch(c, "Print", render3d::paper_metal, ["flat", "metal"]);
+                    color_sliders(c, "Ground", render3d::paper_ground);
+                    slider(c, "Ground's roughness", render3d::paper_ground.w, 0.0, 1.0);
+                    color_sliders(c, "Gold", render3d::paper_gold);
+                    slider(c, "Gold's roughness", render3d::paper_gold.w, 0.0, 1.0);
+                    if render3d::paper_metal {
+                        slider(c, "Close: lines", render3d::paper_detail.x, 0.0, 2.0);
+                        slider(c, "Close: powder", render3d::paper_detail.y, 0.0, 2.0);
+                        slider(c, "Close: grain", render3d::paper_detail.z, 0.0, 2.0);
+                        slider(c, "Close: relief", render3d::paper_detail.w, 0.0, 2.0);
+                    }
+                    note(c, "Mask: --paper-mask today|engraved at start");
+                }
                 ui::tree_state_pop(c);
             }
             if section(c, open, WAINSCOT) {
+                if render3d::physical_coat {
+                    choice(c, "Woods: the wainscot", wood_ways[render3d::WOOD_OAK], WOOD_WAYS[0..3]);
+                    choice(c, "  the table and chairs", wood_ways[render3d::WOOD_TABLE], WOOD_WAYS[0..3]);
+                    choice(c, "  the floor", wood_ways[render3d::WOOD_FLOOR], WOOD_WAYS[..]);
+                    if wood_ways[render3d::WOOD_FLOOR] == render3d::WOOD_STAINED {
+                        slider(c, "Floor: planks' cup", render3d::floor_shape.x, 0.0, 0.08);
+                        slider(c, "  planks' tilt", render3d::floor_shape.y, 0.0, 0.05);
+                        slider(c, "  joints' rounding (mm)", FLOOR_JOINT.x, 0.0, 4.0);
+                        slider(c, "  rounding's slope", FLOOR_JOINT.y, 0.0, 1.0);
+                        slider(c, "  joints' darkness", FLOOR_JOINT.z, 0.0, 1.0);
+                        slider(c, "  grain in the wax", FLOOR_FILM_GRAIN, 0.0, 0.5);
+                        slider(c, "  only the windows sharp", render3d::floor_box.x, 0.0, 1.0);
+                        slider(c, "  the windows' glow", render3d::floor_box.y, 0.0, 4.0);
+                    }
+                }
                 slider(c, "Oak light", oak.x, 0.25, 8.0);
                 slider(c, "Oak colour", oak.y, 0.0, 1.5);
                 ui::layout_row_dynamic(c, ROW + 4.0, 1);
@@ -2142,16 +2459,40 @@ fn main() {
                 if ui::button_label(c, "As it is") { ceiling = float2 { 1.0, 1.0 }; }
                 ui::tree_state_pop(c);
             }
+            if section(c, open, WINDOW) {
+                switch(c, "Shutters (H)", shutters_on, ["off", "on"]);
+                slider(c, "Glass's film", render3d::window_view.z, 0.0, 10.0);
+                slider(c, "Glass's scratches", render3d::window_view.w, 0.0, 10.0);
+                if room_shell::box_window_on {
+                    // The hardware's metal: the flat bronze, or task 129's antique brass (off by
+                    // default). The brass's level is kept while the bronze shows; moving it
+                    // turns the brass on.
+                    var brass = room_shell::window_metal.x >= 1.0;
+                    switch(c, "Metal", brass, ["bronze", "antique brass"]);
+                    if brass && room_shell::window_metal.x < 1.0 { room_shell::window_metal.x = brass_level; }
+                    if !brass && room_shell::window_metal.x >= 1.0 { brass_level = room_shell::window_metal.x; }
+                    if !brass { room_shell::window_metal.x = 0.0; }
+                    var level = if brass { room_shell::window_metal.x } else { brass_level };
+                    slider(c, "  brass's level", level, 1.0, 5.0);
+                    if brass || level != brass_level {
+                        room_shell::window_metal.x = level;
+                        brass_level = level;
+                    }
+                    slider(c, "  brass's mottling", room_shell::window_metal.y, 0.0, 1.0);
+                    slider(c, "  brass's roughness +", room_shell::window_metal.z, -0.3, 0.3);
+                    slider(c, "  the panes in it", room_shell::window_metal.w, 0.0, 1.0);
+                }
+                ui::tree_state_pop(c);
+            }
             if section(c, open, CURTAINS) {
                 choice(c, "Lace (C)", g.lace_way, LACE_WAYS);
-                switch(c, "Shutters (H)", shutters_on, ["off", "on"]);
                 slider(c, "Lace hangs over (Y)", lace_hang, 0.0, 0.2);
                 slider(c, "Lace's sun", render3d::window_view.x, 0.0, 3.0);
                 slider(c, "Lace's light below", render3d::window_view.y, 0.0, 3.0);
-                slider(c, "Glass's film", render3d::window_view.z, 0.0, 10.0);
-                slider(c, "Glass's scratches", render3d::window_view.w, 0.0, 10.0);
                 slider(c, "Lace's fill in shade", render3d::lace_shade.x, 0.2, 1.0);
                 slider(c, "Lace's folds' shade", render3d::lace_shade.y, 0.0, 2.0);
+                if physical { switch(c, "Lace's room side", render3d::lace_probed, ["old fill", "probes"]); }
+                if physical { slider(c, "Stove's glaze", render3d::stove_glaze, 0.3, 1.2); }
                 slider(c, "Curtain in", room.opening.z, 0.0, 20.0);
                 slider(c, "Lace lets", room.opening.w, 0.0, 1.0);
                 ui::tree_state_pop(c);
@@ -2196,7 +2537,8 @@ fn main() {
             }
             if section(c, open, OUTSIDE) {
                 switch(c, "Outside (U)", outside_on, ["plain", "park"]);
-                slider(c, "Outside's exposure", room.outside, 0.3, 2.5);
+                slider(c, "Outside's exposure", room.outside, 0.3, 6.0);
+                if physical { slider(c, "Window EV", render3d::window_ev, -6.0, 1.0); }
                 slider(c, "Sun's veil", render3d::sun_veil, 0.0, 4.0);
                 slider(c, "Sun's radius (deg)", render3d::sun_look.disc.x, 0.1, 3.0);
                 slider(c, "Its limb's darkening", render3d::sun_look.disc.y, 0.0, 1.0);
@@ -2280,7 +2622,7 @@ fn main() {
             }
             if section(c, open, LENS) {
                 switch(c, "HDR (X)", render3d::hdr_allowed, ["off", "on"]);
-                note(c, str("Antialiasing (2): ", render3d::aa_name(r3d, g.aa)));
+                note(c, str("Antialiasing (2): ", r3d.aa_name(g.aa)));
                 note(c, if render3d::hdr_shown(g) { "  drawn in HDR" } else { "  drawn in 8 bits (the view or a tuner's view)" });
                 switch(c, "Depth of field", render3d::lens.on, ["off", "on"]);
                 switch(c, "Focus on the target", focus_on_target, ["no", "yes"]);
@@ -2323,19 +2665,26 @@ fn main() {
             room = rooms::get(room_take);
             if physical { room = physical_light(room, room, false, false); }
         }
+        if graded && (season != shown_season || exposure != shown_exposure) {
+            render3d::grade = graded_as(season, exposure);
+            shown_exposure = exposure;
+        }
         if season != shown_season || material != shown_material || take != shown_take {
             if season != shown_season {
+                light_season = season;
+                if !sun_color_given { sun_color_height = PHYSICAL_SUN[season].y; }
                 room_take = rooms::for_season(season);
                 shown_room = room_take;
                 room = rooms::get(room_take);
                 if physical { room = physical_light(room, room, false, false); }
-                if graded { render3d::grade = render3d::GRADES[season]; }
             }
             shown_season = season;
             shown_material = material;
             shown_take = take;
             g.table_spec = tables::get(take);
             if physical { g.table_spec.light.y = 1.0; }
+            g.table_spec.wood = four(argv, "--table-wood", g.table_spec.wood);
+            g.table_spec.coat = four(argv, "--table-coat", g.table_spec.coat);
             render3d::tune_table(r3d, g, g.table_spec);
             g.room = room;
             put_look(r3d, g, season, material, st);
@@ -2419,10 +2768,11 @@ fn main() {
             var line: u8[>..] = [];
             format(line, "--light ", LIGHT_WAYS[if physical { 1 } else { 0 }]);
             if physical {
-                format(line, " --camera-toe ", TOES[render3d::camera_toe as i64], " --camera-ev ", render3d::camera_ev, " --props-wrap ",
+                format(line, " --camera-toe ", TOES[render3d::camera_toe as i64], " --camera-ev ", render3d::camera_ev, " --board-meter ",
+                       on_off(render3d::board_meter), " --props-wrap ",
                        render3d::props_wrap, " --casement-depth ",
-                       if casement_depth { "on" } else { "off" }, " --volumes ", on_off(room_light::volumes_on), " --grade ",
-                       GRADE_WAYS[if graded { 0 } else { 1 }]);
+                       if casement_depth { "on" } else { "off" }, " --volumes ", on_off(room_light::volumes_on), " --niche-light ", on_off(room_light::niche_light), " --grade ",
+                       GRADE_WAYS[if graded { 0 } else { 1 }], " --grade-ev ", EXPOSURES[exposure]);
             }
             format(line, " --season ", SEASONS[season], " --material ", MATERIALS[material], " --table ", tables::NAMES[take],
                    " --lace ", LACE_WAYS[g.lace_way]);
@@ -2445,7 +2795,8 @@ fn main() {
                    if render3d::haze.half { "half" } else { "full" });
             flag_four(line, "--haze-look", float4 { render3d::haze.g, render3d::haze.even, render3d::haze.taps, render3d::haze.soft });
             format(line, " --books ", on_off(books_on), " --rug ", on_off(rug_on), " --chairs ", on_off(chairs_on), " --props-light ",
-                   (if !props_on { "off" } else if props_shade { "kept" } else { "on" }), " --book-fade ", book_fade, " --shutters ", on_off(shutters_on), " --lace-hang ", lace_hang);
+                   (if !props_on { "off" } else if props_shade { "kept" } else { "on" }), " --book-fade ", book_fade, " --shutters ", on_off(shutters_on), " --box-window ", on_off(room_shell::box_window_on), " --lace-hang ", lace_hang);
+            if room_shell::box_window_on { flag_four(line, "--window-metal", room_shell::window_metal); }
             if st.halo.x > 0.0 || st.halo.y > 0.0 { format(line, " --halo ", st.halo.x, " --halo-reach ", st.halo.y); }
             let wv = render3d::window_view;
             format(line, " --lace-sun ", wv.x, " --lace-scatter ", wv.y, " --glass-film ", wv.z, " --scratches ", wv.w, " --sun-veil ",
@@ -2457,7 +2808,7 @@ fn main() {
             flag_four(line, "--sun-eye", render3d::sun_look.veil);
             flag_four(line, "--glow", render3d::hdr_glow.look);
             format(line, " --glow-levels ", render3d::hdr_glow.levels);
-            format(line, " --aa ", render3d::aa_name(r3d, g.aa), " --hdr ", on_off(render3d::hdr_allowed), " --lens-view ", LENS_VIEWS[render3d::depth_view], " --dof ", on_off(render3d::lens.on), " --focus ", if focus_on_target { 0.0 } else { exp2(focus_log) },
+            format(line, " --aa ", r3d.aa_name(g.aa), " --hdr ", on_off(render3d::hdr_allowed), " --lens-view ", LENS_VIEWS[render3d::depth_view], " --dof ", on_off(render3d::lens.on), " --focus ", if focus_on_target { 0.0 } else { exp2(focus_log) },
                    " --aperture ", aperture);
             flag_pair(line, "--dof-caps", float2 { near_cap, far_cap });
             if render3d::paint_relief != 1.0 { format(line, " --paint-relief ", render3d::paint_relief); }
@@ -2468,6 +2819,20 @@ fn main() {
                    room_light::lace_source, " --gather-near ", room_light::gather_near);
             flag_four(line, "--contact", render3d::contact_look);
             flag_four(line, "--sheen", render3d::sheen_look);
+            if render3d::physical_coat {
+                if !render3d::paper_metal { format(line, " --paper-metal off"); }
+                flag_four(line, "--paper-ground", render3d::paper_ground);
+                flag_four(line, "--paper-gold", render3d::paper_gold);
+                if render3d::paper_metal { flag_four(line, "--paper-detail", render3d::paper_detail); }
+                flag_four(line, "--table-wood", g.table_spec.wood);
+                flag_four(line, "--table-coat", g.table_spec.coat);
+                format(line, " --woods ", WOOD_WAYS[wood_ways[render3d::WOOD_OAK]], ",", WOOD_WAYS[wood_ways[render3d::WOOD_TABLE]], ",",
+                       WOOD_WAYS[wood_ways[render3d::WOOD_FLOOR]]);
+                flag_four(line, "--floor-joint", FLOOR_JOINT);
+                flag_pair(line, "--floor-shape", render3d::floor_shape);
+                flag_one(line, "--floor-film-grain", FLOOR_FILM_GRAIN);
+                flag_pair(line, "--floor-box", render3d::floor_box);
+            }
             format(line, " --room-sun ", render3d::room_sun.x);
             flag_four(line, "--oak-sun", float4 { render3d::room_sun.y, render3d::room_sun.z, render3d::room_sun.w, 0.0 });
             flag_four(line, "--panel-ao", float4 { surfaces::panel_ao_scale, surfaces::panel_ao_width * 100.0 / surfaces::METRE,
@@ -2525,6 +2890,12 @@ fn main() {
             target = plan_point(g, view_at(view, place));
             fov = 60.0;
         }
+        if pano4.x > 0.5 {
+            let o = plan_point(g, float3 { pano4.y, pano4.z, pano4.w });
+            let ex = normalize(plan_point(g, float3 { pano4.y + 1.0, pano4.z, pano4.w }) - o);
+            let ey = normalize(plan_point(g, float3 { pano4.y, pano4.z + 1.0, pano4.w }) - o);
+            render3d::env_pano = [float4 { o.x, o.y, o.z, pano4.x }, float4 { ex.x, ex.y, ex.z, pano_alpha }, float4 { ey.x, ey.y, ey.z, 0.0 }];
+        }
         // Behind the shell's windows the park (model3d::view_out), or with U a plain sky of
         // ours (render3d's plain fade), not the season's photograph; the fade gives the
         // board's ambient either way.
@@ -2571,15 +2942,23 @@ fn main() {
         if load_step < LOAD_STEPS {
             if load_step == 1 { render3d::bake_tree(r3d, g); }
             if load_step == 2 { render3d::room_surfaces(r3d, g); }
-            loading_frame(c, scale, load_step as f32 / LOAD_STEPS);
+            loading_frame(r3d, c, scale, load_step as f32 / LOAD_STEPS);
             load_step++;
             if frames == 1 { draughts_first_frame(); }
             continue;
         }
         render3d::base_wood = float4 { base_way as f32, base_wood.y, base_wood.z, base_wood.w };
+        for k in 3 {
+            // A picture is read once, when first asked for (a second or so); ours where it can't be.
+            if wood_ways[k] == render3d::WOOD_PICTURE && !wood_unread[k] && !wood_pictures::put(r3d, g, k) {
+                wood_unread[k] = true;
+            }
+            render3d::woods[k] = wood_of(k, wood_ways[k]);
+        }
+        if floor_finish.z >= 0.0 { render3d::woods[render3d::WOOD_FLOOR].finish = floor_finish; }
         render3d::base_look = base_look;
         render3d::draw(r3d, g, gfx::mul(proj, gfx::look_at(eye, target, float3 { 0.0, 1.0, 0.0 })), eye,
-                       gfx::screen(), size);
+                       r3d.screen_of(), size);
         if walk.on {
             if g.tree_ms != last_tree_ms || g.light_ms != last_light_ms { bakes_walking += 1; }
             if shot < 0 || panel_in_shot {
@@ -2628,14 +3007,14 @@ fn main() {
             }
             ui::end(c);
         }
-        if !capturing && (shot < 0 || panel_in_shot) { ui::render(c); }
+        if !capturing && (shot < 0 || panel_in_shot) { r3d.draw_panel(c); }
         if capture_frame {
             // Metal records command buffers created and submitted within the capture.
-            gfx::flush();
+            r3d.gpu_flush();
             tuner_capture_stop();
             break;
         }
-        if meter.wait { gfx::flush(); }
+        if meter.wait { r3d.gpu_flush(); }
         if frames == 1 { draughts_first_frame(); }
         meter.in_loop += gfx::time() - frame_at;
     }

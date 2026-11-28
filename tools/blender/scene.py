@@ -4,9 +4,25 @@
 #
 #   Blender -b --python-exit-code 1 --python tools/blender/scene.py -- [--scene build/blender]
 #       [--view close] [--out build/blender/close] [--size 960x540] [--samples 512]
-#       [--exposure 0] [--textures on|off] [--save-blend]
+#       [--exposure 0] [--textures on|off] [--save-blend] [--wood ours|picks|SPEC.json]
+#       [--paper physical|look] [--paper-mask engraved|today] [--paper-ground R,G,B,ROUGH]
+#       [--paper-gold R,G,B,ROUGH] [--paper-detail L,P,G,R] [--eye X,Y,Z --at X,Y,Z --fov DEG]
+#       [--oak-pieces on|off (with --wood: the panelling's pieces' own tone, thresholds and grime kept after
+#       the stain, as the app's ours; on)]
+#       [--vertex-colour written|decoded (the panelling's occlusion and tone encoded back as the export wrote
+#       them, or as the importer decodes them from sRGB, before 2026-11-27)]
+#       [--lace described|sheet|off (room_light's one description of the lace from scene.json, the sheet
+#       letting lace_lets through before task 124, or none, for what is behind it)]
+#       [--lace-seen as-made|solid|front|back (solid: the camera sees the described lace's cloth whole, its
+#       thread's own light, while the light through it stays as made; front or back: of that light only what the
+#       thread sends back from the room's side, or on through from the window's)]
+#       [--window-metal flat|LEVEL (the export's by default)] [--plan-eye X,Y,Z --plan-at X,Y,Z --fov DEG]   (the tuner's, in place of --view)
+#       [--tree-through SHARE (the maple's leaves' light on through the blade, with blender_export --tree on; 0.35)]
+#       [--pano X,Y,H (an equirectangular panorama from that plan point, 2:1, in place of a view: the middle looks
+#       along the plan's +y, u 0.75 along +x)]
 #
-# Writes OUT.png (AgX), OUT.exr (multilayer: the combined light and the diffuse passes), and
+# Writes OUT.png (AgX), OUT.exr (multilayer: the combined light and the diffuse passes),
+# OUT-combined.npy (the combined light, float32, rows top down: app_camera.py takes it), and
 # OUT-light.png: the diffuse light alone (direct + indirect, no albedo), the room's
 # irradiance over pi seen from the view, through the same view transform.
 import bpy
@@ -25,7 +41,11 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 def flags():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     f = {"scene": "build/blender", "view": "close", "out": None, "size": "960x540", "samples": "512",
-         "exposure": "0", "textures": "on", "save-blend": None, "device": "gpu"}
+         "exposure": "0", "textures": "on", "save-blend": None, "device": "gpu", "wood": None, "vertex-colour": "written", "oak-pieces": "on",
+         "paper": "physical", "paper-mask": "engraved", "paper-ground": None, "paper-gold": None, "paper-detail": None,
+         "eye": None, "at": None, "fov": None,
+         "window-metal": None, "lace": "described", "lace-seen": "as-made", "pano": None,
+         "sky": None, "sun-take": "0.25", "view-out": "off", "leaf": "0.3", "tree-through": "0.35", "lawn": "0.08,0.10,0.035"}
     i = 0
     while i < len(argv):
         name = argv[i][2:]
@@ -35,6 +55,8 @@ def flags():
             continue
         f[name] = argv[i + 1]
         i += 2
+    if f["pano"] and f["size"] == "960x540":
+        f["size"] = "1024x512"
     if f["out"] is None:
         f["out"] = os.path.join(f["scene"], f["view"])
     return f
@@ -127,6 +149,72 @@ def glass(name, lets):
     nt.links.new(t.outputs[0], mix.inputs[1])
     nt.links.new(g.outputs[0], mix.inputs[2])
     nt.links.new(mix.outputs[0], out.inputs["Surface"])
+    return m
+
+
+def lace_described(name, d):
+    # The lace as room_light describes it (scene.json's "lace", task 124): its thread covers
+    # `density` of the cloth where its mask is 1, more at a slant, 1 - (1 - cover)^(1 / max(|cos|,
+    # 0.5)); the rest is open. The thread scatters its albedo diffusely, `through` of it on
+    # through the cloth and the rest back. The mask on the uv as LIGHT_FN's lace_place lays it:
+    # the field's tile (its first 1024 rows) repeating up the cloth, the hem's strip (its last
+    # 384) at the foot; nothing where the mask is under 0.02 or past the hem, as ROOM_FRAG.
+    m, nt, out = node_material(name)
+    N = Nodes(nt)
+    tile = d["tile"]
+    uv = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    N.link(uv.outputs["UV"], sep.inputs[0])
+    k = N.math("DIVIDE", N.math("SUBTRACT", 0.375 * tile, sep.outputs["Y"]), tile)
+    hem = N.math("GREATER_THAN", k, 0.0)
+    row = N.math("ADD", N.math("MULTIPLY", hem, N.math("ADD", 1.0, N.math("MINIMUM", k, 0.3745))),
+                 N.math("MULTIPLY", N.math("SUBTRACT", 1.0, hem), N.math("FRACT", k)))
+    comb = nt.nodes.new("ShaderNodeCombineXYZ")
+    N.link(N.math("DIVIDE", sep.outputs["X"], tile), comb.inputs[0])
+    # The app's rows run down from the image's top; Blender's v up from its bottom.
+    N.link(N.math("SUBTRACT", 1.0, N.math("MULTIPLY", row, 1024.0 / 1408.0)), comb.inputs[1])
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.load(os.path.join(REPO, "design/materials/lace_f3.png"), check_existing=True)
+    tex.image.colorspace_settings.name = "Non-Color"
+    tex.interpolation = "Linear"
+    N.link(comb.outputs[0], tex.inputs["Vector"])
+    mask = tex.outputs["Color"]
+    shown = N.math("MULTIPLY", N.math("GREATER_THAN", mask, 0.02), N.math("LESS_THAN", k, 0.3745))
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    dot = nt.nodes.new("ShaderNodeVectorMath")
+    dot.operation = "DOT_PRODUCT"
+    N.link(geo.outputs["Incoming"], dot.inputs[0])
+    N.link(geo.outputs["Normal"], dot.inputs[1])
+    slant = N.math("DIVIDE", 1.0, N.math("MAXIMUM", N.math("ABSOLUTE", dot.outputs["Value"]), 0.5))
+    open_part = N.math("POWER", N.math("SUBTRACT", 1.0, N.math("MULTIPLY", mask, d["density"])), slant)
+    thread = N.math("MULTIPLY", N.math("SUBTRACT", 1.0, open_part), shown)
+    seen = F["lace-seen"]
+    path = nt.nodes.new("ShaderNodeLightPath")
+    if seen != "as-made":
+        # The thread's own light where the camera sees the cloth, the rest of the light as made.
+        thread = N.math("MAXIMUM", thread, path.outputs["Is Camera Ray"])
+    a = d["albedo"]
+    hole = nt.nodes.new("ShaderNodeBsdfTransparent")
+    fwd = nt.nodes.new("ShaderNodeBsdfTranslucent")
+    fwd.inputs["Color"].default_value = (*[c * d["through"] for c in a], 1.0)
+    back = nt.nodes.new("ShaderNodeBsdfDiffuse")
+    back.inputs["Color"].default_value = (*[c * (1.0 - d["through"]) for c in a], 1.0)
+    add = nt.nodes.new("ShaderNodeAddShader")
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    N.link(thread, mix.inputs["Fac"])
+    N.link(fwd.outputs[0], add.inputs[0])
+    N.link(back.outputs[0], add.inputs[1])
+    N.link(hole.outputs[0], mix.inputs[1])
+    thread_bsdf = add.outputs[0]
+    if seen in ("front", "back"):
+        # The camera sees only the light the thread sends back (front) or on through (back).
+        cam = nt.nodes.new("ShaderNodeMixShader")
+        N.link(path.outputs["Is Camera Ray"], cam.inputs["Fac"])
+        N.link(add.outputs[0], cam.inputs[1])
+        N.link((back if seen == "front" else fwd).outputs[0], cam.inputs[2])
+        thread_bsdf = cam.outputs[0]
+    N.link(thread_bsdf, mix.inputs[2])
+    N.link(mix.outputs[0], out.inputs["Surface"])
     return m
 
 
@@ -348,7 +436,12 @@ class Nodes:
         a.layer_name = "Color"
         sep = self.nt.nodes.new("ShaderNodeSeparateColor")
         self.link(a.outputs["Color"], sep.inputs[0])
-        return sep.outputs[0], sep.outputs[1]
+        if F["vertex-colour"] != "written":
+            return sep.outputs[0], sep.outputs[1]
+        # The OBJ importer decodes the vertex colour from sRGB: encoded again, as written (the
+        # tone's 0.5 arrived as 0.21; brass.py does the same for the wear).
+        enc = lambda c: self.math("SUBTRACT", self.math("MULTIPLY", self.math("POWER", c, 1.0 / 2.4), 1.055), 0.055)
+        return enc(sep.outputs[0]), enc(sep.outputs[1])
 
     def normal_map(self, r, g, flip_g, strength=1.0):
         # A tangent normal from slopes stored at 0.5 flat along the uv's u and v (g flipped
@@ -448,6 +541,139 @@ def wallpaper(name):
     return m
 
 
+# --paper physical (the default; look the paper before task 122's): the wallpaper as the app
+# draws it under --light physical (ROOM_FRAG's paper under PHYSICAL_COAT and paper_close; the
+# light tuner's PHYSICAL_PAPER_GROUND, _GOLD and _DETAIL): the print a metal, bronze powder, its
+# colour f0, over a matt ground that reflects nothing. Its mask the engraved one, as the app's
+# under --light physical (--paper-mask today the plain one). --paper-ground and --paper-gold: sRGB and roughness; --paper-detail LINES,POWDER,
+# GRAIN,RELIEF as the tuner's (0,0,0,0 the flat print). Cycles needs no fade with distance:
+# its samples average the detail over a pixel.
+PAPER_GROUND = [0.226, 0.207, 0.261, 0.66]
+PAPER_GOLD = [0.686, 0.612, 0.43, 0.42]
+PAPER_TARNISH = [0.8, 0.68, 0.5]
+PAPER_FINE = 6.0
+PRINT_RELIEF, GRAIN_RELIEF = 40e-6, 20e-6
+
+
+def floor_hash(x, y):
+    # surfaces::floor_hash, in float32 as the app's.
+    f = lambda v: v - np.floor(v)
+    a, b = f(x * np.float32(0.1031)), f(y * np.float32(0.1031))
+    d = a * (b + np.float32(33.33)) + b * (a + np.float32(33.33)) + a * (a + np.float32(33.33))
+    return f((a + d + b + d) * (a + d))
+
+
+def paper_grain(side):
+    # render3d::paper_grain over the whole tile: three value noises 2, 4 and 8 texels a cell.
+    y, x = np.mgrid[0:side, 0:side].astype(np.float32)
+
+    def noise(cell, seed):
+        cells = side // cell
+        fx, fy = (x + 0.5) / cell, (y + 0.5) / cell
+        ix, iy = np.floor(fx), np.floor(fy)
+        ux, uy = (fx - ix) ** 2 * (3 - 2 * (fx - ix)), (fy - iy) ** 2 * (3 - 2 * (fy - iy))
+        i0, j0 = ix.astype(int) % cells, iy.astype(int) % cells
+        i1, j1 = ((i0 + 1) % cells).astype(np.float32) + seed, ((j0 + 1) % cells).astype(np.float32) + seed
+        i0, j0 = i0.astype(np.float32) + seed, j0.astype(np.float32) + seed
+        a, b, c, d = floor_hash(i0, j0), floor_hash(i1, j0), floor_hash(i0, j1), floor_hash(i1, j1)
+        low = a + (b - a) * ux
+        return low + (c + (d - c) * ux - low) * uy
+    return 0.5 + 0.9 * (noise(2, 0.0) - 0.5) + 0.7 * (noise(4, 11.0) - 0.5) + 0.5 * (noise(8, 23.0) - 0.5)
+
+
+def paper_texture():
+    # One float picture: r the mask, g the grain, b the mask blurred about as its mip 1.5
+    # (ROOM_FRAG's `wide`: a tileable 3-texel box twice), sampled linearly so the outline's
+    # cut at 0.4 falls between texels.
+    img = bpy.data.images.load(PAPER_MASK_PHYSICAL, check_existing=True)
+    side = img.size[0]
+    m = np.asarray(img.pixels[:], np.float32).reshape(side, side, 4)[:, :, 0]
+    wide = m
+    for _ in range(2):
+        for ax in (0, 1):
+            wide = (np.roll(wide, -1, ax) + wide + np.roll(wide, 1, ax)) / 3.0
+    rgba = np.ones((side, side, 4), np.float32)
+    rgba[:, :, 0], rgba[:, :, 1], rgba[:, :, 2] = m, np.clip(paper_grain(side), 0, 1), wide
+    out = bpy.data.images.new("paper_detail", side, side, alpha=False, float_buffer=True)
+    out.colorspace_settings.name = "Non-Color"
+    out.pixels.foreach_set(rgba.ravel())
+    out.pack()
+    return out
+
+
+def wallpaper_physical(name):
+    m_, nt, b = diffuse(name, (0.5, 0.5, 0.5))
+    k = Nodes(nt)
+    t = SF["paper_tile"]
+    ground, gold = PAPER_GROUND_SET, PAPER_GOLD_SET
+    dx, dy, dz, dw = PAPER_DETAIL_SET
+    pic = paper_texture()
+
+    def sample(scale, at):
+        tex = nt.nodes.new("ShaderNodeTexImage")
+        tex.image = pic
+        tex.interpolation = "Linear"
+        uv = nt.nodes.new("ShaderNodeTexCoord")
+        mp = nt.nodes.new("ShaderNodeMapping")
+        mp.inputs["Scale"].default_value = (scale / t, scale / t, 1.0)
+        mp.inputs["Location"].default_value = (at, at, 0.0)
+        k.link(uv.outputs["UV"], mp.inputs["Vector"])
+        k.link(mp.outputs[0], tex.inputs["Vector"])
+        sep = nt.nodes.new("ShaderNodeSeparateColor")
+        k.link(tex.outputs["Color"], sep.inputs[0])
+        return sep.outputs
+
+    def smooth(x, lo, hi):
+        n = nt.nodes.new("ShaderNodeMapRange")
+        n.interpolation_type = "SMOOTHSTEP"
+        n.inputs["From Min"].default_value, n.inputs["From Max"].default_value = lo, hi
+        k.link(x, n.inputs["Value"])
+        return n.outputs[0]
+
+    def clamp(x, lo, hi):
+        return k.math("MINIMUM", k.math("MAXIMUM", x, lo), hi)
+
+    def rgb(c):
+        return list(srgb_to_linear(c[:3]))
+
+    s = sample(1.0, 0.0)
+    m, wide = s[0], s[2]
+    coarse = k.math("SUBTRACT", s[1], 0.5)
+    fine = k.math("SUBTRACT", sample(PAPER_FINE, 0.37)[1], 0.5)
+    # The print's outline cut sharp at 0.4, its lines deepened about 0.85 away from it.
+    tone = k.mix("FLOAT", smooth(wide, 0.45, 0.75), 0.8, clamp(k.math("ADD", 0.85, k.math("MULTIPLY", 2.2, k.math("SUBTRACT", m, 0.85))), 0.15, 1.0))
+    mottle = k.mix("FLOAT", smooth(wide, 0.1, 0.3), k.math("MINIMUM", m, 0.08), 0.03)
+    ink = k.mix("FLOAT", dx, m, k.math("MAXIMUM", k.math("MULTIPLY", smooth(m, 0.38, 0.42), tone), mottle))
+    # The powder: uneven, tarnished in the low patches, burnished to flecks on the tops.
+    tarnish = k.math("MULTIPLY", clamp(k.math("MULTIPLY", coarse, -2.0), 0.0, 1.0), 0.2 * dy)
+    burnish = k.math("MULTIPLY", smooth(fine, 0.33, 0.45), dy)
+    gl = rgb(gold)
+    pr = k.scale_rgb(k.mix("RGBA", tarnish, (1.0, 1.0, 1.0), PAPER_TARNISH), k.math("ADD", 1.0, k.math("MULTIPLY", dy, k.math("ADD", k.math("MULTIPLY", coarse, 0.1), k.math("MULTIPLY", fine, 0.2)))))
+    pr = k.scale_rgb(pr, gl)
+    pr = k.mix("RGBA", burnish, pr, [min(1.6 * c, 1.0) for c in gl])
+    # The ground: its mottle and grain, a few pale flecks.
+    fleck = k.math("MULTIPLY", smooth(fine, 0.4, 0.48), dz)
+    gk = k.math("ADD", 1.0, k.math("ADD", k.math("MULTIPLY", dz, k.math("ADD", k.math("MULTIPLY", fine, 0.35), k.math("MULTIPLY", coarse, 0.45))), k.math("MULTIPLY", fleck, 0.5)))
+    gr = k.scale_rgb(gk, rgb(ground))
+    k.link(k.mix("RGBA", ink, gr, pr), b.inputs["Base Color"])
+    pr_rough = k.math("ADD", gold[3], k.math("MULTIPLY", dy, k.math("ADD", k.math("SUBTRACT", k.math("MULTIPLY", tarnish, 0.15), k.math("MULTIPLY", burnish, 0.08)), clamp(k.math("MULTIPLY", fine, -0.3), -0.05, 0.15))))
+    k.link(k.mix("FLOAT", ink, ground[3], pr_rough), b.inputs["Roughness"])
+    k.link(ink, b.inputs["Metallic"])
+    b.inputs["Specular IOR Level"].default_value = 0.0   # the ground reflects nothing
+    # The relief in metres: the print on the paper, the grain under both.
+    if dw > 0.0 or dz > 0.0:
+        h = k.math("ADD", k.math("MULTIPLY", m, dw * PRINT_RELIEF), k.math("MULTIPLY", fine, dz * GRAIN_RELIEF * 2.0))
+        bu = nt.nodes.new("ShaderNodeBump")
+        bu.inputs["Distance"].default_value, bu.inputs["Strength"].default_value = 1.0, 1.0
+        k.link(h, bu.inputs["Height"])
+        k.link(bu.outputs["Normal"], b.inputs["Normal"])
+    return m_
+
+
+nums = lambda v, d: [float(x) for x in v.split(",")] if v else d
+PAPER_GROUND_SET = nums(F["paper-ground"], PAPER_GROUND)
+PAPER_GOLD_SET = nums(F["paper-gold"], PAPER_GOLD)
+PAPER_DETAIL_SET = nums(F["paper-detail"], [1.0, 1.0, 1.0, 1.0])
 A = S["albedo"]
 G = S["gloss"]
 SF = S.get("surfaces", {})
@@ -466,6 +692,8 @@ FLOOR_NORMAL = os.path.join(scene_dir, "floor_normal.png")
 WALL_ALBEDO = os.path.join(scene_dir, "wall_albedo.png")
 WALL_NORMAL = os.path.join(scene_dir, "wall_normal.png")
 PAPER_MASK = os.path.join(REPO, "design/materials/wallpaper_mask.png")
+PAPER_MASK_PHYSICAL = (PAPER_MASK if F["paper-mask"] == "today"
+                       else os.path.join(REPO, "design/materials/wallpaper_engraved.png"))
 textures = F["textures"] == "on"
 maps = textures and os.path.exists(ALBEDO_MAP) and os.path.exists(NORMAL_MAP)
 if textures and not maps:
@@ -500,11 +728,123 @@ def floor_wax(name, color):
     return coated(m, b, G["floor_wax"], G["floor_wax_rough"]) if textures else m
 
 
+# ---- --wood SPEC.json: the oak panels, the table and chairs, and the floor as finished woods
+# (build/notes/wood-materials/): each surface's picture, ours (the maps above) or a downloaded
+# texture at its physical size, optionally stained to three sRGB anchors by its luminance (the
+# grain kept), under a Principled base and a clear coat. SPEC: {"oak"|"table"|"floor": {"tex":
+# DIR (from the repository's root if relative) or "ours", "mm": its side, "turn": 90, "anchors":
+# [3 hex] or null, "rough": [lo, hi], "coat": [weight, roughness], "bump": [distance, strength],
+# "spec": the base's Specular IOR Level (0 if left out: the wood matte under its coat, as the
+# app's coat model and coated() take it; the docx's 0.5 gave a second, rough reflection), "coat_bump":
+# the share of the bump the coat follows (0 if left out: the coat flat)}}. --wood ours and
+# --wood picks: tools/blender/woods/ours.json and picks.json, the app's --woods ours and picks.
+
+def finished_wood(name, w, ours_map, ours_uv):
+    m, nt, b = diffuse(name, (0.5, 0.5, 0.5))
+    k = Nodes(nt)
+    if w["tex"] == "ours":
+        col = k.picture(ours_map, *ours_uv, True)
+        rough_src, height = col.outputs["Alpha"], None
+        lo, hi = map_percentiles(ours_map)
+    else:
+        w = dict(w, tex=os.path.join(REPO, w["tex"]))
+        mm = w["mm"] / 1000.0
+        if name == "oak":
+            uv = nt.nodes.new("ShaderNodeTexCoord")
+            mp = nt.nodes.new("ShaderNodeMapping")
+            mp.inputs["Scale"].default_value = (1.0 / (SF["metre"] * mm),) * 3
+            mp.inputs["Rotation"].default_value = (0.0, 0.0, math.radians(w.get("turn", 0)))
+            k.link(uv.outputs["UV"], mp.inputs["Vector"])
+        else:
+            uv = nt.nodes.new("ShaderNodeTexCoord")
+            mp = nt.nodes.new("ShaderNodeMapping")
+            mp.inputs["Scale"].default_value = (1.0 / mm,) * 3
+            mp.inputs["Rotation"].default_value = (0.0, 0.0, math.radians(w.get("turn", 0)))
+            k.link(uv.outputs["Object"], mp.inputs["Vector"])
+
+        def tex(f, colour):
+            t = nt.nodes.new("ShaderNodeTexImage")
+            t.image = bpy.data.images.load(os.path.join(w["tex"], f), check_existing=True)
+            t.image.colorspace_settings.name = "sRGB" if colour else "Non-Color"
+            if name != "oak":
+                t.projection = "BOX"
+                t.projection_blend = 0.15
+            k.link(mp.outputs[0], t.inputs["Vector"])
+            return t
+        files = os.listdir(w["tex"])
+        pick = lambda stem: next(f for f in files if f.startswith(stem))
+        col = tex(pick("diff"), True)
+        rough_src = tex(pick("rough"), False).outputs["Color"]
+        height = tex(pick("disp"), False).outputs["Color"]
+        lo, hi = map_percentiles(os.path.join(w["tex"], pick("diff")))
+    color = col.outputs["Color"]
+    if w.get("anchors"):
+        bw = nt.nodes.new("ShaderNodeRGBToBW")
+        k.link(color, bw.inputs[0])
+        mr = nt.nodes.new("ShaderNodeMapRange")
+        mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = lo, hi
+        k.link(bw.outputs[0], mr.inputs["Value"])
+        ramp = nt.nodes.new("ShaderNodeValToRGB")
+        e = ramp.color_ramp.elements
+        hexes = [srgb_to_linear([int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]) for h in w["anchors"]]
+        e[0].position, e[0].color = 0.0, (*hexes[0], 1.0)
+        e[1].position, e[1].color = 1.0, (*hexes[2], 1.0)
+        e.new(0.5).color = (*hexes[1], 1.0)
+        k.link(mr.outputs[0], ramp.inputs["Fac"])
+        color = ramp.outputs["Color"]
+    rr = nt.nodes.new("ShaderNodeMapRange")
+    rr.inputs["To Min"].default_value, rr.inputs["To Max"].default_value = w["rough"]
+    k.link(rough_src, rr.inputs["Value"])
+    rough = rr.outputs[0]
+    if name == "oak" and F["oak-pieces"] == "on":
+        # The panelling's pieces after the stain, as the app's ours keeps them (ROOM_FRAG): each
+        # its own tone, the thresholds paler and smoother, grime where the occlusion falls.
+        ao, own = k.vertex_colour()
+        color = k.scale_rgb(color, k.math("ADD", 1.0, k.math("MULTIPLY", k.math("SUBTRACT", own, 0.5), SF["oak_tone"])))
+        sill = k.math("GREATER_THAN", own, 0.925)
+        color = k.mix("RGBA", sill, color, k.scale_rgb(color, SF["threshold"]))
+        rough = k.math("MULTIPLY", rough, k.math("SUBTRACT", 1.0, k.math("MULTIPLY", sill, 0.2)))
+        step = nt.nodes.new("ShaderNodeMapRange")
+        step.interpolation_type = "SMOOTHSTEP"
+        step.inputs["From Min"].default_value = 0.5
+        step.inputs["From Max"].default_value = 1.0
+        k.link(ao, step.inputs["Value"])
+        color = k.scale_rgb(color, k.math("ADD", SF["oak_grime"], k.math("MULTIPLY", step.outputs[0], 1.0 - SF["oak_grime"])))
+    k.link(color, b.inputs["Base Color"])
+    k.link(rough, b.inputs["Roughness"])
+    if height is not None:
+        bu = nt.nodes.new("ShaderNodeBump")
+        bu.inputs["Distance"].default_value, bu.inputs["Strength"].default_value = w["bump"]
+        k.link(height, bu.inputs["Height"])
+        k.link(bu.outputs["Normal"], b.inputs["Normal"])
+        if w.get("coat_bump"):
+            cb = nt.nodes.new("ShaderNodeBump")
+            cb.inputs["Distance"].default_value = w["bump"][0]
+            cb.inputs["Strength"].default_value = w["bump"][1] * w["coat_bump"]
+            k.link(height, cb.inputs["Height"])
+            k.link(cb.outputs["Normal"], b.inputs["Coat Normal"])
+    b.inputs["Specular IOR Level"].default_value = w.get("spec", 0.0)
+    b.inputs["IOR"].default_value = 1.5
+    b.inputs["Coat Weight"].default_value, b.inputs["Coat Roughness"].default_value = w["coat"]
+    b.inputs["Coat IOR"].default_value = 1.5
+    return m
+
+
+def map_percentiles(path):
+    # The picture's luminance at its 5th and 95th percentiles, linear (the stain's range).
+    im = bpy.data.images.load(path, check_existing=True)
+    px = np.array(im.pixels[:]).reshape(-1, 4)[::97, :3]
+    px = np.where(px <= 0.04045, px / 12.92, ((px + 0.055) / 1.055) ** 2.4)
+    y = px @ [0.2126, 0.7152, 0.0722]
+    return float(np.percentile(y, 5)), float(np.percentile(y, 95))
+
+
 brass = G["brass"]
 mats = {
     "floor": floor_maps("floor") if room_maps else floor_wax("floor", A["floor"]),
     "oak": oak_panels("oak") if room_maps else gloss("oak", A["oak"], G["oak_rough"]),   # WALL_OAK.base.w
-    "paper": wallpaper("paper") if room_maps else gloss("paper", A["paper"], G["paper_rough"]),   # LOOK.paper.w
+    "paper": ((wallpaper_physical("paper") if F["paper"] == "physical" else wallpaper("paper")) if room_maps
+              else gloss("paper", A["paper"], G["paper_rough"])),   # LOOK.paper.w
     "stone": gloss("stone", A["stone"], G["stone_rough"]),            # LOOK.stone.w
     "plaster": gloss("plaster", A["plaster"], G["plaster_rough"]),    # LOOK.plaster_shade.w, _light.w
     "ceiling": gloss("ceiling", A["ceiling"], G["ceiling_rough"]),    # LOOK.ceiling_shade.w, _light.w
@@ -515,9 +855,13 @@ mats = {
     "stove_tile": gloss("stove_tile", A["stove_tile"], 0.08),          # ROOM_FRAG's STOVE_ROUGH, the glaze
     # LOOK.brass: its colour at normal incidence (sRGB) and roughness.
     "brass": diffuse("brass", srgb_to_linear(brass[:3]), metallic=1.0, rough=brass[3])[0],
+    # room_shell::WINDOW_METAL: the windows' hardware, as LOOK.brass.
+    "window_metal": diffuse("window_metal", srgb_to_linear(G["window_metal"][:3]), metallic=1.0, rough=G["window_metal"][3])[0],
     "cord": diffuse("cord", (0.30, 0.16, 0.07))[0],
     "glass": glass("glass", 0.92),
-    "lace": lace("lace", S["lace_lets"], 0.4),
+    "lace": (lace_described("lace", S["lace"]) if F["lace"] == "described" and "lace" in S
+             else lace("lace", 1.0, 0.0) if F["lace"] == "off"
+             else lace("lace", S["lace_lets"], 0.4)),
     "table_top": wood("table_top", table, "top"),
     "table_base": wood("table_base", table, "base"),
     "chair_wood": wood("chair_wood", chair_wood, "chair"),
@@ -527,6 +871,72 @@ mats = {
     "rug": (textured("rug", os.path.join(REPO, "design/materials/rug.png"), 1.0, 1.0)
             if textures else diffuse("rug", RUG_MEAN)[0]),
 }
+look = G.get("window_metal_look", [0.0, 0.5, 0.0, 0.3])
+if F["window-metal"] is not None:
+    look = [0.0 if F["window-metal"] == "flat" else float(F["window-metal"])] + look[1:]
+if look[0] >= 1.0:
+    # Task 129's antique brass as ROOM_FRAG has it (the tuner's --window-metal, which the export
+    # writes): its level, mottling and roughness; the panes' share is the game's own (Cycles sees them).
+    sys.path.insert(0, os.path.dirname(__file__))
+    import brass
+    mats["window_metal"] = brass.antique_brass("window_metal", look[0], os.path.join(scene_dir, "brass_tile.ppm"),
+                                               mottle=look[1], rough_add=look[2])
+if F["wood"]:
+    spec = F["wood"]
+    if spec in ("ours", "picks"):
+        spec = os.path.join(REPO, "tools/blender/woods", spec + ".json")
+    WOOD = json.load(open(spec))
+    f = SF["wall_field"]
+    lo_u, lo_v, su, sv = SF["floor_laid"]
+    if "oak" in WOOD:
+        mats["oak"] = finished_wood("oak", WOOD["oak"], WALL_ALBEDO, ((1.0 / f, -1.0 / f), (0.0, 0.0)))
+    if "floor" in WOOD:
+        mats["floor"] = finished_wood("floor", WOOD["floor"], FLOOR_ALBEDO, ((1.0 / su, 1.0 / sv), (-lo_u / su, -lo_v / sv)))
+    if "table" in WOOD:
+        for part in ("table_top", "table_base", "chair_wood"):
+            mats[part] = finished_wood(part, WOOD["table"], ALBEDO_MAP, ((1.0, 1.0), (0.0, 0.0)))
+
+
+# The maple outside (blender_export --tree on): the bark as TREE_WOOD_FRAG's BARK, matte; the
+# leaves the atlas's colour (leaf_atlas.png, sRGB, at the leaves' mean tint) times each leaf's
+# own over it (the vertex colour, halved), cut where the outline's alpha is under a half as
+# TREE_LEAF_FRAG cuts it, and --tree-through of their light on through the blade (a physical
+# leaf's, about 0.3 to 0.4 of it: published leaf transmittance), both sides alike.
+def tree_leaves(name):
+    m, nt, out = node_material(name)
+    n = Nodes(nt)
+    t = nt.nodes.new("ShaderNodeTexImage")
+    t.image = bpy.data.images.load(os.path.join(scene_dir, "leaf_atlas.png"))
+    t.image.alpha_mode = "CHANNEL_PACKED"
+    t.interpolation = "Linear"
+    t.extension = "CLIP"
+    a = nt.nodes.new("ShaderNodeVertexColor")
+    a.layer_name = "Color"
+    tint = n.scale_rgb(a.outputs["Color"], [2.0, 2.0, 2.0])
+    colour = nt.nodes.new("ShaderNodeVectorMath")
+    colour.operation = "MULTIPLY"
+    n.link(t.outputs["Color"], colour.inputs[0])
+    n.link(tint, colour.inputs[1])
+    d = nt.nodes.new("ShaderNodeBsdfDiffuse")
+    tr = nt.nodes.new("ShaderNodeBsdfTranslucent")
+    n.link(colour.outputs[0], d.inputs["Color"])
+    n.link(colour.outputs[0], tr.inputs["Color"])
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    mix.inputs[0].default_value = float(F["tree-through"])
+    n.link(d.outputs[0], mix.inputs[1])
+    n.link(tr.outputs[0], mix.inputs[2])
+    clear = nt.nodes.new("ShaderNodeBsdfTransparent")
+    cut = nt.nodes.new("ShaderNodeMixShader")
+    n.link(n.math("GREATER_THAN", t.outputs["Alpha"], 0.5), cut.inputs[0])
+    n.link(clear.outputs[0], cut.inputs[1])
+    n.link(mix.outputs[0], cut.inputs[2])
+    n.link(cut.outputs[0], out.inputs["Surface"])
+    return m
+
+
+mats["tree_wood"] = diffuse("tree_wood", (0.16, 0.14, 0.12))[0]
+if os.path.exists(os.path.join(scene_dir, "leaf_atlas.png")):
+    mats["tree_leaves"] = tree_leaves("tree_leaves")
 for ob in scene.objects:
     if ob.type != "MESH":
         continue
@@ -547,9 +957,10 @@ for ob in scene.objects:
 
 def blocker():
     import bmesh
-    lo = Vector((min(o.bound_box[i][0] + o.location.x for o in scene.objects for i in range(8)) - 1.0,
-                 min(o.bound_box[i][1] + o.location.y for o in scene.objects for i in range(8)) - 1.0, -0.5))
-    hi = Vector((max(o.bound_box[i][0] + o.location.x for o in scene.objects for i in range(8)) + 1.0,
+    room = [o for o in scene.objects if not o.name.startswith("tree_")]   # the maple outside is not the room's
+    lo = Vector((min(o.bound_box[i][0] + o.location.x for o in room for i in range(8)) - 1.0,
+                 min(o.bound_box[i][1] + o.location.y for o in room for i in range(8)) - 1.0, -0.5))
+    hi = Vector((max(o.bound_box[i][0] + o.location.x for o in room for i in range(8)) + 1.0,
                  S["window_wall_outer_y"] + 0.01, S["ceiling"] + 1.0))
     W = S["windows"]
     holes = sorted((x - 0.5 * W["width"], x + 0.5 * W["width"]) for x in W["x"])
@@ -606,20 +1017,135 @@ bg.inputs["Color"].default_value = (*sky, 1.0)
 bg.inputs["Strength"].default_value = 1.0
 scene.world = world
 
+# --sky FILE: sky_model.py's sun and sky for one air (its haze, aerosol), in place of the export's
+# sun and plain sky. The units: the model's clear sun (aerosol 1) is put at the app's clear sun,
+# the export's over --sun-take's strength (0.25 by default, the export's).
+if F["sky"]:
+    M = json.load(open(os.path.join(REPO, F["sky"])))
+    lum = lambda c: 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+    units = lum(E) / float(F["sun-take"]) / lum(M["clear_sun"])
+    Es = [c * units for c in M["sun"]]
+    sun.energy = max(Es)
+    sun.color = [c / max(Es) for c in Es]
+    tex = world.node_tree.nodes.new("ShaderNodeTexSky")
+    tex.sky_type = "MULTIPLE_SCATTERING"
+    tex.sun_disc = False
+    tex.sun_elevation = math.asin(sun_dir.z)
+    tex.sun_rotation = math.atan2(sun_dir.x, sun_dir.y)   # sky_model.py: 0 along +y, positive toward +x
+    tex.altitude = 100.0
+    tex.air_density, tex.aerosol_density, tex.ozone_density = M["air"], M["aerosol"], M["ozone"]
+    world.node_tree.links.new(tex.outputs["Color"], bg.inputs["Color"])
+    bg.inputs["Strength"].default_value = units
+    print("sky model: aerosol", M["aerosol"], "units", units, "sun", Es)
+
+# --view-out pictures: the app's view out (model3d::view_out) as things lit by the sun and sky,
+# not pictures of light: the lawn a metre under the floor, the tree line on its cylinder 110 m
+# round the middle window, the oak's card 70 m out, their pictures as albedo (sRGB decoded),
+# each leaf --leaf of its light through to the back (a translucent share).
+if F["view-out"] == "pictures":
+    W_ = S["windows"]
+    cx, cy = W_["x"][1], S["window_wall_outer_y"]
+    lawn_z = -1.0
+
+    def toward(theta):   # theta degrees right of straight out (+y), in the export's x, y
+        a = math.radians(theta)
+        return Vector((math.sin(a), math.cos(a)))
+
+    def picture_material(name, png):
+        m, nt, out = node_material(name)
+        im = bpy.data.images.load(os.path.join(REPO, "design", "materials", png))
+        t = nt.nodes.new("ShaderNodeTexImage")
+        t.image = im
+        t.interpolation = "Linear"
+        t.extension = "CLIP"
+        d = nt.nodes.new("ShaderNodeBsdfDiffuse")
+        tr = nt.nodes.new("ShaderNodeBsdfTranslucent")
+        mix = nt.nodes.new("ShaderNodeMixShader")
+        mix.inputs[0].default_value = float(F["leaf"])
+        nt.links.new(t.outputs["Color"], d.inputs["Color"])
+        nt.links.new(t.outputs["Color"], tr.inputs["Color"])
+        nt.links.new(d.outputs[0], mix.inputs[1])
+        nt.links.new(tr.outputs[0], mix.inputs[2])
+        clear = nt.nodes.new("ShaderNodeBsdfTransparent")
+        cut = nt.nodes.new("ShaderNodeMixShader")
+        nt.links.new(t.outputs["Alpha"], cut.inputs[0])
+        nt.links.new(clear.outputs[0], cut.inputs[1])
+        nt.links.new(mix.outputs[0], cut.inputs[2])
+        nt.links.new(cut.outputs[0], out.inputs["Surface"])
+        return m
+
+    def mesh_of(name, verts, faces, uvs, mat):
+        me = bpy.data.meshes.new(name)
+        me.from_pydata(verts, [], faces)
+        uv = me.uv_layers.new()
+        for poly in me.polygons:
+            for li, vi in zip(poly.loop_indices, poly.vertices):
+                uv.data[li].uv = uvs[vi]
+        me.materials.append(mat)
+        ob = bpy.data.objects.new(name, me)
+        scene.collection.objects.link(ob)
+        return ob
+
+    # The lawn: --lawn's albedo, linear (grass with some fallen leaves; the app's LAWN colour, a
+    # yellow of B/R 0.06 in linear light, sent a yellow bounce up onto the ceiling).
+    lawn = diffuse("outside_lawn", [float(v) for v in F["lawn"].split(",")])[0]
+    mesh_of("outside_lawn", [(-300, cy, lawn_z), (300, cy, lawn_z), (300, 400, lawn_z), (-300, 400, lawn_z)],
+            [(0, 1, 2, 3)], [(0, 0)] * 4, lawn)
+    # The tree line, its picture's top row at v 1 (Blender's images are bottom up).
+    verts, uvs, faces = [], [], []
+    N = 64
+    for j, h in enumerate((-14.05, 26.26)):
+        for i in range(N + 1):
+            k = i / N
+            d = toward(-64 + 128 * k)
+            verts.append((cx + 110 * d.x, cy + 110 * d.y, lawn_z + h))
+            uvs.append((k, j))
+    faces = [(i, i + 1, N + 2 + i, N + 1 + i) for i in range(N)]
+    mesh_of("outside_band", verts, faces, uvs, picture_material("outside_band", "outside_band.png"))
+    foot = Vector((cx, cy)) + toward(22) * 70
+    side = toward(22 + 90) * 14.9
+    verts = [(foot.x - side.x, foot.y - side.y, lawn_z), (foot.x + side.x, foot.y + side.y, lawn_z),
+             (foot.x + side.x, foot.y + side.y, lawn_z + 20), (foot.x - side.x, foot.y - side.y, lawn_z + 20)]
+    mesh_of("outside_oak", verts, [(0, 1, 2, 3)], [(0, 0), (1, 0), (1, 1), (0, 1)], picture_material("outside_oak", "outside_oak.png"))
+
 
 # ---- camera
 
-v = S["views"][F["view"]]
+if F["pano"]:
+    # --pano X,Y,H: a plan point as the tuner's --plan-eye, seen all round.
+    tx, ty = S["table_at"][:2]
+    px, py, ph = (float(c) for c in F["pano"].split(","))
+    v = {"eye": [tx - px, py - ty, ph], "fov": 0.0}
+    v["at"] = [v["eye"][0], v["eye"][1] + 1.0, ph]   # toward the plan's +y (world +y)
+elif "plan-eye" in F:
+    # The tuner's --plan-eye, --plan-at and --fov, turned into this frame (x mirrored).
+    tx, ty = S["table_at"][:2]
+    plan = [[float(c) for c in F[k].split(",")] for k in ("plan-eye", "plan-at")]
+    v = {"eye": [tx - plan[0][0], plan[0][1] - ty, plan[0][2]], "at": [tx - plan[1][0], plan[1][1] - ty, plan[1][2]],
+         "fov": float(F["fov"] or 50)}
+else:
+    v = dict(S["views"][F["view"]]) if F["view"] in S["views"] else {}
+    for key in ("eye", "at"):     # --eye X,Y,Z --at X,Y,Z --fov DEG: a view of one's own (Blender's metres)
+        if F[key]:
+            v[key] = nums(F[key], None)
+    if F["fov"]:
+        v["fov"] = float(F["fov"])
 eye, at = Vector(v["eye"]), Vector(v["at"])
 cam = bpy.data.cameras.new("cam")
 cam.sensor_fit = "VERTICAL"
 cam.angle_y = math.radians(v["fov"])
 cam.clip_start = 0.02
-cam.clip_end = 100.0
+cam.clip_end = 1000.0   # the view out reaches 110 m (the tree line) and the lawn 400 m
 cam_ob = bpy.data.objects.new("cam", cam)
 scene.collection.objects.link(cam_ob)
 cam_ob.location = eye
 cam_ob.rotation_euler = (eye - at).to_track_quat("Z", "Y").to_euler()
+if F["pano"]:
+    cam.type = "PANO"
+    cam.panorama_type = "EQUIRECTANGULAR"
+    cam.latitude_min, cam.latitude_max = -math.pi / 2, math.pi / 2
+    cam.longitude_min, cam.longitude_max = math.pi, -math.pi   # turned round: the plan is mirrored against this world, and +x is to be at u 0.75
+    cam_ob.rotation_euler = (math.pi / 2, 0.0, 0.0)   # the middle looks along +y (Blender's looks along -Z)
 scene.camera = cam_ob
 
 
@@ -638,6 +1164,8 @@ c.diffuse_bounces = 12
 c.glossy_bounces = 4
 c.transmission_bounces = 12
 c.transparent_max_bounces = 32
+if "tree_leaves" in mats:
+    c.transparent_max_bounces = 128   # a ray crosses many leaves' cards, most of each card cut away
 c.caustics_reflective = False
 c.caustics_refractive = False
 c.sample_clamp_indirect = 0.0
@@ -662,6 +1190,7 @@ layer.use_pass_diffuse_indirect = True
 layer.use_pass_diffuse_color = True
 layer.use_pass_glossy_direct = True
 layer.use_pass_glossy_indirect = True
+layer.use_pass_glossy_color = True
 layer.use_pass_normal = True
 layer.use_pass_object_index = True
 # The props' parts numbered for the statistics of their light by facing.
@@ -706,11 +1235,14 @@ while inp.seek_subimage(part, 0):
     part += 1
 inp.close()
 combined = passes["Combined"]
+# The combined light as is, for tools/blender/app_camera.py (the light tuner's camera on it).
+np.save(out + "-combined.npy", combined.astype(np.float32))
 # The light alone: the denoised image less the gloss (noisy) over the albedo where there is
 # one, else the noisy diffuse passes (the lace, the brass).
 color = passes["Diffuse Color"]
 raw = passes["Diffuse Direct"] + passes["Diffuse Indirect"]
-glossy = passes["Glossy Direct"] + passes["Glossy Indirect"]
+# The glossy passes are the light over the glossy colour, as the diffuse ones are over theirs.
+glossy = (passes["Glossy Direct"] + passes["Glossy Indirect"]) * passes.get("Glossy Color", 1.0)
 light = np.where(color > 0.01, np.maximum(combined - glossy, 0.0) / np.maximum(color, 1e-4), raw)
 
 

@@ -41,6 +41,9 @@ let PROBES = 10140;           // NX × NZ × NH
 let ATLAS_W = 390;            // NX × NH
 let ATLAS_H = 78;             // 3 × NZ
 let ATLAS_FLOATS = 121680;    // ATLAS_W × ATLAS_H × 4
+// Each probe's light toward the room that is the lace's own on the wall (Gathered.lace, where
+// the probe settles to the window wall's face), one block laid out as the atlas's, rgb and 0.
+let LACE_WALL_FLOATS = 40560; // ATLAS_W × NZ × 4
 // The props' atlas (TABLE_FRAG's PROPS_LIGHT, the desktop's tiers): each probe's light as nine
 // harmonics, the first three bands of the same light the room's atlas holds before its
 // settle, their rgb one after another in PROPS_BLOCKS texels (27 floats in 28): the
@@ -90,6 +93,126 @@ let LACE_FLAT_WIDTH: f32 = 0.55;
 fn lace_lets(h: f32) -> f32 {
     let w = along_keys(room_shell::LACE_OUTER, h) - along_keys(room_shell::LACE_INNER, h);
     return pow(LACE_LETS, max(LACE_FLAT_WIDTH / max(w, 0.05), 1.0));
+}
+
+// The lace, one description for the bake, the shaders, the CPU tracer and Cycles (task 124;
+// the tuner's --light physical). Its thread covers LACE_DENSITY of the cloth where its mask
+// (design/materials/lace_f3.png) is 1, LACE_COVER on the whole, seen square on; seen at a
+// slant more, as the threads overlap: a place of mask m lets 1 - LACE_DENSITY m to the power
+// of 1 / max(|cos|, 0.5) straight through. Over the pattern that is lace_open_share, from
+// the field's mask in eight bins (each bin's mean value and share of the field; their mean
+// 0.514). The thread scatters its albedo (surfaces::LOOK's lace_thread, linear) diffusely,
+// LACE_THROUGH of it on through the cloth and the rest back: a cream sheer's yarn, 0.355 on
+// and 0.19 back (Kotey, Wright and Collins 2009, solar, square on: openness 0.45, the cloth
+// 0.80 through and 0.19 back).
+let LACE_DENSITY:     f32    = 0.8;
+let LACE_COVER:       f32    = 0.411;
+let LACE_THROUGH:     f32    = 0.65;
+let LACE_MASK_VALUES: f32[8] = [0.021, 0.1839, 0.3081, 0.441, 0.5619, 0.6876, 0.8214, 0.9317];
+let LACE_MASK_SHARES: f32[8] = [0.2085, 0.0527, 0.0632, 0.0919, 0.1478, 0.1269, 0.1688, 0.1402];
+var lace_described = false;
+// lace_open_share at the powers 1 to 2 in LACE_POWERS steps, made once (lace_open_table).
+let LACE_POWERS = 17;
+var lace_open_by_power: f32[LACE_POWERS] = [0.0; LACE_POWERS];
+var lace_open_made = false;
+fn lace_open_table() {
+    guard !lace_open_made else { return; }
+    lace_open_made = true;
+    for k in LACE_POWERS {
+        let e: f32 = 1.0 + k / (LACE_POWERS - 1.0);
+        var open: f32 = 0.0;
+        for i in 8 { open += LACE_MASK_SHARES[i] * pow(1.0 - LACE_DENSITY * LACE_MASK_VALUES[i], e); }
+        lace_open_by_power[k] = open;
+    }
+}
+fn lace_open_share(cosine: f32) -> f32 {
+    lace_open_table();
+    let f = (1.0 / max(abs(cosine), 0.5) - 1.0) * (LACE_POWERS - 1);
+    let i = min(f as i64, LACE_POWERS - 2);
+    return lace_open_by_power[i] + (lace_open_by_power[i + 1] - lace_open_by_power[i]) * (f - i);
+}
+fn lace_albedo() -> float3 {
+    let t = surfaces::LOOK.lace_thread;
+    return float3 { model3d::linear(t.x), model3d::linear(t.y), model3d::linear(t.z) };
+}
+
+// The bake's lace is a plane before the niche; the cloth folds in and out of it so deep that
+// it holds LACE_FLAT on the width it hangs at (curtains.goose). Its folds taken as a sine of
+// that fullness, LACE_SLOPES heights from the hem to the rod each its slope's amplitude
+// (made with the hang, make_lace_slopes), and what it lets straight through along d (the
+// plan's) the mean over the folds of each crossing's open share (lace_open).
+let LACE_SLOPES = 33;
+let FOLD_SAMPLES = 8;
+var lace_slope:       f32[LACE_SLOPES] = [0.0; LACE_SLOPES];
+var lace_slopes_hang: f32              = -1.0;
+fn make_lace_slopes() {
+    guard lace_slopes_hang != room_shell::lace_hang else { return; }
+    lace_slopes_hang = room_shell::lace_hang;
+    for i in LACE_SLOPES {
+        let h = room_shell::LACE_HEM + (room_shell::LACE_TOP - room_shell::LACE_HEM) * i / (LACE_SLOPES - 1);
+        let w = along_keys(room_shell::LACE_OUTER, h) - along_keys(room_shell::LACE_INNER, h);
+        let full = room_shell::LACE_FLAT / max(w, 0.05);
+        // The amplitude whose sine's mean length over its width is `full`.
+        var lo: f32 = 0.0;
+        var hi: f32 = 20.0;
+        for step in 24 {
+            let m = 0.5 * (lo + hi);
+            var len: f32 = 0.0;
+            for k in 16 {
+                let t: f32 = (k + 0.5) / 16.0 * PI;
+                let c = m * cos(t);
+                len += sqrt(1.0 + c * c);
+            }
+            if len / 16.0 < full { lo = m; } else { hi = m; }
+        }
+        lace_slope[i] = 0.5 * (lo + hi);
+    }
+}
+fn lace_open(h: f32, d: float3) -> f32 {
+    let f = clamp((h - room_shell::LACE_HEM) / (room_shell::LACE_TOP - room_shell::LACE_HEM), 0.0, 1.0) * (LACE_SLOPES - 1);
+    let i = min(f as i64, LACE_SLOPES - 2);
+    let m = lace_slope[i] + (lace_slope[i + 1] - lace_slope[i]) * (f - i);
+    let r = 1.0 / length(d);
+    var sum: f32 = 0.0;
+    for k in FOLD_SAMPLES {
+        let t: f32 = (k + 0.5) / FOLD_SAMPLES * PI;
+        let s = -m * cos(t);
+        let c = abs(d.x * s + d.y) * r / sqrt(1.0 + s * s);
+        sum += lace_open_share(c);
+    }
+    return sum / FOLD_SAMPLES;
+}
+// The lace for a ray along d as one flat sheet, for the shaders' shadow of it (LIGHT_FN's
+// lace_shadow): x its folds' mean slant (the power on 1 - y m at a place of mask m), y the
+// density that with it lets lace_open's mean through over the heights and the pattern.
+fn lace_flat(d: float3) -> float2 {
+    var e:    f32 = 0.0;
+    var open: f32 = 0.0;
+    for j in 8 {
+        let h: f32 = 0.4 + 0.4 * j;
+        let f = clamp((h - room_shell::LACE_HEM) / (room_shell::LACE_TOP - room_shell::LACE_HEM), 0.0, 1.0) * (LACE_SLOPES - 1);
+        let i = min(f as i64, LACE_SLOPES - 2);
+        let m = lace_slope[i] + (lace_slope[i + 1] - lace_slope[i]) * (f - i);
+        for k in FOLD_SAMPLES {
+            let t: f32 = (k + 0.5) / FOLD_SAMPLES * PI;
+            let s = -m * cos(t);
+            e += 1.0 / max(abs(d.x * s + d.y) / (length(d) * sqrt(1.0 + s * s)), 0.5);
+        }
+        open += lace_open(h, d);
+    }
+    e = e / (8 * FOLD_SAMPLES);
+    open = open / 8.0;
+    return float2 { e, (1.0 - pow(open, 1.0 / e)) / 0.5137 };
+}
+
+// What the lace lets straight through at h along d: as described, or lace_lets as before.
+fn lace_passes(h: f32, d: float3) -> f32 { if lace_described { lace_open(h, d) } else { lace_lets(h) } }
+// Of the light the lace stops along d, what its thread throws on into the room: as described
+// (its albedo's share on through), or LACE_SCATTER as before.
+fn lace_throws(h: f32, d: float3) -> float3 {
+    if lace_described { return lace_albedo() * ((1.0 - lace_open(h, d)) * LACE_THROUGH); }
+    let s = (1.0 - lace_lets(h)) * LACE_SCATTER;
+    return float3 { s, s, s };
 }
 
 // The surfaces' mean albedo, linear: the herringbone's oak, the wallpaper, the wainscot,
@@ -177,17 +300,144 @@ struct Sun {
     bounce_gain: f32,
 }
 
+// The light from outside (the tuner's --light physical with a season's air): with outside_on
+// the bake takes the outside's radiance by direction from outside_light's table (the sky, the
+// tree line and the lawn as Cycles has them under that air), at the sun's luminance, in place of
+// the sky's one colour; the probes' sky gain scales it over OUTSIDE_GAIN, the gain it is made at.
+var outside_on = false;
+var outside_table = outside_light::AUTUMN_OUTSIDE;
+let OUTSIDE_GAIN: f32 = 7.0;
+
+// The outside's radiance along v (the plan's, from the room out through the glass).
+fn sky_along(sun: Sun, v: float3) -> float3 {
+    guard outside_on else { return sun.sky * sun.sky_gain; }
+    let flat = sqrt(v.x * v.x + v.y * v.y);
+    let az = degrees(atan2(v.x, v.y));
+    let el = degrees(atan2(v.z, flat));
+    let fx = clamp((az - outside_light::OUTSIDE_AZ0) / outside_light::OUTSIDE_STEP - 0.5, 0.0, (outside_light::OUTSIDE_COLS - 1) as f32);
+    let fy = clamp((el - outside_light::OUTSIDE_EL0) / outside_light::OUTSIDE_STEP - 0.5, 0.0, (outside_light::OUTSIDE_ROWS - 1) as f32);
+    let i = min(fx as i64, outside_light::OUTSIDE_COLS - 2);
+    let j = min(fy as i64, outside_light::OUTSIDE_ROWS - 2);
+    let tx = fx - i as f32;
+    let ty = fy - j as f32;
+    let at = j * outside_light::OUTSIDE_COLS + i;
+    let low = outside_table[at] + (outside_table[at + 1] - outside_table[at]) * tx;
+    let high = outside_table[at + outside_light::OUTSIDE_COLS] + (outside_table[at + outside_light::OUTSIDE_COLS + 1] - outside_table[at + outside_light::OUTSIDE_COLS]) * tx;
+    let sun_y = 0.2126 * sun.light.x + 0.7152 * sun.light.y + 0.0722 * sun.light.z;
+    return (low + (high - low) * ty) * (sun_y * sun.sky_gain / OUTSIDE_GAIN);
+}
+
 // A patch the sun lights, thrown back: where, its normal (the plan's), its albedo, and the
 // sun's light on it (watts, so to say: irradiance times area).
 struct Patch { at: float3, normal: float3, albedo: float3, power: float3 }
 
 // The bins the sun's rays fall into, a patch each: the floor's 0.25 m cells, the hall
-// wall's and the end walls', and each window's sill and two reveals.
+// wall's and the end walls', each window's sill and two reveals, and with niche_light the
+// inner casement's faces in each niche (member_sun), with table_sides the table's sides by
+// the way they face, before the table's top last.
 let BIN = 0.25;
 let FLOOR_BINS_X = 36;
 let FLOOR_BINS_Y = 28;
 let WALL_BINS_H = 16;
-let BINS = 2490;          // 36×28 + 36×16 + 2 × 28×16 + 3 × 3 + 1 (the table)
+let MEMBER_BANDS = 12;
+let MEMBER_BIN0 = 2489;   // 36×28 + 36×16 + 2 × 28×16 + 3 × 3
+let TABLE_SIDE_BIN0 = 2705; // + 3 windows × 3 ways × 2 halves × MEMBER_BANDS
+let BINS = 2715;          // + TABLE_WAYS + 1 (the table's top)
+
+// The table's sides (the tuner's --light physical): its base, legs and the top's edge as a
+// turned stand-in, a cylinder each TABLE_BAND of height with the side area the mesh has there
+// (table_radii, from mesh::table with the default edge), so the sun's rays they meet light them
+// and not the floor behind. Their light is a patch for each eighth of the way they face, and
+// one facing up for the ledges a wider band shows above it (TABLE_WAYS). Each sun ray is split
+// TABLE_SPLIT × TABLE_SPLIT over its glass cell, as the column is narrower than the rays'
+// spacing.
+var table_sides = false;
+let TABLE_BAND: f32 = 0.05;
+let TABLE_BANDS = 15;
+let TABLE_WAYS = 9;
+let TABLE_SPLIT = 4;
+var table_radii: f32[TABLE_BANDS] = [0.0; TABLE_BANDS];
+var table_radii_made = false;
+
+// table_radii from the table's mesh: each band's side area over 2 pi times its height.
+fn make_table_radii() {
+    var verts:   mesh::Vertex[>..] = [];
+    var indices: u32[>..]          = [];
+    mesh::table(verts, indices, float4 { 3.0, 0.9, 0.38, 1.4 }, mesh::TABLE_R, surfaces::FLOOR_Y);
+    let m2 = surfaces::METRE * surfaces::METRE;
+    for i in TABLE_BANDS { table_radii[i] = 0.0; }
+    for k in indices.len / 3 {
+        let a = verts[indices[3 * k] as i64].pos;
+        let b = verts[indices[3 * k + 1] as i64].pos;
+        let c = verts[indices[3 * k + 2] as i64].pos;
+        let n = cross(b - a, c - a);
+        let h = ((a.y + b.y + c.y) / 3.0 - surfaces::FLOOR_Y) / surfaces::METRE;
+        let band = clamp((h / TABLE_BAND) as i64, 0, TABLE_BANDS - 1);
+        table_radii[band] += 0.5 * sqrt(n.x * n.x + n.z * n.z) / m2;
+    }
+    for i in TABLE_BANDS { table_radii[i] = table_radii[i] / (TAU * TABLE_BAND); }
+    table_radii_made = true;
+}
+
+// The share of a sun ray along d, through the wall's face at b and spread over its glass cell
+// (cw across, ch up), that the table's sides meet before t_limit, by way (TABLE_WAYS), and the
+// mean point each way is met at (the shares' weights in it).
+fn table_sides_met(sun: Sun, b: float3, d: float3, t_limit: f32, cw: f32, ch: f32, share: f32[TABLE_WAYS]&,
+                   at: float3[TABLE_WAYS]&) {
+    let cx = sun.table.x + table_off.x;
+    let cy = sun.table.y + table_off.y;
+    let each: f32 = 1.0 / (TABLE_SPLIT * TABLE_SPLIT);
+    let flat = d.x * d.x + d.y * d.y;
+    guard flat > 1e-8 else { return; }
+    for sj in TABLE_SPLIT {
+        for si in TABLE_SPLIT {
+            let o = b + float3 { cw * ((si + 0.5) / TABLE_SPLIT - 0.5), 0.0, ch * ((sj + 0.5) / TABLE_SPLIT - 0.5) };
+            // Past the top's edge only: the rays the top meets are its own.
+            let tt = (o.z - sun.table.w) / -d.z;
+            let e = o + d * tt;
+            guard (e.x - cx) * (e.x - cx) + (e.y - cy) * (e.y - cy) >= sun.table.z * sun.table.z else { continue; }
+            var band = TABLE_BANDS - 1;
+            while band >= 0 {
+                let r = table_radii[band];
+                let t0 = (o.z - (band + 1) * TABLE_BAND) / -d.z;
+                let t1 = (o.z - band * TABLE_BAND) / -d.z;
+                guard t0 < t_limit else { break; }
+                let q = o + d * t0;
+                let ex = q.x - cx;
+                let ey = q.y - cy;
+                let c = ex * ex + ey * ey - r * r;
+                if c <= 0.0 {
+                    // Within the band's outline as it enters it: on the ledge above it.
+                    share[TABLE_WAYS - 1] += each;
+                    at[TABLE_WAYS - 1] = at[TABLE_WAYS - 1] + q * each;
+                    break;
+                }
+                let half_b = ex * d.x + ey * d.y;
+                let disc = half_b * half_b - flat * c;
+                if disc >= 0.0 && half_b < 0.0 {
+                    let t = (-half_b - sqrt(disc)) / flat;
+                    if t <= t1 - t0 && t0 + t < t_limit {
+                        let h = q + d * t;
+                        let a = atan2(h.y - cy, h.x - cx);
+                        let way = clamp(floor((a + PI) / TAU * 8.0 + 0.5) as i64 % 8, 0, 7);
+                        share[way] += each;
+                        at[way] = at[way] + h * each;
+                        break;
+                    }
+                }
+                band -= 1;
+            }
+        }
+    }
+}
+
+// The niche's light (the tuner's --niche-light, task 128): the sun the inner casement's
+// members catch on their faces in the niche thrown on as patches of their own (member_sun);
+// the casement's front as cells of the bounces (casement_cell); the lace's light on the
+// window wall behind it in what the probes before the wall give that wall (lace_on_wall);
+// and the walled probes under a niche's sill and over its head taking the niche's light
+// (niche_above_below).
+var niche_light = false;
 
 // The windows' middles along the plan's x, and the niche and its glass.
 fn window_mids() -> float3 {
@@ -444,6 +694,7 @@ fn lets_at(table: const f32[:], i: i64, j: i64, v: float3) -> f32 {
 // into the bounces' cells (bounce.sun: the cell it lands on, what the lace before the
 // niche stops and throws on into the room).
 fn sun_patches(sun: Sun, tree: const f32[:], out: Patch[BINS]&, bounce: Bounce&) -> i64 {
+    if lace_described { make_lace_slopes(); }
     var power:  float3[BINS] = [float3_0; BINS];
     var where:  float3[BINS] = [float3_0; BINS];
     var normal: float3[BINS] = [float3_0; BINS];
@@ -468,6 +719,7 @@ fn sun_patches(sun: Sun, tree: const f32[:], out: Patch[BINS]&, bounce: Bounce&)
                 let q = ray_point(k, i, j);
                 var p = each * tree[(k * RAYS_Y + j) * RAYS_X + i];
                 if members_traced {
+                    if niche_light { member_sun(boxes, k, o, i, j, d, p, power, where, normal, albedo, lit, bounce, sun.bounce_gain); }
                     p = p * members_let(boxes, o, i, j, d);
                     guard p.x + p.y + p.z > 0.0 else { continue; }
                 }
@@ -509,9 +761,8 @@ fn sun_patches(sun: Sun, tree: const f32[:], out: Patch[BINS]&, bounce: Bounce&)
                     let c = q + d * ((gy - lace_y) / -d.y);
                     if in_lace(o, c) {
                         let lc = lace_cell(k, o, c);
-                        let lets = lace_lets(c.z);
-                        bounce.sun[lc] = bounce.sun[lc] + p * ((1.0 - lets) * LACE_SCATTER);
-                        p = p * lets;
+                        bounce.sun[lc] = bounce.sun[lc] + p * lace_throws(c.z, d);
+                        p = p * lace_passes(c.z, d);
                     }
                     var t = b.z / -d.z;
                     var hit = 0;
@@ -535,6 +786,29 @@ fn sun_patches(sun: Sun, tree: const f32[:], out: Patch[BINS]&, bounce: Bounce&)
                         if dx * dx + dy * dy < sun.table.z * sun.table.z { t = tt; hit = 4; }
                     }
                     if stove_stops_sun && meets_stove(b, d, t) { continue; }
+                    if table_sides && hit != 4 {
+                        if !table_radii_made { make_table_radii(); }
+                        var share: f32[TABLE_WAYS]    = [0.0; TABLE_WAYS];
+                        var met:   float3[TABLE_WAYS] = [float3_0; TABLE_WAYS];
+                        table_sides_met(sun, b, d, t, 2.0 * GLAZED_HALF / RAYS_X, (o.height + o.rise - GLAZED_LOW - GLAZED_HIGH) / RAYS_Y,
+                                        share, met);
+                        let ta = thrown_albedo(TABLE_ALBEDO, sun.bounce_gain);
+                        var met_all: f32 = 0.0;
+                        for w in TABLE_WAYS {
+                            guard share[w] > 0.0 else { continue; }
+                            let pw = p * share[w];
+                            let tb = TABLE_SIDE_BIN0 + w;
+                            let weight = pw.x + pw.y + pw.z;
+                            power[tb] = power[tb] + pw * ta;
+                            where[tb] = where[tb] + met[w] * (weight / share[w]);
+                            lit[tb] += weight;
+                            let way = (w as f32 / 8.0) * TAU - PI;
+                            normal[tb] = if w == TABLE_WAYS - 1 { float3 { 0.0, 0.0, 1.0 } } else { float3 { cos(way), sin(way), 0.0 } };
+                            albedo[tb] = ta;
+                            met_all += share[w];
+                        }
+                        p = p * (1.0 - met_all);
+                    }
                     at = b + d * t;
                     if hit == 0 {
                         let bx = clamp((at.x / BIN) as i64, 0, FLOOR_BINS_X - 1);
@@ -590,6 +864,134 @@ fn sun_patches(sun: Sun, tree: const f32[:], out: Patch[BINS]&, bounce: Bounce&)
     return count;
 }
 
+// The sun of ray (window k, column i, row j), p of it through the glass, that the inner
+// casement's members catch in the niche: of its MEMBER_SAMPLES² lines, each met first by a
+// member's top or side on the room's side of the inner pane gives that face its share, binned
+// by the face's way (the top, a side facing +x or -x), the window's half and its height
+// (MEMBER_BANDS of BIN from the sill), and into the bounces through the casement's front cell
+// before it.
+// The sun on the board, for the camera's board meter (render3d::board_light): points
+// over a disc of radius r round the board's middle on the table's top (the plan's metres),
+// BOARD_POINTS across, each traced toward the sun to the inner glass, where the bake's ray
+// nearest its crossing says what the casements' members (or the glazing) and the tree outside
+// let through, and the lace before the niche what it lets; their mean times the sun's light
+// on the level top and the table's thrown albedo: what bounce.sun[TABLE_C] holds a square
+// metre, as sun_patches fills it, were the whole top lit so.
+let BOARD_POINTS = 9;
+fn board_sun(sun: Sun, tree: const f32[:], r: f32) -> float3 {
+    if lace_described { make_lace_slopes(); }
+    let d = float3_0 - sun.toward;
+    guard d.y < -0.02 && d.z < -0.02 else { return float3_0; }
+    let wins = windows();
+    let face = wall_face();
+    let gy = glass_y();
+    let lace_y = face - room_shell::LACE_OFF;
+    var boxes = room_shell::casement_members(wins[0]);
+    var sum: f32 = 0.0;
+    var count = 0;
+    for b in BOARD_POINTS {
+        for a in BOARD_POINTS {
+            let u = (a + 0.5) / BOARD_POINTS * 2.0 - 1.0;
+            let v = (b + 0.5) / BOARD_POINTS * 2.0 - 1.0;
+            guard u * u + v * v <= 1.0 else { continue; }
+            count++;
+            let p = float3 { sun.table.x + r * u, sun.table.y + r * v, sun.table.w };
+            let at_face = p - d * ((face - p.y) / -d.y);
+            let q = p - d * ((gy - p.y) / -d.y);
+            for k in 3 {
+                let o = wins[k];
+                guard in_niche(o, at_face) else { continue; }
+                let low = o.sill + GLAZED_LOW;
+                let high = o.sill + o.height + o.rise - GLAZED_HIGH;
+                let fi = (q.x - (o.mid - GLAZED_HALF)) / (2.0 * GLAZED_HALF / RAYS_X);
+                let fj = (q.z - low) / ((high - low) / RAYS_Y);
+                guard fi >= 0.0 && fi < RAYS_X && fj >= 0.0 && fj < RAYS_Y else { break; }
+                let i = fi as i64;
+                let j = fj as i64;
+                var lets = tree[(k * RAYS_Y + j) * RAYS_X + i];
+                lets *= if members_traced { PANES * members_let(boxes, o, i, j, d) } else { glazing };
+                let c = q + d * ((gy - lace_y) / -d.y);
+                if in_lace(o, c) { lets *= lace_passes(c.z, d); }
+                sum += lets;
+                break;
+            }
+        }
+    }
+    guard count > 0 else { return float3_0; }
+    return sun.light * (-d.z * sum / count) * thrown_albedo(TABLE_ALBEDO, sun.bounce_gain);
+}
+
+fn member_sun(boxes: room_shell::Member[..room_shell::MEMBERS]&, k: i64, o: room_shell::Opening, i: i64, j: i64, d: float3, p: float3,
+              power: float3[BINS]&, where: float3[BINS]&, normal: float3[BINS]&, albedo: float3[BINS]&, lit: f32[BINS]&, bounce: Bounce&,
+              gain: f32) {
+    let low = o.sill + GLAZED_LOW;
+    let high = o.sill + o.height + o.rise - GLAZED_HIGH;
+    let dx = 2.0 * GLAZED_HALF / RAYS_X;
+    let dh = (high - low) / RAYS_Y;
+    let x0 = -GLAZED_HALF + i * dx;
+    let y0 = low + j * dh;
+    let z = -room_shell::WINDOW_GLASS.x;
+    let pane = -(o.glass.x + room_shell::pane_in());
+    let v = float3 { d.x, d.z, -d.y };
+    let inv = float3 { 1.0 / v.x, 1.0 / v.y, 1.0 / v.z };
+    let kx = v.x / v.z;
+    let ky = v.y / v.z;
+    var near: i64[..room_shell::MEMBERS] = [];
+    var in_niche = false;
+    for b, n in boxes {
+        let ax = kx * (b.lo.z - z);
+        let bx = kx * (b.hi.z - z);
+        let ay = ky * (b.lo.z - z);
+        let by = ky * (b.hi.z - z);
+        guard b.lo.x - max(ax, bx) < x0 + dx && b.hi.x - min(ax, bx) > x0 else { continue; }
+        guard b.lo.y - max(ay, by) < y0 + dh && b.hi.y - min(ay, by) > y0 else { continue; }
+        near.push(n);
+        if b.hi.z > pane { in_niche = true; }
+    }
+    guard in_niche else { return; }
+    let samples = MEMBER_SAMPLES;
+    let share = p * (1.0 / (samples * samples));
+    let a = thrown_albedo(PAINT_ALBEDO, gain);
+    let face = wall_face();
+    for sj in samples {
+        for si in samples {
+            let q = float3 { x0 + (si + 0.5) * (dx / samples), y0 + (sj + 0.5) * (dh / samples), z };
+            // The first box along the line from outside: the least entry over all boxes.
+            var first: f32 = 1e9;
+            var way = -1;
+            for n in near {
+                let b = boxes[n];
+                let t0 = (b.lo - q) * inv;
+                let t1 = (b.hi - q) * inv;
+                let tx = min(t0.x, t1.x);
+                let ty = min(t0.y, t1.y);
+                let tz = min(t0.z, t1.z);
+                let enter = max(tx, max(ty, tz));
+                let leave = min(max(t0.x, t1.x), min(max(t0.y, t1.y), max(t0.z, t1.z)));
+                guard enter <= leave && enter < first else { continue; }
+                first = enter;
+                way = if enter == tz { -1 } else if enter == ty { 0 } else if v.x < 0.0 { 1 } else { 2 };
+            }
+            guard first < 1e9 && way >= 0 else { continue; }
+            let e = q + v * first;
+            guard e.z > pane else { continue; }
+            let at = float3 { o.mid + e.x, face - e.z, e.y };
+            let n = if way == 0 { float3 { 0.0, 0.0, 1.0 } } else if way == 1 { float3 { 1.0, 0.0, 0.0 } } else { float3 { -1.0, 0.0, 0.0 } };
+            let half = if e.x > 0.0 { 1 } else { 0 };
+            let band = clamp(((e.y - o.sill) / BIN) as i64, 0, MEMBER_BANDS - 1);
+            let bin = MEMBER_BIN0 + ((k * 3 + way) * 2 + half) * MEMBER_BANDS + band;
+            let weight = share.x + share.y + share.z;
+            power[bin] = power[bin] + share * a;
+            where[bin] = where[bin] + at * weight;
+            lit[bin] += weight;
+            normal[bin] = n;
+            albedo[bin] = a;
+            let cell = CASE_C0 + (k * CASE_UP + clamp(((e.y - o.sill) / o.height * CASE_UP) as i64, 0, CASE_UP - 1)) * CASE_ACROSS + half;
+            bounce.sun[cell] = bounce.sun[cell] + share * a;
+        }
+    }
+}
+
 // The most of the light falling on a surface that the bake throws back off it.
 let MOST_THROWN: f32 = 0.85;
 // A surface's albedo for the sun's light thrown back off it, so that the sun's patches'
@@ -627,9 +1029,12 @@ fn probe_place(wins: room_shell::Opening[3]&, p: float3) -> i64 {
 //
 // With nine_harmonics also the second band (q*, rgb each): the sum of each light times its
 // direction's xx, yy (less a third), xy, xz, yz; zz is -(xx + yy) (props_band).
+//
+// lace: the share of ey that is the lace's own light on the window wall behind it
+// (lace_on_wall), which the wall reads and the lace's room side must not (lace_wall).
 struct Gathered { c: float3, dr: float3, dg: float3, db: float3, ex: float3, ey: float3, ez: float3,
-                  qxx: float3, qyy: float3, qxy: float3, qxz: float3, qyz: float3 }
-let GATHERED = 36;            // its floats in the half grid: c, dr, dg, db as the atlas's, ex, ey, ez, the q's
+                  qxx: float3, qyy: float3, qxy: float3, qxz: float3, qyz: float3, lace: float3 }
+let GATHERED = 39;            // its floats in the half grid: c, dr, dg, db as the atlas's, ex, ey, ez, the q's, lace
 
 // How far before a plane the probes that its surface reads stand (0.15 m, and 0.25 m under
 // the ceiling and before the hall wall), and no others.
@@ -718,10 +1123,13 @@ fn to_room(d: float3) -> float3 { float3 { -d.x, d.z, -d.y } }
 // pi as the shaders' harmonics are. `patches` and `count` from sun_patches; the bounced
 // light from bounce.half (gather_half), spread over the whole grid. A probe in a niche sees
 // only its own window and the room through the niche's outline; one inside a wall takes
-// its neighbour's light (fill_walled).
-fn bake(sun: Sun, patches: Patch[BINS]&, count: i64, bounce: Bounce&, atlas: f32[:], props: f32[:]) {
+// its neighbour's light (fill_walled). lace_wall: LACE_WALL_FLOATS, the lace's part of each
+// probe's light toward the room.
+fn bake(sun: Sun, patches: Patch[BINS]&, count: i64, bounce: Bounce&, atlas: f32[:], props: f32[:], lace_wall: f32[:]) {
     assert(atlas.len == ATLAS_FLOATS);
     assert(props.len == PROPS_FLOATS);
+    assert(lace_wall.len == LACE_WALL_FLOATS);
+    for i in LACE_WALL_FLOATS { lace_wall[i] = 0.0; }
     let face = wall_face();
     let gy = glass_y();
     let lace_y = face - room_shell::LACE_OFF;
@@ -750,7 +1158,7 @@ fn bake(sun: Sun, patches: Patch[BINS]&, count: i64, bounce: Bounce&, atlas: f32
             }
         }
     }
-    let sky = sun.sky * (sun.sky_gain * glazing / PI);
+    let sky_scale = glazing / PI;
     if members_traced && !sky_lets_made { make_sky_lets(); }
     let inv_pi2 = sun.bounce_gain / (PI * PI);
     // The probes' near limit, so a patch's light doesn't spike at the probes beside it:
@@ -776,7 +1184,8 @@ fn bake(sun: Sun, patches: Patch[BINS]&, count: i64, bounce: Bounce&, atlas: f32
                     float3 { hp[0], hp[4], hp[8] }, float3 { hp[1], hp[2], hp[3] }, float3 { hp[5], hp[6], hp[7] },
                     float3 { hp[9], hp[10], hp[11] }, float3 { hp[12], hp[13], hp[14] }, float3 { hp[15], hp[16], hp[17] },
                     float3 { hp[18], hp[19], hp[20] }, float3 { hp[21], hp[22], hp[23] }, float3 { hp[24], hp[25], hp[26] },
-                    float3 { hp[27], hp[28], hp[29] }, float3 { hp[30], hp[31], hp[32] }, float3 { hp[33], hp[34], hp[35] } } };
+                    float3 { hp[27], hp[28], hp[29] }, float3 { hp[30], hp[31], hp[32] }, float3 { hp[33], hp[34], hp[35] },
+                    float3 { hp[36], hp[37], hp[38] } } };
                 // The sky, seen through the niche's outline at the wall's face and past
                 // the lace.
                 for si in sky_n {
@@ -790,13 +1199,13 @@ fn bake(sun: Sun, patches: Patch[BINS]&, count: i64, bounce: Bounce&, atlas: f32
                         let f = max(face - p.y, 0.0) / v.y;
                         guard in_niche(o, p + v * f) && past_shutters(o, p, v) else { continue; }
                         let c = p + v * ((lace_y - p.y) / v.y);
-                        if p.y < lace_y && in_lace(o, c) { lets = lace_lets(c.z); }
+                        if p.y < lace_y && in_lace(o, c) { lets = lace_passes(c.z, v); }
                     }
                     guard !under_table(sun.table, p, s) else { continue; }
                     lets = lets * sky_through(sky_ij[si] % SKY_X, sky_ij[si] / SKY_X, v);
                     let r2 = max(dot(v, v), near2);
                     let r = sqrt(r2);
-                    take(got, f, sky * (lets * sky_area[si] * (v.y / r) / r2), v / r);
+                    take(got, f, sky_along(sun, v) * (sky_scale * lets * sky_area[si] * (v.y / r) / r2), v / r);
                 }
                 // The sun's patches, each a small lambertian light facing its normal.
                 for pi in count {
@@ -814,6 +1223,12 @@ fn bake(sun: Sun, patches: Patch[BINS]&, count: i64, bounce: Bounce&, atlas: f32
                 let x = ih * NX + ix;
                 if nine_harmonics { put_props(props, iz, x, got); }
                 settle(got, f);
+                if f.y < 0.0 {
+                    let w = 4 * (iz * ATLAS_W + ih * NX + ix);
+                    lace_wall[w] = got.lace.x;
+                    lace_wall[w + 1] = got.lace.y;
+                    lace_wall[w + 2] = got.lace.z;
+                }
                 let c = got.c;
                 let dr = got.dr;
                 let dg = got.dg;
@@ -837,6 +1252,7 @@ fn bake(sun: Sun, patches: Patch[BINS]&, count: i64, bounce: Bounce&, atlas: f32
         }
     }
     fill_walled(wins, atlas, 3);
+    fill_walled(wins, lace_wall, 1);
     if nine_harmonics { fill_walled(wins, props, PROPS_BLOCKS); }
 }
 
@@ -855,15 +1271,49 @@ fn fill_walled(wins: room_shell::Opening[3]&, atlas: f32[:], blocks: i64) {
                 var from = iz + step;
                 while from > 0 && from < NZ - 1 &&
                       probe_place(wins, float3 { p.x, PLAN_Y0 - from * CELL, p.z }) == -2 { from += step; }
+                var from_h = ih;
+                if niche_light {
+                    let up = niche_above_below(wins, p, ix, ih);
+                    if up.x >= 0 {
+                        from = up.x as i64;
+                        from_h = up.y as i64;
+                    }
+                }
                 let x = ih * NX + ix;
                 for c in blocks {
                     let to = 4 * ((c * NZ + iz) * ATLAS_W + x);
-                    let at = 4 * ((c * NZ + from) * ATLAS_W + x);
+                    let at = 4 * ((c * NZ + from) * ATLAS_W + from_h * NX + ix);
                     for f in 4 { atlas[to + f] = atlas[at + f]; }
                 }
             }
         }
     }
+}
+
+// For a walled probe p (whole grid column ix, height ih) in a niche's column, just under its
+// sill or over its head, or past its inner glass: the niche's probe beside it in height (its row
+// iz and its height ih), which the sill, the bottom rail and the head read beside it; -1
+// elsewhere.
+fn niche_above_below(wins: room_shell::Opening[3]&, p: float3, ix: i64, ih: i64) -> int2 {
+    guard p.y > wall_face() else { return int2 { -1, -1 }; }
+    let x0 = room_shell::LIBRARY.walls[room_shell::FAR_WALL].a.x;
+    var row = -1;
+    for iz in NZ {
+        let y = PLAN_Y0 - iz * CELL;
+        if y > wall_face() && y < glass_y() { row = iz; }
+    }
+    guard row >= 0 else { return int2 { -1, -1 }; }
+    // The niche's probe at the same height (past the glass) or the next one up or down alone:
+    // those further below a sill read on to the floor and the wainscot beside the wall, which
+    // the niche's light doesn't reach (a halo on the floor, task 122, 2026-11-27).
+    for dist in 2 {
+        for sign in [-1, 1] {
+            let h = ih + sign * dist;
+            guard h >= 0 && h < NH else { continue; }
+            if probe_place(wins, float3 { x0 - INSET - ix * CELL, PLAN_Y0 - row * CELL, INSET + h * CELL }) >= 0 { return int2 { row as i32, h as i32 }; }
+        }
+    }
+    return int2 { -1, -1 };
 }
 
 // The bounces. The room's surfaces as cells, about half a metre a side on the floor, the
@@ -887,9 +1337,12 @@ let HALL_C0 = 648;         // + FLOOR_NX × WALL_NH
 let STOVE_C0 = 792;
 let FAR_C0 = 904;          // + FLOOR_NY × WALL_NH
 let NICHE_C0 = 1016;
-let TABLE_C = 1208;        // + 3 × NICHE_CELLS
-let LACE_C0 = 1209;
-let CELLS = 1233;          // + 3 windows × 2 panels × LACE_BANDS
+let CASE_ACROSS = 2;
+let CASE_UP = 5;
+let CASE_C0 = 1208;        // + 3 × NICHE_CELLS: the inner casements' fronts (niche_light), CASE_ACROSS × CASE_UP
+let TABLE_C = 1238;        // + 3 × CASE_ACROSS × CASE_UP
+let LACE_C0 = 1239;
+let CELLS = 1263;          // + 3 windows × 2 panels × LACE_BANDS
 // How many times the room throws its light on after the first: one, as two and three
 // change no patch by more than a level (build/notes/panels-shade/) and cost the bake's time.
 let BOUNCES = 1;
@@ -901,7 +1354,7 @@ let LACE_SCATTER: f32 = 0.4;
 let HALF_X = 16;           // every other probe and the last, the stove's end's own row
 let HALF_Z = 13;
 let HALF_H = 7;
-let HALF_FLOATS = 52416;   // HALF_X × HALF_Z × HALF_H × GATHERED
+let HALF_FLOATS = 56784;   // HALF_X × HALF_Z × HALF_H × GATHERED
 
 // The whole grid's x index of the half grid's column ix.
 fn half_column(ix: i64) -> i64 { if ix == HALF_X - 1 { NX - 1 } else { 2 * ix } }
@@ -921,6 +1374,7 @@ struct Bounce {
     made:          bool,
     made_shutters: bool,
     made_hang:     f32,
+    made_niche:    bool,
     sun:           float3[CELLS],
     leaves:        float3[CELLS],
     gather:        float3[CELLS],
@@ -1055,6 +1509,14 @@ fn make_cells(bounce: Bounce&) {
                 }
             }
         }
+        // The inner casement's front, facing the niche (niche_light; none without): its frame,
+        // sashes and bars where they cover each cell, the panes left out.
+        for u in CASE_UP {
+            for i in CASE_ACROSS {
+                bounce.cells[CASE_C0 + (k * CASE_UP + u) * CASE_ACROSS + i] = if niche_light { casement_cell(o, i, u) }
+                                                                           else { Cell { float3_0, float3 { 0.0, -1.0, 0.0 }, PAINT_ALBEDO, 0.0, k } };
+            }
+        }
         // The lace before it: each panel's bands, between its inner and outer edge at the
         // band's middle, facing the room.
         let band = (room_shell::LACE_TOP - room_shell::LACE_HEM) / LACE_BANDS;
@@ -1073,6 +1535,39 @@ fn make_cells(bounce: Bounce&) {
     bounce.made = true;
     bounce.made_shutters = room_shell::shutters_on;
     bounce.made_hang = room_shell::lace_hang;
+    bounce.made_niche = niche_light;
+}
+
+// Cell (i across, u up) of niche o's inner casement's front: the part of its rectangle (the
+// niche's width by the casement's height) its members cover, sampled 12 × 12, at their middle,
+// facing the niche.
+fn casement_cell(o: room_shell::Opening, i: i64, u: i64) -> Cell {
+    let w = 0.5 * o.width;
+    let wide = o.width / CASE_ACROSS;
+    let high = o.height / CASE_UP;
+    let boxes = room_shell::casement_members(o);
+    let g = o.glass.x;
+    var at = float3_0;
+    var n = 0;
+    for sj in 12 {
+        for si in 12 {
+            let x = -w + (i + (si + 0.5) / 12.0) * wide;
+            let y = o.sill + (u + (sj + 0.5) / 12.0) * high;
+            var covered = false;
+            for b in boxes {
+                // The inner casement's members: those round the inner glass's depth.
+                guard b.hi.z > -(g + 0.06) && b.lo.z < -(g - 0.06) else { continue; }
+                if x > b.lo.x && x < b.hi.x && y > b.lo.y && y < b.hi.y { covered = true; }
+            }
+            guard covered else { continue; }
+            at = at + float3 { o.mid + x, 0.0, y };
+            n++;
+        }
+    }
+    guard n > 0 else { return Cell { float3_0, float3 { 0.0, -1.0, 0.0 }, PAINT_ALBEDO, 0.0, -1 }; }
+    let c = at * (1.0 / n);
+    return Cell { float3 { c.x, wall_face() + g - 0.05, c.z }, float3 { 0.0, -1.0, 0.0 }, PAINT_ALBEDO, wide * high * n / 144.0,
+                  niche_of(float3 { c.x, wall_face() + g - 0.05, c.z }) };
 }
 
 // The niche a point behind the window wall's face lies in: -1 before the face, -2 inside the
@@ -1102,7 +1597,7 @@ fn seen_through(t: float4, wins: room_shell::Opening[3]&, a: float3, ka: i64, b:
         guard in_niche(o, room + v * ((face - room.y) / v.y)) && past_shutters(o, room, v) else { return 0.0; }
         let lace_y = face - room_shell::LACE_OFF;
         let c = room + v * ((lace_y - room.y) / v.y);
-        if room.y < lace_y && in_lace(o, c) { lets = lace_lets(c.z); }
+        if room.y < lace_y && in_lace(o, c) { lets = lace_passes(c.z, v); }
     }
     guard !under_table(t, a, b) else { return 0.0; }
     return lets;
@@ -1114,6 +1609,181 @@ fn balanced(c: float3) -> float3 {
     return c + (float3 { grey, grey, grey } - c) * bounce_grey;
 }
 
+// The sky on a cell (the lace's facing the window) from each window's glass in SKY_X × SKY_Y
+// samples, over pi: from its own window alone where it is in a niche or the lace.
+fn sky_on(sun: Sun, wins: room_shell::Opening[3]&, cell: Cell, lace: bool, own: i64) -> float3 {
+    let gy = glass_y();
+    let sky_scale = glazing / PI;
+    var e = float3_0;
+    for k in 3 {
+        guard own < 0 || own == k else { continue; }
+        let o = wins[k];
+        let low = o.sill + GLAZED_LOW;
+        let high = o.sill + o.height + o.rise - GLAZED_HIGH;
+        let area = (2.0 * GLAZED_HALF / SKY_X) * ((high - low) / SKY_Y);
+        for j in SKY_Y {
+            for i in SKY_X {
+                let x = o.mid - GLAZED_HALF + (i + 0.5) * (2.0 * GLAZED_HALF / SKY_X);
+                let h = low + (j + 0.5) * ((high - low) / SKY_Y);
+                guard h < room_shell::head_at(o, x - o.mid) else { continue; }
+                let v = float3 { x, gy, h } - cell.at;
+                guard v.y > 1e-3 else { continue; }
+                let r2 = max(dot(v, v), 0.01);
+                let r = sqrt(r2);
+                let facing = if lace { v.y / r } else { dot(cell.normal, v) / r };
+                guard facing > 0.0 else { continue; }
+                let lets = if lace || own >= 0 { 1.0 } else { seen_through(sun.table, wins, cell.at, -1, float3 { x, gy, h }, k) };
+                guard lets > 0.0 else { continue; }
+                e = e + sky_along(sun, v) * (sky_scale * lets * sky_through(i, j, v) * area * (v.y / r) * facing / r2);
+            }
+        }
+    }
+    return e;
+}
+
+// What the lace's window side sees at p (the plan's) facing n (either way): its form factors
+// of its own window's glazed opening through the niche's outline (the sky) and of the niche's
+// outline at the wall's face (the sky and the niche's faces); the rest of its view is the
+// window wall's. A sight line along the wall crosses the cloth's folds on its way (their
+// depth the sine's of make_lace_slopes, LACE_FOLDS a panel) until it passes the panel's edge,
+// each crossing at a slant letting lace_open_share's least through. In 8 × 16
+// samples of each, at the mesh's making.
+fn lace_views(p: float3, n: float3) -> float2 {
+    make_lace_slopes();
+    let o = windows()[window_near(p)];
+    let back = if n.y > 0.0 { n } else { float3_0 - n };
+    let face = wall_face();
+    let hf = clamp((p.z - room_shell::LACE_HEM) / (room_shell::LACE_TOP - room_shell::LACE_HEM), 0.0, 1.0) * (LACE_SLOPES - 1);
+    let hi = min(hf as i64, LACE_SLOPES - 2);
+    let slope = lace_slope[hi] + (lace_slope[hi + 1] - lace_slope[hi]) * (hf - hi);
+    let inner = along_keys(room_shell::LACE_INNER, p.z);
+    let period = max(along_keys(room_shell::LACE_OUTER, p.z) - inner, 0.05) / room_shell::LACE_FOLDS;
+    let depth = slope * period / TAU;
+    let to_inner = max(abs(p.x - o.mid) - inner, 0.0);
+    let to_outer = max(along_keys(room_shell::LACE_OUTER, p.z) - abs(p.x - o.mid), 0.0);
+    let slant_open = lace_open_share(0.0);
+    var sky:  f32 = 0.0;
+    var open: f32 = 0.0;
+    for way in 2 {
+        let glazed = way == 0;
+        let y = if glazed { glass_y() } else { face };
+        let half = if glazed { GLAZED_HALF } else { 0.5 * o.width };
+        let low = if glazed { o.sill + GLAZED_LOW } else { o.sill };
+        let high = if glazed { o.sill + o.height + o.rise - GLAZED_HIGH } else { o.sill + o.height + o.rise };
+        let area = (2.0 * half / 8.0) * ((high - low) / 16.0);
+        for j in 16 {
+            for i in 8 {
+                let x = o.mid - half + (i + 0.5) * (2.0 * half / 8.0);
+                let h = low + (j + 0.5) * ((high - low) / 16.0);
+                guard h < room_shell::head_at(o, x - o.mid) - (if glazed { GLAZED_HIGH } else { 0.0 }) else { continue; }
+                let v = float3 { x, y, h } - p;
+                guard v.y > 1e-3 else { continue; }
+                let r2 = dot(v, v);
+                let r = sqrt(r2);
+                let seen = dot(back, v) / r;
+                guard seen > 0.0 && in_niche(o, p + v * ((face - p.y) / v.y)) && past_shutters(o, p, v) else { continue; }
+                let edge = if v.x * (o.mid - p.x) > 0.0 { to_inner } else { to_outer };
+                let crossings = min(depth * abs(v.x) / v.y, edge) / (0.5 * period);
+                let f = seen * (v.y / r) * area / (PI * r2) * pow(slant_open, crossings);
+                if glazed { sky += f; } else { open += f; }
+            }
+        }
+    }
+    return float2 { sky, open };
+}
+
+// The sky's light through the glazing for the lace (ROOM_FRAG's lace under lace_described):
+// the sky on its window side at its inner edge before the glazing (sky_on, the panes and the
+// casements' members in it) over that place's form factor of the glazed opening (lace_views),
+// over the three windows' panels at ten heights.
+fn lace_sky(sun: Sun) -> float3 {
+    var wins = windows();
+    let y = wall_face() - room_shell::LACE_OFF;
+    var e = float3_0;
+    var f: f32 = 0.0;
+    for k in 3 {
+        let o = wins[k];
+        for side in 2 {
+            let x = o.mid + (if side == 0 { -0.44 } else { 0.44 });
+            for j in 10 {
+                let h = o.sill + 0.15 + (j + 0.5) * ((o.height - 0.3) / 10.0);
+                let at = Cell { float3 { x, y, h }, float3 { 0.0, -1.0, 0.0 }, float3_0, 1.0, -1 };
+                e = e + sky_on(sun, wins, at, true, k);
+                f += lace_views(at.at, float3 { 0.0, 1.0, 0.0 }).x;
+            }
+        }
+    }
+    return e * (1.0 / max(f, 1e-6));
+}
+
+// The light leaving window k's niche's faces (its sill, reveals and head, and with niche_light
+// its inner casement's front) on the whole, over pi: the bounces' and the sun's thrown back,
+// by area, for what the lace's window side sees of them (ROOM_FRAG's lace under
+// lace_described).
+fn lace_niche(sun: Sun, bounce: Bounce&, k: i64) -> float3 {
+    let gain = sun.bounce_gain / PI;
+    var sum = float3_0;
+    var area: f32 = 0.0;
+    for c in NICHE_C0..TABLE_C {
+        let cell .= bounce.cells[c];
+        guard cell.area > 0.0 && cell.niche == k else { continue; }
+        sum = sum + bounce.seen[c] * cell.area + bounce.sun[c] * gain;
+        area += cell.area;
+    }
+    return sum * (1.0 / max(area, 1e-6));
+}
+
+// The light leaving the window wall's face by p (the plan's x and height), over pi: its cells'
+// (the bounces' and the sun's thrown back), bilinear between their middles, the niches'
+// holes left out; what the lace's window side sees of the wall (render3d::lace_on_vertices).
+fn window_wall_light(sun: Sun, bounce: Bounce&, p: float3) -> float3 {
+    let fw = room_shell::LIBRARY.walls[room_shell::FAR_WALL].a.x / FLOOR_NX;
+    let wh = room_shell::LIBRARY.ceiling / WALL_NH;
+    let gain = sun.bounce_gain / PI;
+    let gx = clamp(p.x / fw - 0.5, 0.0, FLOOR_NX - 1.0);
+    let gh = clamp(p.z / wh - 0.5, 0.0, WALL_NH - 1.0);
+    let i0 = min(floor(gx) as i64, FLOOR_NX - 2);
+    let k0 = min(floor(gh) as i64, WALL_NH - 2);
+    var sum = float3_0;
+    var weight: f32 = 0.0;
+    for q in 4 {
+        let i = i0 + (q & 1);
+        let k = k0 + (q >> 1);
+        let c = WIN_C0 + k * FLOOR_NX + i;
+        let cell .= bounce.cells[c];
+        guard cell.area > 0.0 else { continue; }
+        let w = (1.0 - abs(gx - i)) * (1.0 - abs(gh - k)) * cell.area;
+        sum = sum + (bounce.seen[c] + bounce.sun[c] * (gain / cell.area)) * w;
+        weight += w;
+    }
+    return sum * (1.0 / max(weight, 1e-6));
+}
+
+// The window whose lace or niche is nearest p (the plan's).
+fn window_near(p: float3) -> i64 {
+    let wins = windows();
+    var k = 0;
+    for i in 3 { if abs(p.x - wins[i].mid) < abs(p.x - wins[k].mid) { k = i; } }
+    return k;
+}
+
+// The light the lace's thread throws on into the room at p (the plan's), over the thread's
+// share there. Above its window's sill its cell's in the first light (first_light's lace cells,
+// over pi), the band the sill cuts holding all its sun above the sill. Below the sill, where the
+// band's sky (seen from its middle) doesn't reach the cloth, `back`, the light on its window side
+// there, scattered on.
+fn lace_glow(bounce: Bounce&, p: float3, back: float3) -> float3 {
+    let k = window_near(p);
+    let o = windows()[k];
+    guard p.z > o.sill else { return balanced(back * lace_albedo() * LACE_THROUGH) * lace_source; }
+    let c = lace_cell(k, o, p);
+    let band = (room_shell::LACE_TOP - room_shell::LACE_HEM) / LACE_BANDS;
+    let low = room_shell::LACE_HEM + band * ((c - LACE_C0) % LACE_BANDS);
+    let more = if o.sill > low { band / (low + band - o.sill) - 1.0 } else { 0.0 };
+    let sun = balanced(bounce.sun[c] * (1.0 / (PI * bounce.cells[c].area))) * (lace_source * more);
+    return (bounce.seen[c] + sun) * (1.0 / max(1.0 - lace_open(p.z, float3 { 0.0, 1.0, 0.0 }), 0.05));
+}
+
 // The light the room first throws on, besides the sun's patches: each cell's sky (seen
 // through the niches' outlines and past the lace, as the probes see it; a niche's own cells
 // see their own window's glass straight) by its albedo, and the sun's light thrown back
@@ -1121,7 +1791,7 @@ fn balanced(c: float3) -> float3 {
 // the sun (sun_patches) and the sky through their window, throw on what they stop. Into
 // bounce.leaves; bounce.seen starts with all of it but the sun's, which the patches carry.
 fn first_light(sun: Sun, bounce: Bounce&) {
-    if !bounce.made || bounce.made_shutters != room_shell::shutters_on || bounce.made_hang != room_shell::lace_hang {
+    if !bounce.made || bounce.made_shutters != room_shell::shutters_on || bounce.made_hang != room_shell::lace_hang || bounce.made_niche != niche_light {
         make_cells(bounce);
     }
     bounce.cells[TABLE_C] = Cell { float3 { sun.table.x + table_off.x, sun.table.y + table_off.y, sun.table.w }, float3 { 0.0, 0.0, 1.0 }, TABLE_ALBEDO,
@@ -1134,8 +1804,6 @@ fn first_light(sun: Sun, bounce: Bounce&) {
         bounce.cells[FLOOR_C0 + c].albedo = floor_albedo(float2 { sun.table.x, sun.table.y }, at, float2 { 0.5 * fw, 0.5 * fd });
     }
     var wins = windows();
-    let gy = glass_y();
-    let sky = sun.sky * (sun.sky_gain * glazing / PI);
     if members_traced && !sky_lets_made { make_sky_lets(); }
     let gain = sun.bounce_gain / PI;
     for c in CELLS {
@@ -1145,36 +1813,12 @@ fn first_light(sun: Sun, bounce: Bounce&) {
         guard cell.area > 0.0 else { continue; }
         let lace = c >= LACE_C0;
         let own = if lace { (c - LACE_C0) / (2 * LACE_BANDS) } else { cell.niche };
-        // The sky on it: from each window's glass in SKY_X × SKY_Y samples.
-        var e = float3_0;
-        for k in 3 {
-            guard own < 0 || own == k else { continue; }
-            let o = wins[k];
-            let low = o.sill + GLAZED_LOW;
-            let high = o.sill + o.height + o.rise - GLAZED_HIGH;
-            let area = (2.0 * GLAZED_HALF / SKY_X) * ((high - low) / SKY_Y);
-            for j in SKY_Y {
-                for i in SKY_X {
-                    let x = o.mid - GLAZED_HALF + (i + 0.5) * (2.0 * GLAZED_HALF / SKY_X);
-                    let h = low + (j + 0.5) * ((high - low) / SKY_Y);
-                    guard h < room_shell::head_at(o, x - o.mid) else { continue; }
-                    let v = float3 { x, gy, h } - cell.at;
-                    guard v.y > 1e-3 else { continue; }
-                    let r2 = max(dot(v, v), 0.01);
-                    let r = sqrt(r2);
-                    let facing = if lace { v.y / r } else { dot(cell.normal, v) / r };
-                    guard facing > 0.0 else { continue; }
-                    let lets = if lace || own >= 0 { 1.0 } else { seen_through(sun.table, wins, cell.at, -1, float3 { x, gy, h }, k) };
-                    guard lets > 0.0 else { continue; }
-                    e = e + sky * (lets * sky_through(i, j, v) * area * (v.y / r) * facing / r2);
-                }
-            }
-        }
+        let e = sky_on(sun, wins, cell, lace, own);
         let thrown = bounce.sun[c] * (gain / cell.area);
         if lace {
             // The lace's share of the sun it stops is its own (LACE_SCATTER), not lifted by
             // the patches' gain: lifted, it threw on more than the sun brings it.
-            let from_sky = balanced(e * ((1.0 - lace_lets(cell.at.z)) * LACE_SCATTER));
+            let from_sky = balanced(e * lace_throws(cell.at.z, float3 { 0.0, 1.0, 0.0 }));
             let from_sun = bounce.sun[c] * (1.0 / (PI * cell.area));
             bounce.leaves[c] = (from_sky + balanced(from_sun)) * lace_source;
             bounce.seen[c] = bounce.leaves[c];
@@ -1245,7 +1889,7 @@ fn gather_half(sun: Sun, bounce: Bounce&) {
                 let q: f32[GATHERED] = [g.c.x, g.dr.x, g.dr.y, g.dr.z, g.c.y, g.dg.x, g.dg.y, g.dg.z, g.c.z, g.db.x, g.db.y, g.db.z,
                                         g.ex.x, g.ex.y, g.ex.z, g.ey.x, g.ey.y, g.ey.z, g.ez.x, g.ez.y, g.ez.z, g.qxx.x, g.qxx.y,
                                         g.qxx.z, g.qyy.x, g.qyy.y, g.qyy.z, g.qxy.x, g.qxy.y, g.qxy.z, g.qxz.x, g.qxz.y, g.qxz.z,
-                                        g.qyz.x, g.qyz.y, g.qyz.z];
+                                        g.qyz.x, g.qyz.y, g.qyz.z, g.lace.x, g.lace.y, g.lace.z];
                 for i in GATHERED { bounce.half[at + i] = q[i]; }
             }
         }
@@ -1274,11 +1918,19 @@ fn gather_half(sun: Sun, bounce: Bounce&) {
 // stands before (near_faces).
 fn gather_cells(sun: Sun, bounce: Bounce&, wins: room_shell::Opening[3]&, p: float3, kp: i64, f: float3) -> Gathered {
     let near2: f32 = gather_near;
-    var g = Gathered { float3_0, float3_0, float3_0, float3_0, float3_0, float3_0, float3_0, float3_0, float3_0, float3_0, float3_0, float3_0 };
+    var g = Gathered { float3_0, float3_0, float3_0, float3_0, float3_0, float3_0, float3_0, float3_0, float3_0, float3_0, float3_0, float3_0,
+                       float3_0 };
+    let face = wall_face();
+    let behind_lace = niche_light && f.y < 0.0 && p.y < face - room_shell::LACE_OFF && p.y > face - NEAR_PLANE;
     for j in CELLS {
         let b .= bounce.cells[j];
         let l = bounce.seen[j];
         guard b.area > 0.0 && l.x + l.y + l.z > 0.0 else { continue; }
+        if behind_lace && j >= LACE_C0 {
+            let e = lace_on_wall(b, l, float3 { p.x, face, p.z });
+            g.ey = g.ey + e;
+            g.lace = g.lace + e;
+        }
         let v = b.at - p;
         let off = if niche_faces && j >= LACE_C0 { abs(dot(b.normal, v)) } else { -dot(b.normal, v) };
         guard off > 0.0 else { continue; }
@@ -1308,6 +1960,27 @@ fn gather_cells(sun: Sun, bounce: Bounce&, wins: room_shell::Opening[3]&, p: flo
         take(g, f, l * (lets * b.area * off / (PI * r * r2)), v / r);
     }
     return g;
+}
+
+// The light lace cell b (leaving it, l) throws back on the window wall's face at q, behind
+// it (niche_light): a probe before the wall stands in front of the lace, which the wall, the
+// shutters' fronts and the frames in the niche's mouth see from behind.
+fn lace_on_wall(b: Cell&, l: float3, q: float3) -> float3 {
+    let side = sqrt(b.area);
+    let ta = float3 { 1.0, 0.0, 0.0 };
+    let tb = cross(b.normal, ta);
+    let each = b.area / (SPLIT * SPLIT);
+    var e = float3_0;
+    for sj in SPLIT {
+        for si in SPLIT {
+            let c = b.at + ta * (side * ((si + 0.5) / SPLIT - 0.5)) + tb * (side * ((sj + 0.5) / SPLIT - 0.5));
+            let v = c - q;
+            let r2 = max(dot(v, v), 1e-4);
+            let r = sqrt(r2);
+            e = e + l * (each * abs(dot(b.normal, v)) * max(-v.y / r, 0.0) / (PI * r * r2));
+        }
+    }
+    return e;
 }
 
 // The half grid's values (Gathered's) at the whole grid's probe (ix, iz, ih), trilinear.

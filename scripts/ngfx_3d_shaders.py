@@ -85,6 +85,7 @@ ROOMS = [
     ("r3d_hdr_walls_coat", ["PHYSICAL_COAT", "ROOM_WALLS", "HDR_OUT"]),
     ("r3d_hdr_glass", ["ROOM_GLASS", "HDR_OUT"]),
     ("r3d_hdr_lace", ["ROOM_LACE", "HDR_OUT"]),
+    ("r3d_hdr_lace_described", ["ROOM_LACE", "LACE_DESCRIBED", "HDR_OUT"]),
 ]
 MODULES = [
     ("r3d_lit", LIT_VS, ["FS_SET", "FRAME", "LIT_HEAD", "SHADOW_FN", "WIND_FN", "LIGHT_FN", "LIT_FRAG"]),
@@ -106,8 +107,8 @@ MODULES = [
     ("r3d_table_room", TABLE_VS, ["TABLE_ROOM", "SHELL_WINDOWS", "FS_SET", "FRAME", "TABLE_HEAD", "TABLE_SHELL", "SHADOW_FN", "WIND_FN", "LIGHT_FN", "TABLE_MAP_FN", "SSAO_FN", "TABLE_FRAG"]),
     ("r3d_table_room_phone", TABLE_VS, ["TABLE_ROOM", "SHELL_WINDOWS", "NO_SSAO", "FS_SET", "FRAME", "TABLE_HEAD", "TABLE_SHELL", "SHADOW_FN", "WIND_FN", "LIGHT_FN", "TABLE_MAP_FN", "SSAO_FN", "TABLE_FRAG"]),
     ("r3d_table_mirror", TABLE_VS, ["TABLE_ROOM", "SHELL_WINDOWS", "MIRROR_PASS", "FS_SET", "FRAME", "TABLE_HEAD", "TABLE_SHELL", "SHADOW_FN", "WIND_FN", "LIGHT_FN", "TABLE_MAP_FN", "SSAO_FN", "TABLE_FRAG"]),
-    ("r3d_table_room_props", TABLE_PROPS_VS, ["PROPS_LIGHT", "TABLE_ROOM", "SHELL_WINDOWS", "FS_SET", "FRAME", "TABLE_HEAD", "TABLE_SHELL", "SHADOW_FN", "WIND_FN", "LIGHT_FN", "TABLE_MAP_FN", "SSAO_FN", "TABLE_FRAG"]),
-    ("r3d_table_mirror_props", TABLE_PROPS_VS, ["PROPS_LIGHT", "TABLE_ROOM", "SHELL_WINDOWS", "MIRROR_PASS", "FS_SET", "FRAME", "TABLE_HEAD", "TABLE_SHELL", "SHADOW_FN", "WIND_FN", "LIGHT_FN", "TABLE_MAP_FN", "SSAO_FN", "TABLE_FRAG"]),
+    ("r3d_table_room_props", TABLE_PROPS_VS, ["PROPS_LIGHT", "TABLE_ROOM", "SHELL_WINDOWS", "FS_SET", "FRAME", "TABLE_HEAD", "TABLE_SHELL", "SHADOW_FN", "WIND_FN", "LIGHT_FN", "TABLE_MAP_FN", "SSAO_FN", "PROPS_GRID_FN", "TABLE_FRAG"]),
+    ("r3d_table_mirror_props", TABLE_PROPS_VS, ["PROPS_LIGHT", "TABLE_ROOM", "SHELL_WINDOWS", "MIRROR_PASS", "FS_SET", "FRAME", "TABLE_HEAD", "TABLE_SHELL", "SHADOW_FN", "WIND_FN", "LIGHT_FN", "TABLE_MAP_FN", "SSAO_FN", "PROPS_GRID_FN", "TABLE_FRAG"]),
     ("r3d_crown", FULL, ["CROWN_FN", "CROWN_FRAG"]),
     ("r3d_occ", FULL, ["FS_SET", "FRAME", "OCC_FRAG"]),
     ("r3d_backdrop", FULL, ["FS_SET", "FRAME", "FADE_FN", "BACKDROP_FRAG"]),
@@ -148,8 +149,12 @@ MODULES = [
     ("r3d_hdr_lit_wood", LIT_VS, ["HDR_OUT", "SHELL_WINDOWS", "PIECES_WOOD", "SHADOW_MANY", "FS_SET", "FRAME", "LIT_HEAD", "LIT_SHELL", "SHADOW_FN", "WIND_FN", "LIGHT_FN", "LIT_FRAG"]),
     ("r3d_hdr_lit_winter", LIT_VS, ["HDR_OUT", "SHELL_WINDOWS", "PIECES_WINTER", "SHADOW_MANY", "FS_SET", "FRAME", "LIT_HEAD", "LIT_SHELL", "SHADOW_FN", "WIND_FN", "LIGHT_FN", "LIT_FRAG"]),
     ("r3d_hdr_lit_mineral", LIT_VS, ["HDR_OUT", "SHELL_WINDOWS", "PIECES_MINERAL", "SHADOW_MANY", "FS_SET", "FRAME", "LIT_HEAD", "LIT_SHELL", "SHADOW_FN", "WIND_FN", "LIGHT_FN", "LIT_FRAG"]),
+    # The board lit from the room's probes and its box (render3d::board_probes, LIT_PROPS).
+    *[(f"r3d_hdr_lit_props{suffix}", LIT_VS, ["PROPS_LIGHT", "HDR_OUT", "SHELL_WINDOWS", *pieces, "SHADOW_MANY", "FS_SET", "FRAME", "LIT_HEAD",
+                                              "LIT_SHELL", "LIT_PROPS", "SHADOW_FN", "WIND_FN", "LIGHT_FN", "PROPS_GRID_FN", "LIT_FRAG"])
+      for suffix, pieces in [("", []), ("_wood", ["PIECES_WOOD"]), ("_winter", ["PIECES_WINTER"]), ("_mineral", ["PIECES_MINERAL"])]],
     ("r3d_hdr_table", TABLE_VS, ["TABLE_ROOM", "SHELL_WINDOWS", "HDR_OUT", "FS_SET", "FRAME", "TABLE_HEAD", "TABLE_SHELL", "SHADOW_FN", "WIND_FN", "LIGHT_FN", "TABLE_MAP_FN", "SSAO_FN", "TABLE_FRAG"]),
-    ("r3d_hdr_table_props", TABLE_PROPS_VS, ["PROPS_LIGHT", "TABLE_ROOM", "SHELL_WINDOWS", "HDR_OUT", "FS_SET", "FRAME", "TABLE_HEAD", "TABLE_SHELL", "SHADOW_FN", "WIND_FN", "LIGHT_FN", "TABLE_MAP_FN", "SSAO_FN", "TABLE_FRAG"]),
+    ("r3d_hdr_table_props", TABLE_PROPS_VS, ["PROPS_LIGHT", "TABLE_ROOM", "SHELL_WINDOWS", "HDR_OUT", "FS_SET", "FRAME", "TABLE_HEAD", "TABLE_SHELL", "SHADOW_FN", "WIND_FN", "LIGHT_FN", "TABLE_MAP_FN", "SSAO_FN", "PROPS_GRID_FN", "TABLE_FRAG"]),
     # The board in the room's shell, 8-bit (render3d::make_lit_shell): the sun through its own
     # windows (LIT_SHELL), the 16-tap shadow.
     ("r3d_lit_shell", LIT_VS, ["SHELL_WINDOWS", "SHADOW_MANY", "FS_SET", "FRAME", "LIT_HEAD", "LIT_SHELL", "SHADOW_FN", "WIND_FN", "LIGHT_FN", "LIT_FRAG"]),

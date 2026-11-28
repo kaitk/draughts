@@ -185,49 +185,82 @@ let LIGHT_FN = """
     }
 
     #ifdef SHELL_WINDOWS
-    // The shell's box windows (room_shell, shell_mesh.goose's casement, metres): how much
-    // of the sun the casement at a glass plane lets through at w (along from the window's
-    // middle, up from the floor): the blind frame's opening, the transom, the meeting
-    // stiles, each sash's stiles and rails, and its bars, each edge `soft` wide. `slope`:
-    // how far the sun's line moves along the wall and up a metre deeper into it (0 the
-    // members flat at the plane; Frame's panes.w 1, the light tuner's --light physical): each
-    // member's band then widened by its depth along it, the frame's 0.1 m, the sashes' 0.045
-    // and the bars' 0.036 (room_shell::casement_members), the sashes and bars taken at their
-    // middle, 2.5 and 3 mm deeper than the plane.
+    // Task 127's box window's measures (room_shell's box_window.goose, by the same names,
+    // checked equal by test/model3d/geometry.goose), as casement reads them.
+    const float BOX_JAMB = 0.49;
+    const float BOX_FRAME_FACE = 0.05;
+    const float BOX_FRAME_DEEP = 0.08;
+    const float BOX_REBATE = 0.015;
+    const float BOX_GLASS_IN = 0.022;
+    const float BOX_SASH_DEEP = 0.045;
+    const float BOX_FOOT = 0.04;
+    const float BOX_HEAD = 0.07;
+    const float BOX_TRANSOM = 0.09;
+    const float BOX_MULLION = 0.06;
+    const float BOX_STILE = 0.06;
+    const float BOX_RAIL_TOP = 0.06;
+    const float BOX_RAIL_LOW = 0.085;
+    const float BOX_SURROUND = 0.04;
+    const float BOX_BAR_UPPER = 0.024;
+    const float BOX_BAR_LOWER = 0.032;
+    // The shell's box windows (room_shell, metres): how much of the sun the casement at a
+    // glass plane lets through at w (along from the window's middle, up from the floor): the
+    // frame's opening, the transom, the meeting, each light's edges, and its bars, each edge
+    // `soft` wide. `slope`: how far the sun's line moves along the wall and up a metre deeper
+    // into it (0 the members flat at the plane; Frame's panes.w 1, the light tuner's --light
+    // physical): each member's band then widened by half its depth along it about its middle.
+    // shell_case.x picks the layout: 1 task 127's box window (box_window.goose, the BOX_
+    // measures above), 0 window B, to be dropped with its measures here (task 127) (casement_quiet: the frame 0.1 m deep
+    // about the plane, the sashes 0.045 and the bars 0.036 at 2.5 and 3 mm behind it, a
+    // 0.135 m meeting with its cover strip, rails 0.055, the lower sash's foot 0.08).
     float casement(vec2 w, float soft, vec2 slope) {
-        const float BAR = 0.024;
-        vec2 frame = 0.05 * abs(slope);
-        vec2 sash = 0.0225 * abs(slope);
-        vec2 bar = 0.018 * abs(slope);
-        vec2 ws = w + 0.0025 * slope;
-        vec2 wb = w + 0.003 * slope;
+        bool box = shell_case.x > 0.5;
         float s = shell_niche.y;
         float h = shell_niche.y + shell_niche.z;
         float zt = s + (h - s) * 2.0 / 3.0;
-        float gx = 0.49;
-        float x = abs(w.x);
-        float xs = abs(ws.x);
-        float open = min(gx - x - frame.x, min(w.y - (s + 0.03) - frame.y, (h - 0.06) - w.y - frame.y));
-        open = min(open, min(abs(w.y - zt) - 0.045 - frame.y, xs - (0.0175 + 0.05) - sash.x));
+        float gx = box ? BOX_JAMB : 0.49;
+        float foot = box ? BOX_FOOT : 0.03;
+        float top = box ? BOX_HEAD : 0.06;
+        float sash_face = BOX_FRAME_FACE - BOX_REBATE;
+        // Each member's middle before the plane (toward the room) and its half depth.
+        float frame_at = box ? BOX_FRAME_FACE - 0.5 * BOX_FRAME_DEEP : 0.0;
+        float edge_at = box ? sash_face - 0.5 * BOX_SASH_DEEP : -0.0025;
+        float bar_at = box ? sash_face - 0.5 * BOX_GLASS_IN : -0.003;
+        vec2 frame = (box ? 0.5 * BOX_FRAME_DEEP : 0.05) * abs(slope);
+        vec2 edge = 0.0225 * abs(slope);
+        vec2 bar = (box ? 0.5 * BOX_GLASS_IN : 0.018) * abs(slope);
+        vec2 wf = w - frame_at * slope;
+        vec2 ws = w - edge_at * slope;
+        vec2 wb = w - bar_at * slope;
+        float x = abs(wf.x);
+        float open = min(gx - x - frame.x, min(wf.y - (s + foot) - frame.y, (h - top) - wf.y - frame.y));
+        open = min(open, abs(wf.y - zt) - 0.5 * BOX_TRANSOM - frame.y);
         bool upper = ws.y > zt;
-        float y0 = upper ? zt + 0.045 : s + 0.03;
-        float y1 = upper ? h - 0.06 : zt - 0.045;
-        float ax0 = 0.0175 + 0.05;
-        float ax1 = gx - 0.055;
-        float ay0 = y0 + (upper ? 0.055 : 0.08);
-        float ay1 = y1 - 0.055;
-        open = min(open, min(ax1 - xs - sash.x, min(ws.y - ay0 - sash.y, ay1 - ws.y - sash.y)));
+        if (box && upper) open = min(open, x - 0.5 * BOX_MULLION - frame.x);
+        // The light's glazed area inside its edges: from the meeting (the leaves meet at the
+        // middle) or the mullion, to the jamb; over the foot or the transom to the transom or
+        // the head.
+        float rim = box ? (upper ? BOX_SURROUND : BOX_STILE) : 0.055;
+        float ax0 = box ? (upper ? 0.5 * BOX_MULLION : 0.0) + rim : 0.0175 + 0.05;
+        float ax1 = gx - rim;
+        float y0 = upper ? zt + 0.5 * BOX_TRANSOM : s + foot;
+        float y1 = upper ? h - top : zt - 0.5 * BOX_TRANSOM;
+        float ay0 = y0 + (box ? (upper ? BOX_SURROUND : BOX_RAIL_LOW) : (upper ? 0.055 : 0.08));
+        float ay1 = y1 - (box ? (upper ? BOX_SURROUND : BOX_RAIL_TOP) : 0.055);
+        float xs = abs(ws.x);
+        open = min(open, min(min(xs - ax0, ax1 - xs) - edge.x, min(ws.y - ay0, ay1 - ws.y) - edge.y));
+        float bw = box && !upper ? BOX_BAR_LOWER : BOX_BAR_UPPER;
         float across = upper ? 3.0 : 1.0;
         float up = upper ? 3.0 : 2.0;
-        float pitch_x = (ax1 - ax0 + BAR) / across;
-        float pitch_y = (ay1 - ay0 + BAR) / up;
-        // The bars: each the width BAR, its far edge at a whole pitch from the leaf's edge.
-        float u = abs(wb.x) - ax0 + 0.5 * BAR;
-        float v = wb.y - ay0 + 0.5 * BAR;
+        float pitch_x = (ax1 - ax0 + bw) / across;
+        float pitch_y = (ay1 - ay0 + bw) / up;
+        // The bars: each bw wide, its far edge at a whole pitch from the light's edge.
+        float u = abs(wb.x) - ax0 + 0.5 * bw;
+        float v = wb.y - ay0 + 0.5 * bw;
         if (across > 1.5 && u > 0.5 * pitch_x && u < (across - 0.5) * pitch_x)
-            open = min(open, abs(u - pitch_x * floor(u / pitch_x + 0.5)) - 0.5 * BAR - bar.x);
+            open = min(open, abs(u - pitch_x * floor(u / pitch_x + 0.5)) - 0.5 * bw - bar.x);
         if (v > 0.5 * pitch_y && v < (up - 0.5) * pitch_y)
-            open = min(open, abs(v - pitch_y * floor(v / pitch_y + 0.5)) - 0.5 * BAR - bar.y);
+            open = min(open, abs(v - pitch_y * floor(v / pitch_y + 0.5)) - 0.5 * bw - bar.y);
         return smoothstep(-soft, soft, open);
     }
 
@@ -238,7 +271,9 @@ let LIGHT_FN = """
     float glazing(vec2 w, float soft) {
         float s = shell_niche.y;
         float h = shell_niche.y + shell_niche.z;
-        return smoothstep(-soft, soft, min(0.49 - abs(w.x), min(w.y - (s + 0.03), (h - 0.06) - w.y)));
+        float foot = shell_case.x > 0.5 ? BOX_FOOT : 0.03;
+        float head = shell_case.x > 0.5 ? BOX_HEAD : 0.06;
+        return smoothstep(-soft, soft, min(0.49 - abs(w.x), min(w.y - (s + foot), (h - head) - w.y)));
     }
 
     // The curtains' lace panels (model3d's curtains.goose): a panel's height, inner edge and
@@ -296,6 +331,17 @@ let LIGHT_FN = """
         float s = clamp((x - e.x) / (e.y - e.x), 0.0, 1.0);
         vec2 uv = vec2((1.0 - s) * 1.2, w.y - 0.07) * shell.w;
         float cover = textureLod(lace_mask, lace_place(uv), log2(max(soft * 1024.0 / 0.56, 1.0))).r;
+        // With shell_glass.w under 0 the lace as model3d's room_light describes it (task 124),
+        // as one flat sheet (room_light::lace_flat): its thread shell_case.y of the mask's
+        // blurred value, crossed -shell_glass.w times over at its folds' mean slant, more on
+        // their flanks. Not in the lace's own shader but its described one, whose code moved
+        // pixels of the lace without it.
+    #ifndef ROOM_LACE
+        if (shell_glass.w < 0.0) return vec2(mix(1.0, pow(1.0 - shell_case.y * cover, -shell_glass.w * (0.8 + 0.4 * (0.5 + 0.5 * sin(6.2831853 * 6.0 * s)))), inside), scattered);
+    #endif
+    #ifdef LACE_DESCRIBED
+        if (shell_glass.w < 0.0) return vec2(mix(1.0, pow(1.0 - shell_case.y * cover, -shell_glass.w * (0.8 + 0.4 * (0.5 + 0.5 * sin(6.2831853 * 6.0 * s)))), inside), scattered);
+    #endif
         cover = mix(0.5, cover, LACE_PATTERN_SHOWN);
         float folds = 0.8 + 0.4 * (0.5 + 0.5 * sin(6.2831853 * 6.0 * s));
         float flat_lets = 1.0 - clamp(mix(LACE_NET_STOPS, 1.0 - shell_glass.w, cover) * folds, 0.0, 0.9);
@@ -352,7 +398,8 @@ let LIGHT_FN = """
     // mip to its softness at p; then
     // the tree's light (b, 1 where the map holds none), blurred on as tree_light blurs it,
     // or with WINDOW_MAP_LEAVES while the leaves move (shell_ends.z 0) tree_light itself.
-    float shell_open(vec3 p) {
+    // `extra`: every edge that much softer again (world units), for a reflection's lobe.
+    float shell_open_soft(vec3 p, float extra) {
         vec3 l = light_dir.xyz;
         vec2 nw = -axes.zw;
         vec2 along = axes.xy;
@@ -375,7 +422,8 @@ let LIGHT_FN = """
         float radius = (half_w * half_w + rise * rise) / (2.0 * rise);
         float arch_mid = shell_niche.y + shell_niche.z + rise - radius;
         vec2 w = vec2(u - mid, q.y - shell.z) / metre;
-        float soft = (0.03 + widen * t) / metre;
+        float e = extra / metre;
+        float soft = (0.03 + widen * t) / metre + e;
         float head = arch_mid + sqrt(max(radius * radius - w.x * w.x, 0.0));
         float through = smoothstep(-soft, soft, min(half_w - abs(w.x), min(w.y - shell_niche.y, head - w.y)));
         if (through < 0.001) return 0.0;
@@ -386,7 +434,7 @@ let LIGHT_FN = """
         float texel = max(texels.x, texels.y);
         // The bars' softness at the inner glass, at p and as baked.
         float glass = shell_glass.x / toward;
-        float bars = (0.03 + widen * (t + glass)) / metre;
+        float bars = (0.03 + widen * (t + glass)) / metre + e;
         float tl = t0 - shell_glass.z / toward;
         float lit;
         if (t0 + glass <= 0.0) {
@@ -395,14 +443,14 @@ let LIGHT_FN = """
             float tg = t0 + shell_glass.y / toward;
             vec3 g = p + l * tg;
             vec2 wg = vec2(dot(g.xz, along) - mid, g.y - shell.z) / metre;
-            lit = tg > 0.0 ? through * casement(wg, (0.03 + widen * tg) / metre, vec2(dot(l.xz, along), l.y) * (panes.w / toward)) : through;
+            lit = tg > 0.0 ? through * casement(wg, (0.03 + widen * tg) / metre + e, vec2(dot(l.xz, along), l.y) * (panes.w / toward)) : through;
         } else if (tl > 0.5) {
             float tr = window_map_lace_t(toward);
             vec4 m = textureLod(window_map, uv, window_map_lod(bars, (0.03 + widen * (tr + glass)) / metre, texel));
             lit = through * m.r;
             if (window_view.y > 0.0) {
                 float tlr = tr - shell_glass.z / toward;
-                float wide = (0.03 + widen * tl + (LACE_SOFT + LACE_CONE) * tl) / metre;
+                float wide = (0.03 + widen * tl + (LACE_SOFT + LACE_CONE) * tl) / metre + e;
                 float wide_r = (0.03 + widen * tlr + (LACE_SOFT + LACE_CONE) * tlr) / metre;
                 // The glazing the cone sees, traced: blurred apart from the lace's outline,
                 // as the map can't blur their product.
@@ -412,7 +460,7 @@ let LIGHT_FN = """
                     float tg = t0 + (k == 0 ? shell_glass.x : shell_glass.y) / toward;
                     vec3 g = p + l * tg;
                     vec2 wg = vec2(dot(g.xz, along) - mid, g.y - shell.z) / metre;
-                    glazed *= glazing(wg, (0.03 + widen * tg) / metre + cone);
+                    glazed *= glazing(wg, (0.03 + widen * tg) / metre + cone + e);
                 }
                 float lace_wide = textureLod(window_map, uv, window_map_lod(wide, wide_r, texel)).a;
                 lit += window_view.y * LACE_FORWARD * LACE_GLAZED * glazed * lace_wide;
@@ -440,17 +488,22 @@ let LIGHT_FN = """
             float r2 = max((back * back - 2.0 * tree_blur.y * back) * tb2, 1.0);
             float r2_face = max((face * face - 2.0 * tree_blur.y * face) * tb2, 1.0);
             float tree_texel = tree.x / (metre * float(textureSize(tree_map, 0).x));
-            tree_lod = log2(max(sqrt(max(r2 - r2_face, 0.0)) * tree_texel / texel, 1.0));
+            float r = sqrt(max(r2 - r2_face, 0.0)) * tree_texel;
+            tree_lod = log2(max(sqrt(r * r + e * e) / texel, 1.0));
+        } else if (e > 0.0) {
+            tree_lod = log2(max(e / texel, 1.0));
         }
         return lit * textureLod(window_map, uv, tree_lod).b;
     }
+    float shell_open(vec3 p) { return shell_open_soft(p, 0.0); }
     #else
     // How much of the key reaches p through the shell's windows, 0 to 1: p traced along the
     // key to the window wall's inner face (the niche's arched outline: or where p is, if it
     // is in the niche), on to the two glass planes with their bars, and back to the lace in
     // front, which lets on the scattered share of what it stops softly round its shadow
-    // (window_view.y, 0 none); summed over the windows, then the tree outside.
-    float shell_open(vec3 p) {
+    // (window_view.y, 0 none); summed over the windows, then the tree outside. `extra`: every
+    // edge that much softer again (world units), for a reflection's lobe; not the tree's.
+    float shell_open_soft(vec3 p, float extra) {
         vec3 l = light_dir.xyz;
         vec2 nw = -axes.zw;
         vec2 along = axes.xy;
@@ -475,7 +528,7 @@ let LIGHT_FN = """
             float t = max((shell.y - d) / toward, 0.0);
             vec3 q = p + l * t;
             vec2 w = vec2(dot(q.xz, along) - mid, q.y - shell.z) / metre;
-            float soft = (0.03 + widen * t) / metre;
+            float soft = (0.03 + widen * t) / metre + extra / metre;
             float head = arch_mid + sqrt(max(radius * radius - w.x * w.x, 0.0));
             float through = smoothstep(-soft, soft, min(half_w - abs(w.x), min(w.y - shell_niche.y, head - w.y)));
             if (through < 0.001) continue;
@@ -491,14 +544,14 @@ let LIGHT_FN = """
                 if (tg <= 0.0) continue;
                 vec3 g = p + l * tg;
                 vec2 wg = vec2(dot(g.xz, along) - mid, g.y - shell.z) / metre;
-                float soft_g = (0.03 + widen * tg) / metre;
+                float soft_g = (0.03 + widen * tg + extra) / metre;
                 through *= casement(wg, soft_g, slope);
                 if (cone > 0.0) glazed *= glazing(wg, soft_g + cone);
             }
             if (tl > 0.5) {
                 vec3 c = p + l * tl;
                 vec2 wl = vec2(dot(c.xz, along) - mid, c.y - shell.z) / metre;
-                float soft_l = (0.03 + widen * tl) / metre + LACE_SOFT * tl / metre;
+                float soft_l = (0.03 + widen * tl + extra) / metre + LACE_SOFT * tl / metre;
                 vec2 lace = lace_shadow(wl, soft_l, cone > 0.0 ? soft_l + cone : 0.0);
                 through = through * lace.x + window_view.y * LACE_FORWARD * LACE_GLAZED * glazed * lace.y;
             }
@@ -511,6 +564,7 @@ let LIGHT_FN = """
         }
         return lit;
     }
+    float shell_open(vec3 p) { return shell_open_soft(p, 0.0); }
     #endif
     #endif
 

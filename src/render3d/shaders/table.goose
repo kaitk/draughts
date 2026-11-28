@@ -18,7 +18,8 @@ let TABLE_SHELL = """
     layout(set = 2, binding = 10) uniform sampler2D lace_mask;
     #endif
     layout(set = 3, binding = 2) uniform Shell { vec4 axes; vec4 tile; vec4 shell; vec4 shell_mids; vec4 shell_niche;
-                                                 vec4 shell_glass; vec4 shell_sun; vec4 window_view; };
+                                                 vec4 shell_glass; vec4 shell_sun; vec4 window_view;
+                                                 vec4 shell_case; };
     #ifdef PROPS_LIGHT
     // The room's baked light (model3d::room_light) for the props: its probes' light as nine
     // harmonics, in room_light::PROPS_BLOCKS blocks laid out as ROOM_FRAG's atlas's colours.
@@ -31,7 +32,11 @@ let TABLE_SHELL = """
     // props_look x 1 where the table keeps its own shade terms beside the bake, y how far
     // past its terminator the sun's light wraps, z 1 where the table's profile's occlusion
     // gives way to the bake's.
-    layout(set = 3, binding = 3) uniform PropsLight { vec4 light_box; vec4 light_grid; vec4 props_look; };
+    // w 1 where the polish sees the room's box (render3d::props_seen); then the box, its doors,
+    // heights, the view out's light and the box's surfaces (PropsLightBlock).
+    layout(set = 3, binding = 3) uniform PropsLight { vec4 light_box; vec4 light_grid; vec4 props_look; vec4 room_box;
+                                                      vec4 room_doors; vec4 room_heights; vec4 lace_light; vec4 box_paper;
+                                                      vec4 box_paint; vec4 box_ceiling; vec4 env_pano[3]; };
     #endif
     """;
 
@@ -121,9 +126,11 @@ let TABLE_HEAD = """
     // three colours' constant and direction; room_mix x 1 there, y the harmonics the room
     // keeps, z the room's exposure over the board's, w the shade's floor of the key kept;
     // room_shade the room's even bounce kept, w a metre; ssao the room's ambient occlusion
-    // (SSAO_FN); base_wood and base_look how the base reads its wood (render3d::base_wood).
+    // (SSAO_FN); base_wood and base_look how the base reads its wood (render3d::base_wood); wood
+    // the table's and chairs' finish (render3d::Wood, the light tuner's --woods).
     layout(set = 3, binding = 1) uniform Table { vec4 pool; vec4 coat; vec4 polish; vec4 worn; vec4 shape; vec4 table_map[4];
-                                                 vec4 room_light[12]; vec4 room_mix; vec4 room_shade; vec4 ssao; vec4 base_wood; vec4 base_look; };
+                                                 vec4 room_light[12]; vec4 room_mix; vec4 room_shade; vec4 ssao; vec4 base_wood; vec4 base_look;
+                                                 vec4 wood_finish[5]; };
     """;
 
 // The table's own shadow from its map (render3d::table_map), which TABLE_FRAG and ROOM_FRAG
@@ -153,6 +160,95 @@ let TABLE_MAP_FN = """
             }
         }
         return sum * (1.0 / 144.0);
+    }
+    """;
+
+// The room's probe grid and its box as the props see them, after LIGHT_FN (casement): TABLE_FRAG's
+// with PROPS_LIGHT and LIT_FRAG's (the board's under --light physical) read the probes' light
+// and the box's from TABLE_SHELL's or LIT_PROPS's PropsLight and Shell blocks.
+let PROPS_GRID_FN = """
+    // One probe's texel of the props' atlas: block t, the height's slice k, at g (the grid's
+    // x and along v), the slices k0 and k1 mixed by kf.
+    vec4 grid_probe(float t, float k0, float k1, float kf, vec2 g) {
+        vec2 size = vec2(light_grid.x * light_grid.z, 7.0 * light_grid.y);
+        vec2 at = vec2(g.x + 0.5, t * light_grid.y + g.y + 0.5);
+        return mix(textureLod(props_probes, (at + vec2(k0 * light_grid.x, 0.0)) / size, 0.0),
+                   textureLod(props_probes, (at + vec2(k1 * light_grid.x, 0.0)) / size, 0.0), kf);
+    }
+    // The room's baked light at q toward d (both the world's), over pi, as ROOM_FRAG's
+    // baked_light but with the second band: q turned into the room's frame, the probes half a
+    // step out along d. The nine harmonics' rgb one after another in seven texels: the
+    // constant, the direction's x, y, z, then (nx² - nz²), (ny² - nz²), nx ny, nx nz, ny nz.
+    vec3 grid_light(vec3 q, vec3 d) {
+        vec3 lq = vec3(dot(q.xz, axes.xy), q.y, dot(q.xz, axes.zw));
+        vec3 ld = vec3(dot(d.xz, axes.xy), d.y, dot(d.xz, axes.zw));
+        vec3 hi = vec3(light_grid.x, light_grid.z, light_grid.y) - 1.0;
+        vec3 g = clamp((lq + ld * (0.5 * light_box.w) - light_box.xyz) / light_box.w, vec3(0.0), hi);
+        float k0 = floor(g.y);
+        float k1 = min(k0 + 1.0, hi.y);
+        float kf = g.y - k0;
+        vec4 t0 = grid_probe(0.0, k0, k1, kf, g.xz);
+        vec4 t1 = grid_probe(1.0, k0, k1, kf, g.xz);
+        vec4 t2 = grid_probe(2.0, k0, k1, kf, g.xz);
+        vec4 t3 = grid_probe(3.0, k0, k1, kf, g.xz);
+        vec4 t4 = grid_probe(4.0, k0, k1, kf, g.xz);
+        vec4 t5 = grid_probe(5.0, k0, k1, kf, g.xz);
+        vec4 t6 = grid_probe(6.0, k0, k1, kf, g.xz);
+        vec3 e = t0.xyz + vec3(t0.w, t1.xy) * ld.x + vec3(t1.zw, t2.x) * ld.y + t2.yzw * ld.z
+               + t3.xyz * (ld.x * ld.x - ld.z * ld.z) + vec3(t3.w, t4.xy) * (ld.y * ld.y - ld.z * ld.z)
+               + vec3(t4.zw, t5.x) * (ld.x * ld.y) + t5.yzw * (ld.x * ld.z) + t6.xyz * (ld.y * ld.z);
+        return max(e, vec3(0.0));
+    }
+    // What the polish at p sees along r: the shell's box met (ROOM_FRAG's room_seen without the
+    // sun's patches and the bookcases), its face's surface lit by the probes' light there, and on
+    // the window wall its windows as soft rectangles of the view's light, their bars at the
+    // inner glass, softer the farther and the rougher, the view's light over `exposure` (the
+    // room's). A probe's light toward r is the room's light over half the room, the windows'
+    // with it; a polish sees one place.
+    vec3 props_seen_at(vec3 p, vec3 r, float alpha, float nov, float exposure) {
+        vec3 lp = vec3(dot(p.xz, axes.xy), p.y, dot(p.xz, axes.zw));
+        vec3 lr = vec3(dot(r.xz, axes.xy), r.y, dot(r.xz, axes.zw));
+        float big = 1e6;
+        float tx = abs(lr.x) < 1e-4 ? big : ((lr.x > 0.0 ? room_box.y : room_box.x) - lp.x) / lr.x;
+        float tz = abs(lr.z) < 1e-4 ? big : ((lr.z > 0.0 ? room_box.w : room_box.z) - lp.z) / lr.z;
+        float ty = abs(lr.y) < 1e-4 ? big : ((lr.y > 0.0 ? room_heights.x : shell.z) - lp.y) / lr.y;
+        float t = max(min(tx, min(ty, tz)), 0.0);
+        vec3 h = lp + lr * t;
+        vec3 hw = p + r * t;
+        vec3 nl = t == ty ? vec3(0.0, lr.y > 0.0 ? -1.0 : 1.0, 0.0)
+                : (t == tx ? vec3(lr.x > 0.0 ? -1.0 : 1.0, 0.0, 0.0) : vec3(0.0, 0.0, lr.z > 0.0 ? -1.0 : 1.0));
+        float up = (h.y - shell.z) / shell.w;
+        vec3 wall = up < room_heights.z ? vec3(0.082, 0.046, 0.030) : box_paper.rgb;
+        vec3 a = wall;
+        if (nl.y != 0.0) a = nl.y < 0.0 ? box_ceiling.rgb : vec3(0.078, 0.045, 0.022);
+        else if (nl.x < 0.0 && abs(h.z - room_doors.z) < room_doors.w && up < room_heights.y) a = box_paint.rgb;
+        else if (nl.z < 0.0 && abs(h.x - room_doors.x) < room_doors.y && up < room_heights.y) a = box_paint.rgb;
+        vec3 nw = vec3(axes.x * nl.x + axes.z * nl.z, nl.y, axes.y * nl.x + axes.w * nl.z);
+        vec3 c = a * grid_light(hw, nw);
+        if (t != tz || lr.z > 0.0 || shell.x < 0.5) return c;
+        float metre = shell.w;
+        float spread = 0.01 + 1.2 * alpha;
+        vec2 soft = vec2(1.0, 1.0 + 3.0 * (1.0 - nov)) * (0.01 * metre + t * spread) / metre;
+        float half_w = shell_niche.x;
+        float rise = shell_niche.w;
+        float radius = (half_w * half_w + rise * rise) / (2.0 * rise);
+        float arch_mid = shell_niche.y + shell_niche.z + rise - radius;
+        vec2 nwin = -axes.zw;
+        float toward = max(dot(r.xz, nwin), 1e-3);
+        vec3 qg = p + r * ((shell.y + shell_glass.x - dot(p.xz, nwin)) / toward);
+        vec3 view = lace_light.rgb / max(exposure, 1e-3);
+        vec3 bars = box_paint.rgb * 0.12;
+        float along = dot(hw.xz, axes.xy);
+        float mid = shell_mids[0];
+        for (int i = 1; i < 3; i++) {
+            if (float(i) < shell.x && abs(along - shell_mids[i]) < abs(along - mid)) mid = shell_mids[i];
+        }
+        vec2 w = vec2(along - mid, hw.y - shell.z) / metre;
+        float head = arch_mid + sqrt(max(radius * radius - w.x * w.x, 0.0));
+        float rect = smoothstep(-soft.x, soft.x, half_w - abs(w.x)) * smoothstep(-soft.y, soft.y, min(w.y - shell_niche.y, head - w.y));
+        if (rect < 0.001) return c;
+        vec2 wg = vec2(dot(qg.xz, axes.xy) - mid, qg.y - shell.z) / metre;
+        return mix(c, mix(bars, view, casement(wg, max(soft.x, soft.y), vec2(0.0))), rect);
     }
     """;
 
@@ -215,42 +311,18 @@ let TABLE_FRAG = """
         return (max(mix(a, b, f), vec3(0.0)) + harmonics * room_mix.y + room_shade.rgb) * mix(room_mix.z, 1.0, over);
     }
     #ifdef PROPS_LIGHT
-    // One probe's texel of the props' atlas: block t, the height's slice k, at g (the grid's
-    // x and along v), the slices k0 and k1 mixed by kf.
-    vec4 grid_probe(float t, float k0, float k1, float kf, vec2 g) {
-        vec2 size = vec2(light_grid.x * light_grid.z, 7.0 * light_grid.y);
-        vec2 at = vec2(g.x + 0.5, t * light_grid.y + g.y + 0.5);
-        return mix(textureLod(props_probes, (at + vec2(k0 * light_grid.x, 0.0)) / size, 0.0),
-                   textureLod(props_probes, (at + vec2(k1 * light_grid.x, 0.0)) / size, 0.0), kf);
-    }
-    // The room's baked light at q toward d (both the world's), over pi, as ROOM_FRAG's
-    // baked_light but with the second band: q turned into the room's frame, the probes half a
-    // step out along d. The nine harmonics' rgb one after another in seven texels: the
-    // constant, the direction's x, y, z, then (nx² - nz²), (ny² - nz²), nx ny, nx nz, ny nz.
-    vec3 grid_light(vec3 q, vec3 d) {
-        vec3 lq = vec3(dot(q.xz, axes.xy), q.y, dot(q.xz, axes.zw));
-        vec3 ld = vec3(dot(d.xz, axes.xy), d.y, dot(d.xz, axes.zw));
-        vec3 hi = vec3(light_grid.x, light_grid.z, light_grid.y) - 1.0;
-        vec3 g = clamp((lq + ld * (0.5 * light_box.w) - light_box.xyz) / light_box.w, vec3(0.0), hi);
-        float k0 = floor(g.y);
-        float k1 = min(k0 + 1.0, hi.y);
-        float kf = g.y - k0;
-        vec4 t0 = grid_probe(0.0, k0, k1, kf, g.xz);
-        vec4 t1 = grid_probe(1.0, k0, k1, kf, g.xz);
-        vec4 t2 = grid_probe(2.0, k0, k1, kf, g.xz);
-        vec4 t3 = grid_probe(3.0, k0, k1, kf, g.xz);
-        vec4 t4 = grid_probe(4.0, k0, k1, kf, g.xz);
-        vec4 t5 = grid_probe(5.0, k0, k1, kf, g.xz);
-        vec4 t6 = grid_probe(6.0, k0, k1, kf, g.xz);
-        vec3 e = t0.xyz + vec3(t0.w, t1.xy) * ld.x + vec3(t1.zw, t2.x) * ld.y + t2.yzw * ld.z
-               + t3.xyz * (ld.x * ld.x - ld.z * ld.z) + vec3(t3.w, t4.xy) * (ld.y * ld.y - ld.z * ld.z)
-               + vec3(t4.zw, t5.x) * (ld.x * ld.y) + t5.yzw * (ld.x * ld.z) + t6.xyz * (ld.y * ld.z);
-        return max(e, vec3(0.0));
-    }
     // room_light_at with the grid at q (world) in place of the samples on the table's axis.
     vec3 props_light_at(vec3 q, vec3 d, vec3 harmonics, bool in_room) {
         float over = in_room ? 0.0 : smoothstep(TABLE_TOP - 0.5, TABLE_TOP, q.y);
         return (grid_light(q, d) + harmonics * room_mix.y + room_shade.rgb) * mix(room_mix.z, 1.0, over);
+    }
+    // The polish's light along r: the room seen (props_seen_at) while its lobe is narrow, the
+    // probes' (wide, props_light_at's) as it widens, as ROOM_FRAG's room_reflection.
+    vec3 props_reflection(vec3 p, vec3 r, vec3 wide, float alpha, float nov, bool in_room) {
+        float sharp = 1.0 - smoothstep(0.08, 0.45, alpha);
+        if (props_look.w < 0.5 || sharp < 0.001) return wide;
+        float over = in_room ? 0.0 : smoothstep(TABLE_TOP - 0.5, TABLE_TOP, p.y);
+        return mix(wide, props_seen_at(p, r, alpha, nov, params.x * room_mix.z) * mix(room_mix.z, 1.0, over), sharp);
     }
     #endif
     #endif
@@ -379,7 +451,30 @@ let TABLE_FRAG = """
         return min(lit, smoothstep(-wc, wc, length(a + ba * h) - COLUMN_R));
     }
 
+    // A wood stained by its luminance (render3d::Wood, as ROOM_FRAG's wood_stained).
+    vec3 wood_stained(vec3 a, vec4 w0, vec4 w1, vec4 w2) {
+        float t = clamp((dot(a, vec3(0.2126, 0.7152, 0.0722)) - w0.w) / max(w1.w - w0.w, 1e-4), 0.0, 1.0);
+        return t < 0.5 ? mix(w0.rgb, w1.rgb, 2.0 * t) : mix(w1.rgb, w2.rgb, 2.0 * t - 1.0);
+    }
+
     void main() {
+    #if defined(TABLE_ROOM) && defined(PROPS_LIGHT) && defined(HDR_OUT)
+        // The light tuner's panoramas (render3d::env_pano): the props' lookups.
+        if (env_pano[0].w > 4.5) {
+            vec2 uv = gl_FragCoord.xy / screen.xy;
+            float lon = (uv.x - 0.5) * 2.0 * PI;
+            float lat = (0.5 - uv.y) * PI;
+            vec3 d = normalize((env_pano[1].xyz * sin(lon) + env_pano[2].xyz * cos(lon)) * cos(lat) + vec3(0.0, sin(lat), 0.0));
+            vec3 q = env_pano[0].xyz;
+            float m = env_pano[0].w;
+            vec3 wide = props_light_at(q, d, sh_eval(d) * params.z, true);
+            // At the room's exposure, as the chairs take them (props_light_at's in_room).
+            vec3 e = m < 5.5 ? grid_light(q, d) * room_mix.z
+                   : (m < 6.5 ? props_seen_at(q, d, 0.0, 1.0, params.x * room_mix.z) * room_mix.z : props_reflection(q, d, wide, env_pano[1].w, 1.0, true));
+            result = vec4(e * params.x, 1.0);
+            return;
+        }
+    #endif
         vec3 p = v_world;
         vec3 n = normalize(v_normal);
         // The top seen from above; the edge, the frieze and what is under them unrolled,
@@ -426,6 +521,8 @@ let TABLE_FRAG = """
                                   : v_uv.x + 2.3 * floor(atan(q.y, q.x) / (0.5 * PI));
             uv = vec2(base_look.z + across / (2.0 * TABLE_MAP_R), 0.15 + along / (2.0 * TABLE_MAP_R * base_wood.w));
         }
+        // A picture of its own (render3d::Wood's way 2): the map's places at its size.
+        if (wood_finish[2].w > 1.5) uv *= 2.0 * TABLE_MAP_R / wood_finish[4].x;
         // On the sides and the base the figure is drawn out along the grain (their v)
         // into straight streaks, as an edge's and a frieze's wood is: the filter's
         // footprint lengthened along it, the anisotropic filter blurring that way only.
@@ -441,7 +538,11 @@ let TABLE_FRAG = """
         float rough = a.a;
         // Its colour: the lightness the map's mean times base_wood.y, the figure round it
         // base_wood.z of the map's, the colour's strength base_look.w of the map's.
-        if (own_base) {
+        // With the wood's own finish (render3d::Wood) one wood for the top, the base and the
+        // chairs, stained as the docx says.
+        bool finished = wood_finish[2].w > 0.5;
+        if (finished) albedo = wood_stained(albedo, wood_finish[0], wood_finish[1], wood_finish[2]);
+        if (own_base && !finished) {
             float mean = dot(textureLod(table_albedo, vec2(0.5), 20.0).rgb, vec3(0.2126, 0.7152, 0.0722));
             float l = max(dot(albedo, vec3(0.2126, 0.7152, 0.0722)), 1e-4);
             albedo = mix(vec3(l), albedo, base_look.w) * (mean * base_wood.y + (l - mean) * base_wood.z) / l;
@@ -456,7 +557,7 @@ let TABLE_FRAG = """
     #ifdef TABLE_ROOM
         // The chairs' wood is the base's, darker and less red: the top beside it, under its
         // polish, reads browner, and the same wood read lighter and redder on the chairs.
-        if (chair && !seat) albedo = mix(vec3(dot(albedo, vec3(0.2126, 0.7152, 0.0722))), albedo, 0.75) * CHAIR_WOOD;
+        if (chair && !seat && !finished) albedo = mix(vec3(dot(albedo, vec3(0.2126, 0.7152, 0.0722))), albedo, 0.75) * CHAIR_WOOD;
         // The cloth's tile by its uv (the pads' unrolled millimetres, mesh::cushion), its
         // derivatives taken before the branch. Matte; the braid a twisted cord, its strands
         // slanting along it every 3 mm.
@@ -626,6 +727,15 @@ let TABLE_FRAG = """
         float cr = (top ? rough + 0.3 * polish.w * scratch : coat.x + 0.25 * polish.w * rim)
                  * (1.0 + 2.0 * polish.x * blot);
         float strength = seat ? 0.0 : coat.y * clamp(1.0 - 2.0 * polish.y * blot, 0.0, 2.0) * (1.0 - 0.6 * polish.w * rim);
+        // The wood's own finish: the polish the docx's coat, at its weight and roughness, worn
+        // as the polish is, the wood matt under it (scene.py's finished_wood, the base's
+        // specular 0).
+        finished = finished && !seat;
+        float worn_rough = rough - a.a;
+        if (finished) {
+            cr = (top ? wood_finish[3].w + worn_rough + 0.3 * polish.w * scratch : wood_finish[3].w + 0.25 * polish.w * rim) * (1.0 + 2.0 * polish.x * blot);
+            strength = wood_finish[3].z * clamp(1.0 - 2.0 * polish.y * blot, 0.0, 2.0) * (1.0 - 0.6 * polish.w * rim);
+        }
         float ar = cr * cr;
         ar = sqrt(clamp(ar * ar + min(2.0 * variance + 0.3 * top_var, 0.3), 0.0, 1.0));
         ar = max(ar, 0.0079);
@@ -640,6 +750,11 @@ let TABLE_FRAG = """
         float ak = max(ar, coat.w * coat.w);
     #endif
         vec3 spec = d_ggx(noh, ak) * v_smith(nov, nl, ak) * f_schlick(f0, voh) * nl * light * spec_vis;
+    #ifdef PROPS_LIGHT
+        // The polish reflects its Fresnel share of the sun before it reaches the wood, as a
+        // clear coat does: a quarter of a low sun on the top.
+        wood -= albedo * (diff / PI * light * vis) * strength * f_schlick(f0, nl);
+    #endif
         vec3 r = reflect(-v, nc);
         vec3 env = sh_eval(r) * params.z * mix(1.0, lit, 0.5);
     #ifdef TABLE_ROOM
@@ -647,6 +762,7 @@ let TABLE_FRAG = """
         // The polish sees the light arriving from r's side, as the probes hold it: the room's
         // surfaces' light and the windows', no albedo on it again.
         env = props_light_at(p, r, sh_eval(r) * params.z, chair);
+        env = props_reflection(p, r, env, ar, nov, chair);
     #else
         // In the room the polish sees the room's surfaces: the light on them toward r by
         // their mean albedo (0.2), as ROOM_FRAG's rough reflections take it.

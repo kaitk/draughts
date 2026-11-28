@@ -35,6 +35,8 @@ formatting is stable). The compiler prints nothing on success; `--stats` gives a
   function can return a reference (`fn shown(sh: Shell&) -> board::Board&`) for `.=`;
   `.=` can't bind an `if` choosing between two fields.
 - Trailing parameters can take defaults, `a: f32 = 1.0`.
+- `pow(2.0, x)` with an f32 `x` is an ambiguous call (the literal fits both overloads): give
+  the base a type, `let two: f32 = 2.0; pow(two, x)`.
 - A limited array passes by reference only as its exact type: `float4[..64]` doesn't match a
   `float4[..]&` or `float4[..96]&` parameter; pass a `const float4[:]` slice (`xs[..]`) to read,
   or use one capacity throughout (`src/model3d/chairs.goose`). Overflowing one is a runtime
@@ -347,6 +349,13 @@ language (a Finnish or Estonian programmer), who should never need the body to k
   (a second sum, `min` at the end) made the all-off shader 0.37 ms slower again: measure a
   restructure of `shell_open`, don't assume. No GLSL here takes an `out` parameter;
   return a vector instead.
+- A uniform-gated branch added to `LIGHT_FN`'s `lace_shadow` left every room group's pixels
+  as they were but moved 37 pixels of the lace's own by a level (its hem reads its own
+  shadow): gate it out of `ROOM_LACE` (`#ifndef ROOM_LACE`) and into the lace's variant that
+  needs it (`LACE_DESCRIBED`, task 124). Check a view the lace fills, not only the reference.
+- The room's and the window's meshes are in the room's own frame (ROOM_VERT's `a_pos`: x the
+  room's u along the window wall, z its v into the room; the plan's point is the table's less
+  them over `METRE`, `render3d::plan_of`); ROOM_VERT turns them into the world.
 - A shader that adds light only near the sun (`ROOM_GLASS`'s `glass_sun`) returns early by
   the view's angle to the sun before `window_open`; take its derivatives (`dFdx` of the
   tile's uv, `fwidth(v)`) before that return and read the tile by `textureGrad`.
@@ -396,6 +405,13 @@ language (a Finnish or Estonian programmer), who should never need the body to k
   2D roots take `vec4`-sized fields only. A new `mat * vec4(...)` in GLSL needs its
   replacement in `ngfx_3d_shaders.py`'s `products()` (it asserts on one left). The 3D
   root holds 16 texture slots. Build the ngfx build after any shader change.
+- `glsl.slang`'s built-ins must do all GLSL's do: `textureSize` took no mip until
+  2026-11-27, so the floor mirror's mips (`PLANAR_MIP_FRAG`) read the wrong texels and the
+  room's floor showed white blotches on ngfx alone. A tool that draws the room on ngfx
+  (`tools/light_tune_ngfx.goose`) finds such gaps: shoot it against `light_tune`.
+- `src/ngfx/`'s entry (`gpu_ngfx.goose`) holds only what draws the 3D scene; the app's
+  drawers come with `backend.goose` (`app_ngfx.goose`), so a tool root can declare the
+  package without the app.
 - A new 3D piece goes in the file of `src/render3d/shaders/` for what it draws, the light
   any lit surface shares in `light.goose`; a new file is `namespace shaders;` and gets an
   `import .shaders.<file>;` in `src/render3d/shaders.goose`. A name defined in two files
