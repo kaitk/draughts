@@ -836,7 +836,11 @@ it) and a CPU tracer for points and probes (`tools/path_trace.goose`).
 - **The materials.** Varnish and wax are clear coats (Fresnel 0.04, the sun's lobe at the
   coat's roughness, the room's light along the reflection). The wallpaper's print is a metal
   over a matt ground. Glossy surfaces read the room's reflection baked into a map from the
-  room's middle (one level per roughness, corrected to the room's box).
+  room's middle (one level per roughness, corrected to the room's box). While the map is
+  on and the floor has its coat, the floor draws with shaders that hold only the map's
+  lookup (`FLOOR_REFL`, one for each of the floor's pieces). The analytic box's lookups
+  were never used there, but compiled in, they spilled the floor's registers and doubled
+  its time.
 - **The camera.** AgX at an exposure metered once at the bake (the room's surfaces'
   log-average to 0.18), or on the board where the board fills the frame. A season's grade
   follows as a light touch: autumn's white balance 1.1, 1, 0.85 and power 0.9 on AgX's

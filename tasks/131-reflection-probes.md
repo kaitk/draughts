@@ -57,16 +57,34 @@ The floor's wax reads the baked map; nothing else does yet. `--refl off` gives t
 - The floor's band (step 3c), cause not measured.
 - The middle window's glow before the rug 2.2× Cycles'.
 - The bake's floor reads lighter and more orange than the room's.
-- The lookup's cost: inside the quick bench's spread, not measured on its own. The user
-  (2026-11-28): looking straight down at the floor the tuner runs at 72 FPS on a 144 Hz
-  1440p monitor, near 144 elsewhere, on the Mac: too slow for a floor that reads matt.
-  Suspects, unmeasured: the four taps of the grazing lobe and the floor's own shading per
-  pixel; time the floor with `--refl off` against on first.
+- The walls', paint's and metals' pipelines spill registers every frame too (272, 400 and
+  528 bytes in the main pass, 2026-11-28), probably for the same reason as the floor did.
 
 ## Handover
 
-0. The floor's cost looking down (Open, 2026-11-28): the floor with and without the
-   lookup timed, then the taps cut to what a matt floor needs.
+0. [x] The floor's cost looking down (2026-11-28; the user saw 72 FPS on a 144 Hz 1440p
+   monitor, near 144 elsewhere). The floor's three pipelines spilled 432–496 bytes of
+   registers a frame (Metal System Trace) for the analytic box's lookups
+   (`room_reflection`, `room_seen`, `niche_seen`), compiled in but unused while the map is
+   on. `FLOOR_REFL` pipelines leave them out (`render3d::floor_refl_only`). Shots of the
+   four views as two runs of one build (down: 1 level, no pixel over 8). Headless on an
+   M1 Pro, ms a frame, before → after (3 rounds alternated):
+
+   | View | 2560×1440 | 3840×2160 |
+   |---|---|---|
+   | Straight down | 16.8 → 8.2 | 34.2 → 18.1 |
+   | Corner | 12.8 → 9.8 | 29.7 → 19.3 |
+   | Room | 10.9 → 8.9 | 24.7 → 18.2 |
+   | Menu | 11.0 → 9.9 | 21.7 → 20.1 |
+
+   Looking down at 1440p, the steady runs went from 15.2 to 8.1 ms (about 66 → 122 FPS).
+   At 4K the GPU switches performance states between runs (base 34 or 44 ms). Each part
+   left out, looking down at 1440p (before / after the change, the floor flat 1.7):
+   `--refl off` 16.7 / 16.5; no taps 12.6 / 6.1; one tap 13.05 / 6.4; two taps – / 7.3;
+   no wood 14.1 / 5.35; no sun 14.25; no table's map 15.2; the probes a constant 13.9; no
+   screen occlusion 14.5; no base's or chairs' contact 14.6. The taps stay: one tap
+   moves the down view by up to 36 levels (278,000 pixels over 8). The wood's 2.75 ms has
+   no cut that keeps the look. Page: `build/notes/floor-speed/`.
 1. Step 3c: what the four taps read at the band's points (`--env-pano 4` from a floor point
    there) against Cycles' glossy pass; fix, then the middle window's glow.
 2. Step 4, material by material against Cycles' panoramas, removing each one's box code.

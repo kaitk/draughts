@@ -644,6 +644,9 @@ struct HdrPipelines {
     // The floor's pieces (SunDerived), by kind: without the sun, without the table's map.
     floor_kinds:  Pipeline[2],
     planar_kinds: Pipeline[2],
+    // The coated floor on the baked reflection alone (floor_refl_only), by kind: the floor's
+    // pieces' two and the full one.
+    floor_refl:   Pipeline[FLOOR_KINDS],
     walls:        Pipeline,
     paint:        Pipeline,
     sill:         Pipeline,
@@ -1263,6 +1266,12 @@ let REFL_SAMPLES: f32 = 256.0;
 let REFL_HEIGHT:  f32 = 1.0;    // the probe's height over the floor, metres
 fn refl_shown(g: Gpu&) -> bool {
     refl_on && physical_coat && g.room_ssao && room_shown(g) && light_baked(g) && g.light_volume.id != 0
+}
+// Whether the floor draws with shaders::FLOOR_REFL: the map in the room's block (its refl),
+// the floor's own coat on all of it but the rug, and its wax on the map (not --floor-box).
+fn floor_refl_only(g: Gpu&) -> bool {
+    let w = wood_rows(g, WOOD_FLOOR);
+    g.refl_map.id != 0 && refl_on && physical_coat && w[2].w > 0.5 && w[3].z > 0.0 && floor_box.x < 0.5
 }
 // The probe: the middle of the room's box, REFL_HEIGHT over the floor (the world's).
 fn refl_probe(g: Gpu&) -> float3 { refl_probe_of(surfaces_block(g)) }

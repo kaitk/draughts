@@ -973,7 +973,10 @@ let ROOM_FRAG = """
         // the GGX slope's quartiles, each as wide as the lobe across and weighted by its
         // Fresnel and masking; none under the floor. Against the GGX integral of the same map
         // (task 131) the floor's error fell from 0.65 to 0.13.
-        if (refl.w > 0.5 && planar_look.z < 0.5) {
+    #ifndef FLOOR_REFL
+        if (refl.w > 0.5 && planar_look.z < 0.5)
+    #endif
+        {
             float a = clamp(alpha, 0.0, 1.0);
             float a2 = a * a;
             vec3 across = normalize(vec3(r.x, 0.0, r.z) + vec3(1e-5, 0.0, 0.0));
@@ -996,12 +999,14 @@ let ROOM_FRAG = """
             return weight > 0.0 ? sum / weight : refl_seen(p, r, alpha);
         }
     #endif
+    #ifndef FLOOR_REFL
         if (planar_look.z < 0.5) return room_reflection(p, lp, r, alpha, nov, px);
         vec3 lr = vec3(dot(r.xz, axes.xy), r.y, dot(r.xz, axes.zw));
         vec3 win;
         float rect;
         room_seen_parts(p, lp, r, lr, alpha, nov, px, win, rect);
         return mix(room_wide(lp, r), win * planar_look.w, rect);
+    #endif
     }
 
     // The light tuner's panoramas (render3d::env_pano): the lookup env_pano[0].w along the
@@ -2290,8 +2295,15 @@ let ROOM_FRAG = """
         // The pixel's spread of reflected directions, for the panes' rims in niche_seen; at most
         // 0.08, or the silhouettes' turning normals average the panes into a bright outline.
         float spread = min(length(fwidth(rv)), 0.08);
+    #ifdef FLOOR_REFL
+        // The wax reads the baked map alone; the rug, its pile rough 1, the room's light that
+        // way, which room_reflection gives it at that roughness.
+        vec3 env = room_baked.x > 0.5 ? (matt_floor ? floor_reflection(p, v_local, rv, ar_env, nov, px) : room_wide(v_local, rv))
+                                      : sh_eval(rv) * params.z;
+    #else
         vec3 env = room_baked.x > 0.5 ? (window_hw ? niche_seen(p, v_local, rv, ar, spread) : (matt_floor ? floor_reflection(p, v_local, rv, ar_env, nov, px) : room_reflection(p, v_local, rv, ar_env, nov, px)))
                                       : sh_eval(rv) * params.z;
+    #endif
     #else
         vec3 env = room_baked.x > 0.5 ? room_wide(v_local, rv) : sh_eval(rv) * params.z;
     #endif
@@ -2586,6 +2598,10 @@ let FLOOR_NO_TABLE = "#define FLOOR_NO_TABLE 1\n";
 // floor without the mirror. The rest takes room_wide, which room_reflection is for them (a
 // surface not a metal has px 1, so sharp 0).
 let SHARP_BOX = "#define SHARP_BOX 1\n";
+// The coated floor's wax on the room's baked reflection alone (render3d::floor_refl_only),
+// with PHYSICAL_COAT and SHARP_BOX: the box's sharp lookups left out, which the floor's
+// registers spilled for, unused, at twice the floor's time (task 131).
+let FLOOR_REFL = "#define FLOOR_REFL 1\n";
 // The probe volumes in the baked light (render3d::volumes_light: the light tuner's --light
 // physical), on the desktop's HDR tier: the paint's, the sills' and the metals' groups, which
 // the windows' spaces between the panes hold.
