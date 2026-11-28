@@ -1,6 +1,6 @@
 # 132: The maple's bark made to read as real old bark
 
-Status: todo
+Status: in-progress
 
 Task 117 gave the maple outside the library's windows a bark texture, junctions and a root
 flare, all behind light-tuner switches. The user's verdict on round two (2026-11-28): the
@@ -133,21 +133,92 @@ not the base colour alone. Find where it comes from before tuning numbers. Candi
 
 ## Acceptance criteria
 
-- [ ] A short written diagnosis: what made round two's bark white and plastic, each cause
-      shown by a picture with it on and off.
-- [ ] A research note (local page, `build/notes/tree/bark-3/index.html`, dark background,
+- [x] A short written diagnosis: what made round two's bark white and plastic, each cause
+      shown by a picture with it on and off (`build/notes/tree/bark-3/diagnosis.jpg`).
+- [x] A research note (local page, `build/notes/tree/bark-3/index.html`, dark background,
       with its `file:///` URL given to the user). It holds:
-  - [ ] the sources read and the numbers taken from them (albedo of ridges and furrows,
+  - [x] the sources read and the numbers taken from them (albedo of ridges and furrows,
         roughness);
-  - [ ] the photos' crops beside the renders under the same light.
-- [ ] The tile's relief reworked so ridges and furrows read as old Norway maple: long
+  - [x] the photos' crops beside the renders under the same light.
+- [x] The tile's relief reworked so ridges and furrows read as old Norway maple: long
       narrow crossing ridges, dark furrows, broken edges, no clay roundness.
-- [ ] The material set by the spec's priority (geometry and normals, then albedo and
+- [x] The material set by the spec's priority (geometry and normals, then albedo and
       roughness). Scattering stays 0 on old bark unless a test shows a gain.
-- [ ] Checked in the spec's four lights, close (2.5 m) and from the chair's view
+- [x] Checked in the spec's four lights, close (2.5 m) and from the chair's view
       (`--view table-window`). Crack contrast kept: the darkest 5% of the trunk stays dark
       under overcast light.
-- [ ] Times recorded in this file (startup texture cost, frame cost per tier), on the PC
+- [x] Times recorded in this file (startup texture cost, frame cost per tier), on the PC
       and, if possible, on the Mac.
 - [ ] The user has seen the pictures and picked the settings. The chosen settings become
       the defaults only then.
+
+## Round three: diagnosis and rebuilt Norway maple bark (2026-11-28)
+
+Built on the Windows PC (RTX 4090) behind `--tree-bark maple` (`trees::bark_maple`,
+`TREE_WOOD_FRAG`'s `tree_bark.x > 1.5`) and `--tree-moss K` (`tree_matte.z`), both off by
+default; `--tree-bark on` keeps round 1/2 for A/B comparison, and `--tree-bark off` is
+unchanged (trunk pixels within 1 sRGB dither level). Full write-up and comparison sheets:
+`build/notes/tree/bark-3/index.html`.
+
+### Diagnosis of round two (direct sun, 2.5 m, sRGB 0..255)
+
+1. **Outside exposure × high albedo:** `seen_outside = 1.8` times `tree_light = (2.5, 1.0)`
+   gives a ~4.6× irradiance multiplier. `BARK_CROWN = 0.155` linear (boosted to ~0.20 by
+   `--tree-albedo`'s weathered-top lift) hit 0.71–0.92 linear before tonemapping — chalk
+   white (median 165, p95 230 vs park maple photos 49–75 and dry open trunk 139). Dropping
+   `--outside-exposure` to 1.0 alone lowered median to 124 and p95 to 177.
+2. **Wrong scale and profile:** `BARK_PLATE_END = 54` mm left ~4.5 giant plates across the
+   25 cm tile, shaped as rounded clay domes (`BARK_CROWN = 0.45`, smoothstep, box blur)
+   with a sharp binary `smoothstep(-3, 2, mm)` black/white step — producing wide white
+   slabs with black ink outlines and obvious tiling at 7 m and from the chair.
+3. **Weathered-top lift, olive tint, and soft lichen wash:** `--tree-albedo` lifted bright
+   tops further and tinted plates pale `BARK_OLIVE`; `--tree-lichen` spread soft pale
+   `0.20–0.25` clouds across ridges (+3.2 median, +3.9 p95).
+4. **Unmasked GGX specular:** `--tree-spec 1` added +10 sRGB levels across sunlit ridges
+   (155 → 165) and +11 in crevices (p5 38 → 49), and perturbed `nv` without geometric
+   horizon masking caused bright white plastic rim sparkles on backlit trunk edges.
+5. **Voronoi bubbles and edge jag:** `bark_detail`'s 64×72 Voronoi domes read as pebbled
+   plaster, and `BARK_EDGE_JAG = 0.7` chewed furrows into fuzzy static.
+
+### Rebuilt bark (`--tree-bark maple`, `--tree-moss`)
+
+- **Morphology (`trees::bark_maple`):** 250 mm × 1000 mm physical tile (2× vertical span,
+  exact wrap around any branch) with ~28 mm ridge spacing, a three-level furrow hierarchy
+  (`old^1.35` width, `old^1.30` depth: deep wide master fissures + medium interlacing
+  furrows + fine secondary cracks), sloping rough flanks (`pow(u, 0.8)`), flat-ish chipped
+  crests (`MAPLE_CROWN = 0.12`, no clay domes), warped anisotropic ridged sub-ribs, stepped
+  cork platelets, and fibrous/gritty micro-relief (no Voronoi bubbles). Voronoi bisector
+  steps avoided by decoupling crown height from nearest-crack depth and applying a 1-texel
+  cross smooth to the base furrow field alone before adding cork fibres.
+- **Anti-tiling:** smooth 3D polynomial-hash world-space vertical slip (`bark_noise3` on
+  `v_world / 30.48`) and macro tonal breakup eliminate visible tiling at 2.5 m and 7 m.
+- **Material (`TREE_WOOD_FRAG`):** linear reflectance grounded in Juola, Hovi & Rautiainen
+  2022 (*Acer platanoides* VIS HDRF 0.05–0.15) and PBR dark-bark charts: crests
+  `(0.116, 0.105, 0.092)` drifting gently warm/cool, flanks `(0.068, 0.060, 0.052)`,
+  furrows `(0.036, 0.031, 0.025)`, cavity floor `0.20`, no weathered-top lightening; crisp
+  sparse crustose lichen gated by world-space patches; optional lower/sheltered moss
+  (`--tree-moss`, `(0.044, 0.068, 0.022)`). Age-scaled Oren-Nayar (`--tree-rough 0.82`),
+  subtle dry GGX (`--tree-spec 0.25`, roughness 0.94 trunk / 0.58 shoots, IOR 1.45) masked
+  by geometric horizon visibility (`n0·l`, `n0·v`) and cavity (zero backlit rim sparkles).
+  Scattering stays `0` on mature bark (`--tree-scatter 0.5` produced 0.0 sRGB change on the
+  trunk).
+
+### Recommended switches for review
+
+`--tree-bark maple --tree-detail 1 --tree-albedo 1 --tree-lichen 1 --tree-rough 0.82 --tree-spec 0.25 --tree-moss 0.45`
+(dry variant without `--tree-moss 0.45`).
+
+### Measured tone (2.5 m close-up, sRGB 0..255, Maple +moss)
+
+- Direct sun: mean 110.8, median **125.1**, p5 **7.1**, p95 **158.1** (round 2: med 164.8, p95 229.5).
+- Grazing sun: mean 46.2, median **41.1**, p5 **2.8**, p95 **115.8**.
+- Overcast (`--tree-light 0,1.8,0.35,0.6`): mean 54.5, median **60.3**, p5 **6.1**, p95 **86.3** (crack contrast kept; park photos med 49–75).
+- Backlit: mean 32.8, median **34.9**, p5 **2.9**, p95 **58.1** (zero rim sparkles).
+
+### Times (Windows PC, RTX 4090; Mac/tablet pending)
+
+- **Startup textures (`tools/tree_dump`, best of 5):** `bark maple` **66.7 ms** (round 2
+  `bark layers, jagged`: 57.6 ms; budget < 100 ms).
+- **Frame time, trunk at 2.5 m (`--fps-wait --no-vsync`, medians of 3 A/B rounds):**
+  - 1600 × 1000: High (HDR) off 0.80 ms, round 2 0.90 ms, maple **0.90 ms**; Standard (8-bit) off 0.80 ms, maple **0.90 ms**.
+  - 2560 × 1600: High (HDR) off 1.20 ms, round 2 1.30 ms, maple **1.30 ms** (+0.00 ms vs round 2); Standard (8-bit) off 1.20 ms, maple **1.20 ms**.

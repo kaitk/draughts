@@ -1976,17 +1976,17 @@ fn tune<O>(r3d: O&) {
     render3d::tree_wind = pick(argv, "--tree-wind", render3d::TREE_WINDS, 0) == 1;
     let flutter = four(argv, "--tree-flutter", float4 { render3d::tree_flutter.x, render3d::tree_flutter.y, 0.0, 0.0 });
     render3d::tree_flutter = float2 { flutter.x, flutter.y };
-    // The maple's wood (task 117's step three), each off by default: --tree-bark off|on the
-    // bark's age layers grown at startup in place of the first tile, --tree-relief K their
-    // relief (1 true slopes); --tree-scatter W the light wrapped past the terminator as if
-    // scattered under the bark (W on the shoots, less on young limbs, none on old bark),
-    // --tree-rough S Oren-Nayar's roughness (0 each: off);
-    // --tree-junctions off|on the collars, swells, ridges, grain round the feet and caps,
-    // --tree-roots off|on the flare's roots; --tree-wood-tier high|standard|phone their mesh.
-    render3d::tree_bark = pick(argv, "--tree-bark", OFF_ON, 0) == 1;
+    // The maple's wood (task 117's step three and task 132), each off by default:
+    // --tree-bark off|on|maple (on: round 1/2 age layers; maple: task 132 rebuilt bark),
+    // --tree-relief K their relief (1 true slopes); --tree-scatter W the light wrapped past
+    // the terminator on shoots only; --tree-rough S Oren-Nayar's roughness; --tree-moss K
+    // subtle lower-trunk moss/algae (0 each: off); --tree-junctions off|on; --tree-roots
+    // off|on; --tree-wood-tier high|standard|phone.
+    render3d::tree_bark = pick(argv, "--tree-bark", render3d::TREE_BARKS, render3d::TREE_BARK_OFF);
     render3d::tree_relief = number(argv, "--tree-relief", render3d::tree_relief);
     render3d::tree_scatter = number(argv, "--tree-scatter", render3d::tree_scatter);
     render3d::tree_rough = number(argv, "--tree-rough", render3d::tree_rough);
+    render3d::tree_moss = number(argv, "--tree-moss", render3d::tree_moss);
     // The bark's material (task 117's round two), each 0 off by default: --tree-detail K the
     // cork's fine relief and the secondary cracks (the plates' edges jagged with them),
     // --tree-albedo K the colour's drift and the weathered crowns, --tree-lichen K the

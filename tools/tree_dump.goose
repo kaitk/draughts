@@ -294,4 +294,15 @@ fn main() {
     guard write_file(str(dir, "/bark-height.rgba")[..], heights[0..bn]) && write_file(str(dir, "/bark-cavity.rgba")[..], cavities[0..bn])
           && write_file(str(dir, "/bark-detail.rgba")[..], details[0..bn])
         else { abort("could not write the bark"); }
+    var maple_ms: f64 = 1e9;
+    for k in 5 {
+        t0 = clock();
+        trees::bark_maple(heights, cavities, details);
+        maple_ms = min(maple_ms, (clock() - t0) * 1000.0);
+    }
+    print("bark maple: ", trees::BARK_W, " x ", trees::BARK_H, ", ", trees::BARK_LAYERS, " ages and the detail, ", maple_ms,
+          " ms (best of 5)");
+    guard write_file(str(dir, "/maple-height.rgba")[..], heights[0..bn]) && write_file(str(dir, "/maple-cavity.rgba")[..], cavities[0..bn])
+          && write_file(str(dir, "/maple-detail.rgba")[..], details[0..bn])
+        else { abort("could not write the maple bark"); }
 }
