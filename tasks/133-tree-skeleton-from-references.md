@@ -16,6 +16,39 @@ oaks (task 113) and the maple both use.
 The oak was captured in autumn with some leaves gone, so its leaf mass is less than in
 summer. Use it for the wood, not for leaf density.
 
+## Shared rules, species in data
+
+The goal is the core concepts right, not one tree shape. The maple must stay a maple. Two
+generators exist today:
+- `trees::grow` (`trees.goose`) has a `Species` table: `BROADLEAF`, `MAPLE`, `LIME`
+  and `OAK`.
+- `trees::grow_whole` (`tree_whole.goose`), the whole tree task 117 built, has only
+  `MAPLE_HABIT`.
+
+So:
+
+- **Rules in code, species in data.** A rule such as a trunk handing over to its limbs,
+  bending along a limb, apical control, shedding or gravity is written once and works
+  for any species. How much of it a tree gets, and whether it gets it at all, lives in
+  that species' `Habit`, `Whole` and `Growth`. No rule may hard-code one species' look.
+- **Each species is tuned against its own reference.** The oak is tuned to the splat
+  oak's numbers. The maple is tuned to the maple's photos only, never to the oak's
+  numbers.
+- **The oak tests the rules.** If a rule can grow the oak's measured shape from the oak's
+  data, and the maple's photographed shape from the maple's, the rule is general. If a
+  rule only fits one of them, it is that species' setting, not a rule.
+- **A guard for the maple.** Measure the maple with the step-1 tool before and after each
+  new rule. A rule switched off in the maple's data leaves it byte-identical. A rule
+  switched on moves it only toward its photos.
+- **What should keep them apart**, to check against the references, not to take as
+  given:
+  - The Norway maple branches in opposite pairs (`paired`). Its limbs climb at acute
+    angles, its twigs are fine and many, and its crown is a dense, even shell, taller
+    than wide.
+  - The open-grown oak branches alternately. Its limbs leave wide (82-93°), are very
+    crooked (path over chord 1.39) and long and spreading. Its crown is wider than tall,
+    with big gaps between the limbs, and its twigs are thick and stubby.
+
 ## Before starting
 
 1. Check out branch `maple-117`, where all of task 117's tree work is. Read:
@@ -161,6 +194,9 @@ The oak measures the same faults:
       as the same kind of tree to the user.
 - [ ] The maple retuned against its bare photo, with the same measures written down, and
       shown in the light tuner from the chair and from outside.
+- [ ] The species differ by data alone: every new rule is shared, set per species in
+      `Habit`, `Whole` and `Growth`. The maple and the oak, side by side, read as two
+      different trees to the user.
 - [ ] The "messy" look gone in the user's eye: a clear hierarchy, few crossing branches,
       and gaps between the big limbs.
 - [ ] Times and counts recorded; growth under 100 ms on the Mac.
