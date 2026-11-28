@@ -216,6 +216,12 @@ Results page `build/notes/sky-look/index.html`; scratch `build/sky-look/` (`cy.s
 Numbers are the app over Cycles in linear light at the reference view under the hazy air
 (above), unless said.
 
+- The user on the look (2026-11-28), to look at again soon:
+  - Hazy air 40 is not quite right: the light before it had a nicer orange, if slightly
+    overdone (on the wainscot and elsewhere), while aerosol 25 already turns yellow. Look
+    at the air's other inputs and the light grade again, side by side with the concept.
+  - The view out's correction (`OUTSIDE_PHYSICAL` 2.07 with `--window-ev` −3) to undo
+    without a hack: the sun is now very dim when looked at straight on.
 - The lace's forward light thrown into the room at several times Cycles' share (task 124):
   with `LACE_THROUGH` 0.65 the paper pier gains 1.13 of its no-throw light against Cycles'
   0.13; under the hazy air the lace adds ×1.67 to the paper in shade and ×1.33 to the
@@ -256,6 +262,8 @@ Numbers are the app over Cycles in linear light at the reference view under the 
 
 In this order:
 
+0. The user's look notes (Open, 2026-11-28): the air's orange against aerosol 40 and 25,
+   and the view out's correction undone, options side by side with the concept first.
 1. With task 124: the bake's lace as a source against the tracer at the probes (the
    thread's light alone, `LACE_THROUGH` 0.65 against 0), the `abs(dot)` double count
    checked first; fix, then the "app over Cycles" list above measured again

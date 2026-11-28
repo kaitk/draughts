@@ -57,10 +57,16 @@ The floor's wax reads the baked map; nothing else does yet. `--refl off` gives t
 - The floor's band (step 3c), cause not measured.
 - The middle window's glow before the rug 2.2× Cycles'.
 - The bake's floor reads lighter and more orange than the room's.
-- The lookup's cost: inside the quick bench's spread, not measured on its own.
+- The lookup's cost: inside the quick bench's spread, not measured on its own. The user
+  (2026-11-28): looking straight down at the floor the tuner runs at 72 FPS on a 144 Hz
+  1440p monitor, near 144 elsewhere, on the Mac: too slow for a floor that reads matt.
+  Suspects, unmeasured: the four taps of the grazing lobe and the floor's own shading per
+  pixel; time the floor with `--refl off` against on first.
 
 ## Handover
 
+0. The floor's cost looking down (Open, 2026-11-28): the floor with and without the
+   lookup timed, then the taps cut to what a matt floor needs.
 1. Step 3c: what the four taps read at the band's points (`--env-pano 4` from a floor point
    there) against Cycles' glossy pass; fix, then the middle window's glow.
 2. Step 4, material by material against Cycles' panoramas, removing each one's box code.
