@@ -62,7 +62,8 @@ The bake (`room_light`):
   from its probe at the same height (the floor's halo under the windows, 2026-11-27).
 - The stove stops the sun (`stove_stops_sun`) but throws nothing back off its tiles; the
   table's sides take the sun as patches (`table_sides`, task 124).
-- The season's air: the sun and the sky by direction from one haze (below).
+- The season's air: the sun and the sky by direction from one air (below; autumn's haze 25,
+  air density 2, ozone 3 since 2026-11-29).
 - L1 probes for the room; an L2 props' atlas (`PROPS_LIGHT`) for the table, chairs and
   board; the lace's light per vertex from task 124's one description.
 - Cost on the Mac: the bake 85 to 101 ms at the third step, 178 ms with the volumes,
@@ -247,6 +248,29 @@ Results page `build/notes/view-out/index.html`; scratch `build/view-out/` (`make
   a9f64ed1's. gfx and ngfx: the sun view within 1 level but for 241 pixels; the reference
   view differs on the floor and stove only (task 131's floor work in the checkout).
 
+## Autumn's air: haze 25, air density 2, ozone 3 (2026-11-29)
+
+Options page `build/notes/autumn-air/index.html`. Haze 40's sun was as orange as the
+earlier light's (R/G 1.96 against 1.84); its warm sky, 1.3 times the sun on a level plane,
+saturated every face out of the sun (the ceiling 0.79 against the concept's 0.50). The user
+picked B3 over B2 (haze 40, ozone 3, a desaturating grade: "white and grey") and the steps
+between: the wood warm yellow-orange. The light grade kept.
+
+- The sky model (`sky_model.py --season autumn`): the sun 0.29 of the clear sun, R/G 2.06,
+  B/G 0.25; the sky on a level plane 0.81 of the sun, B/R 1.20 (haze 40: 1.30, 0.98).
+- `model3d::outside_light`'s autumn block from its panoramas without the maple
+  (`build/sky-look/scene`, `--pano 4.5,7.95,1.9 --size 1024x512 --samples 64 --view-out
+  pictures` and `emit`): VIEW 0.2411, SKY 2.081; the brightest cell 6.83 over the sun's
+  luminance (13.2 under haze 40). The camera's meter EV 3.92 → 3.42 (no tree outside 3.34).
+- The tuner against Cycles (`build/view-out/c/ref-autumn-notree`, the reference view, no tree
+  on either side, `--tree 0,11,70,1`), linear light, app over Cycles: the paper in shade 0.62,
+  the wainscot 1.68, the ceiling 0.67, the floor in shade 1.15, the floor's sun 0.94, the lit
+  door 0.83, the door in shade 0.74, the lit lace 0.67, the view out 0.64, the rug 2.18: the
+  same pattern as under haze 40. Through the tuner's camera (A2, EV 3.34): the floor's sun
+  165 111 65 against 169 114 66, the lit door 185 147 99 against 190 149 100. The tuner's
+  probes through `app_camera.py --adapt edge` give its shot within 0.32 levels on average, 6
+  at most.
+
 ## Open
 
 Numbers are the app over Cycles in linear light at the reference view under the hazy air
@@ -256,9 +280,7 @@ Numbers are the app over Cycles in linear light at the reference view under the 
   - Hazy air 40 is not quite right: the light before it had a nicer orange, if slightly
     overdone (on the wainscot and elsewhere), while aerosol 25 already turns yellow. Look
     at the air's other inputs and the light grade again, side by side with the concept.
-  - The view out's correction undone (2026-11-28, above). The air: B3 (haze 25, air
-    density 2, ozone 3) liked for the wood's warmth; B5 and B7 between B2 and B3 on
-    `build/notes/autumn-air/` wait for the pick.
+  - The view out's correction undone (2026-11-28, above). The air picked (2026-11-29, below).
 - The lace's forward light thrown into the room at several times Cycles' share (task 124):
   with `LACE_THROUGH` 0.65 the paper pier gains 1.13 of its no-throw light against Cycles'
   0.13; under the hazy air the lace adds ×1.67 to the paper in shade and ×1.33 to the
@@ -299,10 +321,7 @@ Numbers are the app over Cycles in linear light at the reference view under the 
 
 In this order:
 
-0. The air's pick (`build/notes/autumn-air/`, B5 or B7 or B3), then `outside_light.goose`
-   regenerated for it (its panorama with `--view-out pictures` and `emit`), the grade in
-   `render3d::GRADES` and `app_camera.py` together. The adaptation's tone pass at 4 taps if
-   0.9 ms is too much.
+0. The adaptation's tone pass at 4 taps if 0.9 ms is too much.
 1. With task 124: the bake's lace as a source against the tracer at the probes (the
    thread's light alone, `LACE_THROUGH` 0.65 against 0), the `abs(dot)` double count
    checked first; fix, then the "app over Cycles" list above measured again

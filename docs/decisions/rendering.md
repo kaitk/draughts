@@ -2489,6 +2489,14 @@ to be is in tasks 042, 059, 071, 081, and 086.
   a bright pane darken), and exposure fusion (several times the cost, the room flatter, the
   sun's glow smeared over the panes). It costs about 0.9 ms a frame at 3840 × 2160 on the
   Mac.
+- Autumn's air is haze (aerosol) 25, air density 2 and ozone 3 (2026-11-29, task 122;
+  `tools/blender/seasons_air.json`): the sun 0.29 of the clear sun, R/G 2.06, B/G 0.25; the
+  sky on a level plane 0.81 of the sun, B/R 1.20. More air reddens the sun with less haze, and
+  ozone cools the sky's light, so the wood (wainscot, floor, tables) keeps a warm yellow-orange
+  without the yellow-brown fill haze 40's warm sky gave every face out of the sun. The light
+  grade stays (white 1.1, 1, 0.85, power 0.9). Replaces aerosol 40 alone (2026-11-27, above).
+  Rejected (`build/notes/autumn-air/`): 40 with ozone 3 and a desaturating grade (the room
+  white and grey, "ACES-like"), haze 15 with air 3 (overdone), and the steps between.
 - Each season's air is its own (2026-11-28): its sky model's inputs in
   `tools/blender/seasons_air.json` (`sky_model.py --season`), its block in
   `model3d::outside_light` (the sun, VIEW, SKY, the outside's table), its grade in
