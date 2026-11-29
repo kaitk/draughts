@@ -3531,8 +3531,9 @@ fn lace_or_stand_in(g: Gpu&) -> Texture { if g.lace_mask.id != 0 { g.lace_mask }
 fn tree_key(g: Gpu&) -> float4[11] {
     let r = tree_room(g);
     let v = tree_view_of(g);
+    let tree_v = if tree_grown_whole && g.room_on { float4 { r.tree.x, g.room.tree.y, r.tree.z, r.tree.w } } else { r.tree };
     let gk = if tree_grown_whole { trees::growth_key(tree_growth) } else { float2_0 };
-    return [r.tree, r.crown, r.foliage, r.leaves, r.window, r.panes, r.opening, r.key, float4 { r.tree_blur, 0.0, 0.0, 0.0 },
+    return [tree_v, r.crown, r.foliage, r.leaves, r.window, r.panes, r.opening, r.key, float4 { r.tree_blur, 0.0, 0.0, 0.0 },
             float4 { r.species, if tree_grown_whole { 1.0 } else { 0.0 }, gk.x, gk.y }, float4 { v.size.x, v.size.y, v.middle.x, v.middle.y }];
 }
 

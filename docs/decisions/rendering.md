@@ -2725,6 +2725,17 @@ to be is in tasks 042, 059, 071, 081, and 086.
   behind it (2026-11-29, task 124; `shell_mesh::wallpaper`, `PAPER_UNDER`). Cut on 16
   chords against the band's 12, it left slits up to 2.8 mm wide that showed the view out
   as a bright line over the lace.
+- The library's maple geometry, its matching whole-maple shadow, and its wind (`--tree-draw
+  all`, `--tree-grow whole`, `--tree-wind on`, candidate 5 plates growth, junctions, roots,
+  and rebuilt Norway maple bark) all default on together in the light tuner so tree and
+  shadow move in lockstep, while remaining off in the app (`render3d::tree_draw = TREE_OFF`,
+  `render3d::tree_wind = false`) (2026-11-29, tasks 117 / 133; `tools/light_tune.goose`).
+  The tuner's deprecated standalone shadow-tree and noise-leaves controls (`Shadow tree`,
+  `Noise leaves`, `Leaves by`, `Shadow from`) are removed; the relevant shadow and wind
+  controls (`Seed`, `Shadow blur`, `Leaf lets`, `Wind`) live in the `Tree` section. Replaces
+  the light tuner's default-off switches above (`2026-11-23` and `2026-11-24`); pass
+  `--tree-draw off` (or `--tree 0,11,70,1`) for tuner shots or Cycles comparisons without
+  the maple.
 - Open: at rest the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3 (task 042).
 

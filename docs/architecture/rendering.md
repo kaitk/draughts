@@ -1167,8 +1167,8 @@ and a strength over its look's in `render3d::window_view` and `sun_veil`, 1 as m
   dust; `--lace-hang`, `--lace-sun`, `--lace-scatter`, `--sun-veil`, `--glass-film`,
   `--scratches` set each, 0 off, and `--view table-window` is the view from a chair behind
   the games table into the middle window.
-- **The maple as geometry** (the light tuner's `--tree-draw off|wood|all`, off by default
-  and in the app; `src/model3d/tree_mesh.goose`, `render3d::tree_geometry`,
+- **The maple as geometry** (the light tuner's `--tree-draw off|wood|all`, `all` by default
+  in the tuner with `--tree-wind on` and its whole-maple shadow, off in the app; `src/model3d/tree_mesh.goose`, `render3d::tree_geometry`,
   `shaders::TREE_*`): the old-leader maple grown whole, culled to what the windows show or
   cast through them, drawn in the board's pass after the room's opaque groups. Its trunk,
   limbs and branches are tubes with a bark tile made at startup; its branchlets and twigs
