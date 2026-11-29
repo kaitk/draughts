@@ -57,8 +57,12 @@ this file's history (e591a1cb's file has them all). `--refl off` gives the box b
   the sky, so those rays stay turned back into the niche. Needs the view out by direction,
   as the floor's `outside_map`.
 - The floor's sheen at a quarter size no longer follows each plank's tilt (up to 31 levels
-  on 0.1% of the pixels against the per-pixel version, as Cycles' untilted floor): awaiting
-  the user's OK.
+  on 0.1% of the pixels against the per-pixel version, as Cycles' untilted floor). Kept so
+  (2026-11-29): the map read where the flat reflection turns as far as the film's (a screen
+  shift by the reflection's gradients) cost 0.3 ms looking down at 1440p and moved the
+  picture further from the per-pixel version, not nearer (the room view 61,240 pixels over 8,
+  up to 72 levels, against the smooth sheen's 10,391; the corner 7,631 against 379), the
+  shift also moving the floor point and crossing the map's edges. Per pixel costs 4 ms.
 - The walls' pipeline spills 80 bytes from the window wall's reflection (`refl_seen`'s
   `refl_wall` and `refl_lace`; with `refl_look`'s box alone it spills nothing). The code is
   reachable, so no lean trim; the walls cost about 2.9 ms of the room view at 1440p. A cut
@@ -72,6 +76,7 @@ this file's history (e591a1cb's file has them all). `--refl off` gives the box b
   parked, the user's choice.
 - The bake's floor reads lighter and more orange than the room's.
 - The floor's diffuse light by the near window's wainscot is half Cycles' (task 122).
+- The blind review's regressions (2026-11-29), open for another session:
 - Brass from afar overshoots 2.4 times in the corner and room views (the door lever glints gold, Cycles' dim brown); the window hardware 2.6 times in the grazing view under a window.
 - Speckled brass hinges.
 
