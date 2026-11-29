@@ -233,10 +233,12 @@ Comparison page with large side-by-side panels and an interactive specular flipp
 
 ### Changes
 
-- **Darker sunlight reflectance (`TREE_WOOD_FRAG`):** lowered linear albedos ~50% into the
-  lower dark-bark half of Juola et al. 2022's 0.05–0.15 range: crests `(0.058, 0.051, 0.044)`,
-  warm `(0.065, 0.051, 0.039)`, cool `(0.053, 0.052, 0.047)`, flanks `(0.034, 0.030, 0.025)`,
-  furrows `(0.016, 0.013, 0.011)`, young `(0.055, 0.052, 0.045)`, lichen `(0.092, 0.102, 0.078)`.
+- **Darker sunlight reflectance (`TREE_WOOD_FRAG`):** lowered linear albedos into the
+  lower dark-bark half of Juola et al. 2022's 0.05–0.15 range (tuned +15% after the user's
+  near-window check so the room-facing trunk reads clearly without bleaching the sunlit
+  side): crests `(0.067, 0.059, 0.051)`, warm `(0.075, 0.059, 0.045)`, cool
+  `(0.061, 0.060, 0.055)`, flanks `(0.039, 0.035, 0.029)`, furrows `(0.018, 0.015, 0.013)`,
+  young `(0.063, 0.060, 0.052)`, lichen `(0.106, 0.117, 0.090)`.
 - **Dual-layer anti-tiling & narrower ridges (`trees::bark_maple`, `TREE_WOOD_FRAG`):**
   tightened `MAPLE_PLATE_END` `28 → 23` mm (~11 ridges / 25 cm) and calmed crack lean
   (`0.42 → 0.26`) to remove wide V-chevron landmarks; blended a second texture layer in world
@@ -245,7 +247,7 @@ Comparison page with large side-by-side panels and an interactive specular flipp
   ratio, sampled with precomputed `textureGrad` derivatives (zero mip seams, physical offsets
   flipped in X and scaled in Y so slopes match across layers).
 - **Grain-coupled Estonian park moss (`--tree-moss 0.65`):** deep forest-moss colors
-  (`MAPLE_MOSS = (0.015, 0.028, 0.007)`, `MAPLE_MOSS_TIP = (0.032, 0.052, 0.011)`) driven by
+  (`MAPLE_MOSS = (0.017, 0.032, 0.008)`, `MAPLE_MOSS_TIP = (0.037, 0.060, 0.013)`) driven by
   anisotropic vertical runoff noise coupled with cork micro-relief and flanks before
   thresholding (eliminating soft camo-blob edges), darker damp bark around the moss border,
   lichen excluded under moss, and zero specular on moss (`spec_mask *= 1.0 - moss_amt`).
@@ -257,7 +259,8 @@ Comparison page with large side-by-side panels and an interactive specular flipp
 
 ### Measured tone (sRGB 0..255, `--tree-moss 0.65`)
 
-- 7 m sunlit park trunk: spec OFF med **76.8** (p95 **101.1**), spec 0.25 med **80.5** (p95 **104.9**); round 3 was med 122.1 (p95 152.3), round 2 was med 152.3 (p95 223.7); real park-sun / lawn-maple photos sit at med 73–75.
+- 7 m sunlit park trunk: spec OFF med **84.0** (p95 **109.6**; before +15% lift: 76.8 / 101.1; round 3: 122.1 / 152.3; round 2: 152.3 / 223.7).
+- Near-window room-facing trunk (`4.35,6.9,1.6`): med **37.7**, p5 **22.7**, p95 **100.3**; 2.5 m backlit: med **13.0**, p5 **1.0**, p95 **30.4**.
 - 2.5 m direct sun: spec OFF med **78.7** (p5 **1.0**, p95 **108.0**); spec 0.25 med **82.7** (p95 **111.8**); spec 0.50 med **86.6** (p95 **115.1**).
 - 2.5 m grazing sun: spec OFF med **16.1** (p95 **76.6**); spec 0.25 p95 **82.7**; spec 0.50 p95 **88.6**.
 - 2.5 m overcast: med **27.6** (p5 **1.0**, p95 **52.5**); 2.5 m backlit: med **10.1** (p5 **1.0**, p95 **25.4**).

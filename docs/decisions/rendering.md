@@ -2374,12 +2374,12 @@ to be is in tasks 042, 059, 071, 081, and 086.
   ~23 mm with calmer lean (0.26), blends a second mirrored (`-v_uv.x`, preserving integer
   wrap) and 0.74× vertically stretched layer in world space using `textureGrad` (killing
   repeating rings and triangles with zero mip seams), lowers linear albedos into the dark half
-  of Juola et al. 2022's 0.05–0.15 *Acer platanoides* range (crests 0.058/0.051/0.044, flanks
-  0.034/0.030/0.025, furrows 0.016/0.013/0.011; 7 m sunlit median 77 matching park-sun
-  photos), couples vertical-runoff moss colonies (`--tree-moss 0.65`, deep forest green,
-  darker damp edge, zero specular) to the bark's grain before thresholding, and keeps
-  age-scaled Oren-Nayar, optional horizon-masked dry GGX (`--tree-spec 0` or `0.25`), and
-  zero scattering on mature bark. Startup 66.8 ms on the PC; 2560 × 1600 HDR frame 1.30 ms on
+  of Juola et al. 2022's 0.05–0.15 *Acer platanoides* range (crests 0.067/0.059/0.051, flanks
+  0.039/0.035/0.029, furrows 0.018/0.015/0.013; 7 m sunlit median 84, near-window 38),
+  couples vertical-runoff moss colonies (`--tree-moss 0.65`, deep forest green, darker damp
+  edge, zero specular) to the bark's grain before thresholding, and keeps age-scaled
+  Oren-Nayar, optional horizon-masked dry GGX (`--tree-spec 0` or `0.25`), and zero
+  scattering on mature bark. Startup 66.8 ms on the PC; 2560 × 1600 HDR frame 1.30 ms on
   RTX 4090. Rejected: lowering `Room.outside` (moves the sky and leaves), `sin`-based 3D
   shader hashing (cell-boundary seam on Vulkan), scaling `v_uv.x` by a non-integer (seams
   odd-`rounds` limbs), smooth single-layer vertical slip alone (still repeated rings around

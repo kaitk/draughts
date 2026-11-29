@@ -286,15 +286,15 @@ let TREE_WOOD_FRAG = """
     // Rebuilt Norway maple bark palette (task 132, linear reflectance in the lower dark-bark
     // half of Juola et al. 2022's 0.05-0.15 range for mature Acer platanoides, matching the
     // Estonian park maple photos without blowing out in direct sunlight).
-    const vec3 MAPLE_CREST = vec3(0.058, 0.051, 0.044);
-    const vec3 MAPLE_WARM = vec3(0.065, 0.051, 0.039);
-    const vec3 MAPLE_COOL = vec3(0.053, 0.052, 0.047);
-    const vec3 MAPLE_FLANK = vec3(0.034, 0.030, 0.025);
-    const vec3 MAPLE_FURROW = vec3(0.016, 0.013, 0.011);
-    const vec3 MAPLE_YOUNG = vec3(0.055, 0.052, 0.045);
-    const vec3 MAPLE_LICHEN = vec3(0.092, 0.102, 0.078);
-    const vec3 MAPLE_MOSS = vec3(0.015, 0.028, 0.007);
-    const vec3 MAPLE_MOSS_TIP = vec3(0.032, 0.052, 0.011);
+    const vec3 MAPLE_CREST = vec3(0.067, 0.059, 0.051);
+    const vec3 MAPLE_WARM = vec3(0.075, 0.059, 0.045);
+    const vec3 MAPLE_COOL = vec3(0.061, 0.060, 0.055);
+    const vec3 MAPLE_FLANK = vec3(0.039, 0.035, 0.029);
+    const vec3 MAPLE_FURROW = vec3(0.018, 0.015, 0.013);
+    const vec3 MAPLE_YOUNG = vec3(0.063, 0.060, 0.052);
+    const vec3 MAPLE_LICHEN = vec3(0.106, 0.117, 0.090);
+    const vec3 MAPLE_MOSS = vec3(0.017, 0.032, 0.008);
+    const vec3 MAPLE_MOSS_TIP = vec3(0.037, 0.060, 0.013);
     // The detail's relief at its full strength: the cork's fine relief and the secondary
     // cracks' depth, millimetres a unit of the texel.
     const float BARK_FINE_MM = 0.7;
