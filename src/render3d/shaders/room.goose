@@ -870,16 +870,34 @@ let ROOM_FRAG = """
         float a = max(shell.y + shell_glass.x - d, 0.0);
         float b = max(d - shell.y, 0.0);
         float across = (n.y != 0.0 ? shell_niche.z : 2.0 * shell_niche.x) * metre;
-        float fg = 0.5 - 0.5 * a / sqrt(a * a + across * across);
         float fr = 0.5 - 0.5 * b / sqrt(b * b + across * across);
+        // The glass seen from q spans the angles from the lining's normal φ0 = atan(a / W) to a
+        // right angle, each ½ cos φ dφ of q's view; past the inner pane, the box window's
+        // cavity (D between the panes) hides the outer opening below φ1 = atan((a + D) / W),
+        // where q sees the cavity's lining, lit by half the window's light. Above it the
+        // window's light comes through the two panes at the glass's angle of incidence
+        // 90° − φ, each pane's two faces taking Schlick's Fresnel (glass's f0 0.04).
+        float cavity = max(shell_glass.y - shell_glass.x, 0.0);
+        float s0 = a / sqrt(a * a + across * across);
+        float s1 = (a + cavity) / sqrt((a + cavity) * (a + cavity) + across * across);
+        float fg = 0.5 - 0.5 * s0;
         float fo = max(1.0 - fg - fr, 0.0);
+        float phi1 = asin(s1);
+        float step_ = (0.5 * PI - phi1) * 0.25;
+        float through = 0.0;
+        for (int i = 0; i < 4; i++) {
+            float phi = phi1 + (float(i) + 0.5) * step_;
+            float t = 1.0 - (0.04 + 0.96 * pow(1.0 - sin(phi), 5.0));
+            through += 0.5 * cos(phi) * step_ * t * t * t * t;
+        }
+        float by_cavity = 0.5 * (s1 - s0) * 0.5 * NICHE_ALBEDO.g;
         vec3 face = q + out_w * (shell.y - d);
         vec3 pane = q + out_w * a;
         vec3 window = room_irradiance(vec3(dot(pane.xz, axes.xy), pane.y, dot(pane.xz, axes.zw)), out_w);
         vec3 room = room_irradiance(vec3(dot(face.xz, axes.xy), face.y, dot(face.xz, axes.zw)), -out_w);
         float nol = max(dot(n, light_dir.xyz), 0.0);
         vec3 sun = room_sun_color(room_sun.x) * (light_dir.w * shell_sun.y * nol / PI * NICHE_SUN_LETS);
-        return NICHE_ALBEDO * (fg * window + fr * room + sun) / (1.0 - NICHE_ALBEDO * fo);
+        return NICHE_ALBEDO * ((through + by_cavity) * window + fr * room + sun) / (1.0 - NICHE_ALBEDO * fo);
     }
     // What r from p sees where it meets the window wall's face at hw: the niche goes on behind
     // the face, so within a niche's outline r reaches the glass (the map there) or first

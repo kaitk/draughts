@@ -124,6 +124,23 @@ The floor's wax reads the baked map; nothing else does yet. `--refl off` gives t
     Cycles' 130,81,35). What is left: the window's light reaches the lining beside the glass at
     a grazing angle, through both panes' Fresnel and past the box window's cavity between
     them, not face on as the probe at the glass has it. Not committed.
+    The window's light on the lining at its angle (committed): of the glass the lining sees
+    (φ from its normal, ½ cos φ dφ each), what lies past the box window's cavity's edge comes
+    through both panes' four faces at the glass's incidence (Schlick, f0 0.04), the rest is
+    the cavity's lining at half the window's light. In the reference view it changes 162
+    pixels (at most 21 levels): linear 0.133, 0.054, 0.011 → 0.098, 0.038, 0.007, Cycles 0.107,
+    0.035, 0.006. The brass's lining light by the glass barely moves: there the sun dominates
+    (its term 0.38 against the window's 0.04 and the room's 0.01–0.02, the reflected light's
+    median), and the sun reaches it: a shadow test (its line from q to the outer glass inside
+    the opening) leaves those points lit, while elsewhere it darkened 1,084 pixels of the
+    walls by the windows away from Cycles (red 0.090 → 0.067 against 0.130), so not committed.
+    What makes the brass's highlight ratio now: less its peaks than its body. Linear green,
+    median / 95th percentile, Cycles / committed / on the map: handle 0.068/0.223,
+    0.031/0.386, 0.022/0.361; rods low 0.087/0.205, 0.165/0.468, 0.044/0.366; sunlit grip
+    0.133/0.371, 0.125/0.521, 0.067/0.468; the reference 0.087/0.376, 0.080/0.397, 0.109/0.392.
+    The peaks are 1.0–2.5 times Cycles', the body on the map 2–3 times darker: the
+    room-facing reflection (the map from inside the niche, about 0.6 of Cycles' light there
+    against the probes' irradiance), which the map's level toward the room sets.
 - [ ] 5. Phones (its size, the A33), ngfx at parity, the bake's time; the decision and the
   architecture docs.
 
