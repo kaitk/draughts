@@ -393,6 +393,17 @@ Numbers are the app over Cycles in linear light at the reference view under the 
   tracer's (16,1,5 and 13,1,5): the casements' members seen at a slant from inside the niche,
   which the bake's direction tables (`sky_through`) take as from the room — with the
   members as cells, not now.
+- The far wainscot's read (2026-11-29, `build/lace-room/lr read --air`, 18 points over the
+  reference view's box at 16,384 paths, and a scratch build without the surfaces' own sun):
+  in the app it is all the probes' light (no direct sun lands there; Cycles' direct there is
+  the sky past the lace). What ROOM_FRAG's `baked_light` reads at the panelling (its point a
+  half cell out along the normal, trilinear) is 1.46 of the tracer at the panel's face. Of
+  that: the panels stand 3–6 cm proud of the wall, so the lookup takes 10–25% of the next
+  column in, 0.45 m out, about twice as bright; the settled probe 0.15 m out holds 1/0.87 of
+  the light at the face. Options, each touching every wall: snap the lookup along a face-
+  aligned geometric normal to the face's own probe layer (one clamp in `baked_light`, but
+  its callers pass the normal-mapped normal), or the near faces' exact terms gathered at the
+  face rather than at the probe.
 - The lace in shade's per-vertex sun: not lean (each vertex's own sun through the casement's
   members and the tree), left.
 - The niche's lining (2026-11-29, the casement view, Cycles at 128 samples): the app's plaster
