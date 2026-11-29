@@ -424,6 +424,18 @@ Numbers are the app over Cycles in linear light at the reference view under the 
   lace 1.75 → 1.35, low 2.15 → 1.61, along the window wall 1.45 → 1.08). The bake 277 → 357
   ms. On the way (f688519e) a lace band split near a probe lay on its side; the low view's
   pier beside the lace 0.97 → 0.71 of Cycles: the 0.97 was that band's extra lace light.
+- The casements' members and the windows' deep faces (2026-11-29, the tracer's light by the
+  face a ray meets first, `build/lace-room/lr src --air`): at the ceiling probe 11,8,12 looking
+  down, of the 0.005 the bake lacks, the faces turned sideways (the casements' stiles and the
+  reveals beside and past the inner glass) 0.0029, those facing up (the casements' rails, the
+  sill between the panes) 0.0012, the room-facing fronts 0.0006; half of it lies past the
+  inner glass, between the panes, where the bake has no cells (the niche's cells stop at the
+  inner glass). The plan: cells for the space between the panes (its sill, reveals and head,
+  as NICHE_CELLS), lit by the sky through the outer glass (sky_on from the outer pane) and the
+  sun's rays traced on past the inner glass (sun_patches starts there), seen from the room and
+  the niche through the inner pane (PANES, members_let); and the inner casement's stiles and
+  rails as sideways and upward cells beside its front's (CASE_C0). Bake time only; about 200
+  to 300 lines.
 - The lace in shade's per-vertex sun: not lean (each vertex's own sun through the casement's
   members and the tree), left.
 - The niche's lining (2026-11-29, the casement view, Cycles at 128 samples): the app's plaster
