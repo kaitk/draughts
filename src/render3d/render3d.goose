@@ -4695,7 +4695,8 @@ fn meter_of(b: room_light::Bounce&, gain: f32) -> f32 {
     var area: f32 = 0.0;
     for c in room_light::LACE_C0 {
         let a = b.cells[c].area;
-        // Not the inner casements' fronts (niche_light), whose sunlit tops and sides they carry.
+        // Not the casements' members or the sills' noses (niche_light), which the meter took
+        // without.
         guard a > 0.0 && (c < room_light::CASE_C0 || c >= room_light::TABLE_C) else { continue; }
         let l = b.seen[c] + b.sun[c] * (gain / (PI * a));
         sum += a * log2(max(0.2126 * l.x + 0.7152 * l.y + 0.0722 * l.z, 1e-8));

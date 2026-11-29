@@ -840,7 +840,10 @@ it) and a CPU tracer for points and probes (`tools/path_trace.goose`).
   direction through the glass (`room_light::sky_along`), the sun's patches, and the light
   thrown on at the surfaces' albedos with no gain or caps. The stove stops the sun's rays;
   the table's sides stop them and throw them back as patches. The table's top and the chairs'
-  seats (as discs) hide what lies past them from the probes under them. A probe before a wall, the floor or
+  seats (as discs) hide what lies past them from the probes under them. The casements'
+  members are cells by the way their faces look, lit by the sky through the panes, the sun
+  they catch and each other, and seen from the room past each other's depth. A probe before a
+  wall, the floor or
   the ceiling holds that face's own light as it falls on the face. The lace has one description
   shared with the tracer and Cycles: its open share from its mask, its thread sending 0.65 of
   what it stops on into the room and the rest back. In the bake each band of a panel throws
@@ -876,8 +879,8 @@ it) and a CPU tracer for points and probes (`tools/path_trace.goose`).
   tuner's camera (its metered exposure, AgX and grade), so only the light differs. At the
   reference view the app's sunlit floor is within 10% of Cycles' light, and the light the
   lace throws into the room within 15% of Cycles' on the ceiling, the floor and the far
-  wainscot. The paper in shade and the ceiling are 0.6 to 0.7 of Cycles' light, the paper
-  short of its print's reflection; the far wainscot is 1.5 times it and the rug about twice.
+  wainscot. The paper in shade is 0.7 of Cycles' light, short of its print's reflection, and
+  the ceiling 0.8; the wainscot is 1.2 times it and the rug about 1.8.
 
 ### The library's bookcases and books
 

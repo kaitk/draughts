@@ -2586,6 +2586,21 @@ to be is in tasks 042, 059, 071, 081, and 086.
   overshoot moved toward Cycles (the far wainscot 1.41 → 1.12, the rug 2.17 → 1.73, the floor
   in shade 1.11 → 1.03); the shade 1 to 4% darker overall, the paper 0.70 → 0.66 and the
   ceiling 0.70 → 0.68, the room's own shortfall. The bake about 80 ms longer.
+- The casements' members are cells of the bake (2026-11-29, task 122;
+  `room_light::make_member_cells`, `member_sun`, under `--light physical`): both casements'
+  faces by the way they look (the inner's front, sides, tops and back toward the outer; the
+  outer's front, sides and tops), by a fifth of the height and half, 90 a window. Tables made
+  once from the members' boxes give each cell its sky by direction through the panes, the
+  share of its view each other member cell fills, and the share a line toward the room passes
+  from, by its slopes; the sun's rays light the face each meets first. The sills' noses in the
+  room are cells too. Replaces the inner casement's front cells and its sunlit tops' and
+  sides' patches. Rejected: cells for the lining between the panes, which the room doesn't see
+  (the inner frame hides it); what lights the room from past the inner glass is the outer
+  casement, lit by the inner's sunlit back. Against the tracer the probes toward the windows
+  0.82 → 1.01 of its light, down 0.78 → 0.93; the reference view's ceiling 0.68 → 0.83 of
+  Cycles', the paper in shade 0.62 → 0.69. The shade 2 to 4% brighter, so the overshoots from
+  other causes (the rug, the floor's band) grow by as much. The bake 90 ms longer once a run
+  for the tables.
 - Open: at rest the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3 (task 042).
 

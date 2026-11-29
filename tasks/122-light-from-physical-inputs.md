@@ -436,6 +436,35 @@ Numbers are the app over Cycles in linear light at the reference view under the 
   the niche through the inner pane (PANES, members_let); and the inner casement's stiles and
   rails as sideways and upward cells beside its front's (CASE_C0). Bake time only; about 200
   to 300 lines.
+- The casements' members as cells (2026-11-29, built; `room_light::make_member_cells`,
+  `member_sun`; the decision in `docs/decisions/rendering.md`). The plan's cells between the
+  panes were not built: by the tracer's first hits (`build/lace-room/lr src --air`, binned by
+  depth) nothing between the casements' frames (0.43 to 0.55 m in) is seen from the room, the
+  inner frame's jambs and foot hide the lining there. What past the inner glass lights the
+  room is the outer casement's front, sides and tops, the front lit by the inner casement's
+  sunlit back. Built instead: both casements' faces by the way they look (the inner's front,
+  ±x sides, tops and back; the outer's front, sides and tops), by a fifth of the height and
+  half, 90 cells a window, with geometry-only tables made once from the members' boxes (16
+  points a cell): its sky by direction through the panes, the share of its view each other
+  member cell fills, and the share a line toward the room passes from by its slopes (17 × 17,
+  closer square on); the sun's rays give the face each meets first its share; the sills' noses
+  in the room as cells too. Each cell's light against the tracer at its own points (`lr
+  mface`, 512 paths): by way 0.75 to 1.21 (the outer's -x sides 0.75, the heads' tops 2 to 3.6,
+  little area). The bake inside the tracer at 560 probes × 4 axes (16,384 paths), bake over
+  tracer, before → after: toward the windows 0.82 → 1.01 (before the window wall 0.72 →
+  0.99), down 0.78 → 0.93, up 0.80 → 0.90, away from the window wall 0.75 → 0.77 (the room's
+  own sources short there: the ceiling's and the hall wall's cells about 0.8, one bounce). At
+  the ceiling probe 11,8,12 down 0.82 → 1.07, the close probe toward the middle window 14,4,10
+  0.59 → 0.90. Through the camera (dba4852a → the commit, `build/lace-room/vcmp.py`,
+  `lin2.py`): the reference view's ceiling 0.68 → 0.83 of Cycles, the paper in shade 0.62 →
+  0.69, the door in shade 0.73 → 0.78, the tapestry 0.99 → 1.07, the wainscot 1.11 → 1.19, the
+  rug 1.73 → 1.76; each view's median block 2 to 4% brighter (reference 0.94 → 1.00, room 0.87
+  → 0.92, lace 0.81 → 0.85); the low view's blocks by the pier and lace 0.62 → 0.76 and 0.54 →
+  0.63. Not met: blocks that overshot before grow by the same 3 to 4% (close 1.52 → 1.78 and
+  2.16 → 2.44 by the chairs' feet, low 2.44 → 2.63, graze 3.03 → 3.29 on the floor's band, room
+  2.45 → 2.92 at the ceiling's corner), seven blocks newly over 1.25; the graze view 17 blocks
+  away, 5 toward. The bake 342–357 → 442 ms (the tables 90 ms once a run, in the first light;
+  the bounces +8, the half grid +17, the probes −20 with the members' patches gone).
 - The lace in shade's per-vertex sun: not lean (each vertex's own sun through the casement's
   members and the tree), left.
 - The niche's lining (2026-11-29, the casement view, Cycles at 128 samples): the app's plaster
@@ -481,7 +510,9 @@ In this order:
    gloss, the two glossy views checked to mean the same first.
 2. The rug and the wainscot by the chairs: the chairs as occluders in the bake (as the
    table's top), or measured to leave; the far wainscot's coat against Cycles'.
-3. The casements' members and the niches' inner faces by the glass as cells lit by the sky.
+3. The casements' members as cells: done (2026-11-29). Left: the overshoots it grew (the rug,
+   the floor's band, the ceiling's corner in the room view), the room's own sources at about
+   0.8 of the tracer at the walls (a second bounce?).
 4. The floor's band (task 131, step 3c), then the wainscot's panel edges.
 5. The board's colours under the light grade, measured again before any change.
 6. The other seasons' air and grade: ask the user for the order and references.
