@@ -2016,8 +2016,9 @@ fn gather_cells(sun: Sun, bounce: Bounce&, wins: room_shell::Opening[3]&, p: flo
         let side = sqrt(b.area);
         let wide = cell_sides(b, j);
         if gather_exact && dot(v, v) < 4.0 * side * side {
-            // Split in its plane, along the plan's axes it lies across.
-            let ta = if abs(b.normal.z) > 0.5 { float3 { 1.0, 0.0, 0.0 } } else { float3 { 0.0, 0.0, 1.0 } };
+            // Split in its plane, along the plan's axes it lies across (a lace band across
+            // the wall and up, as cell_sides gives its sides).
+            let ta = if abs(b.normal.z) > 0.5 || j >= LACE_C0 { float3 { 1.0, 0.0, 0.0 } } else { float3 { 0.0, 0.0, 1.0 } };
             let tb = cross(b.normal, ta);
             let each = b.area / (SPLIT * SPLIT);
             for sj in SPLIT {
