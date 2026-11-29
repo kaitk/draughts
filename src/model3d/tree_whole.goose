@@ -111,6 +111,34 @@ let OAK_HABIT = Habit {
 // toward the ground by Weber and Penn's AttractionUp y (negative) times its declination over
 // its segments, less in wood thicker than HANG_RADIUS (ez-tree's force by radius); z the most slope of the wood they leave (|dir.y|) counted level, w the
 // offspring's share of y, so they spread from the hanging axis into a fan.
+// The skeleton, task 133:
+// pipe: decurrent trunk handover and pipe-model radii (x: pipe exponent, 0 off, ~2.1-2.5
+// da Vinci / Murray; y: fork deflection in radians at full share, 0 off, turning the
+// continuing parent slightly away from heavy side limbs into natural Y-forks; z: trunk
+// tip radius floor against girth, 0 pure pipe; w: terminal length power, 0 equal per tip,
+// 1 proportional to terminal segment length).
+// wander: continuous correlated heading meander along branches in place of uncorrelated
+// per-step crook noise (x: meander amplitude scaling Habit.crook, 0 off; y: correlation
+// persistence 0..0.9 across consecutive segments; z: vertical damping 0..0.95 on limbs and
+// branches; w: slow heading drift 0..0.5 so a limb can arc broadly without spiraling).
+// crown_profile: species height-vs-width crown envelope and soft length targeting replacing
+// hard ellipsoid chopping (x: arc-length boost over straight-ray reach, 0 off = legacy
+// ellipsoid; y: height fraction 0..1 where crown is widest; z: base fullness 0..1 at fork
+// height; w: upper dome roundness exponent, ~0.55 broad dome .. ~1.0 oval).
+// hierarchy: sibling vigor hierarchy and length-proportional children (x: skewed vigor
+// spread 0..1 so a few strong scaffolds dominate; y: child count scaled by branch length
+// 0..1; z: outward bias 0..1 on order-2+ forks away from the trunk; w: low-limb extra reach
+// boost 0..1 for wide-base open-grown species).
+// clear: interior and inter-limb space clearing before pipe radii (x: inward-pointing
+// interior branch drop 0..1; y: order-2 inter-limb competition spacing / H; z: order-3
+// competition spacing / H; w: trunk-corridor clearance radius / H).
+// climb: height-aware phototropism along limbs (x: low-limb rise at fork height, 0 off =
+// constant Habit.rise[1]; y: high-limb rise near crown top; z: fraction along limb where
+// upward climb begins, default 0.25; w: level-2 upward phototropism scale in upper crown).
+// droop: calibrated young-wood gravity droop (x: fine-wood gravity scale on level >= 2,
+// 0 off = legacy CORRECT_YOUNG 0.85 / CORRECT_OLD 0.25; y: young-wood upward correction
+// 0..0.95; z: old-wood upward correction 0..0.95; w: share of Habit.sag kept on level >= 2
+// when gravity > 0).
 struct Growth {
     elbows:        float4 = float4 { 0.0, 0.0, 30.0, 50.0 },
     gravity:       f32    = 0.0,
@@ -121,6 +149,13 @@ struct Growth {
     elbow_plane:   f32    = 0.0,
     limb_angle:    float4 = float4 { 0.0, 110.0, 80.0, 0.0 },
     hanging_twigs: float4 = float4 { 0.0, -1.5, 0.45, 0.3 },
+    pipe:          float4 = float4 { 0.0, 0.0, 0.0, 0.0 },
+    wander:        float4 = float4 { 0.0, 0.0, 0.0, 0.0 },
+    crown_profile: float4 = float4 { 0.0, 0.0, 0.0, 0.0 },
+    hierarchy:     float4 = float4 { 0.0, 0.0, 0.0, 0.0 },
+    clear:         float4 = float4 { 0.0, 0.0, 0.0, 0.0 },
+    climb:         float4 = float4 { 0.0, 0.0, 0.0, 0.0 },
+    droop:         float4 = float4 { 0.0, 0.0, 0.0, 0.0 },
 }
 
 // The maple's chosen presets (task 117 / 133 review, 2026-11-29): candidate 5 as the
@@ -176,6 +211,13 @@ fn growth_key(g: Growth) -> float2 {
     h = mix_growth(h, g.elbow_plane);
     h = mix_growth4(h, g.limb_angle);
     h = mix_growth4(h, g.hanging_twigs);
+    h = mix_growth4(h, g.pipe);
+    h = mix_growth4(h, g.wander);
+    h = mix_growth4(h, g.crown_profile);
+    h = mix_growth4(h, g.hierarchy);
+    h = mix_growth4(h, g.clear);
+    h = mix_growth4(h, g.climb);
+    h = mix_growth4(h, g.droop);
     return float2 { h >> 40, (h >> 16) & 0xFFFFFF };
 }
 
@@ -192,9 +234,10 @@ fn growth_preset_of(g: Growth) -> i64 {
     return MAPLE_PRESET_CUSTOM;
 }
 
-// Whether the grown skeleton is reshaped after growth (gravity, shedding): then the tree is
-// grown whole, reshaped, and culled after (keep_parts), not as it grows.
-fn reshaped(g: Growth) -> bool { g.gravity > 0.0 || g.shed.x > 0.0 }
+// Whether the grown skeleton is reshaped after growth (clearing, pipe model, gravity,
+// shedding): then the tree is grown whole, reshaped, and culled after (keep_parts), not
+// as it grows.
+fn reshaped(g: Growth) -> bool { g.gravity > 0.0 || g.shed.x > 0.0 || g.pipe.x > 0.0 || g.clear.x > 0.0 || g.clear.y > 0.0 || g.clear.z > 0.0 || g.clear.w > 0.0 }
 
 // The tree whole (grow_whole), in the tree's frame and world units.
 struct Whole {
@@ -284,10 +327,40 @@ fn seen(s: Sight&, c: float3, r: f32) -> bool {
 // Whether a ball at c of radius r casts on the map.
 fn casts(v: View&, c: float3, r: f32) -> bool { on_holes(v, on_map(v, c), r * spread(v)) }
 
+// Crown relative half-width (0..1) at normalized height `y_frac` under Growth.crown_profile.
+fn profile_width(w: Whole&, y_frac: f32) -> f32 {
+    let cp = w.growth.crown_profile;
+    let h0 = clamp(w.fork / max(w.height, 1.0), 0.05, 0.5);
+    let peak = clamp(cp.y, h0 + 0.04, 0.85);
+    let base_full = clamp(cp.z, 0.15, 1.0);
+    let top_exp = if cp.w > 0.0 { clamp(cp.w, 0.25, 2.0) } else { 0.65 };
+    if y_frac <= 0.02 || y_frac >= 1.02 { return 0.0; }
+    if y_frac < h0 {
+        let u = clamp((y_frac - 0.02) / max(h0 - 0.02, 0.05), 0.0, 1.0);
+        return base_full * (0.35 + 0.65 * u);
+    }
+    if y_frac <= peak {
+        let u = clamp((y_frac - h0) / max(peak - h0, 0.04), 0.0, 1.0);
+        return base_full + (1.0 - base_full) * sin(u * PI * 0.5);
+    }
+    let u = clamp((y_frac - peak) / max(1.0 - peak, 0.05), 0.0, 1.0);
+    let rem = max(1.0 - u * u, 0.0);
+    return pow(rem, top_exp);
+}
+
 // How far out inside the envelope a point is: 0 at its middle, 1 on its outside.
 fn crown_radius(w: Whole&, p: float3) -> f32 {
     let c = w.foot + w.middle;
     let dz = if p.z > c.z { w.crown.z } else { w.crown.w };
+    if w.growth.crown_profile.x > 0.0 {
+        let y_frac = (p.y - w.foot.y) / max(w.height, 1.0);
+        if y_frac >= 1.0 { return 1.0 + (y_frac - 1.0) * 4.0; }
+        if y_frac <= 0.04 { return 1.0 + (0.04 - y_frac) * 4.0; }
+        let pw = max(profile_width(w, y_frac), 0.06);
+        let x = (p.x - c.x) / (w.crown.x * pw);
+        let z = (p.z - c.z) / (dz * pw);
+        return sqrt(x * x + z * z);
+    }
     let x = (p.x - c.x) / w.crown.x;
     let y = (p.y - c.y) / w.crown.y;
     let z = (p.z - c.z) / dz;
@@ -369,8 +442,13 @@ fn grow_whole(t: Tree&, w: Whole, v: View, sight: Sight, cull: bool) {
         }
     }
     guard after else { return; }
+    if w.growth.clear.x > 0.0 || w.growth.clear.y > 0.0 || w.growth.clear.z > 0.0 || w.growth.clear.w > 0.0 {
+        clear_crowded(t, wh);
+        keep_parts(t, wh, vw, sg, false);
+    }
+    if w.growth.pipe.x > 0.0 { apply_pipe_model(t, wh); }
     if w.growth.shed.x > 0.0 { shed_shaded(t, wh); }
-    if w.growth.gravity > 0.0 { bend_by_weight(t, w.growth.gravity, w.growth.plates.x <= 0.0); }
+    if w.growth.gravity > 0.0 { bend_by_weight(t, w.growth.gravity, w.growth.plates.x <= 0.0, w.growth.droop); }
     keep_parts(t, wh, vw, sg, cull);
 }
 
@@ -452,11 +530,25 @@ recursive fn grow_part(t: Tree&, w: Whole&, v: View&, sight: Sight&, cull: bool,
     // far, then turns up late. A slow wave across it, its phase its own.
     let hanging = b.free && level == 1;
     let slender = clamp(b.length / (b.radius * 70.0), 0.4, 2.0);
-    // With the gravity layer on (bend_by_weight), it bends the grown wood instead of sag.
-    let sag = if hanging { w.hang_sag } else if w.growth.gravity > 0.0 { 0.0 } else { h.sag[level] * slender };
+    // With the gravity layer on (bend_by_weight), it bends the grown wood instead of sag,
+    // unless Growth.droop.w keeps a share of Habit.sag on fine branches (level >= 2).
+    let keep_sag: f32 = if w.growth.droop.x > 0.0 && level >= 2 { clamp(w.growth.droop.w, 0.0, 1.0) } else { 0.0 };
+    let sag = if hanging { w.hang_sag }
+              else if w.growth.gravity > 0.0 { h.sag[level] * slender * keep_sag }
+              else { h.sag[level] * slender };
     let hangs = b.hang_from >= 0;
-    let rise = if hanging { 0.32 } else if hangs { 0.0 } else { h.rise[level] };
-    let rise_from: f32 = if hanging { 0.6 } else { 0.4 };
+    let climb_on = w.growth.climb.x != 0.0 || w.growth.climb.y != 0.0;
+    let h_frac = clamp((b.at.y - w.foot.y - w.fork) / max(w.height * 0.72 - w.fork, 1.0), 0.0, 1.0);
+    var rise = if hanging { 0.32 } else if hangs { 0.0 } else { h.rise[level] };
+    var rise_from: f32 = if hanging { 0.6 } else { 0.4 };
+    if climb_on && !hanging && !hangs {
+        if level == 1 {
+            rise = w.growth.climb.x + (w.growth.climb.y - w.growth.climb.x) * h_frac;
+            rise_from = if w.growth.climb.z > 0.0 { clamp(w.growth.climb.z, 0.05, 0.75) } else { 0.25 };
+        } else if level == 2 && w.growth.climb.w != 0.0 {
+            rise = h.rise[level] * (1.0 - w.growth.climb.w) + w.growth.climb.w * h_frac * 0.35;
+        }
+    }
     let phase = roll(d) * TAU;
     let wave_turn = roll(d) * TAU;
     let slack = if b.free { HANG_SLACK } else { 1.06 };
@@ -484,14 +576,51 @@ recursive fn grow_part(t: Tree&, w: Whole&, v: View&, sight: Sight&, cull: bool,
     var stubs:       Segment[..6] = [];
     var stub_attach: i32[..3]     = [];
     var thinner:     f32          = 1.0;
+    let wander_on = w.growth.wander.x > 0.0;
+    var wd = Dice { mixed(b.dice ^ 0x7A4D3E1C9B) };
+    var sway = float3_0;
+    var goal = dir;
+    let wander_persist = clamp(w.growth.wander.y, 0.0, 0.9);
+    let wander_flat = clamp(w.growth.wander.z, 0.0, 0.95);
+    let wander_drift = clamp(w.growth.wander.w, 0.0, 0.8);
+    let wander_amp = h.crook[level] * w.growth.wander.x;
+    let wander_kick = wander_amp * sqrt(max(1.0 - wander_persist * wander_persist, 0.05));
+    let trunk_fork_f = if level == 0 { clamp(w.fork / max(b.length, 1.0), 0.0, 0.9) } else { 0.0 };
+    if wander_on && wander_amp > 0.0 {
+        var k0 = roll_ball(wd);
+        if level > 0 { k0.y *= 1.0 - wander_flat; }
+        sway = (k0 - goal * dot(k0, goal)) * (wander_amp * 0.65);
+    }
     var n = 0;
     for i in segments {
         let f = (i + 0.5) / segments;
         let level_out = 1.0 - abs(dir.y);
         let side = turned(dir, PI * 0.5, wave_turn);
-        let bend = up * (rise * clamp((f - rise_from) / (1.0 - rise_from), 0.0, 1.0) - sag * f * (0.3 + level_out))
-                   + side * (h.wave[level] * sin(phase + i * 1.9)) + roll_ball(d) * h.crook[level];
-        dir = normalize(dir + bend);
+        let tropism = up * (rise * clamp((f - rise_from) / (1.0 - rise_from), 0.0, 1.0) - sag * f * (0.3 + level_out));
+        if wander_on {
+            goal = normalize(goal + tropism);
+            if wander_amp > 0.0 {
+                // Keep the trunk's lower bole below the fork steadier before it weaves into the crown.
+                let here = if level == 0 && f < trunk_fork_f { 0.25 } else { 1.0 };
+                var kick = roll_ball(wd);
+                if level > 0 { kick.y *= 1.0 - wander_flat; }
+                sway = sway * wander_persist + kick * (wander_kick * here);
+                sway = sway - goal * dot(sway, goal);
+                let sm = length(sway);
+                if sm > 2.2 { sway = sway * (2.2 / sm); }
+                if wander_drift > 0.0 && level > 0 {
+                    let drifted = normalize(goal + sway * (wander_drift * 0.35));
+                    // Prevent broad drift from ever folding backward past 75 deg off b.dir.
+                    if dot(drifted, b.dir) > 0.25 { goal = drifted; }
+                }
+                dir = normalize(goal + sway);
+            } else {
+                dir = goal;
+            }
+        } else {
+            let bend = tropism + side * (h.wave[level] * sin(phase + i * 1.9)) + roll_ball(d) * h.crook[level];
+            dir = normalize(dir + bend);
+        }
         // ez-tree's force by the section's radius: thick wood arches, thin wood hangs.
         if hangs {
             let share = if level == b.hang_from { 1.0 } else { w.growth.hanging_twigs.w };
@@ -521,8 +650,28 @@ recursive fn grow_part(t: Tree&, w: Whole&, v: View&, sight: Sight&, cull: bool,
             thinner *= 0.78;
         }
         let q = p + dir * step;
-        // Stopped at the crown's outside and at the house.
-        guard level == 0 || inside_crown(w, q, slack) else { break; }
+        // Stopped at the crown's outside and at the house. With Growth.crown_profile on,
+        // steer softly along the outer crown instead of hard-chopping crooked limbs early.
+        if w.growth.crown_profile.x > 0.0 && !b.free && level > 0 {
+            let cr = crown_radius(w, q);
+            if cr > 0.92 && level == 1 {
+                let to_in = float3 { w.foot.x + w.middle.x - q.x, 0.0, w.foot.z + w.middle.z - q.z };
+                let tl = length(to_in);
+                if tl > 1e-4 {
+                    let pull = clamp((cr - 0.92) * 0.45, 0.0, 0.35);
+                    goal = normalize(goal + (to_in / tl) * pull);
+                }
+            }
+            // Gently lift limbs that dip too close to the ground so low scaffolds sweep clear.
+            let floor_y = w.foot.y + w.fork * 0.75;
+            if q.y < floor_y && level == 1 {
+                let lift = clamp((floor_y - q.y) / max(w.fork * 0.5, 1.0), 0.0, 0.5);
+                goal = normalize(goal + up * lift);
+            }
+            guard cr <= 1.38 && q.y <= w.foot.y + w.height * 1.04 && q.y >= w.foot.y + w.height * 0.05 else { break; }
+        } else {
+            guard level == 0 || inside_crown(w, q, slack) else { break; }
+        }
         guard q.z > w.house + WALL_GAP else { break; }
         var rb = b.radius * (1.0 + (tip - 1.0) * (i + 1) / segments) * thinner;
         if level == 0 { rb *= flare(w, q); }
@@ -554,11 +703,27 @@ recursive fn grow_part(t: Tree&, w: Whole&, v: View&, sight: Sight&, cull: bool,
         else { add_cards(t, w, v, sight, cull, leaf_dice, points, dirs, n, b.tint, b.free, first); }
         return;
     }
-    let count = h.children[level];
+    let profile_on = w.growth.crown_profile.x > 0.0;
+    let hier = w.growth.hierarchy;
+    var count = h.children[level];
+    if hier.y > 0.0 && level >= 1 && level <= 3 {
+        // Scale child count proportionally to actual grown branch length against a
+        // level-typical length so long dominant limbs carry many branches and short ones few.
+        let ref_share: f32 = if level == 1 { 0.65 } else if level == 2 { 0.24 } else { 0.09 };
+        let ref_len = max(ref_share * w.height, 1.0);
+        let grown_len = step * n;
+        let ratio_len = clamp(grown_len / ref_len, 0.15, 2.2);
+        let eff_ratio = if level == 3 { sqrt(ratio_len) } else { ratio_len };
+        let scaled = h.children[level] * (1.0 + (eff_ratio - 1.0) * hier.y);
+        let max_kids = if level == 1 { 38 } else if level == 2 { 16 } else { 8 };
+        var k = clamp(floor(scaled + 0.5) as i64, 0, max_kids);
+        if h.paired[level] && k % 2 == 1 { k = min(k + 1, max_kids); }
+        count = k;
+    }
     let start = h.start[level];
     let paired = h.paired[level];
     let first_round = roll(d) * TAU;
-    let slots = if paired { (count + 1) / 2 } else { count };
+    let slots = max(if paired { (count + 1) / 2 } else { count }, 1);
     // The trunk's limbs from the fork to its top, in a spiral; if it stops short of the
     // crown's top (a fork), its last limb leads on.
     let fork_share = clamp(w.fork / b.length, 0.0, 0.95);
@@ -583,6 +748,19 @@ recursive fn grow_part(t: Tree&, w: Whole&, v: View&, sight: Sight&, cull: bool,
         let turn = if paired { slot * (PI * 0.5) + (c % 2) * PI } else { c * 2.39996 };
         let round = first_round + turn + roll_between(d, -0.35, 0.35);
         var cdir = turned(along, tilt, round);
+        // Outward bias on order-2+ forks (Growth.hierarchy.z): discourage shoots from diving
+        // straight back toward the trunk center.
+        if hier.z > 0.0 && level >= 1 && !b.free {
+            let rad_out = float3 { foot.x - w.foot.x, 0.0, foot.z - w.foot.z };
+            let rl = length(rad_out);
+            if rl > 1e-4 {
+                let out_h = rad_out / rl;
+                let inward = -dot(cdir, out_h);
+                if inward > 0.0 {
+                    cdir = normalize(cdir + out_h * (inward * 1.4 * hier.z));
+                }
+            }
+        }
         // A branch from a level limb's or branch's underside hangs, and its offspring with it.
         let hang_from = if hangs { b.hang_from }
                         else if w.growth.hanging_twigs.x > 0.0 && (level == 1 || level == 2) && !b.free && abs(along.y) < w.growth.hanging_twigs.z && cdir.y < 0.0 { level + 1 }
@@ -592,13 +770,40 @@ recursive fn grow_part(t: Tree&, w: Whole&, v: View&, sight: Sight&, cull: bool,
             let out = normalize(foot - (w.foot + w.middle));
             cdir = normalize(cdir + out * 0.35 + up * 0.15);
         }
+        // Skewed sibling vigor (Growth.hierarchy.x): mean ~1.0, many modest shoots and a few
+        // strong dominant scaffolds (strongest on limbs and order-2 sub-limbs).
+        var vigor: f32 = 1.0;
+        if hier.x > 0.0 && level <= 2 {
+            let u = roll(d);
+            let skewed = 0.42 + 1.74 * u * u;
+            let amp = if level == 2 { hier.x * 0.6 } else { hier.x };
+            vigor = 1.0 + (skewed - 1.0) * amp;
+        }
         let shape: f32 = if level == 0 { 1.0 } else { 1.0 - 0.45 * f };
-        var want = b.length * h.ratio[level] * shape * roll_between(d, 0.8, 1.15);
+        var want = b.length * h.ratio[level] * shape * roll_between(d, 0.8, 1.15) * vigor;
         if level == 0 { want = w.height * 1.2; }
-        let room = if b.free { want } else { crown_ahead(w, foot, cdir, want) };
-        let length = if level <= 1 && !b.free { room * roll_between(d, 0.88, 0.98) }
+        var length: f32 = 0.0;
+        if profile_on && !b.free {
+            let arc_boost = w.growth.crown_profile.x;
+            let room = crown_ahead(w, foot, cdir, max(want, w.height * 1.2));
+            if level == 0 {
+                // Low limbs get an optional extra reach boost (Growth.hierarchy.w) for wide-base species.
+                let low_boost = 1.0 + hier.w * max(1.0 - high * 2.2, 0.0);
+                let base_len = room * arc_boost * roll_between(d, 0.85, 1.02) * vigor * low_boost;
+                length = min(base_len, w.height * 1.25);
+            } else if level == 1 {
+                // Soft length targeting: let order-2 sub-limbs span their vigor/ratio range
+                // without straight-ray chopping, only softly bounded by the outer crown.
+                length = min(want, max(room * arc_boost * 1.15, want * 0.55));
+            } else {
+                length = min(want, max(room * arc_boost * 1.15, want * 0.65));
+            }
+        } else {
+            let room = if b.free { want } else { crown_ahead(w, foot, cdir, want) };
+            length = if level <= 1 && !b.free { room * roll_between(d, 0.88, 0.98) }
                      else if level == 2 { min(want, room * roll_between(d, 0.8, 0.97)) }
                      else { min(want, room * roll_between(d, 0.8, 1.0) + want * 0.15) };
+        }
         let thick = if leader && forks { 1.6 } else { 1.0 };
         let radius = max(radius_there * sqrt(h.share[level] * roll_between(d, 0.75, 1.25)) * thick, if level >= 3 { 0.06 } else { 0.12 });
         let dice = mixed(b.dice ^ ((c + 1) as u64 * 0x9E3779B97F4A7C15));
@@ -606,7 +811,8 @@ recursive fn grow_part(t: Tree&, w: Whole&, v: View&, sight: Sight&, cull: bool,
         var tint = b.tint;
         if level == 1 { tint += roll_between(d, -0.4, 0.4); }
         if level == 2 { tint += roll_between(d, -0.25, 0.25); }
-        let held = inside_crown(w, foot, if b.free { HANG_SLACK } else { 1.06 }) || level == 0;
+        let foot_slack = if b.free { HANG_SLACK } else if profile_on { 1.38 } else { 1.06 };
+        let held = inside_crown(w, foot, foot_slack) || level == 0;
         guard length > 1.0 && held else { continue; }
         // The core's twigs die back: the leaves stay in the shell.
         if level == 3 && !b.free && crown_depth(w, foot) > w.shell * 1.4 && roll(d) < 0.8 { continue; }

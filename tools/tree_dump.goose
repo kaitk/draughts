@@ -5,9 +5,13 @@
 // and how long each step took. Build it (C at -O2) for the times:
 //
 //   goose build -o build/tree_dump tools/tree_dump.goose && build/tree_dump OUT_DIR
+//       [--species maple|oak] [--preset plates|grav-shed|baseline] [--seed N] [--skeleton-only]
 //       [--elbows FEWEST,MOST,TURN_LO,TURN_HI] [--gravity STRENGTH] [--shed LIGHT,STUBS]
 //       [--plates ON,SPURS,NUDGE] [--tilt ON,SEASON,SAG] [--bend SHARE,TWIST]
 //       [--elbow-plane ON] [--limb-angle ON,DOWN,DOWN_V] [--hanging-twigs ON,ATTRACTION,LEVEL,TWIGS]
+//       [--pipe EXP,DEFLECT,TIP_FLOOR,LEN_POW] [--wander AMP,PERSIST,FLAT,DRIFT]
+//       [--crown-profile BOOST,PEAK_H,BASE_FULL,TOP_EXP] [--hierarchy VIGOR,LEN_KIDS,OUTWARD,LOW_BOOST]
+//       [--clear INWARD,GAP2,GAP3,TRUNK_GAP] [--climb LOW,HIGH,FROM,LVL2] [--droop SCALE,YOUNG,OLD,SAG]
 //       [--hangs N (the first N low limbs, 4)]
 //
 // The flags set the growth past the habit (trees::Growth, task 117; all off by default, as
@@ -136,6 +140,13 @@ fn main() {
     growth.elbow_plane = numbers(args, "--elbow-plane", float4 { growth.elbow_plane, 0.0, 0.0, 0.0 }).x;
     growth.limb_angle = numbers(args, "--limb-angle", growth.limb_angle);
     growth.hanging_twigs = numbers(args, "--hanging-twigs", growth.hanging_twigs);
+    growth.pipe = numbers(args, "--pipe", growth.pipe);
+    growth.wander = numbers(args, "--wander", growth.wander);
+    growth.crown_profile = numbers(args, "--crown-profile", growth.crown_profile);
+    growth.hierarchy = numbers(args, "--hierarchy", growth.hierarchy);
+    growth.clear = numbers(args, "--clear", growth.clear);
+    growth.climb = numbers(args, "--climb", growth.climb);
+    growth.droop = numbers(args, "--droop", growth.droop);
     let has_seed = has_flag(args, "--seed");
     let seed_override = numbers(args, "--seed", float4 { 11.0, 0.0, 0.0, 0.0 }).x;
     let hangs = if skeleton_only || species == "oak" { 1 } else { numbers(args, "--hangs", float4 { 4.0, 0.0, 0.0, 0.0 }).x as i64 };

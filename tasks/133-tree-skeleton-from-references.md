@@ -256,3 +256,69 @@ causes):
    cannot let limbs leave near level at every height while climbing by height in the
    crown; and `gravity = 1` zeroes `Habit.sag` while `CORRECT_YOUNG = 0.85` removes 85%
    of the bend under 2.5 cm radius, dropping order-2 droop from +21° to +2° (oak +14°).
+
+## Step 3: core skeleton rules behind `trees::Growth` switches (2026-11-29)
+
+Implemented all four shared skeleton rules in `src/model3d/tree_whole.goose` and
+`src/model3d/tree_skeleton.goose` behind `trees::Growth` switches (all zero / off by
+default, byte-identical verified against Step-2 baseline dumps for both oak and maple;
+`tree_junctions` shaped wood mesh verified clean on maple at 17.2 ms):
+
+1. **Decurrent trunk & pipe-model cross-section handover (`Growth.pipe`, `--pipe EXP,DEFLECT,TIP_FLOOR,LEN_POW`):**
+   `apply_pipe_model` computes radii bottom-up by $r_{\text{before}}^p = r_{\text{after}}^p + \sum r_{\text{child}}^p$
+   scaled to `w.girth` above the basal flare, keeping continuous `seg[i].rb == seg[i+1].ra`
+   and seamless handover into codominant top limbs (no blunt pole). When `pipe.y > 0`,
+   continuation segments deflect slightly away from heavy children proportional to their
+   pipe share (natural decurrent Y-forks, keeping every child foot on its `attach` segment).
+2. **Continuous correlated crookedness (`Growth.wander`, `--wander AMP,PERSIST,FLAT,DRIFT`):**
+   Replaces uncorrelated white-noise `crook` + single-plane `wave` with a bounded
+   AR(1)-correlated heading meander around the advancing limb axis (plus slow heading
+   drift capped against backward U-turns, and a steadier lower trunk below `fork`),
+   scaling with `Habit.crook[level]`. Eliminates spirals/pigtails while reaching oak's
+   `path/chord = 1.39` (limbs) / `1.29` (order 2) and mild organic curve (`1.03`) on maple.
+3. **Species crown profile, vigor hierarchy, length-proportional children & inter-limb clearing
+   (`Growth.crown_profile`, `Growth.hierarchy`, `Growth.clear`):**
+   - `crown_profile` replaces the symmetric ellipsoid and hard straight-ray chopping with
+     a species height-vs-width profile (`peak_h`, `base_full`, `top_exp`), arc-length
+     targeting (`arc_boost`) for crooked limbs, and soft outer-crown + ground-clearance
+     guidance.
+   - `hierarchy` adds skewed sibling vigor (`0.42 + 1.74 u²`), length-proportional child
+     counts (respecting `paired` opposite branching on maple), outward bias on order-2+
+     forks, and optional low-limb reach boost.
+   - `clear_crowded` runs before `apply_pipe_model` to prune inward-pointing interior
+     shoots, trunk-corridor invaders, and weaker order-2/3 branches contesting cells
+     already claimed by stronger limbs or siblings, opening dark gaps between major limbs.
+4. **Height-aware phototropism & calibrated young-wood gravity droop (`Growth.climb`, `Growth.droop`):**
+   - `climb` ramps limb phototropism smoothly from low (`climb.x`) to high (`climb.y`) in
+     the crown starting at `climb.z` along each limb.
+   - `droop` fixes `bend_by_weight` so reaction-wood recovery applies to each segment's
+     own local bend (rather than flipping child tips upward to undo parent limb sag), with
+     separate fine-wood gravity scale (`droop.x`) and young/old reaction-wood recovery
+     (`droop.y`, `droop.z`).
+
+Measured on Windows (`tools/tree_dump`, `-O2`, seed 11 unless noted; `OAK_HABIT`/`oak_whole`
+and `MAPLE_HABIT`/library `whole_tree` unchanged, differing only in `Growth` switches):
+
+- Oak R1–R4 flags: `--gravity 1 --shed 0.25,0.4 --pipe 2.45,0.5,0,1 --wander 3.8,0.52,0.25,0.30 --crown-profile 1.18,0.28,0.88,0.65 --hierarchy 0.85,1.0,0.55,0.12 --clear 0.65,0.060,0.028,0.10 --climb 0.08,0.95,0.20,0.0 --droop 4.0,0.20,0.88,0.25`
+- Maple R1–R4 flags: `--preset plates --pipe 2.2,0.40,0,1 --wander 3.2,0.62,0.25,0.18 --crown-profile 1.00,0.58,0.35,0.95 --hierarchy 0.35,1.0,0.35,0.0 --clear 0.45,0.055,0.025,0.07 --climb 0.30,0.72,0.22,0.35 --droop 1.5,0.45,0.80,0.15`
+
+| Measure | Oak splat (ref) | Oak R1 (pipe) | Oak R1+R2 (+wander) | Oak R1–R3 (+prof/hier/clr) | Oak R1–R4 (s11 / s7 / s19) | Maple R1–R4 | Maple base (cand. 5) |
+|---|---|---|---|---|---|---|---|
+| Growth time (ms) | – | 11.4 | 10.5 | 12.0 | 15.5 / 14.9 / 12.9 | 16.3 | 21.9 |
+| Segments / cards | 10,673 nodes | 44,475 / 38,845 | 43,985 / 34,214 | 15,632 / 12,302 | 15,005 / 12,030 | 13,837 / 13,623 | 35,112 / 36,328 |
+| Trunk `r@0.45H` / tip | 0.42 / 0.11@0.85H | 0.66 / 0.19@0.87H | 0.59 / 0.20@0.80H | 0.35 / 0.10@0.80H | 0.36 / 0.11@0.80H | 0.45 / 0.12@0.70H | 0.55 / 0.46@0.65H |
+| Crown width X, Z / H | 1.24, 1.23 | 1.20, 1.17 | 0.99, 1.10 | 1.34, 1.39 | 1.32, 1.41 | 1.08, 0.85 | 1.03, 0.76 |
+| Limb length / H | 0.634 (0.22–1.03) | 0.462 (0.31–0.66) | 0.527 (0.31–0.62) | 0.541 (0.26–0.91) | 0.541 (0.26–0.91) / s7 0.542 (0.43–1.00) | 0.466 (0.30–0.60) | 0.403 (0.34–0.53) |
+| Limb fork angle (°) | 88 (63–104) | 76 | 73 | 75 | 77 / s7 92 / s19 81 | 49 (36–54) | 53 (27–70) |
+| Limb chord elev (lo/mid/hi) | 0 / 15–35 / 35–50 | 6 / 17 / 25 | 14 / 9 / 16 | 15 / 18 / 25 | 15/21/30 (s7 -1/12/28, s19 19/22/45) | 43 / 53 / 69 | 30 / 35 / 75 |
+| Limb path / chord | 1.39 (1.18–1.70) | 1.11 | 1.31 | 1.34 | 1.39 (1.26–1.64) | 1.03 (1.01–1.06) | 1.01 (1.00–1.01) |
+| Limb share (`r²/R²`) | 0.26 (0.03–0.48) | 0.17 (0.07–0.58) | 0.16 (0.08–0.49) | 0.19 (0.05–0.73) | 0.20 (0.04–0.58) | 0.31 (0.07–0.79) | 0.21 (0.18–0.26) |
+| Limb continuation `r₁/r₀` | 0.95 (0.82–1.00) | 0.94 | 0.95 | 0.93 | 0.94 (0.78–0.98) | 0.95 (0.69–0.99) | 0.98 (0.96–0.99) |
+| Order-2 count (`r2`) | 156 | 389 | 395 | 191 | 176 (s7 192, s19 149) | 72 | 141 |
+| Order-2 length / parent | 0.20 (0.08–0.57) | 0.28 (0.20–0.37) | 0.27 (0.20–0.33) | 0.23 (0.13–0.49) | 0.25 (0.13–0.49) | 0.44 (0.26–0.63) | 0.43 (0.23–0.59) |
+| Order-2 droop (°) | 14 (-34–69) | 24 | 18 | 22 | 12 (-27–55) | 0 (-19–14) | -10 (-30–4) |
+| Order-2 path / chord | 1.25 (1.06–1.62) | 1.10 | 1.30 | 1.31 | 1.29 (1.16–1.44) | 1.02 (1.01–1.04) | 1.02 (1.01–1.04) |
+
+Comparison page updated at `build/notes/tree/skeleton-fit/index.html`. Ready for Step 4
+(retuning `MAPLE_HABIT` / maple `Whole` against the bare photo and reviewing in `light_tune`
+from `--view table-window` and outside).
