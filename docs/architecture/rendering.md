@@ -840,7 +840,8 @@ it) and a CPU tracer for points and probes (`tools/path_trace.goose`).
   direction through the glass (`room_light::sky_along`), the sun's patches, and the light
   thrown on at the surfaces' albedos with no gain or caps. The stove stops the sun's rays;
   the table's sides stop them and throw them back as patches. The table's top and the chairs'
-  seats (as discs) hide what lies past them from the probes under them. The casements'
+  seats (as discs) hide what lies past them from the probes under them; the legs under them
+  hide part of it, each ring of legs letting half through. The casements'
   members are cells by the way their faces look, lit by the sky through the panes, the sun
   they catch and each other, and seen from the room past each other's depth. A probe before a
   wall, the floor or
@@ -862,8 +863,11 @@ it) and a CPU tracer for points and probes (`tools/path_trace.goose`).
   narrowed by how much nearer the surface is to what it sees than the map's middle is). The
   map holds no view out: where a ray from the surface reaches a window's glass through its
   niche, the view's light is added there, and on the walls a ray into a niche that misses
-  the glass meets its reveal, sill or head, lit by the probes and the sun, and a ray past a
-  lace panel sees the cloth and what it lets through. On the coated floor the view's light
+  the glass meets its reveal, sill or head, and a ray past a lace panel sees the cloth and
+  what it lets through. The niche's lining is lit by the shares of its view the glass, the
+  niche's mouth and the lining across fill (`niche_lining`): the window's light through
+  both panes at the glass's angle and past the box window's cavity, the room's from the
+  probe at the mouth, and the sun through both casements as the point sees it. On the coated floor the view's light
   is the outside's by direction (`render3d::outside_map`: `model3d::outside_light` through
   the glazing, the casements' members hiding more of it at a slant, the lower sash's and the
   upper lights' apart), over the glass each floor point sees through each niche past the
@@ -890,7 +894,7 @@ it) and a CPU tracer for points and probes (`tools/path_trace.goose`).
   reference view the app's sunlit floor is within 10% of Cycles' light, and the light the
   lace throws into the room within 15% of Cycles' on the ceiling, the floor and the far
   wainscot. The paper in shade is 0.7 of Cycles' light, short of its print's reflection, and
-  the ceiling 0.8; the wainscot is 1.1 times it and the rug about 1.8. A wall square to an axis
+  the ceiling 0.8; the wainscot is 1.1 times it and the rug 1.2 to 1.5. A wall square to an axis
   reads its own probe layer, so panels standing out of it don't take the next layer in.
 
 ### The library's bookcases and books

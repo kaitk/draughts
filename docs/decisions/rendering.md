@@ -2639,6 +2639,31 @@ to be is in tasks 042, 059, 071, 081, and 086.
   down at 1440p, the floor's registers spilling again). At a quarter size it costs about
   0.1 ms looking down, and the sheen no longer takes each plank's tilt (Cycles' floor has
   none).
+- The coated floor draws with pipelines that hold only the map's lookup while the map is on
+  (2026-11-28, task 131; `FLOOR_REFL`, `render3d::floor_refl_only`, one for each of the
+  floor's pieces). The analytic box's lookups (`room_reflection`, `room_seen`,
+  `niche_seen`) never run there, but compiled in, they made the floor's three pipelines
+  spill 432 to 496 bytes of registers (Metal System Trace). Looking down at 2560 × 1440
+  on the Mac, 16.8 → 8.2 ms a frame; the shots unchanged. `--refl off` and the floor
+  without its coat keep the full shader.
+- A window niche's lining is lit by the shares of its view (2026-11-29, task 131;
+  ROOM_FRAG's `niche_lining`, under `--light physical`): the glass, the niche's mouth and
+  the lining across, each by the angle it fills from the point. The window's light comes
+  through both panes at the glass's angle of incidence (Schlick's Fresnel on each of the
+  four faces) and only past the box window's cavity; the rest of the glass's share sees
+  the cavity's lining, at half the window's light. The room's light is the probe at the
+  niche's mouth facing in, and the sun goes through both casements as the point sees it
+  (`niche_sun`). The walls' reflections into a niche and the windows' hardware read it.
+  Replaces the probes at the lining's own point, which beside the glass read the window
+  face on, as if the lining looked out of it: 40 to 60 times the room's light there
+  against Cycles' 3 to 4. The paper and coat by the windows in the reference view, linear
+  light: 0.142, 0.065, 0.020 → 0.098, 0.038, 0.007 (Cycles 0.107, 0.035, 0.006). Rejected:
+  a shadow test of the sun from the lining to the outer glass (it darkened the walls by
+  the windows away from Cycles).
+- The wallpaper over a window's arch is cut on the band's own segments and tucked 1 cm
+  behind it (2026-11-29, task 124; `shell_mesh::wallpaper`, `PAPER_UNDER`). Cut on 16
+  chords against the band's 12, it left slits up to 2.8 mm wide that showed the view out
+  as a bright line over the lace.
 - Open: at rest the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3 (task 042).
 
