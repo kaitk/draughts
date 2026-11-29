@@ -854,9 +854,10 @@ it) and a CPU tracer for points and probes (`tools/path_trace.goose`).
   follows as a light touch: autumn's white balance 1.1, 1, 0.85 and power 0.9 on AgX's
   curve. The camera adapts locally, as an eye does (`render3d::local_adapt`): a base of the
   picture's stops over grey, capped at 9 and averaged to a 32nd of the picture in four
-  passes (`ADAPT_FRAG`), read edge-aware in the tone pass, takes 0.75 of the stops over 0.5
-  off, so the view out, the lace in the sun and the sun keep their colour and the room its
-  metered exposure. The glow's pick takes the same gain.
+  passes (`ADAPT_FRAG`), read edge-aware in the tone pass, takes 0.75 of the stops over 4
+  off, so the sun's disc shows in its halo and the room keeps its metered exposure. The glow
+  is picked from the light before it, so the bright panes and the sun bloom over the frames,
+  the lace and the sills.
 - **Comparing with Cycles.** `tools/blender/app_camera.py` puts Cycles' light through the
   tuner's camera (its metered exposure, AgX and grade), so only the light differs. At the
   reference view the app's sunlit floor is within 10% of Cycles' light, and the light the

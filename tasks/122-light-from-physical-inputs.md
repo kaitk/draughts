@@ -278,6 +278,19 @@ between: the wood warm yellow-orange. The light grade kept.
   probes through `app_camera.py --adapt edge` give its shot within 0.32 levels on average, 6
   at most.
 
+## The sun and the windows' glow back (2026-11-29)
+
+Page `build/notes/sun-glow/index.html`; scratch `build/sun-glow/`. The user on 73a69032: the
+sun straight on as through cloud and tinted glass; the old window, its halo and the sills'
+bloom better; the bigger disc fine. Against the old look (stable 1512581a) in the sun, sill,
+reference and room views: the knee 0.5 → 4 stops, the glow picked before the adaptation.
+Mean sRGB, old / 73a69032's / new: the sill's window frame 222 194 156 / 191 160 116 / 218
+195 160; a pane by the sill 205 178 148 / 175 146 109 / 201 177 147; the upper pane by the
+sun 254 249 241 / 200 192 178 / 241 237 231; the lace by the sun 202 167 133 / 184 150 109 /
+209 182 148; the view out at the reference view 226 205 175 / 185 159 117 / 212 192 159.
+Away from the windows nothing moves (the floor's sun 121 68 23 in both, the room view's mean
+within 3 levels). The view out is again paler than Cycles'.
+
 ## Open
 
 Numbers are the app over Cycles in linear light at the reference view under the hazy air

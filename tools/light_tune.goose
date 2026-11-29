@@ -95,8 +95,8 @@
 //       that toe, or AgX at the metered exposure, the default)] [--camera-ev EV (AgX's exposure over the meter's; 0)]
 //       [--season-air hazy|clear (--light physical in autumn: the sun and the light from outside from the season's air,
 //       model3d::outside_light; clear PHYSICAL_SUN and the sky's one colour; hazy)]
-//       [--adapt KNEE,SHARE,CAP (--light physical under AgX: the camera's local adaptation, render3d::LocalAdapt;
-//       0.5,0.75,9; SHARE 0 none)]
+//       [--adapt KNEE,SHARE,CAP,RAW (--light physical under AgX: the camera's local adaptation, render3d::LocalAdapt;
+//       4,0.75,9,1; SHARE 0 none; RAW 1 the glow picked from the light before it, 0 after)]
 //       [--sun-color-height DEG (--light physical: the sun's colour as at this height, a hazier sky's; its own)]
 //       [--grade season|none (--light physical under AgX: the season's grade, render3d::GRADES, or none; season)]
 //       [--grade-ev season|-0.5|-1|-1.5|lift|lift2|match|match-dark (with the grade: stops under the season's;
@@ -372,9 +372,11 @@ var disc_given = false;
 var adapt_given = false;
 var air_hazy = true;
 fn air_on() -> bool { return air_hazy && outside_light::has_air(light_season); }
-// --light physical's camera adapts locally (render3d::local_adapt): the knee 0.5 stops over grey,
-// 0.75 of the stops over it taken off (task 122, 2026-11-28; build/notes/view-out/).
-let PHYSICAL_ADAPT = render3d::LocalAdapt { knee: 0.5, share: 0.75, cap: 9.0 };
+// --light physical's camera adapts locally (render3d::local_adapt): from 4 stops over grey, 0.75
+// of the stops over it taken off, the glow picked from the light before it, so the panes, the
+// sun's halo and the bloom on the sills read as before the adaptation and the sun's disc still
+// shows (task 122, 2026-11-29; build/notes/sun-glow/).
+let PHYSICAL_ADAPT = render3d::LocalAdapt { knee: 4.0, share: 0.75, cap: 9.0, glow: false };
 // The luminance of OUTSIDE_FRAG's sky's core colour, linear: the sun's disc is drawn times it.
 let CORE_Y: f32 = 0.9032;
 fn sun_color_as(height: f32) -> f32 { return if sun_color_height >= 0.0 { sun_color_height } else { height }; }
@@ -1805,8 +1807,8 @@ fn tune<O>(r3d: O&) {
     disc_given = has(argv, "--sun-disc");
     adapt_given = has(argv, "--adapt");
     if adapt_given {
-        let a = four(argv, "--adapt", float4 { 0.5, 0.75, 9.0, 0.0 });
-        render3d::local_adapt = render3d::LocalAdapt { knee: a.x, share: a.y, cap: a.z };
+        let a = four(argv, "--adapt", float4 { 4.0, 0.75, 9.0, 1.0 });
+        render3d::local_adapt = render3d::LocalAdapt { knee: a.x, share: a.y, cap: a.z, glow: a.w < 0.5 };
     }
     sun_color_given = has(argv, "--sun-color-height");
     sun_color_height = number(argv, "--sun-color-height", PHYSICAL_SUN[light_season].y);
@@ -2816,7 +2818,7 @@ fn tune<O>(r3d: O&) {
             flag_four(line, "--sun-tree", render3d::sun_look.tree);
             flag_four(line, "--sun-eye", render3d::sun_look.veil);
             flag_four(line, "--glow", render3d::hdr_glow.look);
-            if physical { flag_four(line, "--adapt", float4 { render3d::local_adapt.knee, render3d::local_adapt.share, render3d::local_adapt.cap, 0.0 }); }
+            if physical { flag_four(line, "--adapt", float4 { render3d::local_adapt.knee, render3d::local_adapt.share, render3d::local_adapt.cap, if render3d::local_adapt.glow { 0.0 } else { 1.0 } }); }
             format(line, " --glow-levels ", render3d::hdr_glow.levels);
             format(line, " --aa ", r3d.aa_name(g.aa), " --hdr ", on_off(render3d::hdr_allowed), " --lens-view ", LENS_VIEWS[render3d::depth_view], " --dof ", on_off(render3d::lens.on), " --focus ", if focus_on_target { 0.0 } else { exp2(focus_log) },
                    " --aperture ", aperture);

@@ -2497,6 +2497,15 @@ to be is in tasks 042, 059, 071, 081, and 086.
   grade stays (white 1.1, 1, 0.85, power 0.9). Replaces aerosol 40 alone (2026-11-27, above).
   Rejected (`build/notes/autumn-air/`): 40 with ozone 3 and a desaturating grade (the room
   white and grey, "ACES-like"), haze 15 with air 3 (overdone), and the steps between.
+- The camera's adaptation starts at 4 stops over grey, and the glow is picked from the light
+  before it (2026-11-29, task 122; `LocalAdapt.knee`, `.glow`; `build/notes/sun-glow/`):
+  the panes, the lace in the sun, the sun's warm halo and the bloom on the sills read as they
+  did before the adaptation, while the sun's disc, at the air's strength, still shows in its
+  halo. Replaces the knee at 0.5 stops with the glow picked after it (2026-11-28, above),
+  which left the sun looked at straight on as if through cloud and tinted glass and no halo
+  or bloom by the windows. The view out is brighter than Cycles' again (its grass and trees
+  paler), the price of the old window. Rejected: no adaptation (the disc lost in the white),
+  a knee at 3 (more disc, panes duller than before).
 - Each season's air is its own (2026-11-28): its sky model's inputs in
   `tools/blender/seasons_air.json` (`sky_model.py --season`), its block in
   `model3d::outside_light` (the sun, VIEW, SKY, the outside's table), its grade in

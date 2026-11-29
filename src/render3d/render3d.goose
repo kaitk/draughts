@@ -4025,7 +4025,7 @@ fn draw<O>(o: O&, g: Gpu&, view_proj: Mat, eye: float3, out: Texture, screen: in
     if hdr && adapt_shown(g) { o.adapt_pass(g, size); }
     if hdr && glow_shown(g) {
         glow_exposure = camera_exposure(g);
-        glow_adapt = adapt_of(g);
+        glow_adapt = if local_adapt.glow { adapt_of(g) } else { float4_0 };
         o.glow_pass(g, size);
     }
     if hdr { o.tone_pass(g, shown); }
@@ -4465,6 +4465,9 @@ struct LocalAdapt {
     knee:  f32 = 0.5,
     share: f32 = 0.0,
     cap:   f32 = 9.0,
+    // The glow picked from the adapted light (true) or from the light as it is (false: the
+    // bright panes and the sun bloom over the frames and sills as without the adaptation).
+    glow:  bool = true,
 }
 var local_adapt = LocalAdapt {};
 let ADAPT_LEVELS = 4;

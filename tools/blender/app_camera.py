@@ -82,7 +82,8 @@ def agx(c, white, look, saturation):
 # near each is to the pixel's own stops (a joint bilateral upsample: a window's sky takes the
 # sky's texels, its bars the room's), the bilinear base as a floor; "blur" reads it bilinear.
 # Over the knee (stops over grey) the base is taken down by the share: a region 4 stops over
-# the knee at share 0.75 shows 1 over. The glow's pick takes the bilinear base's gain. "fusion"
+# the knee at share 0.75 shows 1 over. The glow's pick takes the light before it (--adapt-glow
+# raw, the tuner's since 2026-11-29) or the bilinear base's gain (adapted). "fusion"
 # is Mertens' exposure fusion of the room's exposure and others, blended by how well each
 # exposes a pixel over Laplacian pyramids (build/notes/view-out/'s option A3, not in the app).
 ADAPT_CAP = 9.0
@@ -293,10 +294,12 @@ def main():
     a.add_argument("--saturation", type=float)
     a.add_argument("--adapt", default="none", choices=["none", "blur", "edge", "fusion"],
                    help="local adaptation (see ADAPT_CAP's comment)")
-    a.add_argument("--adapt-knee", type=float, default=0.5, help="stops over grey where it starts (0.5)")
+    a.add_argument("--adapt-knee", type=float, default=4.0, help="stops over grey where it starts (4)")
     a.add_argument("--adapt-share", type=float, default=0.75, help="the share of the stops over the knee taken off (0.75)")
     a.add_argument("--adapt-stops", default="0,2.5,5", help="fusion's exposures, stops under the room's")
     a.add_argument("--glow", action="store_true", help="add the glow, roughly (render3d::glow_pass)")
+    a.add_argument("--adapt-glow", default="raw", choices=["raw", "adapted"],
+                   help="the glow picked from the light before the adaptation (raw, the tuner's) or after")
     a.add_argument("--out", required=True)
     a.add_argument("--compare", help="the tuner's shot: print the levels against it")
     f = a.parse_args()
@@ -321,7 +324,7 @@ def main():
     if f.adapt in ("blur", "edge"):
         seen = c * adapt_gain(c, f.adapt, f.adapt_knee, f.adapt_share)[0][..., None]
     if f.glow:
-        g = gain_of(adapt_base(c, "blur"), f.adapt_knee, f.adapt_share) if f.adapt in ("blur", "edge") else None
+        g = gain_of(adapt_base(c, "blur"), f.adapt_knee, f.adapt_share) if f.adapt in ("blur", "edge") and f.adapt_glow == "adapted" else None
         seen = seen + glow(c, gain=g)
     c = seen
     if f.adapt == "fusion":
