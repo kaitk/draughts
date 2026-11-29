@@ -88,7 +88,15 @@ toward the windows 1.01, down 0.93, up 0.90, away from the window wall 0.77.
   In free air, facing away from the windows, the narrowed L2 is 0.89 of the tracer at the
   median (×1.46 error, ×8.1 before) but 1.58 times as blue: the windows' sky spread by three
   bands. The pad faces the table, which hides the windows; the open part dims every direction alike.
-  Waiting on a design call: the windows' sky per pixel out of the L2 probes, or occlusion by direction.
+  The user's call (2026-11-29): `narrow_ringing` stays as it is for now. Open, two fixes:
+  - The blue on prop faces turned from the windows (B/R ×1.58 in free air): the windows' sky
+    out of the props' L2 and added per pixel, each window's glass an area light past the
+    props' occlusion (a few ALU and three rectangles a pixel in `TABLE_FRAG`, which reads 18
+    texels already; a decision change). Cheaper and partial: the narrowing driven by green
+    alone, B/R ×1.33 but those faces' light 0.77 of the tracer (×1.67 error).
+  - The front pad by the table 1.7 times the tracer's: occlusion by direction (a cone from
+    the props' bake, a direction and an angle a vertex, 4 more floats) in place of one open
+    part. Later.
 - The chairs' wood 0.56 to 0.70 of Cycles' light (up 0.31), the tracer against Cycles by
   task 120's measure, below its 0.8 to 1.6 in the props' shade; the table's top away from
   the window 0.57, its base 0.64 to 0.86.
@@ -127,9 +135,7 @@ toward the windows 1.01, down 0.93, up 0.90, away from the window wall 0.77.
 
 ## Handover
 
-1. The chairs' seat sides: the ringing band fixed (2026-11-29); the near chair's faces toward
-   the room and the table still too light and blue (Open). The wallpaper's mirror gold
-   (task 131). Then the blind review's other regressions (Open).
+1. The blind review's regressions (Open), the grazing view under a window first.
 2. The chairs' wood and the walls facing away from the window wall, against the tracer.
 3. The paper's print at the room and low views, then the wainscot's panel edges.
 4. The board's colours under the light grade, measured again before any change.
