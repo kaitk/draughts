@@ -112,7 +112,10 @@ toward the windows 1.01, down 0.93, up 0.90, away from the window wall 0.77.
 
 ## Handover
 
-1. The blind review's regressions (Open), in another session.
+1. First, against Cycles: the chairs' seat sides (the upholstery's sides and the frame's rail
+   below them) look odd, pale and flat, which the user is sure Cycles doesn't show (the
+   user's screenshots `build/notes/recap-room-light/img/chair-side-*.png`, 2026-11-29); and
+   the wallpaper's mirror gold (task 131). Then the blind review's other regressions (Open).
 2. The chairs' wood and the walls facing away from the window wall, against the tracer.
 3. The paper's print at the room and low views, then the wainscot's panel edges.
 4. The board's colours under the light grade, measured again before any change.

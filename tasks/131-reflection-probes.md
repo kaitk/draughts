@@ -103,9 +103,11 @@ this file's history (e591a1cb's file has them all). `--refl off` gives the box b
 
 ## Handover
 
-1. The brass's two points above, the view through the glass first.
-2. Step 4 for the other materials, removing each one's box code.
-3. Step 5.
+1. First: the wallpaper's gold print as mirror gold (Open), against Cycles' wall; with task
+   122's chair sides, the session's first look.
+2. The brass's two points above, the view through the glass first.
+3. Step 4 for the other materials, removing each one's box code.
+4. Step 5.
 
 ## Acceptance criteria
 
