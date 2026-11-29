@@ -57,8 +57,23 @@ The floor's wax reads the baked map; nothing else does yet. `--refl off` gives t
 - The floor's band (step 3c), cause not measured.
 - The middle window's glow before the rug 2.2× Cycles'.
 - The bake's floor reads lighter and more orange than the room's.
-- The walls', paint's and metals' pipelines spill registers every frame too (272, 400 and
-  528 bytes in the main pass, 2026-11-28), probably for the same reason as the floor did.
+- The main pass's other spills (2026-11-29, flat-colour builds traced): 272 bytes the table's
+  shader (`TABLE_FRAG`), 400 the board's (`LIT_FRAG`); not the walls', paint's, metals' or
+  sills'. Unlike the floor's, all their code is reachable: without the table's sharp box
+  it spills 240, without the tuner's panorama 432. The table's shader costs 2.45 ms in the
+  table view at 1440p (9.70 → 7.25 flat), the board's 0.4. Cutting it would mean the
+  table's draw split into pipelines by material (top, base and chairs' wood, seats): a
+  choice for the user. The 528 and 32 bytes come from none of the pixel shaders made flat
+  (glass and lace, outside, tree, dust, marks, the board's shadow and occlusion) and show
+  in the down view too: likely vertex shaders.
+- The floor's band (step 3c), found 2026-11-29: `refl_seen` takes its level from the lobe's
+  width as the probe sees it, so near the wall the band's taps blur the window's sky into
+  what is, from the floor, a little dark wainscot. Alpha scaled by the distance from p to
+  the hit over the probe's (`t / length(d)`) took the band by the wainscot from 0.00085 to
+  0.00026 (Cycles 0.00039), B/R 0.33 → 0.13; the floor in shade unchanged. Not committed:
+  the map's projection and brightness are the lace session's now (its floor and ceiling
+  about 1.8× too bright from near a wall); check the band again after its change. The
+  band's diffuse light is half Cycles' (0.00015 against 0.00031), the room's light.
 
 ## Handover
 
