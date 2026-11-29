@@ -222,3 +222,50 @@ unchanged (trunk pixels within 1 sRGB dither level). Full write-up and compariso
 - **Frame time, trunk at 2.5 m (`--fps-wait --no-vsync`, medians of 3 A/B rounds):**
   - 1600 × 1000: High (HDR) off 0.80 ms, round 2 0.90 ms, maple **0.90 ms**; Standard (8-bit) off 0.80 ms, maple **0.90 ms**.
   - 2560 × 1600: High (HDR) off 1.20 ms, round 2 1.30 ms, maple **1.30 ms** (+0.00 ms vs round 2); Standard (8-bit) off 1.20 ms, maple **1.20 ms**.
+
+## Round four: darker sunlight albedo, dual-layer anti-tiling, and grain-coupled moss (2026-11-29)
+
+Review of round three flagged three remaining flaws: the trunk still read too light in direct
+sunlight, a triangular crack junction and horizontal ring repeated three times around the 7 m
+trunk, and the comparison sheet lacked clear side-by-side specular on/off views with the moss.
+Comparison page with large side-by-side panels and an interactive specular flipper:
+`build/notes/tree/bark-4/index.html`.
+
+### Changes
+
+- **Darker sunlight reflectance (`TREE_WOOD_FRAG`):** lowered linear albedos ~50% into the
+  lower dark-bark half of Juola et al. 2022's 0.05–0.15 range: crests `(0.058, 0.051, 0.044)`,
+  warm `(0.065, 0.051, 0.039)`, cool `(0.053, 0.052, 0.047)`, flanks `(0.034, 0.030, 0.025)`,
+  furrows `(0.016, 0.013, 0.011)`, young `(0.055, 0.052, 0.045)`, lichen `(0.092, 0.102, 0.078)`.
+- **Dual-layer anti-tiling & narrower ridges (`trees::bark_maple`, `TREE_WOOD_FRAG`):**
+  tightened `MAPLE_PLATE_END` `28 → 23` mm (~11 ridges / 25 cm) and calmed crack lean
+  (`0.42 → 0.26`) to remove wide V-chevron landmarks; blended a second texture layer in world
+  space (`mix_b = smoothstep(0.38, 0.62, bark_noise3(...))`) mirrored horizontally (`-v_uv.x`,
+  preserving exact integer wrap on any limb) and stretched vertically by an irrational `0.74×`
+  ratio, sampled with precomputed `textureGrad` derivatives (zero mip seams, physical offsets
+  flipped in X and scaled in Y so slopes match across layers).
+- **Grain-coupled Estonian park moss (`--tree-moss 0.65`):** deep forest-moss colors
+  (`MAPLE_MOSS = (0.015, 0.028, 0.007)`, `MAPLE_MOSS_TIP = (0.032, 0.052, 0.011)`) driven by
+  anisotropic vertical runoff noise coupled with cork micro-relief and flanks before
+  thresholding (eliminating soft camo-blob edges), darker damp bark around the moss border,
+  lichen excluded under moss, and zero specular on moss (`spec_mask *= 1.0 - moss_amt`).
+
+### Recommended switches for review
+
+- Matte (specular OFF): `--tree-bark maple --tree-detail 1 --tree-albedo 1 --tree-lichen 1 --tree-rough 0.82 --tree-spec 0 --tree-moss 0.65`
+- Subtle dry sheen: same with `--tree-spec 0.25`
+
+### Measured tone (sRGB 0..255, `--tree-moss 0.65`)
+
+- 7 m sunlit park trunk: spec OFF med **76.8** (p95 **101.1**), spec 0.25 med **80.5** (p95 **104.9**); round 3 was med 122.1 (p95 152.3), round 2 was med 152.3 (p95 223.7); real park-sun / lawn-maple photos sit at med 73–75.
+- 2.5 m direct sun: spec OFF med **78.7** (p5 **1.0**, p95 **108.0**); spec 0.25 med **82.7** (p95 **111.8**); spec 0.50 med **86.6** (p95 **115.1**).
+- 2.5 m grazing sun: spec OFF med **16.1** (p95 **76.6**); spec 0.25 p95 **82.7**; spec 0.50 p95 **88.6**.
+- 2.5 m overcast: med **27.6** (p5 **1.0**, p95 **52.5**); 2.5 m backlit: med **10.1** (p5 **1.0**, p95 **25.4**).
+- `--tree-bark off` byte-identical check: **0** differing pixels (max diff 0).
+
+### Times (Windows PC, RTX 4090; Mac/tablet pending)
+
+- **Startup textures (`tools/tree_dump`, best of 5):** `bark maple` **66.8 ms** (budget < 100 ms).
+- **Frame time, trunk at 2.5 m, 2560 × 1600 (`--fps-wait --no-vsync`, medians of 3 A/B rounds):**
+  High (HDR) off 1.20 ms, round 2 1.20 ms, round 4 spec OFF **1.30 ms**, round 4 spec 0.25 **1.30 ms**;
+  Standard (8-bit) off 1.10 ms, round 4 spec OFF **1.20 ms**.

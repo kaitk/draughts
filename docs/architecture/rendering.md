@@ -1145,10 +1145,11 @@ and a strength over its look's in `render3d::window_view` and `sun_veil`, 1 as m
   height and cavity, plus a third detail texture (cork micro-relief, secondary cracks,
   tonal drift, and lichen), blended by the wood's radius so twigs stay smooth and the trunk
   is deeply furrowed. `--tree-bark maple` uses `bark_maple` (250 × 1000 mm physical span,
-  narrow ~28 mm ridges, three-level furrow hierarchy, sloping flanks, chipped crests, no
-  Voronoi bubbles), world-space vertical slip and macro tonal breakup to prevent tiling,
-  measured *Acer platanoides* linear albedos, horizon-masked dry GGX specular, optional
-  lower-trunk moss (`--tree-moss`), and zero scattering on mature bark. The shader takes
+  narrow ~23 mm ridges, three-level furrow hierarchy, sloping flanks, chipped crests, no
+  Voronoi bubbles), dual-layer world-space anti-tiling (a mirrored, 0.74× stretched second
+  layer sampled with `textureGrad`) plus macro tonal breakup, dark *Acer platanoides* linear
+  albedos, optional horizon-masked dry GGX specular, grain-coupled vertical-runoff moss
+  (`--tree-moss`, matte), and zero scattering on mature bark. The shader takes
   the normal from the height's slope (central slopes on high, forward on standard, screen
   derivatives on phone), darkens the sky in the cavities, shadows the sun in them, and
   supports `--tree-rough` (Oren-Nayar) and `--tree-scatter` (shoots only).

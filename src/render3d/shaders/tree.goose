@@ -283,17 +283,18 @@ let TREE_WOOD_FRAG = """
     const vec3 BARK_WARM = vec3(0.165, 0.142, 0.118);
     const vec3 BARK_OLIVE = vec3(0.136, 0.142, 0.11);
     const vec3 BARK_LICHEN = vec3(0.2, 0.225, 0.17);
-    // Rebuilt Norway maple bark palette (task 132, linear reflectance inside Juola et al.
-    // 2022's measured 0.05-0.15 range for Acer platanoides): desaturated grey-brown crests,
-    // rich brown-grey flanks, dark umber-charcoal crevices, crisp sparse lichen, subtle moss.
-    const vec3 MAPLE_CREST = vec3(0.116, 0.105, 0.092);
-    const vec3 MAPLE_WARM = vec3(0.125, 0.103, 0.082);
-    const vec3 MAPLE_COOL = vec3(0.106, 0.105, 0.098);
-    const vec3 MAPLE_FLANK = vec3(0.068, 0.060, 0.052);
-    const vec3 MAPLE_FURROW = vec3(0.036, 0.031, 0.025);
-    const vec3 MAPLE_YOUNG = vec3(0.095, 0.092, 0.082);
-    const vec3 MAPLE_LICHEN = vec3(0.150, 0.162, 0.130);
-    const vec3 MAPLE_MOSS = vec3(0.044, 0.068, 0.022);
+    // Rebuilt Norway maple bark palette (task 132, linear reflectance in the lower dark-bark
+    // half of Juola et al. 2022's 0.05-0.15 range for mature Acer platanoides, matching the
+    // Estonian park maple photos without blowing out in direct sunlight).
+    const vec3 MAPLE_CREST = vec3(0.058, 0.051, 0.044);
+    const vec3 MAPLE_WARM = vec3(0.065, 0.051, 0.039);
+    const vec3 MAPLE_COOL = vec3(0.053, 0.052, 0.047);
+    const vec3 MAPLE_FLANK = vec3(0.034, 0.030, 0.025);
+    const vec3 MAPLE_FURROW = vec3(0.016, 0.013, 0.011);
+    const vec3 MAPLE_YOUNG = vec3(0.055, 0.052, 0.045);
+    const vec3 MAPLE_LICHEN = vec3(0.092, 0.102, 0.078);
+    const vec3 MAPLE_MOSS = vec3(0.015, 0.028, 0.007);
+    const vec3 MAPLE_MOSS_TIP = vec3(0.032, 0.052, 0.011);
     // The detail's relief at its full strength: the cork's fine relief and the secondary
     // cracks' depth, millimetres a unit of the texel.
     const float BARK_FINE_MM = 0.7;
@@ -332,6 +333,25 @@ let TREE_WOOD_FRAG = """
         if (dw.x + dw.y > 0.0) h.y = dot(texture(bark_detail, uv).rg, dw);
         return h;
     }
+    // Dual-layer anti-tiled maple height at physical offset ofs from (uv1, uv2): layer B is
+    // mirrored horizontally (-v_uv.x, preserving exact integer wrap seams) and stretched by an
+    // irrational vertical ratio (0.74x), blended by world-space mix_b; ~70% of pixels sample
+    // only one layer using precomputed gradients (zero mip seams, zero repeating rings).
+    vec2 maple_heights(vec2 uv1, vec2 uv2, vec2 g1x, vec2 g1y, vec2 g2x, vec2 g2y, vec4 wt, vec2 dw, float mix_b, vec2 ofs) {
+        vec2 h1 = vec2(0.0);
+        vec2 h2 = vec2(0.0);
+        if (mix_b < 0.999) {
+            vec2 p1 = uv1 + ofs;
+            h1.x = dot(textureGrad(bark, p1, g1x, g1y), wt);
+            if (dw.x + dw.y > 0.0) h1.y = dot(textureGrad(bark_detail, p1, g1x, g1y).rg, dw);
+        }
+        if (mix_b > 0.001) {
+            vec2 p2 = uv2 + vec2(-ofs.x, ofs.y * 0.74);
+            h2.x = dot(textureGrad(bark, p2, g2x, g2y), wt);
+            if (dw.x + dw.y > 0.0) h2.y = dot(textureGrad(bark_detail, p2, g2x, g2y).rg, dw);
+        }
+        return mix(h1, h2, mix_b);
+    }
     #endif
     void main() {
         vec3 l = normalize(light_dir.xyz);
@@ -348,12 +368,15 @@ let TREE_WOOD_FRAG = """
         vec3 n0 = normalize(v_normal);
         vec3 t = normalize(v_along);
         vec3 round_way = cross(n0, t);
-        vec2 footprint = fwidth(v_uv);
+        vec2 uv_dx = dFdx(v_uv);
+        vec2 uv_dy = dFdy(v_uv);
+        vec2 footprint = abs(uv_dx) + abs(uv_dy);
         vec3 n;
         vec3 albedo;
         float cavity = 1.0;
         float grazing = 1.0;
         float lichen = 0.0;
+        float moss_amt = 0.0;
         float hemi = 1.0;
         float v_hemi = 1.0;
         float age = clamp((log(max(v_light.z, 1e-4)) - tree_bark.w) * tree_bark.z, 0.0, 1.0);
@@ -364,28 +387,43 @@ let TREE_WOOD_FRAG = """
             vec3 wm = v_world * (1.0 / 30.48);
     #ifdef TREE_BARK_PHONE
             float slip = 0.5;
+            float slip2 = 0.5;
+            float mix_b = 0.0;
             float mac = 0.5;
             float moss_n = 0.5;
     #else
             float slip = bark_noise3(wm * vec3(2.2, 0.9, 2.2) + vec3(3.1, 1.7, 5.3));
+            float slip2 = bark_noise3(wm * vec3(1.7, 1.1, 1.7) + vec3(9.7, 4.3, 1.9));
+            float mix_b = smoothstep(0.38, 0.62, bark_noise3(wm * vec3(1.85, 1.15, 1.85) + vec3(5.3, 2.7, 8.1)));
             float mac = 0.65 * bark_noise3(wm * vec3(1.4, 0.8, 1.4) + vec3(11.3, 4.7, 2.9))
                       + 0.35 * bark_noise3(wm * vec3(4.2, 2.0, 4.2) + vec3(7.1, 9.3, 1.1));
-            float moss_n = 0.60 * bark_noise3(wm * vec3(1.8, 1.2, 1.8) + vec3(19.1, 8.3, 13.7))
-                         + 0.40 * bark_noise3(wm * vec3(5.5, 4.0, 5.5) + vec3(3.7, 15.1, 6.3));
+            float moss_n = 0.60 * bark_noise3(wm * vec3(3.2, 0.65, 3.2) + vec3(19.1, 8.3, 13.7))
+                         + 0.40 * bark_noise3(wm * vec3(9.5, 5.5, 9.5) + vec3(3.7, 15.1, 6.3));
     #endif
-            vec2 buv = vec2(v_uv.x, v_uv.y * 0.5 + (slip - 0.5) * 0.65);
+            vec2 uv1 = vec2(v_uv.x, v_uv.y * 0.5 + (slip - 0.5) * 0.40);
+            vec2 uv2 = vec2(-v_uv.x + 0.37, v_uv.y * 0.37 + 0.61 + (slip2 - 0.5) * 0.40);
+            vec2 g1x = vec2(uv_dx.x, uv_dx.y * 0.5);
+            vec2 g1y = vec2(uv_dy.x, uv_dy.y * 0.5);
+            vec2 g2x = vec2(-uv_dx.x, uv_dx.y * 0.37);
+            vec2 g2y = vec2(-uv_dy.x, uv_dy.y * 0.37);
             vec2 e = max(vec2(footprint.x, footprint.y * 0.5), vec2(1.0 / 256.0, 1.0 / 512.0));
             vec4 dt = vec4(0.5, 1.0, 0.5, 0.0);
-            if (tree_skin.x + tree_skin.y + tree_skin.z + tree_matte.z > 0.0) dt = texture(bark_detail, buv);
+            if (tree_skin.x + tree_skin.y + tree_skin.z + tree_matte.z > 0.0) {
+                vec4 dt1 = mix_b < 0.999 ? textureGrad(bark_detail, uv1, g1x, g1y) : vec4(0.0);
+                vec4 dt2 = mix_b > 0.001 ? textureGrad(bark_detail, uv2, g2x, g2y) : vec4(0.0);
+                dt = mix(dt1, dt2, mix_b);
+            }
             vec2 dw = tree_skin.x * vec2(MAPLE_FINE_MM * mix(0.35, 1.0, age), MAPLE_CRACK_MM * cracked);
-            float h = dot(texture(bark, buv), wt);
+            float h1 = mix_b < 0.999 ? dot(textureGrad(bark, uv1, g1x, g1y), wt) : 0.0;
+            float h2 = mix_b > 0.001 ? dot(textureGrad(bark, uv2, g2x, g2y), wt) : 0.0;
+            float h = mix(h1, h2, mix_b);
             float hd = dot(dt.rg, dw);
             float k = 25.5 * grown;
     #ifdef TREE_BARK_PHONE
             float hm = h * k + hd;
             vec2 dh = vec2(dFdx(hm), dFdy(hm));
-            vec2 du = dFdx(buv);
-            vec2 dv = dFdy(buv);
+            vec2 du = dFdx(uv1);
+            vec2 dv = dFdy(uv1);
             float det = du.x * dv.y - du.y * dv.x;
             float sx = (dh.x * dv.y - dh.y * du.y) / (abs(det) > 1e-12 ? det : 1e-12);
             float sy = (dh.y * du.x - dh.x * dv.x) / (abs(det) > 1e-12 ? det : 1e-12);
@@ -393,22 +431,24 @@ let TREE_WOOD_FRAG = """
     #ifdef TREE_BARK_STANDARD
             dw.x *= 0.65;
             hd = dot(dt.rg, dw);
-            vec2 ha = bark_heights(buv + vec2(e.x, 0.0), wt, dw);
-            vec2 hb = bark_heights(buv + vec2(0.0, e.y), wt, dw);
+            vec2 ha = maple_heights(uv1, uv2, g1x, g1y, g2x, g2y, wt, dw, mix_b, vec2(e.x, 0.0));
+            vec2 hb = maple_heights(uv1, uv2, g1x, g1y, g2x, g2y, wt, dw, mix_b, vec2(0.0, e.y));
             float sx = ((ha.x - h) * k + ha.y - hd) / e.x;
             float sy = ((hb.x - h) * k + hb.y - hd) / e.y;
     #else
-            vec2 hr = bark_heights(buv + vec2(e.x, 0.0), wt, dw);
-            vec2 hl = bark_heights(buv - vec2(e.x, 0.0), wt, dw);
-            vec2 hu = bark_heights(buv + vec2(0.0, e.y), wt, dw);
-            vec2 hdn = bark_heights(buv - vec2(0.0, e.y), wt, dw);
+            vec2 hr = maple_heights(uv1, uv2, g1x, g1y, g2x, g2y, wt, dw, mix_b, vec2(e.x, 0.0));
+            vec2 hl = maple_heights(uv1, uv2, g1x, g1y, g2x, g2y, wt, dw, mix_b, vec2(-e.x, 0.0));
+            vec2 hu = maple_heights(uv1, uv2, g1x, g1y, g2x, g2y, wt, dw, mix_b, vec2(0.0, e.y));
+            vec2 hdn = maple_heights(uv1, uv2, g1x, g1y, g2x, g2y, wt, dw, mix_b, vec2(0.0, -e.y));
             float sx = ((hr.x - hl.x) * k + hr.y - hl.y) / (2.0 * e.x);
             float sy = ((hu.x - hdn.x) * k + hu.y - hdn.y) / (2.0 * e.y);
     #endif
     #endif
-            // 250 mm round by 1000 mm along (2x vertical span + world slip kills tiling).
+            // 250 mm round by 1000 mm along (dual mirrored/stretched layers kill repeating rings).
             n = normalize(n0 - round_way * (sx * tree_bark.y / 250.0) - t * (sy * tree_bark.y / 1000.0));
-            cavity = mix(1.0, dot(texture(bark_cavity, buv), wt), grown);
+            float c1 = mix_b < 0.999 ? dot(textureGrad(bark_cavity, uv1, g1x, g1y), wt) : 0.0;
+            float c2 = mix_b > 0.001 ? dot(textureGrad(bark_cavity, uv2, g2x, g2y), wt) : 0.0;
+            cavity = mix(1.0, mix(c1, c2, mix_b), grown);
             cavity *= 1.0 - 0.28 * tree_skin.x * cracked * (1.0 - dt.g);
             float mm = (h * 255.0 - 128.0) * 0.1;
             vec3 ridge = MAPLE_CREST;
@@ -424,19 +464,26 @@ let TREE_WOOD_FRAG = """
             vec3 old_albedo = mix(mix(MAPLE_FURROW, MAPLE_FLANK, t_flank), ridge, t_crest);
             albedo = mix(MAPLE_YOUNG, old_albedo, grown);
             if (tree_skin.y > 0.0) {
-                float macro_val = mix(1.0, 0.80 + 0.40 * mac, clamp(tree_skin.y, 0.0, 1.0));
+                float macro_val = mix(1.0, 0.78 + 0.44 * mac, clamp(tree_skin.y, 0.0, 1.0));
                 float micro_val = mix(1.0, 0.88 + 0.24 * dt.r, clamp(tree_skin.y, 0.0, 1.0));
                 albedo *= macro_val * micro_val;
             }
             albedo *= 1.0 - 0.30 * tree_skin.x * cracked * (1.0 - dt.g);
             if (tree_matte.z > 0.0) {
-                float low_trunk = 1.0 - smoothstep(0.0, 6.5, wm.y);
-                float moss_patch = smoothstep(0.36, 0.68, moss_n) * smoothstep(0.25, 0.68, dt.r)
-                                 * (0.40 + 0.60 * (1.0 - t_crest * 0.55)) * (0.35 + 0.65 * low_trunk);
-                float moss = clamp(moss_patch * tree_matte.z, 0.0, 0.75) * grown;
-                albedo = mix(albedo, MAPLE_MOSS, moss);
+                // Velvety Estonian park-maple moss: vertical runoff colonies broken up by the
+                // bark's own ridges and cork tufts (height-coupled threshold so edges hug grain
+                // instead of painting soft blobs), darker damp bark around the edge, matte.
+                float low_trunk = 1.0 - smoothstep(-0.3, 5.2, wm.y);
+                float shade_side = 0.60 + 0.40 * clamp(-n0.z, 0.0, 1.0);
+                float moss_field = moss_n * 0.68 + dt.r * 0.34 + (1.0 - t_crest) * 0.16 + (0.28 + 0.72 * low_trunk) * 0.28 * shade_side;
+                float moss_edge = mix(1.08, 0.62, clamp(tree_matte.z, 0.0, 1.0));
+                float damp = smoothstep(moss_edge - 0.12, moss_edge + 0.04, moss_field) * clamp(tree_matte.z, 0.0, 1.0) * grown;
+                albedo *= 1.0 - 0.18 * damp;
+                moss_amt = smoothstep(moss_edge, moss_edge + 0.20, moss_field) * clamp(tree_matte.z * 1.4, 0.0, 0.90) * grown;
+                vec3 moss_rgb = mix(MAPLE_MOSS, MAPLE_MOSS_TIP, smoothstep(0.42, 0.82, dt.r));
+                albedo = mix(albedo, moss_rgb, moss_amt);
             }
-            lichen = clamp(dt.a * smoothstep(0.40, 0.68, moss_n) * tree_skin.z, 0.0, 1.0) * grown;
+            lichen = clamp(dt.a * smoothstep(0.40, 0.68, moss_n) * tree_skin.z, 0.0, 1.0) * grown * (1.0 - moss_amt);
             albedo = mix(albedo, MAPLE_LICHEN * (0.85 + 0.30 * dt.r), lichen) * tree_tint.z;
             grazing = clamp(abs(dot(n, l)) + 2.0 * cavity * cavity - 1.0, 0.0, 1.0);
             hemi = smoothstep(-0.08, 0.18, dot(n0, l));
@@ -529,7 +576,7 @@ let TREE_WOOD_FRAG = """
             float dd = nh * nh * (a2 - 1.0) + 1.0;
             float vis = 0.5 / (ndl * sqrt(nv * nv * (1.0 - a2) + a2) + nv * sqrt(ndl * ndl * (1.0 - a2) + a2));
             float f = 0.034 + 0.966 * pow(1.0 - max(dot(l, hv), 0.0), 5.0);
-            float spec_mask = tree_bark.x > 1.5 ? hemi * v_hemi * cavity : 1.0;
+            float spec_mask = tree_bark.x > 1.5 ? hemi * v_hemi * cavity * (1.0 - moss_amt) : 1.0;
             c += vec3(a2 / (dd * dd) * vis * f * ndl * grazing * spec_mask * sun * tree_light.x * tree_skin.w);
         }
     #endif

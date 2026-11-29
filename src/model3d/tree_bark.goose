@@ -610,24 +610,24 @@ fn bark_fine_crack(cracks: f32[>..]&, inside: f32[>..]&, d: Dice&, across: bool)
 // sparse crisp crustose lichen. Covers 250 mm across by 1000 mm along (sampled with world-
 // space vertical slip in TREE_WOOD_FRAG so it never tiles visibly).
 let MAPLE_T_CRACK: f32 = 0.38;
-let MAPLE_STEPS = 36;
-let MAPLE_PLATE_END:       f32 = 28.0;
-let MAPLE_PLATE_EXP:       f32 = 1.60;
-let MAPLE_STRENGTH_SPREAD: f32 = 0.45;
-let MAPLE_RUN_LEAST = 32;
-let MAPLE_RUN_MOST = 160;
-let MAPLE_LEAN:       f32 = 0.42;
-let MAPLE_LEAN_DRIFT: f32 = 0.08;
-let MAPLE_PULL_REACH = 12;
-let MAPLE_PULL_ODDS:   f32 = 0.76;
+let MAPLE_STEPS = 38;
+let MAPLE_PLATE_END:       f32 = 23.0;
+let MAPLE_PLATE_EXP:       f32 = 1.58;
+let MAPLE_STRENGTH_SPREAD: f32 = 0.42;
+let MAPLE_RUN_LEAST = 36;
+let MAPLE_RUN_MOST = 175;
+let MAPLE_LEAN:       f32 = 0.26;
+let MAPLE_LEAN_DRIFT: f32 = 0.06;
+let MAPLE_PULL_REACH = 10;
+let MAPLE_PULL_ODDS:   f32 = 0.72;
 let MAPLE_TAPER:       f32 = 28.0;
-let MAPLE_RELIEF_MM:   f32 = 9.0;
-let MAPLE_WIDTH_YOUNG: f32 = 2.0;
-let MAPLE_WIDTH_OLD:   f32 = 8.5;
+let MAPLE_RELIEF_MM:   f32 = 8.8;
+let MAPLE_WIDTH_YOUNG: f32 = 1.8;
+let MAPLE_WIDTH_OLD:   f32 = 6.8;
 let MAPLE_CROWN:       f32 = 0.12;
 let MAPLE_EDGE_JAG:    f32 = 0.34;
-let MAPLE_FINE_CRACKS = 1000;
-let MAPLE_CROSS_CRACKS = 900;
+let MAPLE_FINE_CRACKS = 1100;
+let MAPLE_CROSS_CRACKS = 950;
 
 fn bark_maple(heights: u8[>..]&, cavities: u8[>..]&, details: u8[>..]&) {
     let n = BARK_W * BARK_H;
