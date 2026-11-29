@@ -379,6 +379,22 @@ Numbers are the app over Cycles in linear light at the reference view under the 
   at the reference view still 2.17 of Cycles' (it lies past the chairs); its probes there 1.1
   to 1.9 of the tracer's, its colour Cycles'. Left: what else lights it (the floor's coat on
   the rug, the probes' L1 by the table's base).
+- The bake at the far end and in the niche, by source (2026-11-29, `build/lace-room/lr src
+  --air`, exact clamped cosines): the far end's probe column toward the wall 0.92 of the
+  tracer (sky 0.93, lace 1.37, the niche 1.33, the hall wall 2.1, the floor 0.69, the ceiling
+  0.51, the casements' members 0.10); the 1.53 was the tracer's noisy estimate at 1,024 to
+  2,048 paths (one probe 0.018 at 2,048, 0.027 at 4,096). So no source over-counts there; the
+  far wainscot's 1.1–1.35 of Cycles' light in shade and 1.4–1.7 where Cycles has the sun
+  directly are the surface's read of the probes and its sun. The niche's lining with the
+  paint grey too (casement view): the shutters and frames in shade 1.42 of Cycles' light,
+  B/G 0.58 against 0.55 (the same with `--volumes off`); lit 0.55 of it (Cycles' 79% direct
+  sun there). Its colour from the probes is Cycles' within 0.03: the brass's bluer lining
+  is not the probes'. The niche's probes toward the reveals take the sky 1.5–1.6 times the
+  tracer's (16,1,5 and 13,1,5): the casements' members seen at a slant from inside the niche,
+  which the bake's direction tables (`sky_through`) take as from the room — with the
+  members as cells, not now.
+- The lace in shade's per-vertex sun: not lean (each vertex's own sun through the casement's
+  members and the tree), left.
 - The niche's lining (2026-11-29, the casement view, Cycles at 128 samples): the app's plaster
   and paint there B/G 0.54 against 0.39 in shade, R/G 1.70 against 2.05; its light 0.75 of
   Cycles' in shade, 1.25 lit. The bake's niche probes against the tracer's at the same points:
