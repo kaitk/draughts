@@ -40,13 +40,40 @@ The floor's wax reads the baked map; nothing else does yet. `--refl off` gives t
   5–13× too bright in shade). The floor's image error against Cycles 0.13 (16 importance
   samples 0.26); the shade 1.01× Cycles'; the window corner's glow 8.2 (Cycles 10.7). Page
   `build/notes/reflections/grazing.html`.
-- [ ] 3c. The floor's pale band (the user, 2026-11-27): in the reference view the floor
+- [x] 3c. The floor's pale band (the user, 2026-11-27): in the reference view the floor
   between the rug and the near window's wainscot reads grey-blue, almost as light as the
   lace, where Cycles' is dark and warm. Measured (`build/lace124/meas.py`'s units, the
   stable tuner at 887db847, tree off): by the wainscot 2.07 of Cycles' light, B/R 0.31
   against 0.07; nearer the camera 1.72, B/R 0.30 against 0.09; with `--refl off` 0.90 and
   1.12. The baked reflection's lookup there, not the lace. Crops:
-  `build/lace124b/strip.png` (now, `--refl off`, Cycles).
+  `build/lace124b/strip.png` (now, `--refl off`, Cycles). Gone with d359e472 (the map
+  without the view out, its level narrowed near what it sees): at d44aa4cc the band by the
+  wainscot 0.46 of Cycles' light, B/R 0.07 against 0.03, nearer the camera 0.66 (the
+  room's diffuse light there is half Cycles', 2026-11-29). The middle window's glow before
+  the rug 1.03 of Cycles' (was 2.2).
+  - 3d. The floor's view out (2026-11-29): against Cycles' glossy pass taken whole (its
+  direct part holds the sky seen in a reflection: Glossy Indirect alone read the floor
+  toward the windows 3.6–6× too bright, wrongly) the floor's glossy was 0.26 (window) and
+  0.42 (low toward the glow), dark where Cycles has a broad sheen. Cause: the sky by the low
+  sun through the middle window, up to 26 times the room's light, reaches the floor through
+  the wax's lobe; the view out was one colour of 0.1–0.3. Now `render3d::outside_map` (the
+  outside's light by direction through the glazing, the members' fall-off at a slant from
+  `room_light::sky_lets`, the lower sash and the upper lights apart), over the glass each
+  floor point sees through each niche past the table's top, the chairs' seats and the lace,
+  taken in by the lobe as a linearly transformed cosine fitted for alpha 0.25 (within a tenth
+  of the lobe's integral where it counts), drawn at a quarter size (`floor_view_pass`).
+  Floor glossy mean app/Cycles and the tiles' mean |log2| (HEAD → now): window 0.26 → 0.82
+  (2.42 → 0.88), low toward the glow 0.42 → 0.68 (1.91 → 0.75), corner 0.74 → 0.78
+  (1.38 → 0.76), reference 0.79 → 0.80 (0.84 → 0.71), stove 0.81 → 0.84 (0.97 → 0.82),
+  hall 0.56 and low along the wall 0.77 unchanged; the floor's whole light 0.82–1.06 of
+  Cycles' in all seven. Views: `scratchpad`'s `allviews.txt` plus the reference; Cycles at
+  B3, 128 samples. Cost at 1440p: down +0.10 ms, corner +0.85, room +0.15; the floor spills
+  nothing. Tried and set aside: one point per window (Karis's: 0.4–2.8 of the integral),
+  the taps' own directions (no lobe across), the members' share as it is (a third too dark
+  straight on), per pixel (+4 ms down, the floor spilling 80 bytes). The quarter-size sheen
+  no longer takes each plank's tilt: against the per-pixel version up to 31 levels on
+  0.1 % of the pixels (the room view), as Cycles' untilted floor. Page:
+  `build/notes/floor-speed/` (the view out).
 - [ ] 4. The brass, the gilt, the glaze, the window hardware, the table, chairs, board and
   pieces, the glass on the same lookup; the old box code and its patches removed.
   - 4a. The windows' brass (2026-11-29, the user: ours brown and dark with overdone rails and
@@ -199,8 +226,6 @@ The floor's wax reads the baked map; nothing else does yet. `--refl off` gives t
 
 ## Open
 
-- The floor's band (step 3c), cause not measured.
-- The middle window's glow before the rug 2.2× Cycles'.
 - The bake's floor reads lighter and more orange than the room's.
 - The main pass's other spills (2026-11-29, flat-colour builds traced): 272 bytes the table's
   shader (`TABLE_FRAG`), 400 the board's (`LIT_FRAG`); not the walls', paint's, metals' or
@@ -211,14 +236,11 @@ The floor's wax reads the baked map; nothing else does yet. `--refl off` gives t
   choice for the user. The 528 and 32 bytes come from none of the pixel shaders made flat
   (glass and lace, outside, tree, dust, marks, the board's shadow and occlusion) and show
   in the down view too: likely vertex shaders.
-- The floor's band (step 3c), found 2026-11-29: `refl_seen` takes its level from the lobe's
-  width as the probe sees it, so near the wall the band's taps blur the window's sky into
-  what is, from the floor, a little dark wainscot. Alpha scaled by the distance from p to
-  the hit over the probe's (`t / length(d)`) took the band by the wainscot from 0.00085 to
-  0.00026 (Cycles 0.00039), B/R 0.33 → 0.13; the floor in shade unchanged. Not committed:
-  the map's projection and brightness are the lace session's now (its floor and ceiling
-  about 1.8× too bright from near a wall); check the band again after its change. The
-  band's diffuse light is half Cycles' (0.00015 against 0.00031), the room's light.
+- The floor's diffuse light by the near window's wainscot is half Cycles' (0.00015 against
+  0.00031 in `build/lace124/meas.py`'s units), the room's light (task 122).
+- The main pass's spills at d44aa4cc: 80 bytes (as since e68ae867), 272 the table's, 400 the
+  board's, and one of 512 that with the floor's view out reads 656 though no floor shader
+  holds it (a flat floor keeps it); no frame cost shows for it in the views without floor.
 
 ## Handover
 
@@ -245,8 +267,7 @@ The floor's wax reads the baked map; nothing else does yet. `--refl off` gives t
    screen occlusion 14.5; no base's or chairs' contact 14.6. The taps stay: one tap
    moves the down view by up to 36 levels (278,000 pixels over 8). The wood's 2.75 ms has
    no cut that keeps the look. Page: `build/notes/floor-speed/`.
-1. Step 3c: what the four taps read at the band's points (`--env-pano 4` from a floor point
-   there) against Cycles' glossy pass; fix, then the middle window's glow.
+1. [x] Step 3c and the floor toward the windows (3d), the glow before the rug (2026-11-29).
 2. Step 4, material by material against Cycles' panoramas, removing each one's box code.
 3. Step 5, then the docs.
 

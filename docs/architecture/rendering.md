@@ -863,7 +863,15 @@ it) and a CPU tracer for points and probes (`tools/path_trace.goose`).
   map holds no view out: where a ray from the surface reaches a window's glass through its
   niche, the view's light is added there, and on the walls a ray into a niche that misses
   the glass meets its reveal, sill or head, lit by the probes and the sun, and a ray past a
-  lace panel sees the cloth and what it lets through. While the map is
+  lace panel sees the cloth and what it lets through. On the coated floor the view's light
+  is the outside's by direction (`render3d::outside_map`: `model3d::outside_light` through
+  the glazing, the casements' members hiding more of it at a slant, the lower sash's and the
+  upper lights' apart), over the glass each floor point sees through each niche past the
+  table's top, the chairs' seats and the lace, taken in by the coat's GGX lobe as a linearly
+  transformed cosine (Heitz et al. 2016, fitted for the wax's roughness). The lobe's long
+  reach up and down brings the sky by a low sun onto the floor as a broad sheen under the
+  windows. It is drawn at a quarter of the picture's size along the flat floor's reflection
+  (`floor_view_pass`) and read bilinear by the coated floor. While the map is
   on and the floor has its coat, the floor draws with shaders that hold only the map's
   lookup (`FLOOR_REFL`, one for each of the floor's pieces). The analytic box's lookups
   were never used there, but compiled in, they spilled the floor's registers and doubled

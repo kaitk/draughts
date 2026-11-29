@@ -508,6 +508,14 @@ struct Gpu {
     refl_depth:  Texture,
     refl_src:    Texture,
     refl_map:    Texture,
+    // The outside's radiance by direction through the glazing, for the floor's view out in its
+    // wax (ROOM_FRAG's floor_view): room_light::sky_along at each cell of outside_light's grid,
+    // RGBA16F, made with the bake.
+    outside_map: Texture,
+    // The view out in the coated floor's wax at a quarter of the picture's size (floor_view_pass),
+    // RGBA16F, made again for another size.
+    floor_view:      Texture,
+    floor_view_size: int2,
     refl_for:    float4[REFL_KEY],
     // A tuner's: the panelling oak's and the ceiling's tint (x, z their lightness, y, w their
     // saturation, as factors, 0 untouched), and the tree's and the shell's light kept as
@@ -654,6 +662,7 @@ struct HdrPipelines {
     // The coated floor on the baked reflection alone (floor_refl_only), by kind: the floor's
     // pieces' two and the full one.
     floor_refl:   Pipeline[FLOOR_KINDS],
+    floor_view:   Pipeline,     // the coated floor's view out into its map (floor_view_pass)
     walls:        Pipeline,
     paint:        Pipeline,
     sill:         Pipeline,
@@ -1287,6 +1296,11 @@ fn floor_refl_only(g: Gpu&) -> bool {
     g.refl_map.id != 0 && refl_on && physical_coat && w[2].w > 0.5 && w[3].z > 0.0 && floor_box.x < 0.5
         && env_pano[0].w < 0.5
 }
+// Whether the floor's view out is drawn into its map at a quarter of the picture's size
+// (floor_view_pass), for the coated floor's FLOOR_REFL shaders, which read it.
+fn floor_view_shown(g: Gpu&) -> bool {
+    room_shown(g) && g.room_ssao && g.hdr_pipes.coat && !planar_seen_on_floor(g) && floor_refl_only(g)
+}
 // The probe: the middle of the room's box, REFL_HEIGHT over the floor (the world's).
 fn refl_probe(g: Gpu&) -> float3 { refl_probe_of(surfaces_block(g)) }
 fn refl_probe_of(b: SurfacesBlock) -> float3 {
@@ -1773,14 +1787,14 @@ fn room_index_range(g: Gpu&, group: i64) -> i64, i64 {
 
 // The textures a group's shader reads, in its slots (shaders::ROOM_HEAD): the tree's
 // and lace's maps, the light's, the group's own, the screen's maps (ssao), and the mirror.
-let ROOM_TEXTURES = 13;
+let ROOM_TEXTURES = 14;
 struct RoomTextures { tex: Texture[ROOM_TEXTURES], smp: Sampler[ROOM_TEXTURES], count: i64 }
 fn add_texture(t: RoomTextures&, tex: Texture, smp: Sampler) {
     t.tex[t.count] = tex;
     t.smp[t.count] = smp;
     t.count += 1;
 }
-fn room_textures(g: Gpu&, group: i64, ssao: bool, planar: bool, mirror: bool = false) -> RoomTextures {
+fn room_textures(g: Gpu&, group: i64, ssao: bool, planar: bool, mirror: bool = false, view: bool = false) -> RoomTextures {
     var t = default<RoomTextures>();
     add_texture(t, tree_or_stand_in(g), g.linear);
     if window_map_read(g, group, mirror) { add_texture(t, g.window_map, g.linear); }
@@ -1827,6 +1841,9 @@ fn room_textures(g: Gpu&, group: i64, ssao: bool, planar: bool, mirror: bool = f
     // a stand-in.
     if (group == GROUP_FLOOR || group == GROUP_WALLS || group == GROUP_METALS) && ssao && !planar && !mirror && physical_coat {
         add_texture(t, if g.refl_map.id != 0 { g.refl_map } else { g.crown_map }, g.planar_sampler);
+        // The floor's view out: FLOOR_REFL's floor its map (view), the others the outside's.
+        let v = if view { g.floor_view } else { g.outside_map };
+        if group == GROUP_FLOOR { add_texture(t, if v.id != 0 { v } else { g.crown_map }, g.linear); }
     }
     if planar { add_texture(t, g.planar_map, g.planar_sampler); }
     return t;
@@ -2707,6 +2724,7 @@ var light_rows = 0;
 // The props' atlas of nine harmonics (room_light::PROPS_FLOATS), with props_light.
 var light_props:   f32[room_light::PROPS_FLOATS];
 var props_bytes:   u8[PROPS_BYTES];
+var outside_bytes: u8[16 * outside_light::OUTSIDE_COLS * outside_light::OUTSIDE_ROWS];
 var light_patches: room_light::Patch[room_light::BINS];
 var light_tree:    f32[room_light::RAYS];
 var light_bounce:  room_light::Bounce;
@@ -2748,6 +2766,18 @@ var tree_small_h: i64 = 0;
 // The shell's light baked again (model3d::room_light) when what it is made from changed:
 // before a draw, outside a pass, after the tree's map. Tens of milliseconds on the CPU;
 // nothing allocated, the buffers above fixed.
+// The sky's samples' mean share past the casements' members along v (room_light::sky_lets), over
+// the lower sash's rows (half 0) or the upper lights' over the transom (1).
+fn members_share(low: f32, dh: f32, transom: f32, half: i64, v: float3) -> f32 {
+    var share: f32 = 0.0;
+    var n: f32 = 0.0;
+    for b in room_light::SKY_Y {
+        guard (low + (b as f32 + 0.5) * dh < transom) == (half == 0) else { continue; }
+        for a in room_light::SKY_X { share += room_light::lets_at(room_light::sky_lets[..], a, b, v); }
+        n += room_light::SKY_X as f32;
+    }
+    return share / max(n, 1.0);
+}
 fn bake_room_light<O>(o: O&, g: Gpu&) {
     guard light_baked(g) && !g.bake_held else { return; }
     let key = light_key(g);
@@ -2830,6 +2860,37 @@ fn bake_room_light<O>(o: O&, g: Gpu&) {
         light_rows = rows;
     }
     o.gpu_upload(g.light_volume, 0, light_bytes[..2 * floats]);
+    // The outside that way through the glazing, cell by cell (outside_map), for the lower sash
+    // (its first OUTSIDE_ROWS rows) and the upper lights over the transom (the next): the
+    // glazing's share straight out (room_light::glazing, as the bake takes it), falling off as
+    // the casements' members' depth hides more at a slant (the sky's samples' mean share past
+    // them that way in that part, room_light::sky_lets, over the lower sash's straight out).
+    // The transom is two thirds up the opening under its arch, as shaders::casement has it.
+    let win = room_light::windows()[0];
+    let low = win.sill + room_light::GLAZED_LOW;
+    let dh = (win.sill + win.height + win.rise - room_light::GLAZED_HIGH - low) / room_light::SKY_Y as f32;
+    let transom = win.sill + win.height * 2.0 / 3.0;
+    let traced = room_light::members_traced && room_light::sky_lets_made;
+    let straight = if traced { members_share(low, dh, transom, 0, float3 { 0.0, 1.0, 0.0 }) } else { 1.0 };
+    for half in 2 {
+        for j in outside_light::OUTSIDE_ROWS {
+            for i in outside_light::OUTSIDE_COLS {
+                let az = radians(outside_light::OUTSIDE_AZ0 + (i as f32 + 0.5) * outside_light::OUTSIDE_STEP);
+                let el = radians(outside_light::OUTSIDE_EL0 + (j as f32 + 0.5) * outside_light::OUTSIDE_STEP);
+                let v = float3 { sin(az) * cos(el), cos(az) * cos(el), sin(el) };
+                let lets = room_light::glazing * (if traced { members_share(low, dh, transom, half, v) / max(straight, 1e-3) } else { 1.0 });
+                let c = room_light::sky_along(sun, v) * lets;
+                let at = 8 * ((half * outside_light::OUTSIDE_ROWS + j) * outside_light::OUTSIDE_COLS + i);
+                for k in 4 {
+                    let h = half_bits(if k == 0 { c.x } else if k == 1 { c.y } else if k == 2 { c.z } else { 1.0 });
+                    outside_bytes[at + 2 * k] = (h & 0xFF) as u8;
+                    outside_bytes[at + 2 * k + 1] = (h >> 8) as u8;
+                }
+            }
+        }
+    }
+    if g.outside_map.id == 0 { g.outside_map = o.gpu_sampled(outside_light::OUTSIDE_COLS, 2 * outside_light::OUTSIDE_ROWS, 1, RGBA16F); }
+    o.gpu_upload(g.outside_map, 0, outside_bytes[..]);
     if props_light {
         for i in room_light::PROPS_FLOATS {
             let h = half_bits(light_props[i]);
@@ -4172,6 +4233,7 @@ fn draw<O>(o: O&, g: Gpu&, view_proj: Mat, eye: float3, out: Texture, screen: in
         let clip, plain = mirrored_frames(g);
         o.planar_pass(g, size, clip, plain, planar_resolve_of(g, clip));
     }
+    if hdr && floor_view_shown(g) { o.floor_view_pass(g, size); }
     let shown = if glowing { g.image } else { target };
     // The room baked by now (room_surfaces): the board's pipelines in its shell.
     if !hdr && board_in_shell(g) { o.make_lit_shell(g); }

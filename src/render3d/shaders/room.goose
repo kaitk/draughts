@@ -240,6 +240,15 @@ let ROOM_HEAD = """
     // octahedral map, a level a roughness, in the room's units.
     #define REFL_MAP 1
     layout(set = 2, binding = 12) uniform sampler2D refl_map;
+    #if defined(ROOM_FLOOR) && defined(FLOOR_REFL) && !defined(FLOOR_VIEW_PASS)
+    // The view out in the coated floor's wax at a quarter of the picture's size
+    // (render3d::floor_view_pass), read bilinear where each pixel is.
+    layout(set = 2, binding = 13) uniform sampler2D floor_view_map;
+    #elif defined(ROOM_FLOOR)
+    // The outside's radiance by direction through the glazing (render3d::outside_map), by
+    // azimuth and elevation in model3d::outside_light's grid, in the room's units.
+    layout(set = 2, binding = 13) uniform sampler2D outside_map;
+    #endif
     #endif
     #ifdef PLANAR_FLOOR
     // The room mirrored in the floor (render3d::planar_pass): its light in the room's units,
@@ -1125,39 +1134,6 @@ let ROOM_FRAG = """
         return seen;
     }
     #endif
-    // The view out's light alone where r from p reaches a window's glass through its niche
-    // (refl_wall's, without the niche's sides or the lace), for the floor's taps, which read
-    // the map's box alone.
-    vec3 refl_glass_view(vec3 p, vec3 r, float alpha) {
-    #ifdef SHELL_WINDOWS
-        vec2 nw = -axes.zw;
-        float toward = dot(r.xz, nw);
-        if (toward < 1e-3 || shell.x < 0.5) return vec3(0.0);
-        float metre = shell.w;
-        vec3 g = p + r * ((shell.y + shell_glass.x - dot(p.xz, nw)) / toward);
-        vec3 hw = p + r * ((shell.y - dot(p.xz, nw)) / toward);
-        float along = dot(g.xz, axes.xy);
-        float mid = shell_mids[0];
-        for (int i = 1; i < 3; i++) {
-            if (float(i) < shell.x && abs(along - shell_mids[i]) < abs(along - mid)) mid = shell_mids[i];
-        }
-        float half_w = shell_niche.x;
-        float rise = shell_niche.w;
-        float radius = (half_w * half_w + rise * rise) / (2.0 * rise);
-        float arch_mid = shell_niche.y + shell_niche.z + rise - radius;
-        vec2 wg = vec2(along - mid, g.y - shell.z) / metre;
-        vec2 wf = vec2(dot(hw.xz, axes.xy) - mid, hw.y - shell.z) / metre;
-        float soft = 0.01 + alpha * length(g - p) / metre;
-        float head = arch_mid + sqrt(max(radius * radius - wg.x * wg.x, 0.0));
-        float head_f = arch_mid + sqrt(max(radius * radius - wf.x * wf.x, 0.0));
-        float open = smoothstep(-soft, soft, min(min(half_w - abs(wg.x), min(wg.y - shell_niche.y, head - wg.y)),
-                                                 min(half_w - abs(wf.x), min(wf.y - shell_niche.y, head_f - wf.y))));
-        if (open < 0.001) return vec3(0.0);
-        return lace_light.rgb / max(params.x * shade.w, 1e-3) * (casement(wg, soft, vec2(0.0)) * open);
-    #else
-        return vec3(0.0);
-    #endif
-    }
     #endif
 
     #ifdef SHARP_BOX
@@ -1271,6 +1247,142 @@ let ROOM_FRAG = """
         return mix(wide, room_seen(p, lp, r, lr, alpha, nov, px), sharp);
     }
 
+    #if defined(REFL_MAP) && defined(ROOM_FLOOR) && defined(SHELL_WINDOWS) && (!defined(FLOOR_REFL) || defined(FLOOR_VIEW_PASS))
+    // The coat's GGX lobe (alpha 0.25, the floor's wax) as a linearly transformed cosine (Heitz
+    // et al. 2016): M's inverse, its m00, m02, m11 and m20, as quartics in the view's cosine
+    // (fitted offline, task 131: within a tenth of the lobe's integral over a window where it
+    // counts, its far tails low).
+    const vec4 LTC_4 = vec4(-2.82694, -7.63729, 13.60445, 4.30430);
+    const vec4 LTC_3 = vec4(2.58863, 8.36570, -37.83626, -5.67428);
+    const vec4 LTC_2 = vec4(1.92363, -2.90751, 35.26585, 1.63205);
+    const vec4 LTC_1 = vec4(-0.05003, 1.82155, -13.98024, -0.22333);
+    const vec4 LTC_0 = vec4(0.43529, 0.50716, 5.02785, -0.08934);
+    // The share of the lobe (in its frame: x toward the view, z up) a window's corners a, b, c,
+    // d (from p) take in, as Heitz's edge integral.
+    // (The angle over its sine, over 2 pi, as the LTC code's rational fit, so no acos.)
+    float ltc_edge(vec3 a, vec3 b) {
+        float x = dot(a, b);
+        float y = abs(x);
+        float v = (0.8543985 + (0.4965155 + 0.0145206 * y) * y) / (3.4175940 + (4.1616724 + y) * y);
+        float k = x > 0.0 ? v : 0.5 * inversesqrt(max(1.0 - x * x, 1e-7)) - v;
+        return (a.x * b.y - a.y * b.x) * k;
+    }
+    float ltc_quad(vec4 m, vec3 a, vec3 b, vec3 c, vec3 d) {
+        mat3 inv = mat3(m.x, 0.0, m.w, 0.0, m.z, 0.0, m.y, 0.0, 1.0);
+        a = normalize(inv * a);
+        b = normalize(inv * b);
+        c = normalize(inv * c);
+        d = normalize(inv * d);
+        return abs(ltc_edge(a, b) + ltc_edge(b, c) + ltc_edge(c, d) + ltc_edge(d, a));
+    }
+    // The seen glass (vlo to vhi, metres along the window from its middle and up from the floor)
+    // less what a disc on the way hides from p: its middle c (the world's xz), radius rad and
+    // height h (metres up). Along p's line to the glass at x, the rays crossing the disc reach
+    // the glass in a band of heights; the glass's foot is raised or its head lowered past it,
+    // whichever keeps more.
+    void past_disc(vec3 p, vec2 at, vec2 g, vec2 c, float rad, float h, inout vec2 vlo, inout vec2 vhi) {
+        vec2 dir = g - p.xz;
+        vec2 o = p.xz - c;
+        float A = dot(dir, dir);
+        float B = dot(o, dir);
+        float disc = B * B - A * (dot(o, o) - rad * rad);
+        if (disc <= 0.0 || h <= at.y) return;
+        float root = sqrt(disc);
+        float s1 = max((-B - root) / A, 1e-3);
+        float s2 = min((-B + root) / A, 1.0);
+        if (s2 <= s1) return;
+        float y0 = at.y + (h - at.y) / s2;
+        float y1 = at.y + (h - at.y) / s1;
+        if (y0 <= vlo.y) vlo.y = max(vlo.y, y1);
+        else if (y1 >= vhi.y) vhi.y = min(vhi.y, y0);
+        else if (vhi.y - y1 > y0 - vlo.y) vlo.y = y1;
+        else vhi.y = y0;
+    }
+    // The view out in the floor's wax: the lobe's mean of the light it takes from the windows'
+    // glass, about the reflection r from p. Each window: the glass p sees through the niche's
+    // opening, the lobe's share of it, at the outside's radiance at its point nearest r
+    // (outside_map), less what the lace and the table's top keep out. The sky by a low sun
+    // reaches the floor through the lobe's long reach up and down: the sheen under the windows.
+    vec3 floor_view(vec3 p, vec3 r) {
+        vec2 nw = -axes.zw;
+        float metre = shell.w;
+        vec3 v = vec3(-r.x, r.y, -r.z);
+        vec4 m = (((LTC_4 * v.y + LTC_3) * v.y + LTC_2) * v.y + LTC_1) * v.y + LTC_0;
+        vec3 t1 = normalize(vec3(v.x, 0.0, v.z) + vec3(1e-5, 0.0, 0.0));
+        vec3 t2 = vec3(-t1.z, 0.0, t1.x);
+        // The glazing's rectangle (room_light::GLAZED_*), metres from each window's middle and
+        // the floor, on the outer glass.
+        vec2 lo = vec2(-0.49, shell_niche.y + 0.03);
+        vec2 hi = vec2(0.49, shell_niche.y + shell_niche.z - 0.06);
+        float glass = shell.y + shell_glass.y;
+        // What of the glass p sees through the niche's opening at the wall's inner face: its
+        // sill, reveals and head carried out to the glass from p (k: the glass's distance over
+        // the face's; kl over the lace's plane's).
+        float out_p = dot(p.xz, nw);
+        float k = (glass - out_p) / max(shell.y - out_p, 0.02 * metre);
+        float kl = (glass - out_p) / max(shell.y - shell_glass.z - out_p, 0.02 * metre);
+        float py = (p.y - shell.z) / metre;
+        vec2 seen_lo = vec2(-shell_niche.x, shell_niche.y);
+        vec2 seen_hi = vec2(shell_niche.x, shell_niche.y + shell_niche.z);
+        float toward = dot(r.xz, nw);
+        vec3 q = p + r * ((glass - out_p) / max(toward, 1e-3));
+        vec3 ax = vec3(axes.x, 0.0, axes.y) * metre;
+        vec3 sum = vec3(0.0);
+        for (int i = 0; i < 3; i++) {
+            if (float(i) >= shell.x) break;
+            float mid = shell_mids[i];
+            vec2 at = vec2((dot(p.xz, axes.xy) - mid) / metre, py);
+            vec2 vlo = max(lo, at + (seen_lo - at) * k);
+            vec2 vhi = min(hi, at + (seen_hi - at) * k);
+            if (vhi.x <= vlo.x || vhi.y <= vlo.y) continue;
+            vec3 base = vec3(0.0, shell.z - p.y, 0.0);
+            base.xz = axes.xy * mid + nw * glass - p.xz;
+            // What the table's top and the chairs' seats hide (discs as the bake's: room_light's
+            // under_table, CHAIR_SEAT_UP, render3d's CHAIR_SEAT_RADIUS), along the line to the
+            // seen glass's middle.
+            float xm = 0.5 * (vlo.x + vhi.x);
+            vec2 gm = p.xz + base.xz + axes.xy * (xm * metre);
+            past_disc(p, at, gm, vec2(0.0, TABLE_Z), table.x, (TABLE_TOP - shell.z) / metre, vlo, vhi);
+            if (shell_ends.w > 1.5) {
+                past_disc(p, at, gm, CHAIR_A.xy, 0.21 * metre, 0.44, vlo, vhi);
+                past_disc(p, at, gm, CHAIR_B.xy, 0.21 * metre, 0.44, vlo, vhi);
+            }
+            if (vhi.y <= vlo.y) continue;
+            // The lace either side, carried out to the glass from its plane: clear between its
+            // inner edges at the seen glass's middle height, its open share (LACE_OPEN) past them.
+            float edge = lace_edges(at.y + (0.5 * (vlo.y + vhi.y) - at.y) / kl).x;
+            float clear = clamp((min(vhi.x, at.x + (edge - at.x) * kl) - max(vlo.x, at.x + (-edge - at.x) * kl)) / (vhi.x - vlo.x), 0.0, 1.0);
+            float lets = mix(LACE_OPEN, 1.0, clear);
+            // Its corners from p, in the lobe's frame.
+            vec3 c0 = base + ax * vlo.x + vec3(0.0, vlo.y * metre, 0.0);
+            vec3 c1 = base + ax * vhi.x + vec3(0.0, vlo.y * metre, 0.0);
+            vec3 c2 = base + ax * vhi.x + vec3(0.0, vhi.y * metre, 0.0);
+            vec3 c3 = base + ax * vlo.x + vec3(0.0, vhi.y * metre, 0.0);
+            float share = ltc_quad(m, vec3(dot(c0, t1), dot(c0, t2), c0.y), vec3(dot(c1, t1), dot(c1, t2), c1.y),
+                                      vec3(dot(c2, t1), dot(c2, t2), c2.y), vec3(dot(c3, t1), dot(c3, t2), c3.y));
+            if (share < 1e-5) continue;
+            // The seen glass's point nearest the reflection, the way the outside is read: the
+            // lower sash's and the upper lights' over the transom (outside_map's two halves), by
+            // how much of the seen glass is over it.
+            vec2 w = clamp(vec2(dot(q.xz, axes.xy) - mid, q.y - shell.z) / metre, vlo, vhi);
+            if (toward <= 0.0) w = clamp(vec2(0.0, q.y - shell.z), vlo, vhi);
+            vec3 d = base + ax * w.x + vec3(0.0, w.y * metre, 0.0);
+            // A window behind the lobe (toward the eye) takes next to nothing of it, where the
+            // fit, made for the lobe, takes up to fifteen times too much at a grazing look.
+            float behind = smoothstep(-0.7, -0.2, dot(normalize(d.xz), normalize(r.xz + vec2(1e-5, 0.0))));
+            // The outside that way, in the table's frame (the plan's: x = -along, y out, up).
+            vec3 l = normalize(d);
+            float az = (degrees(atan(-dot(l.xz, axes.xy), dot(l.xz, nw))) + 85.0) / 170.0;
+            float el = clamp((degrees(asin(clamp(l.y, -1.0, 1.0))) + 30.0) / 120.0, 0.5 / 24.0, 23.5 / 24.0);
+            float transom = shell_niche.y + shell_niche.z * 2.0 / 3.0;
+            float upper = clamp((vhi.y - max(vlo.y, transom)) / (vhi.y - vlo.y), 0.0, 1.0);
+            vec3 seen = mix(texture(outside_map, vec2(az, el * 0.5)).rgb, texture(outside_map, vec2(az, (el + 1.0) * 0.5)).rgb, upper);
+            sum += seen * (share * lets * behind);
+        }
+        return sum;
+    }
+    #endif
+
     // The matt-waxed floor's (PHYSICAL_COAT without the mirror), by render3d::floor_box in
     // planar_look: z 0 as room_reflection; 1 the walls, doors and ceiling only by their light
     // that way (room_wide) and the windows' soft shapes over it; w the windows' light in it.
@@ -1305,8 +1417,13 @@ let ROOM_FRAG = """
                 sum += w * refl_look(p, l, narrow, false);
                 weight += w;
             }
-            // The view out once, for the middle ray, where it reaches the glass.
-            return (weight > 0.0 ? sum / weight : refl_look(p, r, alpha, false)) + refl_glass_view(p, r, alpha);
+            vec3 seen = weight > 0.0 ? sum / weight : refl_look(p, r, alpha, false);
+        #if defined(ROOM_FLOOR) && defined(SHELL_WINDOWS) && defined(FLOOR_REFL) && !defined(FLOOR_VIEW_PASS)
+            seen += texture(floor_view_map, gl_FragCoord.xy / screen.xy).rgb;
+        #elif defined(ROOM_FLOOR) && defined(SHELL_WINDOWS)
+            seen += floor_view(p, r);
+        #endif
+            return seen;
         }
     #endif
     #ifndef FLOOR_REFL
@@ -1680,6 +1797,14 @@ let ROOM_FRAG = """
 
     #if !defined(MIRROR_CHEAP) && !defined(BOX_MAP_BAKE)
     void main() {
+    #ifdef FLOOR_VIEW_PASS
+        {
+            // The view out in the wax along the flat floor's reflection (floor_view_pass).
+            vec3 v = normalize(eye.xyz - v_world);
+            result = vec4(floor_view(v_world, reflect(-v, vec3(0.0, 1.0, 0.0))), 1.0);
+            return;
+        }
+    #endif
     #if defined(ROOM_FLOOR) && defined(SHARP_BOX) && !defined(FLOOR_REFL)
         if (env_pano[0].w > 0.5 && (env_pano[0].w < 4.5 || env_pano[0].w > 7.5)) {
             result = room_out(env_pano_seen() * params.x * shade.w, 1.0);
@@ -2947,6 +3072,9 @@ let SHARP_BOX = "#define SHARP_BOX 1\n";
 // with PHYSICAL_COAT and SHARP_BOX: the box's sharp lookups and the tuner's panoramas left
 // out, which the floor's registers spilled for, unused, at twice the floor's time (task 131).
 let FLOOR_REFL = "#define FLOOR_REFL 1\n";
+// With FLOOR_REFL, the floor drawn into render3d::floor_view_pass's map: the view out in its wax
+// alone, which FLOOR_REFL's floor reads.
+let FLOOR_VIEW_PASS = "#define FLOOR_VIEW_PASS 1\n";
 // The metals under the physical light (render3d::physical_coat): the brass's reflectance as
 // Cycles' multiscatter GGX has it, the windows' hardware occluded as the brass (task 131).
 let METAL_PHYSICAL = "#define METAL_PHYSICAL 1\n";

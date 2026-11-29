@@ -499,6 +499,10 @@ fn planar_show_pass(own: Own&, g: Gpu&, target: Texture, show: render3d::PlanarS
 // then its occlusion, then that blurred into g.ssao_map, which the room and the table read;
 // the modules' headers: the prepass's the frame and the vertices (the board's lit_root's),
 // r3d_ssao's the two targets and its block, r3d_ssao_blur's the occlusion.
+// The floor's view out into its map (render3d::floor_view_shown): ngfx has no room's reflection
+// yet (task 131's step 5), so its floor never reads it.
+fn floor_view_pass(own: Own&, g: Gpu&, size: int2) {}
+
 fn ssao_pass(own: Own&, g: Gpu&, size: int2) {
     let q = render3d::ssao_size_of(size);
     if g.ssao_map.id == 0 || g.ssao_size.x != q.x || g.ssao_size.y != q.y {
@@ -1844,7 +1848,7 @@ fn release(own: Own&, g: Gpu&) {
                     g.crown_map, g.tree_map, g.color, g.depth, g.image, g.kept_backdrop, g.kept_depth, g.small, g.across,
                     g.warm_color, g.warm_depth, own.warm_kept, g.edges, g.weights, g.area, g.search, g.floor_albedo,
                     g.floor_normal, g.floor_noise, g.scratch_tile, g.wall_albedo, g.wall_normal, g.paper_mask, g.plaster_tone, g.lace_mask,
-                    g.outside_band, g.outside_oak, g.light_volume, g.props_probes, g.bloom_a, g.bloom_b, g.book_atlas, g.rug_map, g.tapestry_map, g.stove_relief, g.corner_map, g.table_map,
+                    g.outside_band, g.outside_oak, g.light_volume, g.props_probes, g.outside_map, g.bloom_a, g.bloom_b, g.book_atlas, g.rug_map, g.tapestry_map, g.stove_relief, g.corner_map, g.table_map,
                     g.pre_place, g.pre_facing, g.pre_depth, g.ssao_raw, g.ssao_map, g.planar_color, g.planar_depth,
                     g.planar_map, g.scene_image];
     for t in textures { if t.id != 0 { nx::release(t); } }

@@ -2624,6 +2624,21 @@ to be is in tasks 042, 059, 071, 081, and 086.
   crossing letting half through, the table's column a solid post. The close view's blocks by
   the chairs' feet 3.19 → 1.21 of Cycles', the low view's 2.63 → 1.81. Rejected: solid posts
   of the seats' radius, which put the rug under each seat in the dark.
+- The coated floor's view out is the outside's light by direction over the glass it sees,
+  taken in by the wax's whole lobe, at a quarter of the picture's size (2026-11-29, task 131;
+  `render3d::outside_map`, `floor_view_pass`, ROOM_FRAG's `floor_view`): replaces the view's
+  one colour added once for the floor's taps' middle ray (above). Against Cycles' glossy pass
+  taken whole (its direct part holds the sky seen in a reflection) the floor toward the windows
+  was 0.26 (window) and 0.42 (low toward the glow), dark where Cycles has a broad sheen: the
+  sky by the low sun reaches the floor through the lobe's long reach, up to 26 times the room's
+  light through the middle window. Now 0.82 and 0.68; the other views within 0.77–0.84 as
+  before, the tiles' error down by a third to two thirds. Tried and set aside: a point per
+  window (Karis's representative point: 0.4–2.8 times the lobe's integral), the taps' own
+  directions (no lobe across), the members' share as it is (the panes read a third darker
+  than Cycles' straight on; it is kept for the fall-off at a slant), per pixel (4 ms looking
+  down at 1440p, the floor's registers spilling again). At a quarter size it costs about
+  0.1 ms looking down, and the sheen no longer takes each plank's tilt (Cycles' floor has
+  none).
 - Open: at rest the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3 (task 042).
 
