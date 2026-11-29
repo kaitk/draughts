@@ -329,6 +329,20 @@ Numbers are the app over Cycles in linear light at the reference view under the 
   but the panelling's coat 0.85 → 2.0 in the low view. The map from the room's middle has its
   floor and ceiling about 1.8 times brighter against the walls than Cycles' from the pier, and
   holds no lit lace at a grazing look. Which world the walls' gloss reads is open (the user).
+- The room map's brightness against Cycles (2026-11-29, `build/lace-room/`, env-pano against
+  Cycles' panoramas filtered with the same GGX): at its own probe the map is 0.4 to 1.2 of
+  Cycles' (its windows 0.45); from 0.1 m before the pier, 5 to 9 times, every direction. Not
+  the map's content but its lookup from near a wall: box-projected, a ray along the window
+  wall into a niche reads the probe's view of the glass, and the levels hold the probe's
+  windows' GGX tails, large and near every direction from the room's middle. Tried on the
+  walls (`walls-map5.diff`, not committed): the level scaled by the distances (the floor
+  agent's), the niche's depth behind the face (the glass, else the reveal, sill or head lit
+  by the probes and the sun, both outlines soft as the lobe), the lace's plane before it. The
+  print over each view's paper 0.51–0.94 (probes) → 1.04–1.50 (lace 1.04, room 1.05, reference
+  1.23, stove 1.28, low 1.38); the lace view's pier 0.41–0.66 → 1.0–1.5 of Cycles; with the
+  outside dark the walls' overshoot goes (0.64–1.05), so it is the windows' light. Next: the
+  map without the view out (glass black behind it), the windows' light added where a ray
+  reaches the glass, for the walls, the floor and the metals alike.
 - The far wainscot 1.51 of Cycles': its probes 1.0 to 1.4 of the tracer's light after the fold
   crossings (1.25 to 1.77 before); its coat's reflectance in the tuner's glossy view 0.033
   against Cycles' 0.015, its diffuse colour 0.64 of Cycles'.
