@@ -1235,8 +1235,9 @@ layer.use_pass_glossy_indirect = True
 layer.use_pass_glossy_color = True
 layer.use_pass_normal = True
 layer.use_pass_object_index = True
-# The props' parts numbered for the statistics of their light by facing.
-STAT_PARTS = ["table_top", "table_base", "chair_wood", "chair_seat"]
+# The props' parts numbered for the statistics of their light by facing, and the windows'
+# hardware (its index the brass's mask for comparisons).
+STAT_PARTS = ["table_top", "table_base", "chair_wood", "chair_seat", "window_metal"]
 for ob in scene.objects:
     if ob.name.split(".")[0] in STAT_PARTS:
         ob.pass_index = 1 + STAT_PARTS.index(ob.name.split(".")[0])
