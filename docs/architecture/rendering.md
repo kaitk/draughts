@@ -780,7 +780,11 @@ board's light:
   `ROOM_SILL`, `ROOM_METALS`, `ROOM_GLASS`, `ROOM_LACE`). The floor, walls, painted wood,
   stone, and metals have index ranges in the opaque room mesh. Glass and lace have separate
   index ranges in the window mesh. Both renderers blend glass first and lace second after
-  the opaque surfaces in the room and floor mirror. A phone's pipelines are compiled
+  the opaque surfaces in the room and floor mirror. The lace writes no depth, so it is
+  drawn back to front (`render3d::lace_order`, task 124): each panel's two grids hold their
+  columns of cells twice, along the wall each way, and each draw takes the columns on
+  either side of the eye's foot on the wall from the way that runs toward it, the panels
+  farthest first (`lace_ranges`, up to four draws a panel). A phone's pipelines are compiled
   without the screen's maps
   (`NO_SSAO`) and it makes no mirror's; the standard and high tiers' with them, made again
   if the tier changes. A phone's take the room's fixed numbers as constants
@@ -818,35 +822,80 @@ for pictures (`tools/blender_export.goose` writes the room, `tools/blender/scene
 it) and a CPU tracer for points and probes (`tools/path_trace.goose`).
 
 - **The season's air.** The sun and the light from outside come from one input per season,
-  Blender's sky model at an aerosol density. Autumn's (40) gives a sun at 0.13 of the clear
-  sun, about 3000 K, and a bright, warm sky round it. `model3d::outside_light` holds the
-  outside's radiance by direction, in 5° cells over the sun's luminance: the sky, the lawn,
-  the tree line and the oak as Cycles draws them from just outside the middle window
-  (`tools/blender/sky_model.py`, `outside_table.py`). The other seasons have no air yet:
-  they keep one sky colour in every direction and the sun at its own height's colour.
+  Blender's sky model at an aerosol, air and ozone density. Autumn's (haze 25, air 2, ozone
+  3) gives a sun at 0.29 of the clear sun, orange (R/G 2.06), and a warm sky round it, bluer
+  overhead. `model3d::outside_light` holds the outside's radiance by direction, in 5° cells
+  over the sun's luminance: the sky, the lawn, the tree line and the oak as Cycles draws them
+  from just outside the middle window
+  (`tools/blender/sky_model.py`, `outside_table.py`), and the view out's light: VIEW on its
+  pictures and SKY on its painted sky, over the sun's luminance, the aureole by the sun as
+  two Gaussians in the angle from it (AUREOLE), and the sun's disc at the air's sun over its
+  solid angle. Each season's inputs are in
+  `tools/blender/seasons_air.json` and its block in `model3d::outside_light`. The other
+  seasons have no air yet: they keep one sky colour in every direction and the sun at its
+  own height's colour.
   `--season-air clear` gives autumn one sky colour and a sun at 0.25 of the clear sun,
   coloured as at 8°.
 - **The bake.** The probes, the cells and the windows' probe volumes take the sky by
   direction through the glass (`room_light::sky_along`), the sun's patches, and the light
   thrown on at the surfaces' albedos with no gain or caps. The stove stops the sun's rays;
-  the table's sides stop them and throw them back as patches. The lace has one description shared with the
-  tracer and Cycles: its open share from its mask, its thread sending 0.65 of what it stops
-  on into the room and the rest back. The props read nine-harmonic probes; the board reads
-  the props' probes.
+  the table's sides stop them and throw them back as patches. The table's top and the chairs'
+  seats (as discs) hide what lies past them from the probes under them; the legs under them
+  hide part of it, each ring of legs letting half through. The casements'
+  members are cells by the way their faces look, lit by the sky through the panes, the sun
+  they catch and each other, and seen from the room past each other's depth. A probe before a
+  wall, the floor or
+  the ceiling holds that face's own light as it falls on the face. The lace has one description
+  shared with the tracer and Cycles: its open share from its mask, its thread sending 0.65 of
+  what it stops on into the room and the rest back. In the bake each band of a panel throws
+  that share into the room and the rest toward its window, from the sky its panel sees
+  through the niche's outline and the sun that falls on it; a line along the wall at a slant
+  crosses its folds more than once. The props read nine-harmonic probes; the board reads the
+  props' probes.
 - **The materials.** Varnish and wax are clear coats (Fresnel 0.04, the sun's lobe at the
   coat's roughness, the room's light along the reflection). The wallpaper's print is a metal
-  over a matt ground. Glossy surfaces read the room's reflection baked into a map from the
-  room's middle (one level per roughness, corrected to the room's box).
+  over a matt ground. The brass keeps a metal's light as Cycles' multiscatter GGX does, and
+  the windows' hardware is occluded by its mesh alone, as the brass. The brass reads the
+  room's map; the windows' hardware sees its niche's lining, the lace's window side and the
+  room past them, its rays toward the window turned back into the niche. The floor's wax, the
+  panelling's coat and the wallpaper's print read the room's reflection baked into a map
+  from the room's middle (one level per roughness, corrected to the room's box, the level
+  narrowed by how much nearer the surface is to what it sees than the map's middle is). The
+  map holds no view out: where a ray from the surface reaches a window's glass through its
+  niche, the view's light is added there, and on the walls a ray into a niche that misses
+  the glass meets its reveal, sill or head, and a ray past a lace panel sees the cloth and
+  what it lets through. The niche's lining is lit by the shares of its view the glass, the
+  niche's mouth and the lining across fill (`niche_lining`): the window's light through
+  both panes at the glass's angle and past the box window's cavity, the room's from the
+  probe at the mouth, and the sun through both casements as the point sees it. On the coated floor the view's light
+  is the outside's by direction (`render3d::outside_map`: `model3d::outside_light` through
+  the glazing, the casements' members hiding more of it at a slant, the lower sash's and the
+  upper lights' apart), over the glass each floor point sees through each niche past the
+  table's top, the chairs' seats and the lace, taken in by the coat's GGX lobe as a linearly
+  transformed cosine (Heitz et al. 2016, fitted for the wax's roughness). The lobe's long
+  reach up and down brings the sky by a low sun onto the floor as a broad sheen under the
+  windows. It is drawn at a quarter of the picture's size along the flat floor's reflection
+  (`floor_view_pass`) and read bilinear by the coated floor. While the map is
+  on and the floor has its coat, the floor draws with shaders that hold only the map's
+  lookup (`FLOOR_REFL`, one for each of the floor's pieces). The analytic box's lookups
+  were never used there, but compiled in, they spilled the floor's registers and doubled
+  its time.
 - **The camera.** AgX at an exposure metered once at the bake (the room's surfaces'
   log-average to 0.18), or on the board where the board fills the frame. A season's grade
   follows as a light touch: autumn's white balance 1.1, 1, 0.85 and power 0.9 on AgX's
-  curve. The view out is drawn at Cycles' outside light, and the camera exposes it 3 stops
-  under the room (`render3d::window_ev`), as an HDR photograph would; the outside's
-  reflections keep the room's exposure.
+  curve. The camera adapts locally, as an eye does (`render3d::local_adapt`): a base of the
+  picture's stops over grey, capped at 9 and averaged to a 32nd of the picture in four
+  passes (`ADAPT_FRAG`), read edge-aware in the tone pass, takes 0.75 of the stops over 4
+  off, so the sun's disc shows in its halo and the room keeps its metered exposure. The glow
+  is picked from the light before it, so the bright panes and the sun bloom over the frames,
+  the lace and the sills.
 - **Comparing with Cycles.** `tools/blender/app_camera.py` puts Cycles' light through the
   tuner's camera (its metered exposure, AgX and grade), so only the light differs. At the
-  reference view the app's sunlit floor is within 10% of Cycles' light. The paper in shade
-  and the ceiling are 0.6 to 0.7 of it; the far wainscot and the rug are about twice it.
+  reference view the app's sunlit floor is within 10% of Cycles' light, and the light the
+  lace throws into the room within 15% of Cycles' on the ceiling, the floor and the far
+  wainscot. The paper in shade is 0.7 of Cycles' light, short of its print's reflection, and
+  the ceiling 0.8; the wainscot is 1.1 times it and the rug 1.2 to 1.5. A wall square to an axis
+  reads its own probe layer, so panels standing out of it don't take the next layer in.
 
 ### The library's bookcases and books
 

@@ -1205,6 +1205,16 @@ to be is in tasks 042, 059, 071, 081, and 086.
   glass before the lace in the room and its floor reflection. The order of triangles
   within each material follows the window mesh. See task 107 for the Mac timings and
   image comparisons.
+- The lace is drawn back to front (2026-11-29, task 124), replacing the window mesh's own
+  triangle order above for the lace. It blends without writing depth, and from low along
+  the window wall a far fold's triangles painted over a near one's. Each panel's grids
+  (the hem's and the rest) hold their columns twice, along the wall each way, built with
+  the mesh; a draw takes the columns on each side of the eye's foot from the way that runs
+  toward it, the panels farthest from the eye first. The cloth is a sheet over the wall,
+  the eye always out in the room, so a column hides only columns between it and the foot.
+  Rejected: sorting triangles each frame (an upload a frame, and wrong between long
+  triangles); writing depth for the thread (the lace's soft edge and its alpha lost);
+  weighted blended OIT (another target and pass for one material).
 - The high tier draws the 3D scene under a budget of 4.1 million pixels and scales it up to
   the screen with Catmull-Rom; the UI over it keeps the screen's pixels (2026-11-22, task
   110's fix 4; `render3d::scene_size_of`, `HIGH_SCENE_PIXELS`, `upscale_pass`,
@@ -2531,12 +2541,190 @@ to be is in tasks 042, 059, 071, 081, and 086.
   room's exposure. Replaces the view out's own exposure riding up with the room's meter.
   Rejected: physics alone (the near maple in Cycles covers only the upper panes and the
   view stays pale).
+- The camera adapts locally under `--light physical`, as an eye adapts to where it looks
+  (2026-11-28, task 122; `render3d::local_adapt`, `ADAPT_FRAG`, `HDR_TONE_FRAG`'s
+  `adapt_gain`): the picture's stops over grey, capped at 9 so the sun's disc doesn't drive
+  it, averaged to a 32nd of the picture; over 0.5 stops over grey, 0.75 of the stops taken
+  off; read edge-aware (each pixel weighs the base's 3 × 3 texels by how near each is to its
+  own level), so a pane takes the sky's level and its bars the room's. The glow's pick takes
+  the same gain before its cap. One rule for the whole picture: the windows, the lace in the
+  sun and the sun itself ease alike; `tools/blender/app_camera.py --adapt edge` runs the same
+  on Cycles. With it the view out's pictures, its painted sky and the sun's disc come from
+  the season's air, not fits: `model3d::outside_light`'s VIEW (the light on the pictures,
+  Cycles' panorama lit over the same panorama with the pictures as their own light) and SKY
+  (the panorama's sky over the painted one), and the disc at the air's sun over its solid
+  angle, about 14 stops over its sky in place of the look's 4.4. Replaces the window
+  exposure 3 stops under the room's and the view out's 2.07 fit (above, 2026-11-27): it
+  dimmed the sun looked at straight on to a dot in a grey sky, and the fit held only for
+  one air. Rejected (`build/notes/view-out/`): a blurred base (the casements and shutters by
+  a bright pane darken), and exposure fusion (several times the cost, the room flatter, the
+  sun's glow smeared over the panes). It costs about 0.9 ms a frame at 3840 × 2160 on the
+  Mac.
+- Autumn's air is haze (aerosol) 25, air density 2 and ozone 3 (2026-11-29, task 122;
+  `tools/blender/seasons_air.json`): the sun 0.29 of the clear sun, R/G 2.06, B/G 0.25; the
+  sky on a level plane 0.81 of the sun, B/R 1.20. More air reddens the sun with less haze, and
+  ozone cools the sky's light, so the wood (wainscot, floor, tables) keeps a warm yellow-orange
+  without the yellow-brown fill haze 40's warm sky gave every face out of the sun. The light
+  grade stays (white 1.1, 1, 0.85, power 0.9). Replaces aerosol 40 alone (2026-11-27, above).
+  Rejected (`build/notes/autumn-air/`): 40 with ozone 3 and a desaturating grade (the room
+  white and grey, "ACES-like"), haze 15 with air 3 (overdone), and the steps between.
+- The camera's adaptation starts at 4 stops over grey, and the glow is picked from the light
+  before it (2026-11-29, task 122; `LocalAdapt.knee`, `.glow`; `build/notes/sun-glow/`):
+  the panes, the lace in the sun, the sun's warm halo and the bloom on the sills read as they
+  did before the adaptation, while the sun's disc, at the air's strength, still shows in its
+  halo. Replaces the knee at 0.5 stops with the glow picked after it (2026-11-28, above),
+  which left the sun looked at straight on as if through cloud and tinted glass and no halo
+  or bloom by the windows. The view out is brighter than Cycles' again (its grass and trees
+  paler), the price of the old window. Rejected: no adaptation (the disc lost in the white),
+  a knee at 3 (more disc, panes duller than before).
+- The view out's sky by the sun takes the air's aureole (2026-11-29, task 122;
+  `model3d::outside_light`'s AUREOLE, OUTSIDE_FRAG): two Gaussians in the angle from the sun
+  fitted to Cycles' panorama over the painted sky (8.5° and 19.5° wide for autumn), so the
+  window as drawn agrees with the outside's table the floor reflects. The painted sky was 15
+  times short of Cycles' within 8° of the sun. Looked at straight on the pane round the sun
+  goes white with its bloom and the disc hides in its aureole. Rejected: a stronger
+  adaptation by the sun to keep the disc (it shows only with the glow picked after the
+  adaptation, which loses the halo and the sills' bloom).
+- Each season's air is its own (2026-11-28): its sky model's inputs in
+  `tools/blender/seasons_air.json` (`sky_model.py --season`), its block in
+  `model3d::outside_light` (the sun, VIEW, SKY, the outside's table), its grade in
+  `render3d::GRADES`. The camera's adaptation is global and reads the active season's air; a
+  season without one keeps the sky's one colour, its own sun, and the view out as made.
 - The room's reflections from a map baked from the room (task 131, 2026-11-27): six 90°
   views from the room's middle packed octahedrally, one level per roughness, read along the
   reflected ray corrected to the room's box; the floor's grazing lobe as four taps up its
   vertical plane. Replaces the analytic box and each material's own sharpness, and the
   earlier rejection of a cube map ("a pass per face, and the room changes with the sun"):
   the sun moves only with a rebake.
+- The brass under the physical light keeps a metal's light as Cycles' multiscatter GGX does
+  (2026-11-29, task 131 step 4a; `shaders::METAL_PHYSICAL`): its reflectance is env_brdf's
+  over its lobe's at f0 1, as Karis's fit reads 15–20% under GGX's integral at the brass's
+  roughness. The windows' hardware takes its mesh's occlusion alone, as the brass does,
+  whatever its state: the screen's darkened its tarnish and deposits only, 0.65 on the
+  housing's open face. The antique brass's model stays Cycles' own; what the metal reflects
+  (`niche_seen`, the map) is left for the map without the view out.
+- The brass reads the room's map under the physical light (2026-11-29, task 131 step 4a;
+  `METAL_PHYSICAL`, `hardware_seen`): the curtains' brass along its reflection, the windows'
+  hardware from inside its niche: a ray into the room meets the niche's lining or the lace's
+  window side or leaves to the room's box; a ray toward the window is turned back into the
+  niche (the view out's one colour read 1.8–3.2 of Cycles' below the horizon). The lining's
+  sun goes through both casements as the point sees it (`niche_sun`), not 0.75 everywhere;
+  the metals' `room_wide` takes the probes' light without the old albedo. Replaces
+  `niche_seen` and the analytic box for the brass under the physical light; the app keeps
+  them. Rejected: the probes' light along the reflection alone (far too pale), the lining by
+  the probe at its point (40–60 times the room's light by the glass).
+- The lace as a source in the bake follows its description on both sides (2026-11-29, task
+  124; `room_light::lace_side_cosine`, `lace_cell_sky`, `cell_sides`, `lace_passes`): of what
+  its thread stops, 0.65 leaves its room side and the rest its window side, toward the niche
+  and the wall behind it; a band's sky is the mean of what nine places across its panel see of
+  the glazing through the niche's outline; near a probe a band splits as its panel's width by
+  its height; and a line along the wall at a slant crosses the folds' depth more than once.
+  Replaces the forward share thrown to both sides (`niche_faces`, 2026-11-27), the band's
+  sky seen from its middle through the wall, and one crossing at every slant. Against the
+  path tracer at the probes the window wall's paper beside the lace took 2.1 times the
+  tracer's light, now 1.1; behind the lace 1.7, now 1.4. Its print's reflection is left: Cycles'
+  paper in shade is 0.5 to 0.75 the print's gloss, much of it the lit lace, which the app's
+  reflection doesn't hold.
+- The walls read the room's reflection map, and the map holds no view out (2026-11-29, task
+  124 with 131; `refl_pass`, ROOM_FRAG's `refl_look`, `refl_wall`, `refl_lace`,
+  `refl_glass_view`): the panelling's coat and the wallpaper's print take the map as the floor
+  does, its level narrowed by the surface's distance to what it sees over the map's middle's;
+  the view out's light is added only where a ray reaches the glass through its niche, the
+  niche's reveal, sill or head lit by the probes and the sun where it misses the glass, and the
+  lace panels' cloth where a ray passes them (the floor's four taps read the box, the view once
+  for their middle ray). From the room's middle the windows are large and near every
+  direction, so the map's levels carried their light into every lookup made near a wall
+  (5 to 9 times Cycles' 0.1 m before the pier). Replaces the walls' probes' wide light and the
+  map with the view out baked in. Against Cycles' glossy pass the print over each view's paper
+  0.51–0.95 → 0.73–0.97; the floor's glossy toward the windows 4.8 → 3.6 (window), 6.3 → 4.3
+  (low toward the glow), 3.6 → 2.0 (corner), 1.7 → 0.8 (low along the wall); about 1 to 2 ms a
+  frame at 3840 × 2160 on the Mac.
+- The chairs' seats in the bake (2026-11-29, task 122; `room_light::chair_seats`,
+  `under_chairs`, under `--light physical`): each seat a disc of 0.21 m at 0.44 m, placed at
+  each bake from `mesh::CHAIRS` through the room's frame, hides the sky, the cells and the
+  patches from the probes under it, as the table's top does. Against the tracer the rug's
+  probes under the chairs 3.8 → 1.5 and 4.7 → 1.9 of its light; through the camera the blocks
+  by the chairs' feet in the close and low views 3.6 → 1.9, 3.4 → 2.4 and 4.0 → 2.8 of Cycles',
+  the rest unchanged. Rejected: the chairs' backs and legs (a disc holds most of what they
+  hide from the rug).
+- A probe before a wall, the floor or the ceiling holds that face's own light as it falls on
+  the face (2026-11-29, task 122; `room_light::faces_at_wall`, `face_point`, under `--light
+  physical`): the exact term settle turns its direction to is gathered a centimetre out of the
+  face, on the half grid for the bounced light and at each probe for the sky and the sun's
+  patches; a probe whose face point lies in a niche's opening keeps its own. Replaces that term
+  taken at the probe, 0.15 m out, where more of the room shows: at the far end's panelling the
+  probe held 1.16 of the tracer's light at the face, now 0.90. Through the camera every
+  overshoot moved toward Cycles (the far wainscot 1.41 → 1.12, the rug 2.17 → 1.73, the floor
+  in shade 1.11 → 1.03); the shade 1 to 4% darker overall, the paper 0.70 → 0.66 and the
+  ceiling 0.70 → 0.68, the room's own shortfall. The bake about 80 ms longer.
+- The casements' members are cells of the bake (2026-11-29, task 122;
+  `room_light::make_member_cells`, `member_sun`, under `--light physical`): both casements'
+  faces by the way they look (the inner's front, sides, tops and back toward the outer; the
+  outer's front, sides and tops), by a fifth of the height and half, 90 a window. Tables made
+  once from the members' boxes give each cell its sky by direction through the panes, the
+  share of its view each other member cell fills, and the share a line toward the room passes
+  from, by its slopes; the sun's rays light the face each meets first. The sills' noses in the
+  room are cells too. Replaces the inner casement's front cells and its sunlit tops' and
+  sides' patches. Rejected: cells for the lining between the panes, which the room doesn't see
+  (the inner frame hides it); what lights the room from past the inner glass is the outer
+  casement, lit by the inner's sunlit back. Against the tracer the probes toward the windows
+  0.82 → 1.01 of its light, down 0.78 → 0.93; the reference view's ceiling 0.68 → 0.83 of
+  Cycles', the paper in shade 0.62 → 0.69. The shade 2 to 4% brighter, so the overshoots from
+  other causes (the rug, the floor's band) grow by as much. The bake 90 ms longer once a run
+  for the tables.
+- A wall reads its own probe layer (2026-11-29, task 122; `ROOM_FRAG`'s `on_layer`, under
+  `PHYSICAL_COAT`, not the floor's pipelines or the niches): along the geometric normal's
+  axis, when square to one, a lookup within a quarter step of a probe layer takes that layer,
+  the rest of the step spread over the half beyond, so the panels standing 3 to 6 cm out of
+  their wall don't take 10 to 25% of the next layer in, about twice as bright. The wainscot
+  at the reference view 1.19 → 1.10 of Cycles'. Rejected: a hard snap (a step across
+  mouldings), and the niches too (their reveals took the walled probes' neighbours).
+- The legs under the chairs' seats and the table's top hide part of what lies past them in
+  the bake (2026-11-29, task 122; `room_light::legs_let`, under `--light physical`): each
+  chair's legs a ring of the seat's radius, the table's a ring of 0.3 m to 0.3 m up, each
+  crossing letting half through, the table's column a solid post. The close view's blocks by
+  the chairs' feet 3.19 → 1.21 of Cycles', the low view's 2.63 → 1.81. Rejected: solid posts
+  of the seats' radius, which put the rug under each seat in the dark.
+- The coated floor's view out is the outside's light by direction over the glass it sees,
+  taken in by the wax's whole lobe, at a quarter of the picture's size (2026-11-29, task 131;
+  `render3d::outside_map`, `floor_view_pass`, ROOM_FRAG's `floor_view`): replaces the view's
+  one colour added once for the floor's taps' middle ray (above). Against Cycles' glossy pass
+  taken whole (its direct part holds the sky seen in a reflection) the floor toward the windows
+  was 0.26 (window) and 0.42 (low toward the glow), dark where Cycles has a broad sheen: the
+  sky by the low sun reaches the floor through the lobe's long reach, up to 26 times the room's
+  light through the middle window. Now 0.82 and 0.68; the other views within 0.77–0.84 as
+  before, the tiles' error down by a third to two thirds. Tried and set aside: a point per
+  window (Karis's representative point: 0.4–2.8 times the lobe's integral), the taps' own
+  directions (no lobe across), the members' share as it is (the panes read a third darker
+  than Cycles' straight on; it is kept for the fall-off at a slant), per pixel (4 ms looking
+  down at 1440p, the floor's registers spilling again). At a quarter size it costs about
+  0.1 ms looking down, and the sheen no longer takes each plank's tilt (Cycles' floor has
+  none).
+- The coated floor draws with pipelines that hold only the map's lookup while the map is on
+  (2026-11-28, task 131; `FLOOR_REFL`, `render3d::floor_refl_only`, one for each of the
+  floor's pieces). The analytic box's lookups (`room_reflection`, `room_seen`,
+  `niche_seen`) never run there, but compiled in, they made the floor's three pipelines
+  spill 432 to 496 bytes of registers (Metal System Trace). Looking down at 2560 × 1440
+  on the Mac, 16.8 → 8.2 ms a frame; the shots unchanged. `--refl off` and the floor
+  without its coat keep the full shader.
+- A window niche's lining is lit by the shares of its view (2026-11-29, task 131;
+  ROOM_FRAG's `niche_lining`, under `--light physical`): the glass, the niche's mouth and
+  the lining across, each by the angle it fills from the point. The window's light comes
+  through both panes at the glass's angle of incidence (Schlick's Fresnel on each of the
+  four faces) and only past the box window's cavity; the rest of the glass's share sees
+  the cavity's lining, at half the window's light. The room's light is the probe at the
+  niche's mouth facing in, and the sun goes through both casements as the point sees it
+  (`niche_sun`). The walls' reflections into a niche and the windows' hardware read it.
+  Replaces the probes at the lining's own point, which beside the glass read the window
+  face on, as if the lining looked out of it: 40 to 60 times the room's light there
+  against Cycles' 3 to 4. The paper and coat by the windows in the reference view, linear
+  light: 0.142, 0.065, 0.020 → 0.098, 0.038, 0.007 (Cycles 0.107, 0.035, 0.006). Rejected:
+  a shadow test of the sun from the lining to the outer glass (it darkened the walls by
+  the windows away from Cycles).
+- The wallpaper over a window's arch is cut on the band's own segments and tucked 1 cm
+  behind it (2026-11-29, task 124; `shell_mesh::wallpaper`, `PAPER_UNDER`). Cut on 16
+  chords against the band's 12, it left slits up to 2.8 mm wide that showed the view out
+  as a bright line over the lace.
 - Open: at rest the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3 (task 042).
 

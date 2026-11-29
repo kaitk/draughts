@@ -205,14 +205,37 @@ fn lace_flat(d: float3) -> float2 {
     return float2 { e, (1.0 - pow(open, 1.0 / e)) / 0.5137 };
 }
 
-// What the lace lets straight through at h along d: as described, or lace_lets as before.
-fn lace_passes(h: f32, d: float3) -> f32 { if lace_described { lace_open(h, d) } else { lace_lets(h) } }
-// Of the light the lace stops along d, what its thread throws on into the room: as described
-// (its albedo's share on through), or LACE_SCATTER as before.
+// What the lace lets straight through at h along d: as described, or lace_lets as before. As
+// described a line at a slant along the wall crosses more than one fold: the folds' depth (the
+// sine's of make_lace_slopes, LACE_FOLDS a panel) over half their period, times the slant's
+// tangent, at least one and at most the panel's folds' two sides.
+fn lace_passes(h: f32, d: float3) -> f32 {
+    guard lace_described else { return lace_lets(h); }
+    let f = clamp((h - room_shell::LACE_HEM) / (room_shell::LACE_TOP - room_shell::LACE_HEM), 0.0, 1.0) * (LACE_SLOPES - 1);
+    let i = min(f as i64, LACE_SLOPES - 2);
+    let slope = lace_slope[i] + (lace_slope[i + 1] - lace_slope[i]) * (f - i);
+    let crossings = clamp(4.0 * slope / TAU * abs(d.x) / max(abs(d.y), 1e-3), 1.0, 2.0 * room_shell::LACE_FOLDS);
+    return pow(lace_open(h, d), crossings);
+}
+// Of the light the lace stops along d, what its thread scatters: as described its albedo, of
+// which LACE_THROUGH leaves its room side and the rest its window side (lace_side_cosine); or
+// LACE_SCATTER as before, all into the room.
 fn lace_throws(h: f32, d: float3) -> float3 {
-    if lace_described { return lace_albedo() * ((1.0 - lace_open(h, d)) * LACE_THROUGH); }
+    if lace_described { return lace_albedo() * (1.0 - lace_open(h, d)); }
     let s = (1.0 - lace_lets(h)) * LACE_SCATTER;
     return float3 { s, s, s };
+}
+// The share of a lace cell's light (lace_throws') that leaves its room side.
+fn lace_forward() -> f32 { if lace_described { LACE_THROUGH } else { 1.0 } }
+
+// A lace cell's light (what its thread scatters, first_light's) toward a point on either side
+// of it, off the cosine's numerator (-dot(normal, v) of the room side, v from the point to the
+// cell): its room side the forward share (lace_forward); its window side, under niche_faces,
+// the rest as described, the same as before.
+fn lace_side_cosine(off: f32) -> f32 {
+    guard off < 0.0 else { return off * lace_forward(); }
+    guard niche_faces else { return 0.0; }
+    return if lace_described { -off * (1.0 - LACE_THROUGH) } else { -off };
 }
 
 // The surfaces' mean albedo, linear: the herringbone's oak, the wallpaper, the wainscot,
@@ -332,17 +355,15 @@ fn sky_along(sun: Sun, v: float3) -> float3 {
 struct Patch { at: float3, normal: float3, albedo: float3, power: float3 }
 
 // The bins the sun's rays fall into, a patch each: the floor's 0.25 m cells, the hall
-// wall's and the end walls', each window's sill and two reveals, and with niche_light the
-// inner casement's faces in each niche (member_sun), with table_sides the table's sides by
-// the way they face, before the table's top last.
+// wall's and the end walls', each window's sill and two reveals, with table_sides the
+// table's sides by the way they face, before the table's top last. The sun on the
+// casements' members (niche_light) goes to their cells instead (member_sun).
 let BIN = 0.25;
 let FLOOR_BINS_X = 36;
 let FLOOR_BINS_Y = 28;
 let WALL_BINS_H = 16;
-let MEMBER_BANDS = 12;
-let MEMBER_BIN0 = 2489;   // 36×28 + 36×16 + 2 × 28×16 + 3 × 3
-let TABLE_SIDE_BIN0 = 2705; // + 3 windows × 3 ways × 2 halves × MEMBER_BANDS
-let BINS = 2715;          // + TABLE_WAYS + 1 (the table's top)
+let TABLE_SIDE_BIN0 = 2489; // 36×28 + 36×16 + 2 × 28×16 + 3 × 3
+let BINS = 2499;          // + TABLE_WAYS + 1 (the table's top)
 
 // The table's sides (the tuner's --light physical): its base, legs and the top's edge as a
 // turned stand-in, a cylinder each TABLE_BAND of height with the side area the mesh has there
@@ -431,9 +452,10 @@ fn table_sides_met(sun: Sun, b: float3, d: float3, t_limit: f32, cw: f32, ch: f3
     }
 }
 
-// The niche's light (the tuner's --niche-light, task 128): the sun the inner casement's
-// members catch on their faces in the niche thrown on as patches of their own (member_sun);
-// the casement's front as cells of the bounces (casement_cell); the lace's light on the
+// The niche's light (the tuner's --niche-light, task 128): both casements' members as cells
+// of the bounces by the way their faces look (member_cells), lit by the sky through the
+// panes, the sun they catch (member_sun) and each other; the sills' noses in the room as
+// cells; the lace's light on the
 // window wall behind it in what the probes before the wall give that wall (lace_on_wall);
 // and the walled probes under a niche's sill and over its head taking the niche's light
 // (niche_above_below).
@@ -521,8 +543,76 @@ fn along_keys(keys: float2[6], h: f32) -> f32 {
 // render3d sets it with --light physical.
 var table_off = float2_0;
 
-// Whether the segment a to b crosses the table's top (a disc at its height).
+// The two chairs' seats round the games table (mesh::CHAIRS) as discs in the plan, their
+// middles and radius (metres), set at each bake with the table's place (render3d's
+// bake_room_light) while chairs_in_bake (the tuner's --light physical) and the chairs stand;
+// a radius of 0 none. Their seats' top is CHAIR_SEAT_UP over the floor, and the light under
+// them (the rug's by their feet) is what they hide from it.
+var chairs_in_bake = false;
+var chair_seats: float3[2] = [float3_0; 2];
+let CHAIR_SEAT_UP: f32 = 0.44;
+fn under_chairs(a: float3, b: float3) -> bool {
+    guard (a.z - CHAIR_SEAT_UP) * (b.z - CHAIR_SEAT_UP) < 0.0 else { return false; }
+    let f = (CHAIR_SEAT_UP - a.z) / (b.z - a.z);
+    for c in chair_seats {
+        guard c.z > 0.0 else { continue; }
+        let x = a.x + (b.x - a.x) * f - c.x;
+        let y = a.y + (b.y - a.y) * f - c.y;
+        if x * x + y * y < c.z * c.z { return true; }
+    }
+    return false;
+}
+
+// What the legs under the chairs' seats and the table's top let through (chairs_in_bake): each
+// chair's legs a ring of the seat's radius to its height, the table's four legs a ring of
+// TABLE_LEGS to TABLE_KNEE, each crossing letting LEGS_LET through; the table's column and urn
+// a post of TABLE_POST to the top.
+let TABLE_POST: f32 = 0.1;
+let TABLE_LEGS: f32 = 0.3;
+let TABLE_KNEE: f32 = 0.3;
+let LEGS_LET:   f32 = 0.5;
+fn legs_let(t: float4, a: float3, b: float3) -> f32 {
+    guard chairs_in_bake else { return 1.0; }
+    let tc = float2 { t.x + table_off.x, t.y + table_off.y };
+    guard a.z < t.w || b.z < t.w else { return 1.0; }
+    guard ring_crossings(a, b, tc, TABLE_POST, t.w) == 0 && !inside_post(a, tc, TABLE_POST, t.w) && !inside_post(b, tc, TABLE_POST, t.w) else { return 0.0; }
+    var n = ring_crossings(a, b, tc, TABLE_LEGS, TABLE_KNEE);
+    for c in chair_seats {
+        if c.z > 0.0 { n += ring_crossings(a, b, float2 { c.x, c.y }, c.z, CHAIR_SEAT_UP); }
+    }
+    var lets: f32 = 1.0;
+    for i in n { lets *= LEGS_LET; }
+    return lets;
+}
+fn inside_post(p: float3, c: float2, r: f32, top: f32) -> bool {
+    p.z < top && (p.x - c.x) * (p.x - c.x) + (p.y - c.y) * (p.y - c.y) < r * r
+}
+// How many times the segment a to b crosses the circle of radius r round c (the plan's) below
+// height top.
+fn ring_crossings(a: float3, b: float3, c: float2, r: f32, top: f32) -> i64 {
+    guard a.z < top || b.z < top else { return 0; }
+    var t0: f32 = 0.0;
+    var t1: f32 = 1.0;
+    if a.z >= top { t0 = (top - a.z) / (b.z - a.z); }
+    if b.z >= top { t1 = (top - a.z) / (b.z - a.z); }
+    let d = float2 { b.x - a.x, b.y - a.y };
+    let f = float2 { a.x - c.x, a.y - c.y };
+    let qa = max(dot(d, d), 1e-9);
+    let qb = dot(f, d);
+    let disc = qb * qb - qa * (dot(f, f) - r * r);
+    guard disc > 0.0 else { return 0; }
+    let root = sqrt(disc);
+    var n = 0;
+    let ta = (-qb - root) / qa;
+    let tb = (-qb + root) / qa;
+    if ta >= t0 && ta <= t1 { n++; }
+    if tb >= t0 && tb <= t1 { n++; }
+    return n;
+}
+// Whether the segment a to b crosses the table's top (a disc at its height; t its middle,
+// radius and height) or a chair's seat (under_chairs).
 fn under_table(t: float4, a: float3, b: float3) -> bool {
+    guard !under_chairs(a, b) else { return true; }
     guard (a.z - t.w) * (b.z - t.w) < (if gather_exact { -1e-6 } else { 0.0 }) else { return false; }
     let f = (t.w - a.z) / (b.z - a.z);
     let x = a.x + (b.x - a.x) * f - t.x - table_off.x;
@@ -719,7 +809,7 @@ fn sun_patches(sun: Sun, tree: const f32[:], out: Patch[BINS]&, bounce: Bounce&)
                 let q = ray_point(k, i, j);
                 var p = each * tree[(k * RAYS_Y + j) * RAYS_X + i];
                 if members_traced {
-                    if niche_light { member_sun(boxes, k, o, i, j, d, p, power, where, normal, albedo, lit, bounce, sun.bounce_gain); }
+                    if niche_light { member_sun(boxes, k, o, i, j, d, p, bounce, sun.bounce_gain); }
                     p = p * members_let(boxes, o, i, j, d);
                     guard p.x + p.y + p.z > 0.0 else { continue; }
                 }
@@ -864,12 +954,6 @@ fn sun_patches(sun: Sun, tree: const f32[:], out: Patch[BINS]&, bounce: Bounce&)
     return count;
 }
 
-// The sun of ray (window k, column i, row j), p of it through the glass, that the inner
-// casement's members catch in the niche: of its MEMBER_SAMPLES² lines, each met first by a
-// member's top or side on the room's side of the inner pane gives that face its share, binned
-// by the face's way (the top, a side facing +x or -x), the window's half and its height
-// (MEMBER_BANDS of BIN from the sill), and into the bounces through the casement's front cell
-// before it.
 // The sun on the board, for the camera's board meter (render3d::board_light): points
 // over a disc of radius r round the board's middle on the table's top (the plan's metres),
 // BOARD_POINTS across, each traced toward the sun to the inner glass, where the bake's ray
@@ -921,9 +1005,11 @@ fn board_sun(sun: Sun, tree: const f32[:], r: f32) -> float3 {
     return sun.light * (-d.z * sum / count) * thrown_albedo(TABLE_ALBEDO, sun.bounce_gain);
 }
 
+// The sun of ray (window k, column i, row j), p of it through both panes, that the
+// casements' members catch: of its MEMBER_SAMPLES² lines, each met first by a member's face
+// gives that face's cell (member_cells) its share, the panes it didn't cross taken back out.
 fn member_sun(boxes: room_shell::Member[..room_shell::MEMBERS]&, k: i64, o: room_shell::Opening, i: i64, j: i64, d: float3, p: float3,
-              power: float3[BINS]&, where: float3[BINS]&, normal: float3[BINS]&, albedo: float3[BINS]&, lit: f32[BINS]&, bounce: Bounce&,
-              gain: f32) {
+              bounce: Bounce&, gain: f32) {
     let low = o.sill + GLAZED_LOW;
     let high = o.sill + o.height + o.rise - GLAZED_HIGH;
     let dx = 2.0 * GLAZED_HALF / RAYS_X;
@@ -931,14 +1017,13 @@ fn member_sun(boxes: room_shell::Member[..room_shell::MEMBERS]&, k: i64, o: room
     let x0 = -GLAZED_HALF + i * dx;
     let y0 = low + j * dh;
     let z = -room_shell::WINDOW_GLASS.x;
-    let pane = -(o.glass.x + room_shell::pane_in());
     let v = float3 { d.x, d.z, -d.y };
     let inv = float3 { 1.0 / v.x, 1.0 / v.y, 1.0 / v.z };
     let kx = v.x / v.z;
     let ky = v.y / v.z;
     var near: i64[..room_shell::MEMBERS] = [];
-    var in_niche = false;
     for b, n in boxes {
+        guard member_casement(o, b) >= 0 else { continue; }
         let ax = kx * (b.lo.z - z);
         let bx = kx * (b.hi.z - z);
         let ay = ky * (b.lo.z - z);
@@ -946,19 +1031,19 @@ fn member_sun(boxes: room_shell::Member[..room_shell::MEMBERS]&, k: i64, o: room
         guard b.lo.x - max(ax, bx) < x0 + dx && b.hi.x - min(ax, bx) > x0 else { continue; }
         guard b.lo.y - max(ay, by) < y0 + dh && b.hi.y - min(ay, by) > y0 else { continue; }
         near.push(n);
-        if b.hi.z > pane { in_niche = true; }
     }
-    guard in_niche else { return; }
+    guard near.len > 0 else { return; }
     let samples = MEMBER_SAMPLES;
     let share = p * (1.0 / (samples * samples));
     let a = thrown_albedo(PAINT_ALBEDO, gain);
-    let face = wall_face();
+    let panes = pane_depths(o);
     for sj in samples {
         for si in samples {
             let q = float3 { x0 + (si + 0.5) * (dx / samples), y0 + (sj + 0.5) * (dh / samples), z };
             // The first box along the line from outside: the least entry over all boxes.
             var first: f32 = 1e9;
-            var way = -1;
+            var hit = -1;
+            var normal = float3_0;
             for n in near {
                 let b = boxes[n];
                 let t0 = (b.lo - q) * inv;
@@ -970,24 +1055,17 @@ fn member_sun(boxes: room_shell::Member[..room_shell::MEMBERS]&, k: i64, o: room
                 let leave = min(max(t0.x, t1.x), min(max(t0.y, t1.y), max(t0.z, t1.z)));
                 guard enter <= leave && enter < first else { continue; }
                 first = enter;
-                way = if enter == tz { -1 } else if enter == ty { 0 } else if v.x < 0.0 { 1 } else { 2 };
+                hit = n;
+                normal = if enter == tz { float3 { 0.0, 0.0, -1.0 } } else if enter == ty { float3 { 0.0, 1.0, 0.0 } }
+                         else if v.x < 0.0 { float3 { 1.0, 0.0, 0.0 } } else { float3 { -1.0, 0.0, 0.0 } };
             }
-            guard first < 1e9 && way >= 0 else { continue; }
+            guard hit >= 0 else { continue; }
+            let way = member_way(member_casement(o, boxes[hit]), normal);
+            guard way >= 0 else { continue; }
             let e = q + v * first;
-            guard e.z > pane else { continue; }
-            let at = float3 { o.mid + e.x, face - e.z, e.y };
-            let n = if way == 0 { float3 { 0.0, 0.0, 1.0 } } else if way == 1 { float3 { 1.0, 0.0, 0.0 } } else { float3 { -1.0, 0.0, 0.0 } };
-            let half = if e.x > 0.0 { 1 } else { 0 };
-            let band = clamp(((e.y - o.sill) / BIN) as i64, 0, MEMBER_BANDS - 1);
-            let bin = MEMBER_BIN0 + ((k * 3 + way) * 2 + half) * MEMBER_BANDS + band;
-            let weight = share.x + share.y + share.z;
-            power[bin] = power[bin] + share * a;
-            where[bin] = where[bin] + at * weight;
-            lit[bin] += weight;
-            normal[bin] = n;
-            albedo[bin] = a;
-            let cell = CASE_C0 + (k * CASE_UP + clamp(((e.y - o.sill) / o.height * CASE_UP) as i64, 0, CASE_UP - 1)) * CASE_ACROSS + half;
-            bounce.sun[cell] = bounce.sun[cell] + share * a;
+            let through: f32 = if e.z > panes.x { 1.0 } else if e.z > panes.y { 1.0 / PANE } else { 1.0 / PANES };
+            let cell = CASE_C0 + k * MEMBER_CELLS + member_rel(o, way, e);
+            bounce.sun[cell] = bounce.sun[cell] + share * (a * through);
         }
     }
 }
@@ -1119,6 +1197,80 @@ fn settle(g: Gathered&, f: float3) {
 // A direction of the plan in the room's frame: x along u is the plan's -x, z along v its -y.
 fn to_room(d: float3) -> float3 { float3 { -d.x, d.z, -d.y } }
 
+// The light straight from the windows' sky and the sun's patches at p (probe place kp, near
+// faces f) into g: the sky seen through the niche's outline at the wall's face and past the
+// lace, each patch a small lambertian light facing its normal (bake's).
+fn direct_into(sun: Sun, patches: Patch[BINS]&, count: i64, patch_niche: i64[BINS]&, sky_at: float3[120]&, sky_area: f32[120]&,
+               sky_window: i64[120]&, sky_ij: i64[120]&, sky_n: i64, wins: room_shell::Opening[3]&, p: float3, kp: i64, f: float3,
+               g: Gathered&) {
+    let face = wall_face();
+    let lace_y = face - room_shell::LACE_OFF;
+    let sky_scale = glazing / PI;
+    let inv_pi2 = sun.bounce_gain / (PI * PI);
+    let near2: f32 = gather_near;
+    for si in sky_n {
+        let s = sky_at[si];
+        let v = s - p;
+        guard v.y > 1e-3 else { continue; }
+        let o = wins[sky_window[si]];
+        guard kp < 0 || sky_window[si] == kp else { continue; }
+        var lets: f32 = 1.0;
+        if p.y <= face + 1e-4 {
+            let t = max(face - p.y, 0.0) / v.y;
+            guard in_niche(o, p + v * t) && past_shutters(o, p, v) else { continue; }
+            let c = p + v * ((lace_y - p.y) / v.y);
+            if p.y < lace_y && in_lace(o, c) { lets = lace_passes(c.z, v); }
+        }
+        guard !under_table(sun.table, p, s) else { continue; }
+        lets = lets * legs_let(sun.table, p, s) * sky_through(sky_ij[si] % SKY_X, sky_ij[si] / SKY_X, v);
+        let r2 = max(dot(v, v), near2);
+        let r = sqrt(r2);
+        take(g, f, sky_along(sun, v) * (sky_scale * lets * sky_area[si] * (v.y / r) / r2), v / r);
+    }
+    for pi in count {
+        let pt .= patches[pi];
+        let v = pt.at - p;
+        let r2 = max(dot(v, v), near2);
+        let r = sqrt(r2);
+        let off = -dot(pt.normal, v);
+        guard off > 0.0 else { continue; }
+        let facing = off / r;
+        let lets = seen_through(sun.table, wins, p, kp, pt.at, patch_niche[pi]);
+        guard lets > 0.0 else { continue; }
+        take(g, f, pt.power * (lets * facing * inv_pi2 / r2), v / r);
+    }
+}
+
+// With faces_at_wall (the tuner's --light physical) a probe before a wall, the floor or the
+// ceiling (near_faces) holds that face's own light (ex, ey, ez, which settle turns its
+// direction to) as it falls on the face, not 0.15 m before it, where more of the room shows:
+// the light at the panelling's face was 0.87 of the light at its probe (task 122).
+var faces_at_wall = false;
+// f with only its axis a kept.
+fn axis_only(f: float3, a: i64) -> float3 {
+    if a == 0 { float3 { f.x, 0.0, 0.0 } } else if a == 1 { float3 { 0.0, f.y, 0.0 } } else { float3 { 0.0, 0.0, f.z } }
+}
+// Whether a face point (face_point's) lies on a face, not in a niche's opening on the window
+// wall, where a probe's own place serves its neighbours better.
+fn on_face(wins: room_shell::Opening[3]&, q: float3) -> bool {
+    guard abs(q.y - wall_face()) < 0.05 else { return true; }
+    for k in 3 { if in_niche(wins[k], float3 { q.x, wall_face(), q.z }) { return false; } }
+    return true;
+}
+// The point of the face p stands before along the one axis of fa (near_faces' sign: the
+// face's normal), a centimetre out of it: the end walls, the window wall's face, the hall
+// wall or its bookcases' fronts, the floor, the ceiling.
+fn face_point(p: float3, fa: float3) -> float3 {
+    let s = room_shell::LIBRARY;
+    let out: f32 = 0.01;
+    if fa.x > 0.0 { return float3 { out, p.y, p.z }; }
+    if fa.x < 0.0 { return float3 { s.walls[room_shell::FAR_WALL].a.x - out, p.y, p.z }; }
+    if fa.y < 0.0 { return float3 { p.x, wall_face() - out, p.z }; }
+    if fa.y > 0.0 { return float3 { p.x, case_depth(p.x, p.z) + out, p.z }; }
+    if fa.z > 0.0 { return float3 { p.x, p.y, out }; }
+    return float3 { p.x, p.y, s.ceiling - out };
+}
+
 // The bake: every probe's light into `atlas` (ATLAS_FLOATS, the layout above), light over
 // pi as the shaders' harmonics are. `patches` and `count` from sun_patches; the bounced
 // light from bounce.half (gather_half), spread over the whole grid. A probe in a niche sees
@@ -1186,39 +1338,23 @@ fn bake(sun: Sun, patches: Patch[BINS]&, count: i64, bounce: Bounce&, atlas: f32
                     float3 { hp[18], hp[19], hp[20] }, float3 { hp[21], hp[22], hp[23] }, float3 { hp[24], hp[25], hp[26] },
                     float3 { hp[27], hp[28], hp[29] }, float3 { hp[30], hp[31], hp[32] }, float3 { hp[33], hp[34], hp[35] },
                     float3 { hp[36], hp[37], hp[38] } } };
-                // The sky, seen through the niche's outline at the wall's face and past
-                // the lace.
-                for si in sky_n {
-                    let s = sky_at[si];
-                    let v = s - p;
-                    guard v.y > 1e-3 else { continue; }
-                    let o = wins[sky_window[si]];
-                    guard kp < 0 || sky_window[si] == kp else { continue; }
-                    var lets: f32 = 1.0;
-                    if p.y <= face + 1e-4 {
-                        let f = max(face - p.y, 0.0) / v.y;
-                        guard in_niche(o, p + v * f) && past_shutters(o, p, v) else { continue; }
-                        let c = p + v * ((lace_y - p.y) / v.y);
-                        if p.y < lace_y && in_lace(o, c) { lets = lace_passes(c.z, v); }
+                // The light straight from the windows' sky and the sun's patches; with
+                // faces_at_wall each near face's own term from its face (face_point), the
+                // bounced light's already so from the half grid.
+                let cells_e: float3[3] = [got.ex, got.ey, got.ez];
+                direct_into(sun, patches, count, patch_niche, sky_at, sky_area, sky_window, sky_ij, sky_n, wins, p, kp, f, got);
+                if faces_at_wall && kp == -1 {
+                    for a in 3 {
+                        let fa = axis_only(f, a);
+                        guard fa.x + fa.y + fa.z != 0.0 && on_face(wins, face_point(p, fa)) else { continue; }
+                        var at_face = Gathered { float3_0, float3_0, float3_0, float3_0, float3_0, float3_0, float3_0, float3_0, float3_0,
+                                                 float3_0, float3_0, float3_0, float3_0 };
+                        direct_into(sun, patches, count, patch_niche, sky_at, sky_area, sky_window, sky_ij, sky_n, wins, face_point(p, fa), kp, fa,
+                                    at_face);
+                        if a == 0 { got.ex = cells_e[0] + at_face.ex; }
+                        if a == 1 { got.ey = cells_e[1] + at_face.ey; }
+                        if a == 2 { got.ez = cells_e[2] + at_face.ez; }
                     }
-                    guard !under_table(sun.table, p, s) else { continue; }
-                    lets = lets * sky_through(sky_ij[si] % SKY_X, sky_ij[si] / SKY_X, v);
-                    let r2 = max(dot(v, v), near2);
-                    let r = sqrt(r2);
-                    take(got, f, sky_along(sun, v) * (sky_scale * lets * sky_area[si] * (v.y / r) / r2), v / r);
-                }
-                // The sun's patches, each a small lambertian light facing its normal.
-                for pi in count {
-                    let pt .= patches[pi];
-                    let v = pt.at - p;
-                    let r2 = max(dot(v, v), near2);
-                    let r = sqrt(r2);
-                    let off = -dot(pt.normal, v);
-                    guard off > 0.0 else { continue; }
-                    let facing = off / r;
-                    let lets = seen_through(sun.table, wins, p, kp, pt.at, patch_niche[pi]);
-                    guard lets > 0.0 else { continue; }
-                    take(got, f, pt.power * (lets * facing * inv_pi2 / r2), v / r);
                 }
                 let x = ih * NX + ix;
                 if nine_harmonics { put_props(props, iz, x, got); }
@@ -1319,8 +1455,9 @@ fn niche_above_below(wins: room_shell::Opening[3]&, p: float3, ix: i64, ih: i64)
 // The bounces. The room's surfaces as cells, about half a metre a side on the floor, the
 // ceiling and the four walls (a door's leaf, a bookcase's front, the paper, the wainscot
 // and the cornice each by its share of the cell), a fifth of a metre in the niches (their
-// sills, reveals and heads), the table's top one more, and the lace before each niche in
-// four bands a panel, a source only. The probes read the bounced light at 0.3 m and half
+// sills, reveals and heads), with niche_light the casements' members (member_cells) and the
+// sills' noses, the table's top one more, and the lace before each niche in four bands a
+// panel, a source only. The probes read the bounced light at 0.3 m and half
 // a step out, so finer cells would change nothing they show and cost the square.
 let FLOOR_NX = 18;
 let FLOOR_NY = 14;
@@ -1339,10 +1476,13 @@ let FAR_C0 = 904;          // + FLOOR_NY × WALL_NH
 let NICHE_C0 = 1016;
 let CASE_ACROSS = 2;
 let CASE_UP = 5;
-let CASE_C0 = 1208;        // + 3 × NICHE_CELLS: the inner casements' fronts (niche_light), CASE_ACROSS × CASE_UP
-let TABLE_C = 1238;        // + 3 × CASE_ACROSS × CASE_UP
-let LACE_C0 = 1239;
-let CELLS = 1263;          // + 3 windows × 2 panels × LACE_BANDS
+let MEMBER_WAYS = 9;
+let MEMBER_CELLS = 90;     // CASE_UP × CASE_ACROSS × MEMBER_WAYS
+let CASE_C0 = 1208;        // + 3 × NICHE_CELLS: the casements' members (niche_light), MEMBER_CELLS a window
+let NOSE_C0 = 1478;        // + 3 × MEMBER_CELLS: the sills' noses (niche_light)
+let TABLE_C = 1481;        // + 3
+let LACE_C0 = 1482;
+let CELLS = 1506;          // + 3 windows × 2 panels × LACE_BANDS
 // How many times the room throws its light on after the first: one, as two and three
 // change no patch by more than a level (build/notes/panels-shade/) and cost the bake's time.
 let BOUNCES = 1;
@@ -1509,14 +1649,17 @@ fn make_cells(bounce: Bounce&) {
                 }
             }
         }
-        // The inner casement's front, facing the niche (niche_light; none without): its frame,
-        // sashes and bars where they cover each cell, the panes left out.
-        for u in CASE_UP {
-            for i in CASE_ACROSS {
-                bounce.cells[CASE_C0 + (k * CASE_UP + u) * CASE_ACROSS + i] = if niche_light { casement_cell(o, i, u) }
-                                                                           else { Cell { float3_0, float3 { 0.0, -1.0, 0.0 }, PAINT_ALBEDO, 0.0, k } };
-            }
+        // The casements' members by the way their faces look (niche_light; none without), and
+        // the sill's nose in the room, its top.
+        if niche_light && !member_cells_made { make_member_cells(); }
+        for r in MEMBER_CELLS {
+            let m = member_at[r];
+            let n = way_normal(r % MEMBER_WAYS);
+            bounce.cells[CASE_C0 + k * MEMBER_CELLS + r] =
+                Cell { float3 { o.mid + m.x, face - m.z, m.y }, float3 { n.x, -n.z, n.y }, PAINT_ALBEDO, if niche_light { member_area[r] } else { 0.0 }, k };
         }
+        bounce.cells[NOSE_C0 + k] = Cell { float3 { o.mid, face - 0.5 * room_shell::SILL_NOSE, o.sill }, up, STONE_ALBEDO,
+                                           if niche_light { (o.width + 0.1) * room_shell::SILL_NOSE } else { 0.0 }, -1 };
         // The lace before it: each panel's bands, between its inner and outer edge at the
         // band's middle, facing the room.
         let band = (room_shell::LACE_TOP - room_shell::LACE_HEM) / LACE_BANDS;
@@ -1538,36 +1681,243 @@ fn make_cells(bounce: Bounce&) {
     bounce.made_niche = niche_light;
 }
 
-// Cell (i across, u up) of niche o's inner casement's front: the part of its rectangle (the
-// niche's width by the casement's height) its members cover, sampled 12 × 12, at their middle,
-// facing the niche.
-fn casement_cell(o: room_shell::Opening, i: i64, u: i64) -> Cell {
-    let w = 0.5 * o.width;
-    let wide = o.width / CASE_ACROSS;
-    let high = o.height / CASE_UP;
-    let boxes = room_shell::casement_members(o);
-    let g = o.glass.x;
-    var at = float3_0;
-    var n = 0;
-    for sj in 12 {
-        for si in 12 {
-            let x = -w + (i + (si + 0.5) / 12.0) * wide;
-            let y = o.sill + (u + (sj + 0.5) / 12.0) * high;
-            var covered = false;
-            for b in boxes {
-                // The inner casement's members: those round the inner glass's depth.
-                guard b.hi.z > -(g + 0.06) && b.lo.z < -(g - 0.06) else { continue; }
-                if x > b.lo.x && x < b.hi.x && y > b.lo.y && y < b.hi.y { covered = true; }
+// The casements' members as cells (niche_light): each window's members' faces
+// (room_shell::casement_members, the inner casement's and the outer's) by the way they look
+// (MEMBER_WAYS: the inner's front, sides, tops and back toward the outer; the outer's front,
+// sides and tops; their undersides and the outer's back left out), by band up (CASE_UP) and
+// half (CASE_ACROSS). The three windows' members are alike: made once, in the window's
+// metres, from points MEMBER_STEP apart on the faces (those inside another member or the
+// wall left out), MEMBER_POINTS of a cell's kept for its rays:
+// - member_view: the share of the cell's points a line toward the room passes from, by its
+//   slopes (VIEW_SLOPES of each, closer near square on, where the outer casement's members
+//   come out from behind the inner's), the inner pane taken for those behind it;
+// - member_sky: along MEMBER_DIRS directions of its hemisphere (cosine-weighted), the share
+//   that leaves through the outer opening, by the panes crossed;
+// - member_ff: the share of its view each other member cell of the window fills.
+let MEMBER_STEP: f32 = 0.02;
+let MEMBER_POINTS = 16;
+let VIEW_SLOPES = 17;
+let VIEW_MOST: f32 = 4.0;
+let MEMBER_DIRS = 64;      // 8 × 8
+var member_cells_made = false;
+var member_at:     float3[MEMBER_CELLS] = [float3_0; MEMBER_CELLS];
+var member_area:   f32[MEMBER_CELLS]    = [0.0; MEMBER_CELLS];
+var member_view:   f32[26010]           = [0.0; 26010];  // MEMBER_CELLS × VIEW_SLOPES²
+var member_sky:    f32[5760]            = [0.0; 5760];   // MEMBER_CELLS × MEMBER_DIRS
+var member_ff:     f32[8100]            = [0.0; 8100];   // MEMBER_CELLS²
+var member_points: float3[1440]         = [float3_0; 1440]; // MEMBER_CELLS × MEMBER_POINTS, the window's metres
+var member_kept:   i64[MEMBER_CELLS]    = [0; MEMBER_CELLS];
+
+// A way's normal in the window's metres (x along the wall, y up, z out of the wall).
+fn way_normal(w: i64) -> float3 {
+    let ws = w % 5;
+    if ws == 0 { return float3 { 0.0, 0.0, 1.0 }; }
+    if ws == 1 { return float3 { 1.0, 0.0, 0.0 }; }
+    if ws == 2 { return float3 { -1.0, 0.0, 0.0 }; }
+    if ws == 3 { return float3 { 0.0, 1.0, 0.0 }; }
+    return float3 { 0.0, 0.0, -1.0 };
+}
+// The way of a face of casement c (0 the inner, 1 the outer) facing n; -1 a face left out.
+fn member_way(c: i64, n: float3) -> i64 {
+    guard c >= 0 else { return -1; }
+    let w = if n.z > 0.5 { 0 } else if n.x > 0.5 { 1 } else if n.x < -0.5 { 2 } else if n.y > 0.5 { 3 } else if n.z < -0.5 { 4 } else { -1 };
+    guard w >= 0 && (c == 0 || w < 4) else { return -1; }
+    return c * 5 + w;
+}
+// Which casement member b is of: 0 the inner, 1 the outer, -1 the wall over them.
+fn member_casement(o: room_shell::Opening, b: room_shell::Member) -> i64 {
+    let z = 0.5 * (b.lo.z + b.hi.z);
+    guard z > -(o.glass.y + 0.04) else { return -1; }
+    return if z > -0.5 * (o.glass.x + o.glass.y) { 0 } else { 1 };
+}
+// A member cell's index in its window's (way w at point e, the window's metres).
+fn member_rel(o: room_shell::Opening, w: i64, e: float3) -> i64 {
+    let u = clamp(((e.y - o.sill) / o.height * CASE_UP) as i64, 0, CASE_UP - 1);
+    let half = if e.x > 0.0 { 1 } else { 0 };
+    return (u * CASE_ACROSS + half) * MEMBER_WAYS + w;
+}
+// The inner pane's depth and the outer's (the window's z).
+fn pane_depths(o: room_shell::Opening) -> float2 {
+    float2 { -(o.glass.x + room_shell::pane_in()), -(o.glass.y + room_shell::pane_in()) }
+}
+// The nearest member along w from p (t > 0): its distance (1e9 none), its index, the face's normal.
+fn member_hit(boxes: room_shell::Member[..room_shell::MEMBERS]&, p: float3, w: float3) -> f32, i64, float3 {
+    let inv = float3 { 1.0 / w.x, 1.0 / w.y, 1.0 / w.z };
+    var first: f32 = 1e9;
+    var hit = -1;
+    var n = float3_0;
+    for b, i in boxes {
+        let t0 = (b.lo - p) * inv;
+        let t1 = (b.hi - p) * inv;
+        let tx = min(t0.x, t1.x);
+        let ty = min(t0.y, t1.y);
+        let tz = min(t0.z, t1.z);
+        let enter = max(tx, max(ty, tz));
+        let leave = min(max(t0.x, t1.x), min(max(t0.y, t1.y), max(t0.z, t1.z)));
+        guard enter <= leave && enter > 1e-5 && enter < first else { continue; }
+        first = enter;
+        hit = i;
+        n = if enter == tx { float3 { if w.x > 0.0 { -1.0 } else { 1.0 }, 0.0, 0.0 } }
+            else if enter == ty { float3 { 0.0, if w.y > 0.0 { -1.0 } else { 1.0 }, 0.0 } }
+            else { float3 { 0.0, 0.0, if w.z > 0.0 { -1.0 } else { 1.0 } } };
+    }
+    return first, hit, n;
+}
+// Direction (i, j) of the 8 × 8 cosine-weighted ones round n.
+fn member_dir(n: float3, i: i64, j: i64) -> float3 {
+    let u1:  f32 = (i + 0.5) / 8.0;
+    let phi: f32 = TAU * (j + 0.5) / 8.0;
+    let r = sqrt(u1);
+    let side = if abs(n.y) < 0.9 { float3 { 0.0, 1.0, 0.0 } } else { float3 { 1.0, 0.0, 0.0 } };
+    let tx = normalize(cross(side, n));
+    let ty = cross(n, tx);
+    return tx * (r * cos(phi)) + ty * (r * sin(phi)) + n * sqrt(max(1.0 - u1, 0.0));
+}
+
+fn make_member_cells() {
+    let o = windows()[0];
+    var boxes = room_shell::casement_members(o);
+    let panes = pane_depths(o);
+    var count: i64[MEMBER_CELLS] = [0; MEMBER_CELLS];
+    var seen:  i64[MEMBER_CELLS] = [0; MEMBER_CELLS];
+    for r in MEMBER_CELLS {
+        member_at[r] = float3_0;
+        member_area[r] = 0.0;
+    }
+    // Twice over the faces' points: first their count, area and middle by cell, then every
+    // count / MEMBER_POINTS-th kept.
+    for pass in 2 {
+        for b in boxes {
+            let c = member_casement(o, b);
+            guard c >= 0 else { continue; }
+            for f in 6 {
+                let axis = f / 2;
+                let n = if axis == 0 { float3 { 1.0, 0.0, 0.0 } } else if axis == 1 { float3 { 0.0, 1.0, 0.0 } } else { float3 { 0.0, 0.0, 1.0 } };
+                let nf = if f % 2 == 0 { float3_0 - n } else { n };
+                let w = member_way(c, nf);
+                guard w >= 0 else { continue; }
+                let size = b.hi - b.lo;
+                let ua = if axis == 0 { 1 } else { 0 };
+                let va = if axis == 2 { 1 } else { 2 };
+                let ul = if ua == 0 { size.x } else { size.y };
+                let vl = if va == 1 { size.y } else { size.z };
+                let nu = max((ul / MEMBER_STEP + 0.5) as i64, 1);
+                let nv = max((vl / MEMBER_STEP + 0.5) as i64, 1);
+                let da = ul * vl / (nu * nv);
+                for iv in nv {
+                    for iu in nu {
+                        var q = if f % 2 == 0 { b.lo } else { b.hi };
+                        let fu = b.lo + size * ((iu + 0.5) / nu);
+                        let fv = b.lo + size * ((iv + 0.5) / nv);
+                        if ua == 0 { q.x = fu.x; } else { q.y = fu.y; }
+                        if va == 1 { q.y = fv.y; } else { q.z = fv.z; }
+                        q = q + nf * 0.001;
+                        guard abs(q.x) < 0.5 * o.width && q.y > o.sill && q.y < room_shell::head_at(o, q.x) else { continue; }
+                        var inside = false;
+                        for e in boxes {
+                            if q.x > e.lo.x && q.x < e.hi.x && q.y > e.lo.y && q.y < e.hi.y && q.z > e.lo.z && q.z < e.hi.z { inside = true; break; }
+                        }
+                        guard !inside else { continue; }
+                        let r = member_rel(o, w, q);
+                        if pass == 0 {
+                            count[r]++;
+                            member_area[r] += da;
+                            member_at[r] = member_at[r] + q * da;
+                        } else {
+                            let stride = max(count[r] / MEMBER_POINTS, 1);
+                            if seen[r] % stride == 0 && member_kept[r] < MEMBER_POINTS {
+                                member_points[r * MEMBER_POINTS + member_kept[r]] = q;
+                                member_kept[r]++;
+                            }
+                            seen[r]++;
+                        }
+                    }
+                }
             }
-            guard covered else { continue; }
-            at = at + float3 { o.mid + x, 0.0, y };
-            n++;
         }
     }
-    guard n > 0 else { return Cell { float3_0, float3 { 0.0, -1.0, 0.0 }, PAINT_ALBEDO, 0.0, -1 }; }
-    let c = at * (1.0 / n);
-    return Cell { float3 { c.x, wall_face() + g - 0.05, c.z }, float3 { 0.0, -1.0, 0.0 }, PAINT_ALBEDO, wide * high * n / 144.0,
-                  niche_of(float3 { c.x, wall_face() + g - 0.05, c.z }) };
+    for r in MEMBER_CELLS {
+        if member_area[r] > 0.0 { member_at[r] = member_at[r] * (1.0 / member_area[r]); }
+        let n = way_normal(r % MEMBER_WAYS);
+        let each = 1.0 / max(member_kept[r], 1);
+        // Toward the room, by the slopes.
+        for sb in VIEW_SLOPES {
+            for sa in VIEW_SLOPES {
+                let w = normalize(float3 { view_slope(sa), view_slope(sb), 1.0 });
+                var open: f32 = 0.0;
+                if dot(n, w) > 0.0 {
+                    for m in member_kept[r] {
+                        let q = member_points[r * MEMBER_POINTS + m];
+                        let t, hit, hn = member_hit(boxes, q, w);
+                        if hit < 0 { open += if q.z < panes.x { PANE } else { 1.0 }; }
+                    }
+                }
+                member_view[(r * VIEW_SLOPES + sb) * VIEW_SLOPES + sa] = open * each;
+            }
+        }
+        // Over its hemisphere: the sky through the outer opening, or another member's face.
+        for d in MEMBER_DIRS {
+            let w = member_dir(n, d / 8, d % 8);
+            var sky: f32 = 0.0;
+            for m in member_kept[r] {
+                let q = member_points[r * MEMBER_POINTS + m];
+                let t, hit, hn = member_hit(boxes, q, w);
+                if hit >= 0 {
+                    let wh = member_way(member_casement(o, boxes[hit]), hn);
+                    if wh >= 0 { member_ff[r * MEMBER_CELLS + member_rel(o, wh, q + w * t)] += each / MEMBER_DIRS; }
+                } else if w.z < -1e-4 {
+                    let e = q + w * ((-o.glass.z - q.z) / w.z);
+                    if abs(e.x) < 0.5 * o.glass.w && e.y > o.sill {
+                        sky += (if q.z > panes.x { PANE } else { 1.0 }) * (if q.z > panes.y { PANE } else { 1.0 });
+                    }
+                }
+            }
+            member_sky[r * MEMBER_DIRS + d] = sky * each;
+        }
+    }
+    member_cells_made = true;
+}
+
+// The share of member cell r (its window's) that a line toward the room along v (the plan's,
+// from the cell) passes from, bilinear between the slopes.
+fn member_lets(r: i64, v: float3) -> f32 {
+    let w = float3 { v.x, v.z, -v.y };
+    let z = max(w.z, 1e-3);
+    let g = float2 { view_step(w.x / z), view_step(w.y / z) };
+    let a0 = min(floor(g.x) as i64, VIEW_SLOPES - 2);
+    let b0 = min(floor(g.y) as i64, VIEW_SLOPES - 2);
+    let fa = g.x - a0;
+    let fb = g.y - b0;
+    let at = r * VIEW_SLOPES * VIEW_SLOPES;
+    let l0 = member_view[at + b0 * VIEW_SLOPES + a0] * (1.0 - fa) + member_view[at + b0 * VIEW_SLOPES + a0 + 1] * fa;
+    let l1 = member_view[at + (b0 + 1) * VIEW_SLOPES + a0] * (1.0 - fa) + member_view[at + (b0 + 1) * VIEW_SLOPES + a0 + 1] * fa;
+    return l0 * (1.0 - fb) + l1 * fb;
+}
+// Slope step i of member_view (VIEW_MOST times its place from the middle squared), and a
+// slope's step, fractional.
+fn view_slope(i: i64) -> f32 {
+    let t: f32 = (2.0 * i) / (VIEW_SLOPES - 1) - 1.0;
+    return VIEW_MOST * t * abs(t);
+}
+fn view_step(s: f32) -> f32 {
+    let t = sqrt(min(abs(s) / VIEW_MOST, 1.0));
+    return ((if s < 0.0 { -t } else { t }) + 1.0) * 0.5 * (VIEW_SLOPES - 1);
+}
+// Whether cell c is a member cell; its index in its window's.
+fn is_member(c: i64) -> bool { c >= CASE_C0 && c < NOSE_C0 }
+fn member_of(c: i64) -> i64 { (c - CASE_C0) % MEMBER_CELLS }
+
+// The sky on member cell r over pi: its directions' radiance by the share that reaches it.
+fn member_sky_on(sun: Sun, r: i64) -> float3 {
+    let n = way_normal(r % MEMBER_WAYS);
+    var e = float3_0;
+    for d in MEMBER_DIRS {
+        let s = member_sky[r * MEMBER_DIRS + d];
+        guard s > 0.0 else { continue; }
+        let w = member_dir(n, d / 8, d % 8);
+        e = e + sky_along(sun, float3 { w.x, -w.z, w.y }) * s;
+    }
+    return e * (1.0 / MEMBER_DIRS);
 }
 
 // The niche a point behind the window wall's face lies in: -1 before the face, -2 inside the
@@ -1600,7 +1950,7 @@ fn seen_through(t: float4, wins: room_shell::Opening[3]&, a: float3, ka: i64, b:
         if room.y < lace_y && in_lace(o, c) { lets = lace_passes(c.z, v); }
     }
     guard !under_table(t, a, b) else { return 0.0; }
-    return lets;
+    return lets * legs_let(t, a, b);
 }
 
 // A colour taken part of the way to grey, as the sun's patches are (bounce_grey).
@@ -1632,13 +1982,45 @@ fn sky_on(sun: Sun, wins: room_shell::Opening[3]&, cell: Cell, lace: bool, own: 
                 let r = sqrt(r2);
                 let facing = if lace { v.y / r } else { dot(cell.normal, v) / r };
                 guard facing > 0.0 else { continue; }
-                let lets = if lace || own >= 0 { 1.0 } else { seen_through(sun.table, wins, cell.at, -1, float3 { x, gy, h }, k) };
+                let lets = if lace && lace_described { if lace_sees(o, cell.at, v) { 1.0 } else { 0.0 } }
+                           else if lace || own >= 0 { 1.0 } else { seen_through(sun.table, wins, cell.at, -1, float3 { x, gy, h }, k) };
                 guard lets > 0.0 else { continue; }
                 e = e + sky_along(sun, v) * (sky_scale * lets * sky_through(i, j, v) * area * (v.y / r) * facing / r2);
             }
         }
     }
     return e;
+}
+
+// Whether the lace's window side at p sees along v through niche o's outline at the wall's
+// face and past its shutters.
+fn lace_sees(o: room_shell::Opening, p: float3, v: float3) -> bool {
+    in_niche(o, p + v * ((wall_face() - p.y) / v.y)) && past_shutters(o, p, v)
+}
+
+// The sky on lace cell c's window side as described: the mean of sky_on over LACE_SPOTS
+// across its panel at its band's middle and LACE_SPOTS up its band, each seeing the glazing
+// through the niche's outline (lace_sees), so the cloth before the wall and below the sill
+// takes the little it sees.
+let LACE_SPOTS = 3;
+fn lace_cell_sky(sun: Sun, wins: room_shell::Opening[3]&, c: i64) -> float3 {
+    let k = (c - LACE_C0) / (2 * LACE_BANDS);
+    let side: f32 = if ((c - LACE_C0) / LACE_BANDS) % 2 == 0 { -1.0 } else { 1.0 };
+    let o = wins[k];
+    let band = (room_shell::LACE_TOP - room_shell::LACE_HEM) / LACE_BANDS;
+    let low = room_shell::LACE_HEM + band * ((c - LACE_C0) % LACE_BANDS);
+    let y = wall_face() - room_shell::LACE_OFF;
+    var e = float3_0;
+    for j in LACE_SPOTS {
+        let h = low + (j + 0.5) * band / LACE_SPOTS;
+        let inner = along_keys(room_shell::LACE_INNER, h);
+        let outer = along_keys(room_shell::LACE_OUTER, h);
+        for i in LACE_SPOTS {
+            let x = o.mid + side * (inner + (i + 0.5) * (outer - inner) / LACE_SPOTS);
+            e = e + sky_on(sun, wins, Cell { float3 { x, y, h }, float3 { 0.0, -1.0, 0.0 }, float3_0, 1.0, -1 }, true, k);
+        }
+    }
+    return e * (1.0 / (LACE_SPOTS * LACE_SPOTS));
 }
 
 // What the lace's window side sees at p (the plan's) facing n (either way): its form factors
@@ -1717,16 +2099,16 @@ fn lace_sky(sun: Sun) -> float3 {
 }
 
 // The light leaving window k's niche's faces (its sill, reveals and head, and with niche_light
-// its inner casement's front) on the whole, over pi: the bounces' and the sun's thrown back,
+// its inner casement's fronts) on the whole, over pi: the bounces' and the sun's thrown back,
 // by area, for what the lace's window side sees of them (ROOM_FRAG's lace under
 // lace_described).
 fn lace_niche(sun: Sun, bounce: Bounce&, k: i64) -> float3 {
     let gain = sun.bounce_gain / PI;
     var sum = float3_0;
     var area: f32 = 0.0;
-    for c in NICHE_C0..TABLE_C {
+    for c in NICHE_C0..NOSE_C0 {
         let cell .= bounce.cells[c];
-        guard cell.area > 0.0 && cell.niche == k else { continue; }
+        guard cell.area > 0.0 && cell.niche == k && (!is_member(c) || member_of(c) % MEMBER_WAYS == 0) else { continue; }
         sum = sum + bounce.seen[c] * cell.area + bounce.sun[c] * gain;
         area += cell.area;
     }
@@ -1781,13 +2163,13 @@ fn lace_glow(bounce: Bounce&, p: float3, back: float3) -> float3 {
     let low = room_shell::LACE_HEM + band * ((c - LACE_C0) % LACE_BANDS);
     let more = if o.sill > low { band / (low + band - o.sill) - 1.0 } else { 0.0 };
     let sun = balanced(bounce.sun[c] * (1.0 / (PI * bounce.cells[c].area))) * (lace_source * more);
-    return (bounce.seen[c] + sun) * (1.0 / max(1.0 - lace_open(p.z, float3 { 0.0, 1.0, 0.0 }), 0.05));
+    return (bounce.seen[c] + sun) * (lace_forward() / max(1.0 - lace_open(p.z, float3 { 0.0, 1.0, 0.0 }), 0.05));
 }
 
 // The light the room first throws on, besides the sun's patches: each cell's sky (seen
 // through the niches' outlines and past the lace, as the probes see it; a niche's own cells
-// see their own window's glass straight) by its albedo, and the sun's light thrown back
-// off it (from sun_patches), both taken toward grey; the lace's bands, lit on their backs by
+// see their own window's glass straight, the members' cells by member_sky) by its albedo,
+// and the sun's light thrown back off it (from sun_patches), both taken toward grey; the lace's bands, lit on their backs by
 // the sun (sun_patches) and the sky through their window, throw on what they stop. Into
 // bounce.leaves; bounce.seen starts with all of it but the sun's, which the patches carry.
 fn first_light(sun: Sun, bounce: Bounce&) {
@@ -1813,7 +2195,8 @@ fn first_light(sun: Sun, bounce: Bounce&) {
         guard cell.area > 0.0 else { continue; }
         let lace = c >= LACE_C0;
         let own = if lace { (c - LACE_C0) / (2 * LACE_BANDS) } else { cell.niche };
-        let e = sky_on(sun, wins, cell, lace, own);
+        let e = if is_member(c) { member_sky_on(sun, member_of(c)) }
+                else if lace && lace_described { lace_cell_sky(sun, wins, c) } else { sky_on(sun, wins, cell, lace, own) };
         let thrown = bounce.sun[c] * (gain / cell.area);
         if lace {
             // The lace's share of the sun it stops is its own (LACE_SCATTER), not lifted by
@@ -1825,7 +2208,8 @@ fn first_light(sun: Sun, bounce: Bounce&) {
         } else {
             let from_sky = balanced(e * cell.albedo);
             bounce.leaves[c] = from_sky + balanced(thrown);
-            bounce.seen[c] = from_sky;
+            // The members' sun has no patches: the probes see it in their cells.
+            bounce.seen[c] = if is_member(c) { bounce.leaves[c] } else { from_sky };
         }
     }
 }
@@ -1848,10 +2232,14 @@ fn bounce_once(sun: Sun, bounce: Bounce&, first: bool) {
             let v = b.at - a.at;
             let ca = dot(a.normal, v);
             guard ca > 0.0 else { continue; }
-            let cb = if niche_faces && j >= LACE_C0 { abs(dot(b.normal, v)) } else { -dot(b.normal, v) };
+            let cb = if j >= LACE_C0 { lace_side_cosine(-dot(b.normal, v)) } else { -dot(b.normal, v) };
             guard cb > 0.0 else { continue; }
             let r2 = max(dot(v, v), 0.5 * (a.area + b.area));
-            let lets = seen_through(sun.table, wins, a.at, a.niche, b.at, b.niche);
+            // Two members' cells of a window see each other by member_ff, below.
+            guard !(is_member(i) && is_member(j)) else { continue; }
+            var lets = seen_through(sun.table, wins, a.at, a.niche, b.at, b.niche);
+            if is_member(i) { lets *= member_lets(member_of(i), v); }
+            if is_member(j) { lets *= member_lets(member_of(j), float3_0 - v); }
             guard lets > 0.0 else { continue; }
             let g = lets * ca * cb / (PI * r2 * r2);
             bounce.gather[i] = bounce.gather[i] + bounce.leaves[j] * (b.area * g);
@@ -1860,6 +2248,16 @@ fn bounce_once(sun: Sun, bounce: Bounce&, first: bool) {
                 bounce.norm[i] += b.area * g;
                 if j < LACE_C0 { bounce.norm[j] += a.area * g; }
             }
+        }
+    }
+    for c in CASE_C0..NOSE_C0 {
+        let at = c - member_of(c);
+        let ff = member_of(c) * MEMBER_CELLS;
+        for r in MEMBER_CELLS {
+            let f = member_ff[ff + r];
+            guard f > 0.0 else { continue; }
+            bounce.gather[c] = bounce.gather[c] + bounce.leaves[at + r] * f;
+            if first { bounce.norm[c] += f; }
         }
     }
     if first { for c in CELLS { bounce.norm[c] = 1.0 / max(bounce.norm[c], 1.0); } }
@@ -1884,7 +2282,18 @@ fn gather_half(sun: Sun, bounce: Bounce&) {
                 let p = float3 { x0 - INSET - half_column(ix) * CELL, PLAN_Y0 - 2 * iz * CELL, INSET + 2 * ih * CELL };
                 let kp = probe_place(wins, p);
                 guard kp > -2 else { continue; }
-                let g = gather_cells(sun, bounce, wins, p, kp, near_faces(p));
+                let f = near_faces(p);
+                var g = gather_cells(sun, bounce, wins, p, kp, f);
+                if faces_at_wall && kp == -1 {
+                    for a in 3 {
+                        let fa = axis_only(f, a);
+                        guard fa.x + fa.y + fa.z != 0.0 && on_face(wins, face_point(p, fa)) else { continue; }
+                        let at_face = gather_cells(sun, bounce, wins, face_point(p, fa), kp, fa);
+                        if a == 0 { g.ex = at_face.ex; }
+                        if a == 1 { g.ey = at_face.ey; }
+                        if a == 2 { g.ez = at_face.ez; }
+                    }
+                }
                 let at = GATHERED * ((ih * HALF_Z + iz) * HALF_X + ix);
                 let q: f32[GATHERED] = [g.c.x, g.dr.x, g.dr.y, g.dr.z, g.c.y, g.dg.x, g.dg.y, g.dg.z, g.c.z, g.db.x, g.db.y, g.db.z,
                                         g.ex.x, g.ex.y, g.ex.z, g.ey.x, g.ey.y, g.ey.z, g.ez.x, g.ez.y, g.ez.z, g.qxx.x, g.qxx.y,
@@ -1932,21 +2341,24 @@ fn gather_cells(sun: Sun, bounce: Bounce&, wins: room_shell::Opening[3]&, p: flo
             g.lace = g.lace + e;
         }
         let v = b.at - p;
-        let off = if niche_faces && j >= LACE_C0 { abs(dot(b.normal, v)) } else { -dot(b.normal, v) };
+        let off = if j >= LACE_C0 { lace_side_cosine(-dot(b.normal, v)) } else { -dot(b.normal, v) };
         guard off > 0.0 else { continue; }
-        let lets = seen_through(sun.table, wins, p, kp, b.at, b.niche);
+        var lets = seen_through(sun.table, wins, p, kp, b.at, b.niche);
+        if is_member(j) { lets *= member_lets(member_of(j), float3_0 - v); }
         guard lets > 0.0 else { continue; }
         let side = sqrt(b.area);
-        if gather_exact && dot(v, v) < 4.0 * side * side {
-            // Split in its plane, along the plan's axes it lies across.
-            let ta = if abs(b.normal.z) > 0.5 { float3 { 1.0, 0.0, 0.0 } } else { float3 { 0.0, 0.0, 1.0 } };
+        let wide = cell_sides(b, j);
+        if gather_exact && dot(v, v) < 4.0 * side * side && !is_member(j) {
+            // Split in its plane, along the plan's axes it lies across (a lace band across
+            // the wall and up, as cell_sides gives its sides).
+            let ta = if abs(b.normal.z) > 0.5 || j >= LACE_C0 { float3 { 1.0, 0.0, 0.0 } } else { float3 { 0.0, 0.0, 1.0 } };
             let tb = cross(b.normal, ta);
             let each = b.area / (SPLIT * SPLIT);
             for sj in SPLIT {
                 for si in SPLIT {
-                    let q = b.at + ta * (side * ((si + 0.5) / SPLIT - 0.5)) + tb * (side * ((sj + 0.5) / SPLIT - 0.5));
+                    let q = b.at + ta * (wide.x * ((si + 0.5) / SPLIT - 0.5)) + tb * (wide.y * ((sj + 0.5) / SPLIT - 0.5));
                     let vq = q - p;
-                    let off_q = if niche_faces && j >= LACE_C0 { abs(dot(b.normal, vq)) } else { -dot(b.normal, vq) };
+                    let off_q = if j >= LACE_C0 { lace_side_cosine(-dot(b.normal, vq)) } else { -dot(b.normal, vq) };
                     guard off_q > 0.0 else { continue; }
                     let r2 = max(dot(vq, vq), 1e-4);
                     let r = sqrt(r2);
@@ -1962,22 +2374,31 @@ fn gather_cells(sun: Sun, bounce: Bounce&, wins: room_shell::Opening[3]&, p: flo
     return g;
 }
 
+// The sides of cell b (index j) as its split takes them, across and up its plane: a square
+// of its area, but a lace band as described its panel's width by the band's height, so its
+// edge stands where the cloth's does.
+fn cell_sides(b: Cell&, j: i64) -> float2 {
+    guard j >= LACE_C0 && lace_described else { let side = sqrt(b.area); return float2 { side, side }; }
+    let band = (room_shell::LACE_TOP - room_shell::LACE_HEM) / LACE_BANDS;
+    return float2 { b.area / band, band };
+}
+
 // The light lace cell b (leaving it, l) throws back on the window wall's face at q, behind
 // it (niche_light): a probe before the wall stands in front of the lace, which the wall, the
 // shutters' fronts and the frames in the niche's mouth see from behind.
 fn lace_on_wall(b: Cell&, l: float3, q: float3) -> float3 {
-    let side = sqrt(b.area);
+    let wide = cell_sides(b, LACE_C0);
     let ta = float3 { 1.0, 0.0, 0.0 };
     let tb = cross(b.normal, ta);
     let each = b.area / (SPLIT * SPLIT);
     var e = float3_0;
     for sj in SPLIT {
         for si in SPLIT {
-            let c = b.at + ta * (side * ((si + 0.5) / SPLIT - 0.5)) + tb * (side * ((sj + 0.5) / SPLIT - 0.5));
+            let c = b.at + ta * (wide.x * ((si + 0.5) / SPLIT - 0.5)) + tb * (wide.y * ((sj + 0.5) / SPLIT - 0.5));
             let v = c - q;
             let r2 = max(dot(v, v), 1e-4);
             let r = sqrt(r2);
-            e = e + l * (each * abs(dot(b.normal, v)) * max(-v.y / r, 0.0) / (PI * r * r2));
+            e = e + l * (each * lace_side_cosine(-dot(b.normal, v)) * max(-v.y / r, 0.0) / (PI * r * r2));
         }
     }
     return e;

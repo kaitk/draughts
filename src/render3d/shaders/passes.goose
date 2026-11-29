@@ -309,8 +309,12 @@ let HDR_TONE_FRAG = """
     // z the camera's curve, w its exposure (camera_curve); tone_white: the grade's white
     // balance (gains on the light), w its saturation; tone_look: the grade's slope, offset and
     // power on AgX's curve (render3d::Grade).
+    layout(set = 2, binding = 3) uniform sampler2D adapt_base;
+    // tone_adapt: the camera's local adaptation (render3d::LocalAdapt): x the knee (stops over
+    // grey), y the share of the stops over it taken off (0 none), z the exposure over grey,
+    // w the cap on a pixel's stops; adapt_base its base, ADAPT_FRAG's last level.
     layout(set = 3, binding = 0) uniform HdrTone { vec4 tone_glow; vec4 tone_sun; vec4 tone_veil; vec4 tone_disc;
-                                                   vec4 tone_white; vec4 tone_look; };
+                                                   vec4 tone_white; vec4 tone_look; vec4 tone_adapt; };
     // The disc's own pixels, five of them, so a bar thinner than the glow's level still hides it.
     float disc_open() {
         if (tone_disc.y <= 0.0) return 1.0;
@@ -382,12 +386,39 @@ let HDR_TONE_FRAG = """
         c = clamp(c, 0.0, 1.0);
         return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
     }
+    // The local adaptation's gain on the light: the base read at its 3 x 3 texels round the
+    // pixel, each weighted by a tent and by how near it is to the pixel's own stops (1 stop's
+    // sigma), so a pane takes the sky's level and its bars the room's; the bilinear base as a
+    // floor where no texel is near. Over the knee, the share of the stops taken off.
+    float adapt_gain(vec3 c) {
+        float l = clamp(log2(max(dot(c, vec3(0.2126, 0.7152, 0.0722)) * tone_adapt.z, 1e-12)), -12.0, tone_adapt.w);
+        vec2 cs = vec2(textureSize(adapt_base, 0));
+        vec2 uv = gl_FragCoord.xy * tone_glow.yz;
+        vec2 u = uv * cs - 0.5;
+        vec2 ic = floor(u + 0.5);
+        float num = 0.0, den = 0.0;
+        for (int j = -1; j <= 1; j++) {
+            for (int i = -1; i <= 1; i++) {
+                vec2 t = ic + vec2(float(i), float(j));
+                float b = texelFetch(adapt_base, ivec2(clamp(t, vec2(0.0), cs - 1.0)), 0).r;
+                vec2 s = max(1.5 - abs(t - u), vec2(0.0));
+                float w = s.x * s.y * exp(-0.5 * (l - b) * (l - b));
+                num += w * b;
+                den += w;
+            }
+        }
+        float base = (num + 1e-3 * texture(adapt_base, uv).r) / (den + 1e-3);
+        float x = base - tone_adapt.x;
+        float over = x > 1.0 ? x : (x > -1.0 ? 0.25 * (x + 1.0) * (x + 1.0) : 0.0);
+        return exp2(-tone_adapt.y * over);
+    }
     void main() {
         vec3 c = max(texelFetch(scene_light, ivec2(gl_FragCoord.xy), 0).rgb, vec3(0.0));
         if (tone_glow.w != 0.0) {
             result = vec4(encode(tone_glow.w > 0.0 ? c * tone_glow.w : vec3(-tone_glow.w * sun_open())), 1.0);
             return;
         }
+        if (tone_adapt.y > 0.0) c *= adapt_gain(c);
         if (tone_glow.x > 0.0) c += tone_glow.x * max(texture(glow_light, gl_FragCoord.xy * tone_glow.yz).rgb, vec3(0.0));
         if (tone_veil.x > 0.0) c += sun_glare(gl_FragCoord.xy, sun_open());
         c = camera_curve(c);
@@ -414,11 +445,19 @@ let GLOW_DOWN_FRAG = """
     layout(location = 0) in vec2 v_uv;
     layout(location = 0) out vec4 result;
     layout(set = 2, binding = 0) uniform sampler2D src;
-    layout(set = 3, binding = 0) uniform GlowStep { vec4 glow_step; vec4 glow_look; };
+    // glow_adapt: the local adaptation's knee and share (HdrTone's tone_adapt.xy), the first
+    // pick's light taken down by the base's gain (GLOW_FIRST, adapt_base bilinear) before the cap.
+    layout(set = 3, binding = 0) uniform GlowStep { vec4 glow_step; vec4 glow_look; vec4 glow_adapt; };
     vec3 tap(vec2 uv) { return min(max(texture(src, uv).rgb, vec3(0.0)), vec3(glow_look.z)); }
     #ifdef GLOW_FIRST
+    layout(set = 2, binding = 1) uniform sampler2D adapt_base;
     vec3 pick(vec2 uv) {
         vec3 c = tap(uv);
+        if (glow_adapt.y > 0.0) {
+            float x = texture(adapt_base, uv).r - glow_adapt.x;
+            float gain = exp2(-glow_adapt.y * (x > 1.0 ? x : (x > -1.0 ? 0.25 * (x + 1.0) * (x + 1.0) : 0.0)));
+            c = min(max(texture(src, uv).rgb, vec3(0.0)) * gain, vec3(glow_look.z));
+        }
         float bright = max(c.r, max(c.g, c.b));
         float knee = max(glow_look.y, 1e-4);
         float soft = clamp(bright - glow_look.x + knee, 0.0, 2.0 * knee);
@@ -446,7 +485,7 @@ let GLOW_UP_FRAG = """
     layout(location = 0) in vec2 v_uv;
     layout(location = 0) out vec4 result;
     layout(set = 2, binding = 0) uniform sampler2D src;
-    layout(set = 3, binding = 0) uniform GlowStep { vec4 glow_step; vec4 glow_look; };
+    layout(set = 3, binding = 0) uniform GlowStep { vec4 glow_step; vec4 glow_look; vec4 glow_adapt; };
     void main() {
         vec2 uv = gl_FragCoord.xy * glow_step.zw;
         vec2 h = glow_step.xy;
@@ -455,6 +494,38 @@ let GLOW_UP_FRAG = """
                + 2.0 * (texture(src, uv + vec2(-h.x, h.y)).rgb + texture(src, uv + h).rgb
                         + texture(src, uv + vec2(h.x, -h.y)).rgb + texture(src, uv - h).rgb);
         result = vec4(c / 12.0, glow_look.w);
+    }
+    """;
+
+// The camera's local adaptation's base (render3d::adapt_pass, HDR_TONE_FRAG's adapt_gain): the
+// picture's log2 luminance over grey at the camera's exposure, capped, into a quarter of the
+// picture (ADAPT_FIRST: four bilinear taps, each the mean of 2 x 2 pixels, their stops
+// averaged), then halved three times with a 1 3 3 1 tent (four taps 0.75 of a texel out).
+// adapt_step: xy a source texel in uv, zw a target pixel in uv; adapt_look: x the exposure over
+// grey, y the cap (stops). tools/blender/app_camera.py's adapt_base is the same.
+let ADAPT_FIRST = "#define ADAPT_FIRST 1\n";
+let ADAPT_FRAG = """
+    layout(location = 0) in vec2 v_uv;
+    layout(location = 0) out vec4 result;
+    layout(set = 2, binding = 0) uniform sampler2D src;
+    layout(set = 3, binding = 0) uniform AdaptStep { vec4 adapt_step; vec4 adapt_look; };
+    void main() {
+        vec2 uv = gl_FragCoord.xy * adapt_step.zw;
+        vec2 h = adapt_step.xy;
+        float l = 0.0;
+    #ifdef ADAPT_FIRST
+        for (int j = 0; j < 4; j++) {
+            vec2 o = vec2(j < 2 ? -1.0 : 1.0, (j & 1) == 0 ? -1.0 : 1.0);
+            vec3 c = max(texture(src, uv + o * h).rgb, vec3(0.0));
+            l += clamp(log2(max(dot(c, vec3(0.2126, 0.7152, 0.0722)) * adapt_look.x, 1e-12)), -12.0, adapt_look.y);
+        }
+    #else
+        for (int j = 0; j < 4; j++) {
+            vec2 o = vec2(j < 2 ? -0.75 : 0.75, (j & 1) == 0 ? -0.75 : 0.75);
+            l += texture(src, uv + o * h).r;
+        }
+    #endif
+        result = vec4(0.25 * l, 0.0, 0.0, 1.0);
     }
     """;
 

@@ -9,70 +9,91 @@ replaces the analytic box in its three copies (room.goose's `room_seen`, table.g
 `props_seen_at`, `niche_seen`'s fallback), the sharp/wide smoothstep and each material's own
 share of sharpness, and the glass's photograph harmonics.
 
-Why (the user, 2026-11-27, from task 130's floor and `build/notes/reflections/`): the app had
-five reflected worlds. Against Cycles' panoramas the analytic box's paper and floor read up to
-2× and 4–6× too bright (hand-set albedos), it holds no stove, books, lace or furniture, and each
-glossy material needed its own patch. The sun moves only with a rebake, so the reason a cube
-map was rejected (2026-11, `docs/decisions/rendering.md`: "a pass per face, and the room
-changes with the sun") no longer holds.
+Why (the user, 2026-11-27): the app had five reflected worlds. Against Cycles' panoramas the
+analytic box's paper and floor read up to 2× and 4–6× too bright, it holds no stove, books,
+lace or furniture, and each glossy material needed its own patch. The sun moves only with a
+rebake, so the reason a cube map was rejected no longer holds.
 
 Measure each step against Cycles' panoramas (`tools/blender/scene.py --pano X,Y,H`) and the
-tuner's `--env-pano`, from the same points.
+tuner's `--env-pano`, from the same points; glossy as (Glossy Direct + Glossy Indirect) ×
+Glossy Color (`agents/design.md`).
 
-## Where it stands (2026-11-27)
+## Where it stands (2026-11-29)
 
-The floor's wax reads the baked map; nothing else does yet. `--refl off` gives the box back.
+How it works is in `docs/architecture/rendering.md` ("The physical light"), each step's
+reason and numbers in `docs/decisions/rendering.md`; the measurements on the way are in
+this file's history (e591a1cb's file has them all). `--refl off` gives the box back.
 
-- [x] 1. The bake (`render3d_gpu::refl_pass`): the room drawn from the box's middle, 1 m up,
-  in six 90° views of 128² (`MIRROR_PASS` with `PHYSICAL_COAT`, the view out first), packed
-  into a 256² octahedral RGBA16F map (`REFL_PACK_FRAG`; not a cube: ngfx's translator reads
-  only `sampler2D`), baked again on `refl_key`. Against Cycles' panorama, each region over the
-  ceiling's ratio: the paper 1.0–1.05 (the old box 1.1–1.9), the wainscot 0.6, the window
-  0.73, the floor by the wall 0.4–0.9. It shows the bookcases, doors, lace, stove, table and
-  chairs.
-- [x] 2. The levels (`REFL_FILTER_FRAG`): six, roughness 0, 0.2 … 1, the GGX lobe in 256
-  samples, each from the mip its share of the lobe spans (filtered importance sampling, no
-  bias; Křivánek's +1 spread the glow into a haze).
-- [x] 3. The lookup (`refl_seen`), and 3b, the grazing lobe: `floor_reflection` takes four
-  taps up the reflection's vertical plane at the GGX slope's quartiles, each at the lobe's
-  width across (0.7 α × the look's sine), weighted by Fresnel and masking, none under the
-  floor, no tilt toward the normal (one round lookup spread each window over the floor:
-  5–13× too bright in shade). The floor's image error against Cycles 0.13 (16 importance
-  samples 0.26); the shade 1.01× Cycles'; the window corner's glow 8.2 (Cycles 10.7). Page
-  `build/notes/reflections/grazing.html`.
-- [ ] 3c. The floor's pale band (the user, 2026-11-27): in the reference view the floor
-  between the rug and the near window's wainscot reads grey-blue, almost as light as the
-  lace, where Cycles' is dark and warm. Measured (`build/lace124/meas.py`'s units, the
-  stable tuner at 887db847, tree off): by the wainscot 2.07 of Cycles' light, B/R 0.31
-  against 0.07; nearer the camera 1.72, B/R 0.30 against 0.09; with `--refl off` 0.90 and
-  1.12. The baked reflection's lookup there, not the lace. Crops:
-  `build/lace124b/strip.png` (now, `--refl off`, Cycles).
+- [x] 1. The bake (`render3d_gpu::refl_pass`): six 90° views from the room's middle packed
+  into a 256² octahedral map, now without the view out.
+- [x] 2. The levels (`REFL_FILTER_FRAG`): six roughnesses, the GGX lobe by filtered
+  importance sampling.
+- [x] 3. The lookup: the floor's four taps up its grazing lobe; the level narrowed near
+  what it sees; the walls' coat and print read the map too.
+  - 3c. The floor's pale band by the near window's wainscot: gone (0.46 of Cycles' light,
+    B/R 0.07 against 0.03).
+  - 3d. The floor's view out: the outside's light by direction over the glass each point
+    sees, the wax's whole lobe, at a quarter size. Floor glossy over Cycles': window 0.82,
+    low toward the glow 0.68, corner 0.78, reference 0.80, stove 0.84, hall 0.56, low along
+    the wall 0.77; the floor's whole light 0.82–1.06 in all seven views.
+  - The floor's `FLOOR_REFL` pipelines: looking down at 1440p 16.8 → 8.2 ms.
 - [ ] 4. The brass, the gilt, the glaze, the window hardware, the table, chairs, board and
   pieces, the glass on the same lookup; the old box code and its patches removed.
-- [ ] 5. Phones (its size, the A33), ngfx at parity, the bake's time; the decision and the
-  architecture docs.
+  - 4a. The brass (done but two points): Cycles' multiscatter GGX, the map, the hardware
+    seeing the niche's lining (lit by its view's shares) and the lace's window side.
+    Linear green, median / 95th percentile, Cycles / now: handle 0.068/0.223,
+    0.024/0.270; rods low 0.087/0.205, 0.061/0.328; keeper 0.063/0.141, 0.044/0.309; rod
+    level 0.105/0.205, 0.078/0.337; sunlit grip 0.133/0.371, 0.159/0.468; reference
+    0.087/0.376, 0.114/0.371. Mean sRGB at the reference view 129,85,39 against Cycles'
+    130,81,35. Pages `build/notes/brass/`.
+- [ ] 5. Phones (its size, the A33), ngfx at parity, the bake's time.
 
 ## Open
 
-- The floor's band (step 3c), cause not measured.
-- The middle window's glow before the rug 2.2× Cycles'.
+- The brass handle's face 0.35 of Cycles' (the housing's face reflecting the room straight
+  back, which the map reads at 0.64–0.81 of Cycles' at eye height).
+- The view through the glass for the hardware's rays toward the window: the view out's one
+  mean colour, lawn and sky alike, read 1.8–3.2 of Cycles' below the horizon and 0.41 in
+  the sky, so those rays stay turned back into the niche. Needs the view out by direction,
+  as the floor's `outside_map`.
+- The floor's sheen at a quarter size no longer follows each plank's tilt (up to 31 levels
+  on 0.1% of the pixels against the per-pixel version, as Cycles' untilted floor). Kept so
+  (2026-11-29): the map read where the flat reflection turns as far as the film's (a screen
+  shift by the reflection's gradients) cost 0.3 ms looking down at 1440p and moved the
+  picture further from the per-pixel version, not nearer (the room view 61,240 pixels over 8,
+  up to 72 levels, against the smooth sheen's 10,391; the corner 7,631 against 379), the
+  shift also moving the floor point and crossing the map's edges. Per pixel costs 4 ms.
+- The walls' pipeline spills 80 bytes from the window wall's reflection (`refl_seen`'s
+  `refl_wall` and `refl_lace`; with `refl_look`'s box alone it spills nothing). The code is
+  reachable, so no lean trim; the walls cost about 2.9 ms of the room view at 1440p. A cut
+  would be a design change, such as the walls' window term at a reduced size as the floor's
+  view out is.
+- A main-pass spill of 512 bytes that reads 656 with the floor's view out, though no floor
+  shader holds it (a flat floor keeps it), not identified; no frame cost shows for it in the
+  views without floor. Likely vertex shaders.
+- The table's shader spills 272 bytes and the board's 400; the table's costs 2.45 ms in the
+  table view at 1440p. Cutting it would split the table's draw into pipelines by material:
+  parked, the user's choice.
 - The bake's floor reads lighter and more orange than the room's.
-- The lookup's cost: inside the quick bench's spread, not measured on its own.
+- The floor's diffuse light by the near window's wainscot is half Cycles' (task 122).
+- The blind review's regressions (2026-11-29), open for another session:
+- Brass from afar overshoots 2.4 times in the corner and room views (the door lever glints gold, Cycles' dim brown); the window hardware 2.6 times in the grazing view under a window.
+- Speckled brass hinges.
+
 
 ## Handover
 
-1. Step 3c: what the four taps read at the band's points (`--env-pano 4` from a floor point
-   there) against Cycles' glossy pass; fix, then the middle window's glow.
-2. Step 4, material by material against Cycles' panoramas, removing each one's box code.
-3. Step 5, then the docs.
+1. The brass's two points above, the view through the glass first.
+2. Step 4 for the other materials, removing each one's box code.
+3. Step 5.
 
 ## Acceptance criteria
 
 - [ ] One reflection lookup for every glossy material, no per-material sharpness patches
 - [ ] Its panorama within Cycles' (region by region, as `build/notes/reflections/`)
 - [ ] The floor's reflections of the doors and the windows read as the concepts' matt floor
-      (the shade 1.01× Cycles' on 2026-11-27; the band by the near window open)
+      (2026-11-29: the floor's glossy 0.56–0.84 of Cycles' in seven views, the band gone)
 - [ ] Bake time, memory and frame cost recorded, on the Mac and the A33
 - [x] `docs/decisions/rendering.md` records it replacing the cube map's rejection;
-  `docs/architecture/rendering.md` describes it (2026-11-27, bbb393ff; under "The physical
-  light", to be widened with steps 4 and 5)
+  `docs/architecture/rendering.md` describes it (2026-11-27, bbb393ff; widened with the
+  map without the view out, the walls, the brass and the floor's view out on 2026-11-29)

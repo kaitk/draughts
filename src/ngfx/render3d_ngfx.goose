@@ -254,7 +254,7 @@ fn make_motes(own: Own&, g: Gpu&) {
 // Draw a material group from the room or window mesh with pipeline p. The screen's maps
 // (ssao) and the floor's mirror (planar) determine its texture bindings
 // (render3d::room_textures), as in the gfx renderer.
-fn draw_room_group(g: Gpu&, f: u64, u: u64, p: nx::Pipeline, group: i64, ssao: bool, planar: bool) {
+fn draw_room_group(g: Gpu&, f: u64, u: u64, p: nx::Pipeline, group: i64, ssao: bool, planar: bool, eye: float4 = float4_0) {
     let window = render3d::window_group(group);
     let first, count = render3d::room_index_range(g, group);
     guard count > 0 else { return; }
@@ -265,7 +265,13 @@ fn draw_room_group(g: Gpu&, f: u64, u: u64, p: nx::Pipeline, group: i64, ssao: b
     r.verts = nx::address(if window { g.window_vb } else { g.room_vb });
     let t = render3d::room_textures(g, group, ssao, planar);
     for i in t.count { slot(r, i, t.tex[i], t.smp[i]); }
-    nx::draw_indexed(ngfx::root(r), if window { g.window_ib } else { g.room_ib }, 4, count, first);
+    guard group == render3d::GROUP_LACE else {
+        nx::draw_indexed(ngfx::root(r), if window { g.window_ib } else { g.room_ib }, 4, count, first);
+        return;
+    }
+    let e = if eye.w == 0.0 { g.frame.eye } else { eye };  // the mirror's, or the view's
+    let lr = render3d::lace_ranges(g, float3 { e.x, e.y, e.z });
+    for k in lr.n { nx::draw_indexed(ngfx::root(r), g.window_ib, 4, lr.count[k], lr.first[k]); }
 }
 
 // The floor in its pieces (render3d::SunDerived), each kind with its own pipeline: without
@@ -440,7 +446,7 @@ fn planar_pass(own: Own&, g: Gpu&, size: int2, clip: render3d::Frame, plain: ren
     draw_room_group(g, f, u, g.planar_paint, render3d::GROUP_PAINT, false, false);
     draw_room_group(g, f, u, g.planar_metals, render3d::GROUP_METALS, false, false);
     draw_room_group(g, f, u, g.planar_glass, render3d::GROUP_GLASS, false, false);
-    draw_room_group(g, f, u, g.planar_lace, render3d::GROUP_LACE, false, false);
+    draw_room_group(g, f, u, g.planar_lace, render3d::GROUP_LACE, false, false, clip.eye);
     ngfx::end_pass();
     barrier_between_passes();
     var into = nx::PassDesc { clear_color: false };
@@ -493,6 +499,10 @@ fn planar_show_pass(own: Own&, g: Gpu&, target: Texture, show: render3d::PlanarS
 // then its occlusion, then that blurred into g.ssao_map, which the room and the table read;
 // the modules' headers: the prepass's the frame and the vertices (the board's lit_root's),
 // r3d_ssao's the two targets and its block, r3d_ssao_blur's the occlusion.
+// The floor's view out into its map (render3d::floor_view_shown): ngfx has no room's reflection
+// yet (task 131's step 5), so its floor never reads it.
+fn floor_view_pass(own: Own&, g: Gpu&, size: int2) {}
+
 fn ssao_pass(own: Own&, g: Gpu&, size: int2) {
     let q = render3d::ssao_size_of(size);
     if g.ssao_map.id == 0 || g.ssao_size.x != q.x || g.ssao_size.y != q.y {
@@ -716,6 +726,8 @@ fn make_hdr(own: Own&, g: Gpu&) {
     h.glow_first = module(embed_file("../../build/ngfx/blobs/r3d_glow_first.blob"));
     h.glow_down = module(embed_file("../../build/ngfx/blobs/r3d_glow_down.blob"));
     h.glow_up = module(embed_file("../../build/ngfx/blobs/r3d_glow_up.blob"), ngfx::PipelineDesc { blend: ngfx::BLEND_ALPHA });
+    h.adapt_first = module(embed_file("../../build/ngfx/blobs/r3d_adapt_first.blob"));
+    h.adapt_down = module(embed_file("../../build/ngfx/blobs/r3d_adapt_down.blob"));
     h.haze_cross = module(embed_file("../../build/ngfx/blobs/r3d_haze_cross.blob"));
     h.haze = module(embed_file("../../build/ngfx/blobs/r3d_haze.blob"));
     h.haze_full = module(embed_file("../../build/ngfx/blobs/r3d_haze.blob"), ngfx::PipelineDesc { blend: ngfx::BLEND_ADD });
@@ -726,15 +738,15 @@ fn make_hdr(own: Own&, g: Gpu&) {
 fn release_hdr(own: Own&, g: Gpu&) {
     let h = g.hdr_pipes;
     for p in [h.lit, h.fading, h.table, h.floor, h.planar, h.walls, h.paint, h.sill, h.metals, h.glass, h.lace, h.outside, h.motes, h.tone,
-              h.glow_first, h.glow_down, h.glow_up, h.haze_cross, h.haze, h.haze_full, h.haze_add, h.floor_kinds[0], h.floor_kinds[1],
-              h.planar_kinds[0], h.planar_kinds[1]] {
+              h.glow_first, h.glow_down, h.glow_up, h.adapt_first, h.adapt_down, h.haze_cross, h.haze, h.haze_full, h.haze_add,
+              h.floor_kinds[0], h.floor_kinds[1], h.planar_kinds[0], h.planar_kinds[1]] {
         if p.id != 0 { nx::release(p); }
     }
     g.hdr_pipes = default<render3d::HdrPipelines>();
 }
 
 // The HDR target tonemapped over all of `target`, as gfx's tone_pass; r3d_hdr_tone's header:
-// the picture, the glow, its smallest level, HdrTone.
+// the picture, the glow, its smallest level, the local adaptation's base, HdrTone.
 // With SMAA into its input (g.color), then antialiased into `target`.
 fn tone_pass(own: Own&, g: Gpu&, target: Texture) {
     let smaa = g.aa == AA_SMAA;
@@ -747,6 +759,7 @@ fn tone_pass(own: Own&, g: Gpu&, target: Texture) {
     let glow = render3d::glow_shown(g);
     slot(r, 1, if glow { g.glow_levels[0] } else { g.hdr_image }, g.linear);
     slot(r, 2, if glow { g.glow_levels[render3d::glow_smallest()] } else { g.hdr_image }, g.linear);
+    slot(r, 3, if render3d::adapt_shown(g) { g.adapt_levels[render3d::ADAPT_LEVELS - 1] } else { g.hdr_image }, g.linear);
     let b: render3d::HdrTone[1] = [render3d::hdr_tone_of(g)];
     r.u = ngfx::frame_data(bytes_of(b));
     ngfx::draw(ngfx::root(r), 3);
@@ -755,7 +768,35 @@ fn tone_pass(own: Own&, g: Gpu&, target: Texture) {
     if smaa { antialias(own, g, target, g.size); }
 }
 
-// The scenic views' glow, as gfx's glow_pass; the modules' headers: the source, GlowStep.
+// The camera's local adaptation's base, as gfx's adapt_pass; the modules' headers: the source,
+// AdaptStep.
+fn adapt_pass(own: Own&, g: Gpu&, size: int2) {
+    if g.adapt_size.x != size.x || g.adapt_size.y != size.y {
+        ngfx::flush();
+        for k in render3d::ADAPT_LEVELS {
+            if g.adapt_levels[k].id != 0 { nx::release(g.adapt_levels[k]); }
+            let q = render3d::glow_level_size(size, k);
+            g.adapt_levels[k] = nx::render_target(q.x, q.y, ngfx::R16F);
+        }
+        g.adapt_size = size;
+    }
+    let h .= g.hdr_pipes;
+    for k in render3d::ADAPT_LEVELS {
+        nx::begin_pass(g.adapt_levels[k], nx::Texture { 0 }, float4_0);
+        nx::bind(if k == 0 { h.adapt_first } else { h.adapt_down });
+        var r = no_root();
+        slot(r, 0, if k == 0 { g.hdr_image } else { g.adapt_levels[k - 1] }, g.linear);
+        let from = if k == 0 { size } else { render3d::glow_level_size(size, k - 1) };
+        let b: render3d::AdaptStep[1] = [render3d::adapt_step_of(g, from, render3d::glow_level_size(size, k))];
+        r.u = ngfx::frame_data(bytes_of(b));
+        ngfx::draw(ngfx::root(r), 3);
+        ngfx::end_pass();
+        barrier_between_passes();
+    }
+}
+
+// The scenic views' glow, as gfx's glow_pass; the modules' headers: the source (the first's
+// also the local adaptation's base), GlowStep.
 fn glow_pass(own: Own&, g: Gpu&, size: int2) {
     if g.glow_size.x != size.x || g.glow_size.y != size.y {
         ngfx::flush();
@@ -773,6 +814,7 @@ fn glow_pass(own: Own&, g: Gpu&, size: int2) {
         nx::bind(if k == 0 { h.glow_first } else { h.glow_down });
         var r = no_root();
         slot(r, 0, if k == 0 { g.hdr_image } else { g.glow_levels[k - 1] }, g.linear);
+        if k == 0 { slot(r, 1, if render3d::adapt_shown(g) { g.adapt_levels[render3d::ADAPT_LEVELS - 1] } else { g.hdr_image }, g.linear); }
         let from = if k == 0 { size } else { render3d::glow_level_size(size, k - 1) };
         let b: render3d::GlowStep[1] = [render3d::glow_step_of(from, render3d::glow_level_size(size, k), k == 0)];
         r.u = ngfx::frame_data(bytes_of(b));
@@ -1806,7 +1848,7 @@ fn release(own: Own&, g: Gpu&) {
                     g.crown_map, g.tree_map, g.color, g.depth, g.image, g.kept_backdrop, g.kept_depth, g.small, g.across,
                     g.warm_color, g.warm_depth, own.warm_kept, g.edges, g.weights, g.area, g.search, g.floor_albedo,
                     g.floor_normal, g.floor_noise, g.scratch_tile, g.wall_albedo, g.wall_normal, g.paper_mask, g.plaster_tone, g.lace_mask,
-                    g.outside_band, g.outside_oak, g.light_volume, g.props_probes, g.bloom_a, g.bloom_b, g.book_atlas, g.rug_map, g.tapestry_map, g.stove_relief, g.corner_map, g.table_map,
+                    g.outside_band, g.outside_oak, g.light_volume, g.props_probes, g.outside_map, g.bloom_a, g.bloom_b, g.book_atlas, g.rug_map, g.tapestry_map, g.stove_relief, g.corner_map, g.table_map,
                     g.pre_place, g.pre_facing, g.pre_depth, g.ssao_raw, g.ssao_map, g.planar_color, g.planar_depth,
                     g.planar_map, g.scene_image];
     for t in textures { if t.id != 0 { nx::release(t); } }
@@ -1826,6 +1868,7 @@ fn release(own: Own&, g: Gpu&) {
     for p in [g.depth_room, g.depth_table, g.depth_lace, g.depth_show, g.lit_shell, g.fading_shell] { if p.id != 0 { nx::release(p); } }
     for t in [g.hdr_image, g.scene_depth, g.tree.bark_height, g.tree.bark_cavity, g.tree.bark_detail, g.tree.leaf_shape, g.tree.leaf_marks, g.tree.card] { if t.id != 0 { nx::release(t); } }
     for t in g.glow_levels { if t.id != 0 { nx::release(t); } }
+    for t in g.adapt_levels { if t.id != 0 { nx::release(t); } }
     for b in [g.tree.wood_vb, g.tree.wood_ib, g.tree.leaves] { if b.id != 0 { nx::release(b); } }
     for p in [g.tree.tube, g.tree.ribbon, g.tree.hdr_tube, g.tree.hdr_ribbon, g.tree.leaf, g.tree.hdr_leaf, g.tree.card_tube,
               g.tree.card_ribbon, g.tree.card_leaf, g.tree.card_draw, g.tree.hdr_card_draw] {

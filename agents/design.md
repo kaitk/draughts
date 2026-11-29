@@ -50,8 +50,9 @@ pieces; the design boards still set the layout, glass, and controls.
   -o build/X/export`, `GOOSE_GFX_HEADLESS=1 build/X/export --out build/X/scene --maps on
   [--tree on]` (the maple, 66k wood and 44k leaf triangles). Then `scene.py --scene
   build/X/scene --view reference --wood ours --textures on --sky SKY.json --view-out
-  pictures` (aerosol 40 is autumn's: `tools/blender/sky_model.py -- --elevation 15 --aerosol
-  40 --out SKY.json`, two seconds). 1536 × 1024 at 128 samples takes about a minute. Meter an
+  pictures` (autumn's air: `Blender -b --python tools/blender/sky_model.py -- --season autumn
+  --out SKY.json`, two seconds; each season's inputs in `tools/blender/seasons_air.json`).
+  1536 × 1024 at 128 samples takes about a minute. Meter an
   option as the tuner would: its EV moved by log2 of the frame's log-average against a
   render whose tuner EV is known (`build/sky-look/cam2.py`). The app's own linear light
   against Cycles' by region: the tuner's `--tone-probe 64`, `4` and `0.0625` shots merged
@@ -59,10 +60,21 @@ pieces; the design boards still set the layout, glass, and controls.
   Objects scene.py adds must not share a name with room.obj's (`oak`): Blender renames one
   and the material goes astray. Cycles' camera draws to 1 km (the tree line is 110 m out).
 - The outside's table (`model3d::outside_light`) is generated: render the panorama from just
-  past the middle window (`scene.py --pano 4.5,7.95,1.9 --size 1024x512 --sky SKY.json
-  --view-out pictures`), then `tools/blender/outside_table.py PANO-combined.npy SKY.json
-  SCENE/scene.json autumn src/model3d/outside_light.goose` and `goose format` it. Its
-  azimuth is `atan2(v.x, v.y)` of the plan's direction out (the sun's side positive).
+  past the middle window (`scene.py --pano 4.5,7.95,1.9 --size 1024x512 --samples 64 --sky
+  SKY.json --view-out pictures`, and again with `--view-out emit` for VIEW), then
+  `tools/blender/outside_table.py SCENE/scene.json src/model3d/outside_light.goose
+  autumn:PANO:LIT:EMIT:SKY.json` (its header says what each is) and `goose format` it. Its
+  azimuth is `atan2(v.x, v.y)` of the plan's direction out (the sun's side positive). Leave
+  the maple out of these panoramas.
+- Compare glossy like for like: Cycles' glossy is (Glossy Direct + Glossy Indirect) ×
+  Glossy Color. Cycles counts the sky and the view out seen in a reflection as Glossy
+  Direct, so Glossy Indirect alone read the floor toward the windows 3.6 to 6 times too
+  bright (2026-11-29). The tuner's `--ssao-view diffuse` and `glossy` draw the walls
+  without `PHYSICAL_COAT`, so they don't show the oak's coat: for the walls under the
+  physical light, compare a scratch build with the panelling and plaster grey 0.5 instead.
+- "Before" shots for a page come from a clean export of the older commit (`git archive`
+  into a scratch folder, as below) or from `build/stable/`'s binaries, never from editing
+  the shared checkout: other agents build from it.
 - Look at the reference up close before writing a shader: crop and enlarge with
   `magick ref.png -crop WxH+X+Y +repage -resize 300% crop.png`, and read the crop.
 - Put the app's screenshot beside the reference at the same scale
@@ -401,10 +413,15 @@ pieces; the design boards still set the layout, glass, and controls.
   against Cycles at the EV the tuner prints with `--shot` ("the camera's meter ... EV"):
   `tools/blender/scene.py --exposure EV`. Blender's AgX on any linear EXR:
   `build/review122/s5/agx_ref.py` (OCIO in Blender's Python).
+- The look under work: `build/stable/run-tuner.sh --light physical --season autumn --woods
+  ours`. With no flags the tuner shows the old light, not the physical one.
 - Under `--light physical` in autumn the tuner takes the season's air (`--season-air
-  hazy`; `clear` the plain sky and `PHYSICAL_SUN`) and exposes the view out `--window-ev` -3
-  stops under the room (the Outside section's Window EV). Compare with Cycles at the
-  window's light with `--window-ev 0`; app_camera.py has no window exposure.
+  hazy`; `clear` the plain sky and `PHYSICAL_SUN`), and the camera adapts locally
+  (`--adapt KNEE,SHARE,CAP,RAW`, 4,0.75,9,1 by default; SHARE 0 turns it off; the
+  Adaptation sliders under Outside). `app_camera.py --adapt edge` runs the same adaptation
+  on Cycles' light; the tuner's probes through it give its shot within about 0.3 levels on
+  average. The tuner's own shots compare with Cycles under `--tree 0,11,70,1` (no maple),
+  and the CPU tracer takes autumn's air by default (`--air-clear` for the one sky colour).
 - The tuner's `--wall X,Y,Z,W` is applied after the placement: its y is the sun's turn
   across the window wall, so `--wall 36,20,-2,2` (Room's default, in older shot scripts)
   moves the sun from the default placement's 12° to 20°. The exporter's sun is the

@@ -174,7 +174,8 @@ let CARD_VERT = """
     """;
 let CARD_FRAG = """
     layout(set = 2, binding = 0) uniform sampler2D tree_card;
-    layout(set = 3, binding = 1) uniform Outside { vec4 exposure; vec4 sun_disc; vec4 sun_glare; vec4 sun_tree; };
+    layout(set = 3, binding = 1) uniform Outside { vec4 exposure; vec4 sun_disc; vec4 sun_glare; vec4 sun_tree; vec4 sky_gain;
+                                               vec4 aureole_a; vec4 aureole_b; };
     layout(location = 0) in vec2 v_uv;
     layout(location = 0) out vec4 result;
     vec3 card_encode(vec3 c) {

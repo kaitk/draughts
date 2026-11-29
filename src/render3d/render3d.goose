@@ -376,6 +376,9 @@ struct Gpu {
     window_ib:    Buffer,
     window_count: i64,
     lace_first:   i64,
+    lace_back:    i64,               // the lace's columns the other way along its grids, after window_count
+    lace_grids:   LaceGrid[LACE_GRIDS],
+    lace_grid_count: i64,
     room_glass:   Pipeline,
     room_lace:    Pipeline,
     room_vb:      Buffer,
@@ -505,6 +508,14 @@ struct Gpu {
     refl_depth:  Texture,
     refl_src:    Texture,
     refl_map:    Texture,
+    // The outside's radiance by direction through the glazing, for the floor's view out in its
+    // wax (ROOM_FRAG's floor_view): room_light::sky_along at each cell of outside_light's grid,
+    // RGBA16F, made with the bake.
+    outside_map: Texture,
+    // The view out in the coated floor's wax at a quarter of the picture's size (floor_view_pass),
+    // RGBA16F, made again for another size.
+    floor_view:      Texture,
+    floor_view_size: int2,
     refl_for:    float4[REFL_KEY],
     // A tuner's: the panelling oak's and the ceiling's tint (x, z their lightness, y, w their
     // saturation, as factors, 0 untouched), and the tree's and the shell's light kept as
@@ -558,6 +569,10 @@ struct Gpu {
     // made with the HDR target's size.
     glow_levels: Texture[GLOW_LEVELS],
     glow_size:   int2,
+    // The camera's local adaptation's base (adapt_pass): a quarter of the pass's size and each
+    // half the last, as the glow's first ADAPT_LEVELS; made with the HDR target's size.
+    adapt_levels: Texture[ADAPT_LEVELS],
+    adapt_size:   int2,
     // The haze's (haze_pass): its light at the pre-pass's half size, that size, its panes
     // (haze_panes) as sent, and the beam's cross-section (HAZE_CROSS_SIZE).
     haze_image: Texture,
@@ -644,10 +659,16 @@ struct HdrPipelines {
     // The floor's pieces (SunDerived), by kind: without the sun, without the table's map.
     floor_kinds:  Pipeline[2],
     planar_kinds: Pipeline[2],
+    // The coated floor on the baked reflection alone (floor_refl_only), by kind: the floor's
+    // pieces' two and the full one.
+    floor_refl:   Pipeline[FLOOR_KINDS],
+    floor_view:   Pipeline,     // the coated floor's view out into its map (floor_view_pass)
     walls:        Pipeline,
     paint:        Pipeline,
     sill:         Pipeline,
     metals:       Pipeline,
+    // The metals under the physical light (shaders::METAL_PHYSICAL).
+    metals_physical: Pipeline,
     glass:        Pipeline,
     lace:         Pipeline,
     outside:      Pipeline,
@@ -657,6 +678,9 @@ struct HdrPipelines {
     glow_first: Pipeline,
     glow_down:  Pipeline,
     glow_up:    Pipeline,
+    // The local adaptation's base (adapt_pass): its first level, a level halved.
+    adapt_first: Pipeline,
+    adapt_down:  Pipeline,
     // The haze's (haze_pass): the beam's cross-section, the haze into its half-size target,
     // added straight into the picture, and that target added bilinear.
     haze_cross:   Pipeline,
@@ -1264,6 +1288,19 @@ let REFL_HEIGHT:  f32 = 1.0;    // the probe's height over the floor, metres
 fn refl_shown(g: Gpu&) -> bool {
     refl_on && physical_coat && g.room_ssao && room_shown(g) && light_baked(g) && g.light_volume.id != 0
 }
+// Whether the floor draws with shaders::FLOOR_REFL: the map in the room's block (its refl),
+// the floor's own coat on all of it but the rug, and its wax on the map (not --floor-box), and
+// no panorama of the lookups (env_pano), which only the full shader draws.
+fn floor_refl_only(g: Gpu&) -> bool {
+    let w = wood_rows(g, WOOD_FLOOR);
+    g.refl_map.id != 0 && refl_on && physical_coat && w[2].w > 0.5 && w[3].z > 0.0 && floor_box.x < 0.5
+        && env_pano[0].w < 0.5
+}
+// Whether the floor's view out is drawn into its map at a quarter of the picture's size
+// (floor_view_pass), for the coated floor's FLOOR_REFL shaders, which read it.
+fn floor_view_shown(g: Gpu&) -> bool {
+    room_shown(g) && g.room_ssao && g.hdr_pipes.coat && !planar_seen_on_floor(g) && floor_refl_only(g)
+}
 // The probe: the middle of the room's box, REFL_HEIGHT over the floor (the world's).
 fn refl_probe(g: Gpu&) -> float3 { refl_probe_of(surfaces_block(g)) }
 fn refl_probe_of(b: SurfacesBlock) -> float3 {
@@ -1590,42 +1627,174 @@ fn by_group(room: corner_map::RoomVertex[>..]&, indices: u32[>..]&) -> i64[ROOM_
 // Where group k's indices end.
 fn group_end(g: Gpu&, k: i64) -> i64 { if k + 1 < ROOM_GROUPS { g.room_from[k + 1] } else { g.room_count } }
 
-// Separate the window mesh's glass and lace, keeping the original triangle order within
-// each range. The material is integral here, after the fold shade moved into the corner.
-fn window_indices_by_group(verts: corner_map::RoomVertex[>..]&, indices: u32[>..]&) -> i64 {
+// Separate the window mesh's glass and lace, the glass in the mesh's own order, the lace
+// laid out to be drawn back to front (lace_order). The material is integral here, after
+// the fold shade moved into the corner.
+fn window_indices_by_group(g: Gpu&, verts: corner_map::RoomVertex[>..]&, indices: u32[>..]&) {
     var sorted: u32[>..] = [];
-    var lace_first = 0;
-    for material in [surfaces::MAT_GLASS, surfaces::MAT_LACE] {
-        lace_first = sorted.len;
-        var i = 0;
-        while i < indices.len {
-            if verts[indices[i] as i64].mat == material {
-                for j in 0..3 { sorted.push(indices[i + j]); }
+    var lace: u32[>..] = [];
+    var i = 0;
+    while i < indices.len {
+        let mat = verts[indices[i] as i64].mat;
+        for j in 0..3 {
+            if mat == surfaces::MAT_GLASS { sorted.push(indices[i + j]); }
+            if mat == surfaces::MAT_LACE { lace.push(indices[i + j]); }
+        }
+        i += 3;
+    }
+    g.lace_first = sorted.len;
+    lace_order(g, verts, lace, sorted);
+    let n = indices.len;
+    indices[..].move_from(sorted[0..n]);
+    indices.append(sorted[n..]);
+}
+
+// The lace drawn back to front (task 124). It blends without writing depth, so a fold
+// drawn after one nearer the eye paints over it. Each panel is two grids of cells
+// (room_shell::put_lace: the hem's, then the rest), its columns side by side along the
+// wall and the eye always out in the room, so a column can hide only those between it and
+// the eye's foot on the wall. Each grid's columns go in twice, along the wall one way from
+// lace_first and the other way after window_count, and a draw takes those on each side of
+// the eye's foot from the way that ends there (lace_ranges), the panels farthest first.
+let LACE_GRIDS = 32;       // two a panel
+let LACE_GRID_COLS = 72;   // room_shell::HEM_COLS − 1, the most columns of cells
+struct LaceGrid {
+    first:  i64,                  // its columns one way along `axis`; the other way from first + Gpu.lace_back
+    column: i64,                  // a column's indices
+    cols:   i64,
+    axis:   float3,               // along the wall
+    along:  f32[LACE_GRID_COLS],  // the columns' middles along it, in the first way's order
+    top:    f32,                  // its highest point's height
+    middle: float3,               // its panel's middle, the grid of the rest's
+}
+
+// The lace's triangles (each panel's grids in the mesh's order, its cells row by row) into
+// out, after the glass: each grid's columns along its axis, then the same the other way.
+fn lace_order(g: Gpu&, verts: corner_map::RoomVertex[>..]&, lace: u32[>..]&, out: u32[>..]&) {
+    let hem = (room_shell::HEM_COLS - 1) * (room_shell::HEM_ROWS - 1) * 6;
+    let high = (room_shell::LACE_COLS - 1) * (room_shell::LACE_ROWS - 1) * 6;
+    if lace.len % (hem + high) != 0 || lace.len / (hem + high) * 2 > LACE_GRIDS { abort("render3d: the lace isn't the curtains' grids"); }
+    g.lace_grid_count = 0;
+    g.lace_back = lace.len;
+    var o = 0;
+    while o < lace.len {
+        let is_hem = g.lace_grid_count % 2 == 0;
+        let cols = if is_hem { room_shell::HEM_COLS } else { room_shell::LACE_COLS };
+        let rows = if is_hem { room_shell::HEM_ROWS } else { room_shell::LACE_ROWS };
+        let base = lace[o] as i64;
+        let row = base + (rows / 2) * cols;
+        let run = verts[row + cols - 1].pos - verts[row].pos;
+        var lg = default<LaceGrid>();
+        lg.first = out.len;
+        lg.column = (rows - 1) * 6;
+        lg.cols = cols - 1;
+        lg.axis = normalize(float3 { run.x, 0.0, run.z });
+        lg.top = verts[base].pos.y;
+        var order: i64[LACE_GRID_COLS] = [0; LACE_GRID_COLS];
+        var sum = float3_0;
+        for v in base..base + rows * cols {
+            sum = sum + verts[v].pos;
+            lg.top = max(lg.top, verts[v].pos.y);
+        }
+        lg.middle = sum * (1.0 / (rows * cols) as f32);
+        for i in lg.cols {
+            var a: f32 = 0.0;
+            for j in rows { a += dot(verts[base + j * cols + i].pos + verts[base + j * cols + i + 1].pos, lg.axis); }
+            a = a / (2 * rows) as f32;
+            var k = i;
+            while k > 0 && lg.along[k - 1] > a {
+                lg.along[k] = lg.along[k - 1];
+                order[k] = order[k - 1];
+                k--;
             }
-            i += 3;
+            lg.along[k] = a;
+            order[k] = i;
+        }
+        for k in lg.cols {
+            for j in rows - 1 {
+                let c = o + (j * lg.cols + order[k]) * 6;
+                for t in 6 { out.push(lace[c + t]); }
+            }
+        }
+        if !is_hem { g.lace_grids[g.lace_grid_count - 1].middle = lg.middle; }
+        g.lace_grids[g.lace_grid_count] = lg;
+        g.lace_grid_count++;
+        o += if is_hem { hem } else { high };
+    }
+    for k in g.lace_grid_count {
+        let lg = g.lace_grids[k];
+        var c = lg.cols - 1;
+        while c >= 0 {
+            let at = lg.first + c * lg.column;
+            for t in lg.column {
+                let v = out[at + t];
+                out.push(v);
+            }
+            c--;
         }
     }
-    indices[..].move_from(sorted[..]);
-    return lace_first;
+}
+
+// The lace's draws back to front from eye: the panels farthest first, the grid the eye's
+// height is out of before the other, and in each grid the columns on either side of the
+// eye's foot, each run toward it.
+struct LaceRanges { first: i64[LACE_GRIDS * 2], count: i64[LACE_GRIDS * 2], n: i64 }
+fn lace_ranges(g: Gpu&, eye: float3) -> LaceRanges {
+    var r = default<LaceRanges>();
+    var order: i64[LACE_GRIDS] = [0; LACE_GRIDS];
+    var far: f32[LACE_GRIDS] = [0.0; LACE_GRIDS];
+    let panels = g.lace_grid_count / 2;
+    for p in panels {
+        let d = length(g.lace_grids[2 * p].middle - eye);
+        var k = p;
+        while k > 0 && far[k - 1] < d {
+            far[k] = far[k - 1];
+            order[k] = order[k - 1];
+            k--;
+        }
+        far[k] = d;
+        order[k] = p;
+    }
+    for k in panels {
+        let hem = 2 * order[k];
+        let hem_first = eye.y > g.lace_grids[hem].top;
+        for t in 2 {
+            let lg = g.lace_grids[if (t == 0) == hem_first { hem } else { hem + 1 }];
+            let e = dot(eye, lg.axis);
+            var c = 0;
+            while c < lg.cols && lg.along[c] < e { c++; }
+            if c > 0 {
+                r.first[r.n] = lg.first;
+                r.count[r.n] = c * lg.column;
+                r.n++;
+            }
+            if c < lg.cols {
+                r.first[r.n] = lg.first + g.lace_back;
+                r.count[r.n] = (lg.cols - c) * lg.column;
+                r.n++;
+            }
+        }
+    }
+    return r;
 }
 
 fn room_index_range(g: Gpu&, group: i64) -> i64, i64 {
     if group == GROUP_GLASS { return 0, g.lace_first; }
-    if group == GROUP_LACE { return g.lace_first, g.window_count - g.lace_first; }
+    if group == GROUP_LACE { return g.lace_first, g.window_count - g.lace_first; }  // in one way only (lace_ranges)
     let first = g.room_from[group];
     return first, group_end(g, group) - first;
 }
 
 // The textures a group's shader reads, in its slots (shaders::ROOM_HEAD): the tree's
 // and lace's maps, the light's, the group's own, the screen's maps (ssao), and the mirror.
-let ROOM_TEXTURES = 13;
+let ROOM_TEXTURES = 14;
 struct RoomTextures { tex: Texture[ROOM_TEXTURES], smp: Sampler[ROOM_TEXTURES], count: i64 }
 fn add_texture(t: RoomTextures&, tex: Texture, smp: Sampler) {
     t.tex[t.count] = tex;
     t.smp[t.count] = smp;
     t.count += 1;
 }
-fn room_textures(g: Gpu&, group: i64, ssao: bool, planar: bool, mirror: bool = false) -> RoomTextures {
+fn room_textures(g: Gpu&, group: i64, ssao: bool, planar: bool, mirror: bool = false, view: bool = false) -> RoomTextures {
     var t = default<RoomTextures>();
     add_texture(t, tree_or_stand_in(g), g.linear);
     if window_map_read(g, group, mirror) { add_texture(t, g.window_map, g.linear); }
@@ -1668,9 +1837,13 @@ fn room_textures(g: Gpu&, group: i64, ssao: bool, planar: bool, mirror: bool = f
         if !window_group(group) { add_texture(t, pre_place_or_stand_in(g), g.linear); }
         if group == GROUP_METALS { add_texture(t, if g.brass_tile.id != 0 { g.brass_tile } else { g.crown_map }, g.aniso); }
     }
-    // The room's reflection on the floor under the physical light (refl_map), else a stand-in.
-    if group == GROUP_FLOOR && ssao && !planar && !mirror && physical_coat {
+    // The room's reflection on the floor and the walls under the physical light (refl_map), else
+    // a stand-in.
+    if (group == GROUP_FLOOR || group == GROUP_WALLS || group == GROUP_METALS) && ssao && !planar && !mirror && physical_coat {
         add_texture(t, if g.refl_map.id != 0 { g.refl_map } else { g.crown_map }, g.planar_sampler);
+        // The floor's view out: FLOOR_REFL's floor its map (view), the others the outside's.
+        let v = if view { g.floor_view } else { g.outside_map };
+        if group == GROUP_FLOOR { add_texture(t, if v.id != 0 { v } else { g.crown_map }, g.linear); }
     }
     if planar { add_texture(t, g.planar_map, g.planar_sampler); }
     return t;
@@ -1689,7 +1862,15 @@ fn outside_shown(g: Gpu&) -> bool {
 // the floor's mirror, z how much brighter the view out is than its look (rooms::Room.planar.w),
 // drawn as its light before the tonemap; else 0.
 // Then the sun's look (SunLook) and, out of the mirror, the tree seen round it.
-struct OutsideBlock { exposure: float4, sun_disc: float4, sun_glare: float4, sun_tree: float4 }
+struct OutsideBlock { exposure: float4, sun_disc: float4, sun_glare: float4, sun_tree: float4, sky: float4,
+                     aureole_a: float4, aureole_b: float4 }
+// The sky's gain over the view out's pictures' (OUTSIDE_FRAG's sky_gain): the light tuner's
+// --light physical takes the season's air's (model3d::outside_light's SKY); 1 as made.
+var outside_sky: f32 = 1.0;
+// The sky by the sun the painted sky lacks (OUTSIDE_FRAG's aureole_a and aureole_b): the light
+// tuner's --light physical takes the season's air's (model3d::outside_light's AUREOLE); none as
+// made.
+var outside_aureole: float4[2] = [float4_0, float4_0];
 // The sun in the view out (OUTSIDE_FRAG's sky and tree_seen): disc x its radius (degrees,
 // the real sun's 0.27), y its limb's darkening, z its edge's softness (degrees), w its
 // brightness over the sky's, linear; glare the haze's halo round it, x and y a tight core's
@@ -1710,17 +1891,12 @@ struct SunLook {
     veil:  float4 = float4 { 1.0, 1.5, 20.0, 1.0 },
 }
 var sun_look = SunLook {};
-// The camera's exposure for what is seen out of the windows, stops over the room's (the light
-// tuner's --window-ev under --light physical): the outside and the tree through the glass, not
-// their reflections. A camera's choice, as an HDR photograph's: the park lies 5 stops and more
-// over the room, the concepts hold it about 2 over (task 122, 2026-11-27).
-var window_ev: f32 = 0.0;
-fn seen_outside(g: Gpu&) -> f32 { let two: f32 = 2.0; return g.room.outside * pow(two, window_ev); }
 fn outside_block(g: Gpu&, in_mirror: bool = false) -> OutsideBlock {
-    OutsideBlock { float4 { if in_mirror { g.room.outside } else { seen_outside(g) }, sun_look.disc.w, if in_mirror { max(g.room.planar.w, 1.0) } else { 0.0 }, sun_veil },
+    OutsideBlock { float4 { g.room.outside, sun_look.disc.w, if in_mirror { max(g.room.planar.w, 1.0) } else { 0.0 }, sun_veil },
                    sun_look.disc, sun_look.glare,
                    if in_mirror || near_trees_left_out(g) { float4_0 }
-                   else { float4 { sun_look.tree.x, sun_look.tree.y, sun_look.tree.z, sun_look.tree.w * surfaces::METRE } } }
+                   else { float4 { sun_look.tree.x, sun_look.tree.y, sun_look.tree.z, sun_look.tree.w * surfaces::METRE } },
+                   float4 { outside_sky, 0.0, 0.0, 0.0 }, outside_aureole[0], outside_aureole[1] }
 }
 
 // Whether the view out's near trees are left out of the main view: their pictures (the oak,
@@ -1846,8 +2022,8 @@ fn room_surfaces<O>(o: O&, g: Gpu&) {
     if g.window_vb.id != 0 { o.gpu_release_mesh(g.window_vb, g.window_ib); }
     g.room_vb, g.room_ib = o.gpu_mesh(bytes_of(room), bytes_of(room_indices));
     g.room_count = g.cheap_from;
-    g.window_count = glass_indices.len;
-    g.lace_first = window_indices_by_group(glass_room, glass_indices);
+    g.window_count = glass_indices.len;  // the lace's other way after it (lace_order)
+    window_indices_by_group(g, glass_room, glass_indices);
     if g.window_count > 0 { g.window_vb, g.window_ib = o.gpu_mesh(bytes_of(glass_room), bytes_of(glass_indices)); }
     else {
         g.window_vb = Buffer { 0 };
@@ -2527,12 +2703,15 @@ fn light_key(g: Gpu&) -> float4[LIGHT_KEY] {
     return [f.light_dir, f.light_color, r.baked, r.shell_sun, f.tree, f.room, f.panes, f.room_axes,
             float4 { if props_light { 1.0 } else { 0.0 }, if room_light::rug_in_bake { 1.0 } else { 0.0 },
                      (if room_light::gather_exact { 1.0 } else { 0.0 }) + (if room_light::niche_light { 2.0 } else { 0.0 }), if room_light::volumes_on { room_light::cavity_up + 1000 * room_light::cavity_across } else { 0.0 } },
-            float4 { mesh::TABLE_R, g.tree_ms as f32, light_bounces as f32, room_sun.x },
+            float4 { mesh::TABLE_R + (if room_light::chairs_in_bake && g.chairs { 1000.0 } else { 0.0 }), g.tree_ms as f32, light_bounces as f32, room_sun.x },
             float4 { room_light::bounce_grey, room_light::lace_source, room_light::gather_near,
                      (if room_shell::shutters_on { 1.0 } else { 0.0 }) + 2.0 * room_shell::lace_hang },
             float4 { room_shell::LIBRARY.table.x, room_shell::LIBRARY.table.y, room_light::glazing, sun_panes }];
 }
 
+// The chairs' seats as discs in the bake (room_light::chair_seats): about the seat's mean
+// half width and depth (mesh's SEAT_HALF), metres.
+let CHAIR_SEAT_RADIUS: f32 = 0.21;
 // The bake's buffers, sized once: the probes' atlas in floats and as half floats (and the
 // props' with props_light), the sun's
 // patches, how much of the sun the tree lets through each sun ray's glass point, and the
@@ -2545,6 +2724,7 @@ var light_rows = 0;
 // The props' atlas of nine harmonics (room_light::PROPS_FLOATS), with props_light.
 var light_props:   f32[room_light::PROPS_FLOATS];
 var props_bytes:   u8[PROPS_BYTES];
+var outside_bytes: u8[16 * outside_light::OUTSIDE_COLS * outside_light::OUTSIDE_ROWS];
 var light_patches: room_light::Patch[room_light::BINS];
 var light_tree:    f32[room_light::RAYS];
 var light_bounce:  room_light::Bounce;
@@ -2586,6 +2766,18 @@ var tree_small_h: i64 = 0;
 // The shell's light baked again (model3d::room_light) when what it is made from changed:
 // before a draw, outside a pass, after the tree's map. Tens of milliseconds on the CPU;
 // nothing allocated, the buffers above fixed.
+// The sky's samples' mean share past the casements' members along v (room_light::sky_lets), over
+// the lower sash's rows (half 0) or the upper lights' over the transom (1).
+fn members_share(low: f32, dh: f32, transom: f32, half: i64, v: float3) -> f32 {
+    var share: f32 = 0.0;
+    var n: f32 = 0.0;
+    for b in room_light::SKY_Y {
+        guard (low + (b as f32 + 0.5) * dh < transom) == (half == 0) else { continue; }
+        for a in room_light::SKY_X { share += room_light::lets_at(room_light::sky_lets[..], a, b, v); }
+        n += room_light::SKY_X as f32;
+    }
+    return share / max(n, 1.0);
+}
 fn bake_room_light<O>(o: O&, g: Gpu&) {
     guard light_baked(g) && !g.bake_held else { return; }
     let key = light_key(g);
@@ -2614,6 +2806,13 @@ fn bake_room_light<O>(o: O&, g: Gpu&) {
     };
     room_light::members_traced = f.panes.w > 0.5;
     room_light::table_off = if room_light::gather_exact { float2 { fr.along.y, fr.into.y } * (-mesh::TABLE_Z / surfaces::METRE) } else { float2_0 };
+    // The chairs' seats in the plan: their middles from the board's world as the room's frame
+    // turns it (the plan's x and y are the frame's -u and -v), round the table's place.
+    for c, k in mesh::CHAIRS {
+        let w = float2 { c.x, c.y } * (1.0 / surfaces::METRE);
+        let at = float2 { s.table.x - (w.x * fr.along.x + w.y * fr.along.y), s.table.y - (w.x * fr.into.x + w.y * fr.into.y) };
+        room_light::chair_seats[k] = if room_light::chairs_in_bake && g.chairs { float3 { at.x, at.y, CHAIR_SEAT_RADIUS } } else { float3_0 };
+    }
     room_light::nine_harmonics = props_light;
     tree_through(g, l);
     var at = clock();
@@ -2661,6 +2860,37 @@ fn bake_room_light<O>(o: O&, g: Gpu&) {
         light_rows = rows;
     }
     o.gpu_upload(g.light_volume, 0, light_bytes[..2 * floats]);
+    // The outside that way through the glazing, cell by cell (outside_map), for the lower sash
+    // (its first OUTSIDE_ROWS rows) and the upper lights over the transom (the next): the
+    // glazing's share straight out (room_light::glazing, as the bake takes it), falling off as
+    // the casements' members' depth hides more at a slant (the sky's samples' mean share past
+    // them that way in that part, room_light::sky_lets, over the lower sash's straight out).
+    // The transom is two thirds up the opening under its arch, as shaders::casement has it.
+    let win = room_light::windows()[0];
+    let low = win.sill + room_light::GLAZED_LOW;
+    let dh = (win.sill + win.height + win.rise - room_light::GLAZED_HIGH - low) / room_light::SKY_Y as f32;
+    let transom = win.sill + win.height * 2.0 / 3.0;
+    let traced = room_light::members_traced && room_light::sky_lets_made;
+    let straight = if traced { members_share(low, dh, transom, 0, float3 { 0.0, 1.0, 0.0 }) } else { 1.0 };
+    for half in 2 {
+        for j in outside_light::OUTSIDE_ROWS {
+            for i in outside_light::OUTSIDE_COLS {
+                let az = radians(outside_light::OUTSIDE_AZ0 + (i as f32 + 0.5) * outside_light::OUTSIDE_STEP);
+                let el = radians(outside_light::OUTSIDE_EL0 + (j as f32 + 0.5) * outside_light::OUTSIDE_STEP);
+                let v = float3 { sin(az) * cos(el), cos(az) * cos(el), sin(el) };
+                let lets = room_light::glazing * (if traced { members_share(low, dh, transom, half, v) / max(straight, 1e-3) } else { 1.0 });
+                let c = room_light::sky_along(sun, v) * lets;
+                let at = 8 * ((half * outside_light::OUTSIDE_ROWS + j) * outside_light::OUTSIDE_COLS + i);
+                for k in 4 {
+                    let h = half_bits(if k == 0 { c.x } else if k == 1 { c.y } else if k == 2 { c.z } else { 1.0 });
+                    outside_bytes[at + 2 * k] = (h & 0xFF) as u8;
+                    outside_bytes[at + 2 * k + 1] = (h >> 8) as u8;
+                }
+            }
+        }
+    }
+    if g.outside_map.id == 0 { g.outside_map = o.gpu_sampled(outside_light::OUTSIDE_COLS, 2 * outside_light::OUTSIDE_ROWS, 1, RGBA16F); }
+    o.gpu_upload(g.outside_map, 0, outside_bytes[..]);
     if props_light {
         for i in room_light::PROPS_FLOATS {
             let h = half_bits(light_props[i]);
@@ -3030,6 +3260,11 @@ fn give_back<O>(o: O&, g: Gpu&) {
         g.glow_levels[k] = Texture { 0 };
     }
     g.glow_size = int2_0;
+    for k in ADAPT_LEVELS {
+        if g.adapt_levels[k].id != 0 { o.gpu_release(g.adapt_levels[k]); }
+        g.adapt_levels[k] = Texture { 0 };
+    }
+    g.adapt_size = int2_0;
     if g.haze_image.id != 0 { o.gpu_release(g.haze_image); }
     if g.haze_cross.id != 0 { o.gpu_release(g.haze_cross); }
     g.haze_image = Texture { 0 };
@@ -3434,7 +3669,7 @@ fn tree_block(g: Gpu&, samples: i32) -> TreeBlock {
     let from = a - b / (0.85 * far);
     let keep: f32 = 1e-4;
     let squeeze = (1.0 - keep - from) / max(a - from, 1e-6);
-    return TreeBlock { model3d::f4(o, samples), tree_light, float4 { seen_outside(g), tree_shade, tree_spread, tree_twig_px },
+    return TreeBlock { model3d::f4(o, samples), tree_light, float4 { g.room.outside, tree_shade, tree_spread, tree_twig_px },
                        float4 { from, squeeze, radians(tree_flutter.x), tree_flutter.y }, tree_tint, g.tree.layers,
                        float4 { 1.0, tree_relief, trees::bark_age_scale(), trees::bark_age_from() },
                        float4 { tree_scatter, tree_rough, tree_moss, 0.0 }, float4 { tree_detail, tree_albedo, tree_lichen, tree_spec } };
@@ -3987,13 +4222,16 @@ fn draw<O>(o: O&, g: Gpu&, view_proj: Mat, eye: float3, out: Texture, screen: in
         let clip, plain = mirrored_frames(g);
         o.planar_pass(g, size, clip, plain, planar_resolve_of(g, clip));
     }
+    if hdr && floor_view_shown(g) { o.floor_view_pass(g, size); }
     let shown = if glowing { g.image } else { target };
     // The room baked by now (room_surfaces): the board's pipelines in its shell.
     if !hdr && board_in_shell(g) { o.make_lit_shell(g); }
     o.board_pass(g, if hdr { g.hdr_image } else { shown }, size, backdrop, outside, table_covers);
     if hdr && haze_shown(g) { o.haze_pass(g, size); }
+    if hdr && adapt_shown(g) { o.adapt_pass(g, size); }
     if hdr && glow_shown(g) {
         glow_exposure = camera_exposure(g);
+        glow_adapt = if local_adapt.glow { adapt_of(g) } else { float4_0 };
         o.glow_pass(g, size);
     }
     if hdr { o.tone_pass(g, shown); }
@@ -4412,13 +4650,44 @@ struct HdrGlow {
 }
 var hdr_glow = HdrGlow {};
 var glow_exposure: f32 = 1.0;
+// The local adaptation's knee and share for the glow's first pick (adapt_of's), set with
+// glow_exposure.
+var glow_adapt = float4_0;
 fn glow_shown(g: Gpu&) -> bool { g.hdr && hdr_glow.look.x > 0.0 && hdr_glow.levels > 0 }
 // The glow's smallest level, which holds the sun's light blurred wide (HDR_TONE_FRAG's
 // share of it open).
 fn glow_smallest() -> i64 { clamp(hdr_glow.levels, 1, GLOW_LEVELS) - 1 }
 // GLOW_DOWN_FRAG's and GLOW_UP_FRAG's block; HDR_TONE_FRAG's.
-struct GlowStep { step: float4, look: float4 }
-struct HdrTone { glow: float4, sun: float4, veil: float4, disc: float4, white: float4, look: float4 }
+struct GlowStep { step: float4, look: float4, adapt: float4 }
+struct HdrTone { glow: float4, sun: float4, veil: float4, disc: float4, white: float4, look: float4, adapt: float4 }
+
+// The camera's local adaptation, as an eye adapts to where it looks (shaders::ADAPT_FRAG,
+// HDR_TONE_FRAG's adapt_gain): the picture's stops over grey, capped at `cap` so the sun's
+// disc doesn't drive it, averaged down to a 32nd of the picture (ADAPT_LEVELS halvings from
+// the quarter); over `knee` stops, `share` of the stops taken off, read edge-aware so a pane
+// takes the sky's level and its bars the room's. 0 share: none. Under AgX only; the light
+// tuner's --light physical takes 0.75 (task 122; tools/blender/app_camera.py's the same).
+struct LocalAdapt {
+    knee:  f32 = 0.5,
+    share: f32 = 0.0,
+    cap:   f32 = 9.0,
+    // The glow picked from the adapted light (true) or from the light as it is (false: the
+    // bright panes and the sun bloom over the frames and sills as without the adaptation).
+    glow:  bool = true,
+}
+var local_adapt = LocalAdapt {};
+let ADAPT_LEVELS = 4;
+fn adapt_shown(g: Gpu&) -> bool { g.hdr && camera_toe > 2.5 && local_adapt.share > 0.0 }
+struct AdaptStep { step: float4, look: float4 }
+// A level's step from `from` into `to` (a source texel, a target pixel, in uv), and the camera's
+// exposure over grey.
+fn adapt_step_of(g: Gpu&, from: int2, to: int2) -> AdaptStep {
+    AdaptStep { float4 { 1.0 / from.x, 1.0 / from.y, 1.0 / to.x, 1.0 / to.y }, float4 { camera_exposure(g) / METER_GREY, local_adapt.cap, 0.0, 0.0 } }
+}
+fn adapt_of(g: Gpu&) -> float4 {
+    guard adapt_shown(g) else { return float4_0; }
+    float4 { local_adapt.knee, local_adapt.share, camera_exposure(g) / METER_GREY, local_adapt.cap }
+}
 fn glow_level_size(size: int2, k: i64) -> int2 {
     var q = int2 { max(size.x / 4, 1), max(size.y / 4, 1) };
     for i in k { q = int2 { max(q.x / 2, 1), max(q.y / 2, 1) }; }
@@ -4430,7 +4699,8 @@ fn glow_step_of(from: int2, to: int2, first: bool) -> GlowStep {
     let h = if first { float2 { 1.0 / from.x, 1.0 / from.y } } else { float2 { 0.5 / from.x, 0.5 / from.y } };
     let l = hdr_glow.look;
     let k = glow_exposure;
-    GlowStep { float4 { h.x, h.y, 1.0 / to.x, 1.0 / to.y }, float4 { l.y / k, l.z / k, hdr_glow.cap / k, clamp(l.w, 0.0, 1.0) } }
+    GlowStep { float4 { h.x, h.y, 1.0 / to.x, 1.0 / to.y }, float4 { l.y / k, l.z / k, hdr_glow.cap / k, clamp(l.w, 0.0, 1.0) },
+               if first { glow_adapt } else { float4_0 } }
 }
 // The tonemap's block: glow x the glow's strength (0 none), yz a pixel in uv, w the light
 // tuner's probe (tone_probe); sun the sun's place on the picture (pixels), the pixels a
@@ -4476,7 +4746,8 @@ fn meter_of(b: room_light::Bounce&, gain: f32) -> f32 {
     var area: f32 = 0.0;
     for c in room_light::LACE_C0 {
         let a = b.cells[c].area;
-        // Not the inner casements' fronts (niche_light), whose sunlit tops and sides they carry.
+        // Not the casements' members or the sills' noses (niche_light), which the meter took
+        // without.
         guard a > 0.0 && (c < room_light::CASE_C0 || c >= room_light::TABLE_C) else { continue; }
         let l = b.seen[c] + b.sun[c] * (gain / (PI * a));
         sum += a * log2(max(0.2126 * l.x + 0.7152 * l.y + 0.0722 * l.z, 1e-8));
@@ -4579,7 +4850,7 @@ fn hdr_tone_of(g: Gpu&) -> HdrTone {
     var t = HdrTone { float4 { if glow { hdr_glow.look.x } else { 0.0 }, 1.0 / g.size.x, 1.0 / g.size.y, tone_probe },
                       float4_0, sun_look.veil, float4 { 0.0, 0.0, camera_toe, k },
                       float4 { grade.white.x, grade.white.y, grade.white.z, grade.saturation },
-                      float4 { grade.slope, grade.offset, grade.power, 0.0 } };
+                      float4 { grade.slope, grade.offset, grade.power, 0.0 }, adapt_of(g) };
     t.veil.x = sun_look.veil.x / k;
     guard sun_look.veil.x > 0.0 else { return t; }
     let m = g.frame.view_proj;

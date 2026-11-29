@@ -484,11 +484,13 @@ fn wallpaper(verts: mesh::Vertex[>..]&, indices: u32[>..]&, s: Shell, b: surface
             quad_m(verts, indices, b, [float3 { a, y, 0.0 }, float3 { o.mid + half, y, 0.0 }, float3 { o.mid + half, top, 0.0 },
                                        float3 { a, top, 0.0 }], paper);
         } else {
-            let segs = 16;
-            for i in segs {
-                let x0 = -half + 2.0 * half * i / segs;
-                let x1 = -half + 2.0 * half * (i + 1) / segs;
-                quad_m(verts, indices, b, [float3 { o.mid + x0, band_outer(o, x0), 0.0 }, float3 { o.mid + x1, band_outer(o, x1), 0.0 },
+            // On the band's own segments, tucked PAPER_UNDER behind it: on others, the
+            // chords left slits between the two that showed the view out.
+            for i in ARCH_SEGMENTS {
+                let x0 = half * (-1.0 + 2.0 * i / ARCH_SEGMENTS);
+                let x1 = half * (-1.0 + 2.0 * (i + 1) / ARCH_SEGMENTS);
+                quad_m(verts, indices, b, [float3 { o.mid + x0, band_outer(o, x0) - PAPER_UNDER, 0.0 },
+                                           float3 { o.mid + x1, band_outer(o, x1) - PAPER_UNDER, 0.0 },
                                            float3 { o.mid + x1, top, 0.0 }, float3 { o.mid + x0, top, 0.0 }], paper);
             }
         }
@@ -508,6 +510,7 @@ fn band_outer(o: Opening, x: f32) -> f32 {
 // The arch's segments: the soffit's edge at t of -1..1 across the niche, and the band's
 // outer edge with it.
 let ARCH_SEGMENTS = 12;
+let PAPER_UNDER: f32 = 0.01;   // the wallpaper behind the band's arch (metres)
 
 // The sill (window's): a pale limestone slab SILL_BOARD thick, its nose SILL_NOSE out in the
 // room and 5 cm past the niche each side, over the niche's floor to its back, depth into

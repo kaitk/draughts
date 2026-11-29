@@ -20,7 +20,9 @@ profiling") holds the tools' details; `agents/goose.md` ("Speed") the code's rul
 - At the end of a finished change, in the main checkout only: copy `build/light_tune` to
   `build/stable/light_tune-<short hash>`, point `build/stable/run-tuner.sh`'s `exec` line and
   header comment at it, and remove the previous stable binary if no process runs it
-  (`pgrep -f`). The user tries changes with `build/stable/run-tuner.sh`.
+  (`pgrep -f`). The user tries changes with `build/stable/run-tuner.sh`; the physical light's
+  with `--light physical --season autumn --woods ours` (no flags shows the old light). While
+  another agent renders a review, leave the script's target alone.
 
 - The phone tier's room shaders take `src/render3d/room_fixed.goose`'s constants. After a change
   to a look, the shell, or the `Surfaces` block, write it again from the tuner's phone tier:
@@ -71,6 +73,11 @@ nothing in headless shots: frame with `--plan-eye`/`--plan-at` (plan metres) ins
   `Render Command N` index in each row's event label (the main pass was N = 11). Or a
   per-part split: scratch builds each without one part, against one whose shader returns a
   flat colour. Parts overlap: they don't add up.
+- Register spills: Metal System Trace records the shader compiler's spill events, bytes a
+  pipeline. To tell whose shader spills, trace scratch builds with one shader at a time
+  made a flat colour. Code that never runs still spills (the floor's analytic box: 432–496
+  bytes, twice the floor's time); reachable code that spills needs a design change, such as
+  a pipeline of its own or a pass at a reduced size (task 131).
 - Delete every trace export (`build/perf/trace/`, XML) once read: the disk filled once.
 - A branch around code that stays compiled saves little on the Mac (`agents/goose.md`,
   "Speed"): leave code out with a define or a separate pipeline, and measure both.
@@ -97,6 +104,11 @@ open questions with their numbers.
 ## Recording
 
 - Commit each finished step with one lean sentence: no body, no trailers. Never push.
+- While other agents edit the checkout, commit through a private index, only your own
+  diff: `git diff -- FILES > my.diff`, then with `GIT_INDEX_FILE` set to a scratch file,
+  `git read-tree HEAD`, `git apply --cached my.diff`, `git commit`; afterwards `git reset -q
+  -- FILES` in the real index. `git commit -a` or a stale index swept in or reverted others'
+  work. In zsh a file list in a variable doesn't split: write the paths out.
 - A change that contradicts `docs/decisions/rendering.md` gets a dated entry there saying
   what it replaces, and `docs/architecture/rendering.md` updated, in the same commit.
 - The numbers go into the task's file (`tasks/107-manor-scene.md` for the manor's speed).

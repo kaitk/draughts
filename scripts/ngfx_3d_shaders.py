@@ -167,6 +167,8 @@ MODULES = [
     ("r3d_glow_first", FULL, ["GLOW_FIRST", "GLOW_DOWN_FRAG"]),
     ("r3d_glow_down", FULL, ["GLOW_DOWN_FRAG"]),
     ("r3d_glow_up", FULL, ["GLOW_UP_FRAG"]),
+    ("r3d_adapt_first", FULL, ["ADAPT_FIRST", "ADAPT_FRAG"]),
+    ("r3d_adapt_down", FULL, ["ADAPT_FRAG"]),
     # The haze in the sunbeam (render3d::haze_pass): the beam's cross-section, the haze, and its
     # half size added.
     ("r3d_haze_cross", FULL, ["SHELL_WINDOWS", "FS_SET", "FRAME", "HAZE_BLOCK", "HAZE_CROSS_HEAD", "WIND_FN", "LIGHT_FN", "HAZE_CROSS_FRAG"]),
