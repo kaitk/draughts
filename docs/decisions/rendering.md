@@ -2527,6 +2527,13 @@ to be is in tasks 042, 059, 071, 081, and 086.
   vertical plane. Replaces the analytic box and each material's own sharpness, and the
   earlier rejection of a cube map ("a pass per face, and the room changes with the sun"):
   the sun moves only with a rebake.
+- The brass under the physical light keeps a metal's light as Cycles' multiscatter GGX does
+  (2026-11-29, task 131 step 4a; `shaders::METAL_PHYSICAL`): its reflectance is env_brdf's
+  over its lobe's at f0 1, as Karis's fit reads 15–20% under GGX's integral at the brass's
+  roughness. The windows' hardware takes its mesh's occlusion alone, as the brass does,
+  whatever its state: the screen's darkened its tarnish and deposits only, 0.65 on the
+  housing's open face. The antique brass's model stays Cycles' own; what the metal reflects
+  (`niche_seen`, the map) is left for the map without the view out.
 - The lace as a source in the bake follows its description on both sides (2026-11-29, task
   124; `room_light::lace_side_cosine`, `lace_cell_sky`, `cell_sides`, `lace_passes`): of what
   its thread stops, 0.65 leaves its room side and the rest its window side, toward the niche

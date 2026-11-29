@@ -658,6 +658,8 @@ struct HdrPipelines {
     paint:        Pipeline,
     sill:         Pipeline,
     metals:       Pipeline,
+    // The metals under the physical light (shaders::METAL_PHYSICAL).
+    metals_physical: Pipeline,
     glass:        Pipeline,
     lace:         Pipeline,
     outside:      Pipeline,

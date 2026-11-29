@@ -2119,7 +2119,14 @@ let ROOM_FRAG = """
             vec2 hi = vec2(mod(v_box.y, 4096.0), floor(v_box.y / 4096.0)) + 0.5;
             corner = texture(corner_map, clamp(v_corner * size, lo, hi) / size).r;
         }
+    #ifdef METAL_PHYSICAL
+        // The window's hardware as the brass, whatever its state: its mesh's occlusion alone.
+        // The screen's kept 0.65 of the housing's open face, where Cycles' light is the paint's
+        // beside it, and only on its tarnish and deposits, which lit them against its bare metal.
+        ao = metal > 0.9 || window_hw ? ao : fine * min(ao * corner, ssao_kept(screen_ao));
+    #else
         ao = metal > 0.9 ? ao : fine * min(ao * corner, ssao_kept(screen_ao));
+    #endif
     #endif
         // The table's top is solid: its shadow keeps all the key out, unlike the board's
         // softened ones (room.x). The sun reaches p only through a window (open), and only
@@ -2308,6 +2315,17 @@ let ROOM_FRAG = """
         vec3 env = room_baked.x > 0.5 ? room_wide(v_local, rv) : sh_eval(rv) * params.z;
     #endif
         vec3 fc = env_brdf(f0, sqrt(ar), nov);
+    #endif
+    #ifdef METAL_PHYSICAL
+        // The brass's reflectance over its lobe's at f0 1, as Cycles' multiscatter GGX keeps a
+        // metal's light: env_brdf's fit reads 15 to 20% under GGX's own lobe at the brass's
+        // roughness; this is within 2% of the lobe's integral at 0.28 and 11% over at 0.58. Its
+        // sun's lobe takes the light single scattering loses back (Fdez-Agüera's).
+        if (kind > 11.5 && kind < 12.5) {
+            float kept = max(env_brdf(vec3(1.0), sqrt(ar), nov).x, 0.1);
+            fc /= kept;
+            spec *= 1.0 + f0 * (1.0 / kept - 1.0);
+        }
     #endif
     #ifdef ROOM_METALS
         // Brass in a window's niche (the shutters' hinges) sees the window and the lit reveals
@@ -2602,6 +2620,9 @@ let SHARP_BOX = "#define SHARP_BOX 1\n";
 // with PHYSICAL_COAT and SHARP_BOX: the box's sharp lookups left out, which the floor's
 // registers spilled for, unused, at twice the floor's time (task 131).
 let FLOOR_REFL = "#define FLOOR_REFL 1\n";
+// The metals under the physical light (render3d::physical_coat): the brass's reflectance as
+// Cycles' multiscatter GGX has it, the windows' hardware occluded as the brass (task 131).
+let METAL_PHYSICAL = "#define METAL_PHYSICAL 1\n";
 // The probe volumes in the baked light (render3d::volumes_light: the light tuner's --light
 // physical), on the desktop's HDR tier: the paint's, the sills' and the metals' groups, which
 // the windows' spaces between the panes hold.

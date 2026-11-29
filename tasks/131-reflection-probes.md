@@ -49,6 +49,38 @@ The floor's wax reads the baked map; nothing else does yet. `--refl off` gives t
   `build/lace124b/strip.png` (now, `--refl off`, Cycles).
 - [ ] 4. The brass, the gilt, the glaze, the window hardware, the table, chairs, board and
   pieces, the glass on the same lookup; the old box code and its patches removed.
+  - 4a. The windows' brass (2026-11-29, the user: ours brown and dark with overdone rails and
+    a rusty texture, Cycles' a gold-like brass with quiet highlights). Cycles' material is
+    ours (`tools/blender/brass.py` builds task 129's model from the game's tile and wear;
+    Diffuse and Glossy Color passes match per pixel on the handle, diffuse 0.163 against
+    0.150, its spread 0.55 against 0.52). What differs is the light it reflects. On the
+    housing's face, over the paint beside it: Cycles' diffuse 0.234 and glossy 0.157, ours
+    0.142 and 0.084 with the map; with `niche_seen` (now) the metal's reflection is
+    `room_wide` with the pre-physical albedo on the probes' light, about a tenth of Cycles'.
+    Cycles' panorama from the handle (`scene.py --pano 4.5,7.25,1.62`) against the map's
+    there (`--env-pano 8`): toward the room at eye height 0.74, down 0.07, up 0.09, sideways
+    0.46: the niche's lit lining (reveals, sill, soffit, folded shutters), which the map's
+    probe can't see. The rust: the deposits' diffuse and the metal's reflection are each
+    mottled and opposite, which cancel in Cycles (reflected light 0.5 to 0.7 of the diffuse)
+    and leave dark metal with pale deposits in ours; Cycles' denoiser isn't it (its passes
+    recombined without it: mottle 0.16 on the face against 0.15).
+    Committed, the material (`METAL_PHYSICAL`): the brass's reflectance env_brdf's over its
+    lobe's at f0 1 (Karis's fit 15–20% under GGX's integral at the brass's roughness; this
+    within 2% at 0.28, 11% over at 0.58), and the hardware occluded as the brass by its mesh
+    alone (the screen's kept 0.65 of the housing's open face, where Cycles' light is the
+    paint's beside it, and only on its tarnish and deposits). Left for the map's change (the
+    lace session's, without the view out): the brass on the map, a ray toward the glass
+    turned back into the room (`build/notes/brass/map.patch`), and the niche's lining for the
+    hardware; tried, its probes' light in the niche reads blue (B/G 0.4 against Cycles' 0.21).
+    The brass's mean sRGB, Cycles / before / after, the reference recipe (autumn's air,
+    `build/notes/brass/`): handle 138,83,32 / 82,52,23 / 98,63,30; rods low 143,88,37 /
+    127,91,52 / 149,112,71; rod level 148,93,41 / 113,75,37 / 120,82,43; niche 131,75,21 /
+    103,63,25 / 110,69,29; sun on the near window's grip 154,104,54 / 119,85,49 / 140,105,66;
+    reference view 130,81,35 / 100,67,33 / 114,79,42. The housing face's mottle (std over mean
+    of its linear green) 0.15 / 0.74 / 0.49; the rods' highlight (95th percentile over the
+    median, low view) 2.4 / 3.6 / 2.6. Hue still bluer than Cycles' (B/G 0.28–0.47 against
+    0.12–0.33): the panes and the probes in the niche. Cost within the bench's noise
+    (corner 24.6 ± 3.7 → 21.0, menu 23.7 → 22.3 ms at 3840 × 2160).
 - [ ] 5. Phones (its size, the A33), ngfx at parity, the bake's time; the decision and the
   architecture docs.
 
