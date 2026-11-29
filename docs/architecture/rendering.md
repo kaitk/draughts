@@ -820,9 +820,9 @@ it) and a CPU tracer for points and probes (`tools/path_trace.goose`).
 - **The season's air.** The sun and the light from outside come from one input per season,
   Blender's sky model at an aerosol, air and ozone density. Autumn's (haze 25, air 2, ozone
   3) gives a sun at 0.29 of the clear sun, orange (R/G 2.06), and a warm sky round it, bluer
-  overhead. `model3d::outside_light` holds the
-  outside's radiance by direction, in 5° cells over the sun's luminance: the sky, the lawn,
-  the tree line and the oak as Cycles draws them from just outside the middle window
+  overhead. `model3d::outside_light` holds the outside's radiance by direction, in 5° cells
+  over the sun's luminance: the sky, the lawn, the tree line and the oak as Cycles draws them
+  from just outside the middle window
   (`tools/blender/sky_model.py`, `outside_table.py`), and the view out's light: VIEW on its
   pictures and SKY on its painted sky, over the sun's luminance, and the sun's disc at the
   air's sun over its solid angle. Each season's inputs are in

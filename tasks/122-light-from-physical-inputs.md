@@ -239,7 +239,14 @@ Results page `build/notes/view-out/index.html`; scratch `build/view-out/` (`make
 - Cost (`tools/perf/mac_room_bench.py`, the same build with `--adapt 0.5,0,9` against
   without, `--light physical`, 3840 × 2160, two rounds): room 18.3 → 19.1 ms (round 2;
   round 1 disturbed), corner 19.35 → 20.15, menu 19.2 → 20.1, down 18.1 → 19.05: about 0.9 ms.
-  Most is likely the tone pass's 9 taps and weights a pixel; 4 taps would about halve it.
+  Most is likely the tone pass's 9 taps and weights a pixel.
+- 4 taps tried and left (2026-11-29): the 2 × 2 texels round the pixel, bilinear and by
+  level. The look moved past the tolerance against 9 taps (the reference view 16,866 pixels
+  over 8 levels, 62 at most, the casements' bars and the transom by the bright panes; the
+  sun view 19,184, 85 at most), and the time saved was within the runs' noise: two
+  `mac_room_bench.py` batches, 3840 × 2160, with outliers of 2 to 16 ms in single runs;
+  the steady runs 20.4 to 20.7 ms for 9 taps against 20.0 to 20.8 for 4 (menu, corner),
+  under half a millisecond if anything.
 - Each season's air its own: the inputs in `tools/blender/seasons_air.json`
   (`sky_model.py --season`), `model3d::outside_light` a block a season with `has_air`,
   `sun_of`, `view_of`, `sky_of`, `outside_of` by season (autumn alone); the tuner reads the
@@ -321,7 +328,8 @@ Numbers are the app over Cycles in linear light at the reference view under the 
 
 In this order:
 
-0. The adaptation's tone pass at 4 taps if 0.9 ms is too much.
+0. The adaptation's 0.9 ms, if it matters: 4 taps neither halved it nor kept the look
+   (above); a cheaper weight or the base at a 16th are the next tries.
 1. With task 124: the bake's lace as a source against the tracer at the probes (the
    thread's light alone, `LACE_THROUGH` 0.65 against 0), the `abs(dot)` double count
    checked first; fix, then the "app over Cycles" list above measured again
