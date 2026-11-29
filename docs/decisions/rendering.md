@@ -2361,30 +2361,31 @@ to be is in tasks 042, 059, 071, 081, and 086.
   The detail costs about 22 ms once at startup and nothing measurable a frame on the PC.
   Rejected: subsurface scattering on the trunk, the sky's specular, a pale lichen that read
   as paint.
-- The maple's bark rebuilt to read as real old Norway maple, behind `--tree-bark maple` and
-  `--tree-moss K` (2026-11-28, updated 2026-11-29, task 132; `trees::bark_maple`,
-  `TREE_WOOD_FRAG`, `build/notes/tree/bark-4/index.html`), off by default until the user
-  picks (`--tree-bark on` keeps round 1/2 for comparison). Round two read white, chalky,
-  clay-like and visibly tiled because `seen_outside` (1.8) times the sun blew out a
-  0.155–0.20 linear ridge albedo, 54 mm rounded-dome plates with a binary height step read as
-  wide white slabs with black outlines, Voronoi domes read as plaster, and unmasked GGX
-  specular lifted sunlit crevices and sparked white along backlit silhouettes. Round three
-  still read too light in direct sun (7 m median 122) and showed a 3× repeating horizontal
-  ring and triangle landmark across the trunk's circumference. Round four tightens plates to
-  ~23 mm with calmer lean (0.26), blends a second mirrored (`-v_uv.x`, preserving integer
-  wrap) and 0.74× vertically stretched layer in world space using `textureGrad` (killing
-  repeating rings and triangles with zero mip seams), lowers linear albedos into the dark half
-  of Juola et al. 2022's 0.05–0.15 *Acer platanoides* range (crests 0.067/0.059/0.051, flanks
-  0.039/0.035/0.029, furrows 0.018/0.015/0.013; 7 m sunlit median 84, near-window 38),
-  couples vertical-runoff moss colonies (`--tree-moss 0.65`, deep forest green, darker damp
-  edge, zero specular) to the bark's grain before thresholding, and keeps age-scaled
-  Oren-Nayar, optional horizon-masked dry GGX (`--tree-spec 0` or `0.25`), and zero
-  scattering on mature bark. Startup 66.8 ms on the PC; 2560 × 1600 HDR frame 1.30 ms on
-  RTX 4090. Rejected: lowering `Room.outside` (moves the sky and leaves), `sin`-based 3D
-  shader hashing (cell-boundary seam on Vulkan), scaling `v_uv.x` by a non-integer (seams
-  odd-`rounds` limbs), smooth single-layer vertical slip alone (still repeated rings around
-  the 7 m trunk), soft noise-multiplied moss masks (camo blobs), and weathered-top
-  brightening.
+- The maple's bark rebuilt to read as real old Norway maple and made the default, removing
+  the legacy `bark_tile`, round 1/2 `bark_layers`, and `--tree-bark` switch (2026-11-28,
+  finalised 2026-11-29, task 132; `trees::bark_maple`, `TREE_WOOD_FRAG`,
+  `build/notes/tree/bark-4/index.html`). Round two read white, chalky, clay-like and visibly
+  tiled because `seen_outside` (1.8) times the sun blew out a 0.155–0.20 linear ridge
+  albedo, 54 mm rounded-dome plates with a binary height step read as wide white slabs with
+  black outlines, Voronoi domes read as plaster, and unmasked GGX specular lifted sunlit
+  crevices and sparked white along backlit silhouettes. Round three still read too light in
+  direct sun (7 m median 122) and showed a 3× repeating horizontal ring and triangle landmark
+  across the trunk's circumference. Round four tightens plates to ~23 mm with calmer lean
+  (0.26), blends a second mirrored (`-v_uv.x`, preserving integer wrap) and 0.74× vertically
+  stretched layer in world space using `textureGrad` (killing repeating rings and triangles
+  with zero mip seams), lowers linear albedos into the dark half of Juola et al. 2022's
+  0.05–0.15 *Acer platanoides* range (crests 0.067/0.059/0.051, flanks 0.039/0.035/0.029,
+  furrows 0.018/0.015/0.013; 7 m sunlit median 84, near-window 38), couples vertical-runoff
+  moss colonies (`tree_moss = 0.65`, deep forest green, darker damp edge, zero specular) to
+  the bark's grain before thresholding, and sets Oren-Nayar roughness `0.82`, `detail/albedo/
+  lichen = 1`, matte specular `0`, and zero scattering on mature bark as the defaults (all
+  still tunable via light-tuner flags). Startup 66.8 ms on the PC; 2560 × 1600 HDR frame
+  1.30 ms on RTX 4090. Rejected: lowering `Room.outside` (moves the sky and leaves),
+  `sin`-based 3D shader hashing (cell-boundary seam on Vulkan), scaling `v_uv.x` by a
+  non-integer (seams odd-`rounds` limbs), smooth single-layer vertical slip alone (still
+  repeated rings around the 7 m trunk), soft noise-multiplied moss masks (camo blobs),
+  weathered-top brightening, and keeping legacy bark implementations after the user picked
+  the matte maple bark baseline.
 - The maple's skeleton, round two, behind the light tuner's `--tree-elbow-plane`,
   `--tree-limb-angle` and `--tree-hanging-twigs`, each off by default, and its density
   retuned by the existing `--tree-shed` and `--tree-plates` (2026-11-27, task 117;

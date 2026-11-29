@@ -45,8 +45,8 @@
 //       --tree-leaf-mesh tier|card|rows|fan (the leaves' meshes; tier)
 //       --tree-wind off|on (the shadow's wind on the geometry, the leaves fluttering in HDR; off) --tree-flutter DEG,RATE (6,9)
 //       --tree-card off|on|main (the tree drawn once into a card: in the floor's mirror, or the main view too; off)
-//       --tree-bark off|on (the bark's age layers; off) --tree-relief K (1) --tree-scatter W (0, the shoots' wrap, none on old bark) --tree-rough S (0)
-//       --tree-detail K --tree-albedo K --tree-lichen K --tree-spec K (the bark's fine relief and small cracks, colour, lichen, specular; 0 each)
+//       --tree-relief K (1) --tree-scatter W (0, the shoots' wrap, none on old bark) --tree-rough S (0.82) --tree-moss K (0.65)
+//       --tree-detail K --tree-albedo K --tree-lichen K (1 each) --tree-spec K (0, matte default)
 //       --tree-junctions off|on --tree-roots off|on (the wood's junctions, the flare's roots; off) --tree-wood-tier high|standard|phone]
 //       [--azimuth DEG] [--sun-height DEG]
 //       [--table-at X,Y (the games table's middle in the plan, metres; 4.5,5.8 as made)]
@@ -1976,21 +1976,15 @@ fn tune<O>(r3d: O&) {
     render3d::tree_wind = pick(argv, "--tree-wind", render3d::TREE_WINDS, 0) == 1;
     let flutter = four(argv, "--tree-flutter", float4 { render3d::tree_flutter.x, render3d::tree_flutter.y, 0.0, 0.0 });
     render3d::tree_flutter = float2 { flutter.x, flutter.y };
-    // The maple's wood (task 117's step three and task 132), each off by default:
-    // --tree-bark off|on|maple (on: round 1/2 age layers; maple: task 132 rebuilt bark),
-    // --tree-relief K their relief (1 true slopes); --tree-scatter W the light wrapped past
-    // the terminator on shoots only; --tree-rough S Oren-Nayar's roughness; --tree-moss K
-    // subtle lower-trunk moss/algae (0 each: off); --tree-junctions off|on; --tree-roots
-    // off|on; --tree-wood-tier high|standard|phone.
-    render3d::tree_bark = pick(argv, "--tree-bark", render3d::TREE_BARKS, render3d::TREE_BARK_OFF);
+    // The maple's bark (task 132, on by default) and wood shape (task 117):
+    // --tree-relief K (1 true slopes), --tree-scatter W (shoots only, 0 default), --tree-rough S
+    // (0.82 default), --tree-moss K (0.65 default), --tree-detail/--tree-albedo/--tree-lichen K
+    // (1 default), --tree-spec K (0 matte default); --tree-junctions off|on; --tree-roots off|on;
+    // --tree-wood-tier high|standard|phone.
     render3d::tree_relief = number(argv, "--tree-relief", render3d::tree_relief);
     render3d::tree_scatter = number(argv, "--tree-scatter", render3d::tree_scatter);
     render3d::tree_rough = number(argv, "--tree-rough", render3d::tree_rough);
     render3d::tree_moss = number(argv, "--tree-moss", render3d::tree_moss);
-    // The bark's material (task 117's round two), each 0 off by default: --tree-detail K the
-    // cork's fine relief and the secondary cracks (the plates' edges jagged with them),
-    // --tree-albedo K the colour's drift and the weathered crowns, --tree-lichen K the
-    // lichen's cover, --tree-spec K the weak broad specular (1 the dielectric's own).
     render3d::tree_detail = number(argv, "--tree-detail", render3d::tree_detail);
     render3d::tree_albedo = number(argv, "--tree-albedo", render3d::tree_albedo);
     render3d::tree_lichen = number(argv, "--tree-lichen", render3d::tree_lichen);

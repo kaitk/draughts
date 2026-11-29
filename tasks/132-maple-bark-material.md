@@ -1,6 +1,6 @@
 # 132: The maple's bark made to read as real old bark
 
-Status: in-progress
+Status: done
 
 Task 117 gave the maple outside the library's windows a bark texture, junctions and a root
 flare, all behind light-tuner switches. The user's verdict on round two (2026-11-28): the
@@ -149,8 +149,11 @@ not the base colour alone. Find where it comes from before tuning numbers. Candi
       under overcast light.
 - [x] Times recorded in this file (startup texture cost, frame cost per tier), on the PC
       and, if possible, on the Mac.
-- [ ] The user has seen the pictures and picked the settings. The chosen settings become
-      the defaults only then.
+- [x] The user has seen the pictures and picked the settings. The chosen settings become
+      the defaults only then. (2026-11-29: user picked the matte maple bark with `+15%`
+      albedo lift, `tree_rough = 0.82`, `tree_moss = 0.65`, `tree_detail = 1`,
+      `tree_albedo = 1`, `tree_lichen = 1`, `tree_spec = 0`; made default and legacy
+      `bark_tile` and round 1/2 `bark_layers` removed.)
 
 ## Round three: diagnosis and rebuilt Norway maple bark (2026-11-28)
 

@@ -1135,21 +1135,21 @@ and a strength over its look's in `render3d::window_view` and `sun_veil`, 1 as m
   its light. Each limb's bark tile starts at a shift of its own. While it draws, the view
   out's near trees (the oak's picture, the park's cards, `tree_seen`) are left out of the
   main view; the far band and the sky stay, and the mirror keeps them all.
-- **The maple's bark, junctions and roots** (the light tuner's `--tree-bark off|on|maple`,
-  `--tree-relief`, `--tree-scatter`, `--tree-rough`, `--tree-detail`, `--tree-albedo`,
-  `--tree-lichen`, `--tree-spec`, `--tree-moss`, `--tree-junctions`, `--tree-roots` and
-  `--tree-wood-tier`, each off by default and in the app; `trees::bark_layers`,
-  `trees::bark_maple`, `trees::shaped_tubes`, `TREE_WOOD_FRAG`). The bark tile is grown at
-  startup as cracks opening over time (about 35 ms for round one's `bark_layers`, 58 ms
-  with its detail, 67 ms for task 132's `bark_maple`), kept at four ages in two textures,
-  height and cavity, plus a third detail texture (cork micro-relief, secondary cracks,
-  tonal drift, and lichen), blended by the wood's radius so twigs stay smooth and the trunk
-  is deeply furrowed. `--tree-bark maple` uses `bark_maple` (250 × 1000 mm physical span,
-  narrow ~23 mm ridges, three-level furrow hierarchy, sloping flanks, chipped crests, no
-  Voronoi bubbles), dual-layer world-space anti-tiling (a mirrored, 0.74× stretched second
-  layer sampled with `textureGrad`) plus macro tonal breakup, dark *Acer platanoides* linear
-  albedos, optional horizon-masked dry GGX specular, grain-coupled vertical-runoff moss
-  (`--tree-moss`, matte), and zero scattering on mature bark. The shader takes
+- **The maple's bark, junctions and roots** (bark on by default via `trees::bark_maple` and
+  `TREE_WOOD_FRAG`, with light-tuner knobs `--tree-relief`, `--tree-scatter`, `--tree-rough`,
+  `--tree-detail`, `--tree-albedo`, `--tree-lichen`, `--tree-spec`, `--tree-moss`; junctions
+  and roots behind `--tree-junctions`, `--tree-roots`, `--tree-wood-tier`, off by default,
+  `trees::shaped_tubes`). The bark tile is grown once at startup as cracks opening over time
+  (about 67 ms for `bark_maple`), kept at four ages in two textures (height and cavity) plus
+  a third detail texture (fibrous/gritty cork micro-relief, secondary cracks, tonal drift,
+  and sparse crustose lichen), blended by the wood's radius so twigs stay smooth and the
+  trunk is deeply furrowed. `bark_maple` covers 250 × 1000 mm with narrow ~23 mm ridges, a
+  three-level furrow hierarchy, sloping flanks, and chipped crests; `TREE_WOOD_FRAG` applies
+  dual-layer world-space anti-tiling (a mirrored, 0.74× stretched second layer sampled with
+  `textureGrad`), macro tonal breakup, dark *Acer platanoides* linear albedos, age-scaled
+  Oren-Nayar roughness (default `0.82`), grain-coupled vertical-runoff moss (default `0.65`,
+  matte), matte specular (`0` default, optional horizon-masked dry GGX), and zero scattering
+  on mature bark. The shader takes
   the normal from the height's slope (central slopes on high, forward on standard, screen
   derivatives on phone), darkens the sky in the cavities, shadows the sun in them, and
   supports `--tree-rough` (Oren-Nayar) and `--tree-scatter` (shoots only).
