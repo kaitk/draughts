@@ -675,11 +675,25 @@ let ROOM_FRAG = """
     // normal n (the world's), over pi: the probes round lp, half a step out along n so a
     // wall reads the room's side of itself, the layers above and below mixed by hand, each
     // colour a constant and a direction.
+    // A face square to an axis (ng, the geometric normal, the world's; 0 none) reads its own
+    // probe layer: along that axis a lookup within a quarter step of a layer takes the layer,
+    // the rest of the step spread over the half beyond, so a panel standing a few centimetres
+    // out of its wall doesn't take the next layer in, about twice as bright (task 122). Not in
+    // the windows' niches, behind the window wall's face 1.5 steps in from the grid's first
+    // row, whose faces read the niche's probes beside the walled ones.
+    vec3 on_layer(vec3 g, vec3 ng) {
+        if (g.z < 1.5) return g;
+        vec3 a = abs(vec3(dot(ng.xz, axes.xy), ng.y, dot(ng.xz, axes.zw)));
+        vec3 k = floor(g + 0.5);
+        vec3 d = g - k;
+        vec3 s = k + sign(d) * max(abs(d) - 0.25, 0.0) * 2.0;
+        return mix(g, s, step(vec3(0.9), a));
+    }
     #ifndef PROBE_VOLUMES
-    vec3 baked_light(vec3 lp, vec3 n) {
+    vec3 baked_light(vec3 lp, vec3 n, vec3 ng) {
         vec3 ln = vec3(dot(n.xz, axes.xy), n.y, dot(n.xz, axes.zw));
         vec3 hi = vec3(light_grid.x, light_grid.z, light_grid.y) - 1.0;
-        vec3 g = clamp((lp + ln * (0.5 * light_box.w) - light_box.xyz) / light_box.w, vec3(0.0), hi);
+        vec3 g = clamp(on_layer((lp + ln * (0.5 * light_box.w) - light_box.xyz) / light_box.w, ng), vec3(0.0), hi);
         float k0 = floor(g.y);
         float k1 = min(k0 + 1.0, hi.y);
         float kf = g.y - k0;
@@ -705,10 +719,10 @@ let ROOM_FRAG = """
         vec4 b = mix(textureLod(light_volume, (a + s0 + c2) / size, 0.0), textureLod(light_volume, (a + s1 + c2) / size, 0.0), kf);
         return max(vec3(r.x + dot(r.yzw, ln), gr.x + dot(gr.yzw, ln), b.x + dot(b.yzw, ln)), vec3(0.0));
     }
-    vec3 baked_light(vec3 lp, vec3 n) {
+    vec3 baked_light(vec3 lp, vec3 n, vec3 ng) {
         vec3 ln = vec3(dot(n.xz, axes.xy), n.y, dot(n.xz, axes.zw));
         vec3 hi = vec3(light_grid.x, light_grid.z, light_grid.y) - 1.0;
-        vec3 g = clamp((lp + ln * (0.5 * light_box.w) - light_box.xyz) / light_box.w, vec3(0.0), hi);
+        vec3 g = clamp(on_layer((lp + ln * (0.5 * light_box.w) - light_box.xyz) / light_box.w, ng), vec3(0.0), hi);
         float k0 = floor(g.y);
         vec3 baked = block_light(vec4(0.0, 0.0, light_grid.x, light_grid.y), g, k0, min(k0 + 1.0, hi.y), g.y - k0, ln);
         // Each volume whose box holds lp takes over from what is before it in the table by
@@ -735,11 +749,12 @@ let ROOM_FRAG = """
     // The light in the room's shade for the normal n at lp (the room's frame), over pi:
     // the harmonics and the shade's even light, or with the light baked, that beside what
     // the harmonics and the shade keep.
-    vec3 room_irradiance(vec3 lp, vec3 n) {
+    vec3 room_irradiance(vec3 lp, vec3 n, vec3 ng) {
         vec3 ambient = sh_eval(n) * params.z;
         if (room_baked.x < 0.5) return ambient + shade.rgb;
-        return baked_light(lp, n) + ambient * room_baked.z + shade.rgb * room_baked.w;
+        return baked_light(lp, n, ng) + ambient * room_baked.z + shade.rgb * room_baked.w;
     }
+    vec3 room_irradiance(vec3 lp, vec3 n) { return room_irradiance(lp, n, vec3(0.0)); }
     #endif
 
     // The sun's colour on the room's surfaces: the key's, its saturation about its luminance
@@ -2374,7 +2389,15 @@ let ROOM_FRAG = """
             float sun_in = open * kept;
             vis = sun_in + fill * (1.0 - room.y) * (1.0 - sun_in) * ao;
         }
+    #ifdef PHYSICAL_COAT
+    #ifndef ROOM_FLOOR
+        vec3 irr = room_irradiance(v_local, n, ng) * ao;
+    #else
         vec3 irr = room_irradiance(v_local, n) * ao;
+    #endif
+    #else
+        vec3 irr = room_irradiance(v_local, n) * ao;
+    #endif
         vec3 base = albedo * (1.0 - metal) * (diff / PI * light * vis + irr);
 
     #ifdef PHYSICAL_COAT
