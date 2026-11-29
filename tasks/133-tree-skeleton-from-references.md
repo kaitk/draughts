@@ -1,6 +1,6 @@
 # 133: Tree skeletons measured against real trees, the oak first
 
-Status: in progress
+Status: paused (parked 2026-11-29; all Step 3 `Growth` switches remain off by default)
 
 Task 117 grew the maple outside the library's windows with Weber-Penn rules plus elbows,
 gravity, shedding and hanging twigs (`trees::grow_whole`). The user's verdict
@@ -367,3 +367,19 @@ Measured on Windows (`tools/tree_dump`, `-O2`, flags only, `OAK_HABIT`/`MAPLE_HA
 | Order-2 length / parent | 0.20 (0.08–0.57) | 0.29 (0.16–0.52) | 0.26 (0.14–0.47) | 0.41 (0.21–0.68) | 0.43 (0.23–0.59) |
 
 Updated comparison page at `build/notes/tree/skeleton-fit/index.html`.
+
+### Verdict and parking note (2026-11-29)
+
+Parked after reviewing the v4 comparison side-by-side (`build/notes/tree/skeleton-fit/index.html`):
+- **Oak still does not match the splat reference:** real oak order-2 (yellow) branches are
+  much thicker and heavier than ours; clearing the interior created an unnatural empty
+  donut/ring around the trunk in the top view; and the trunk and order-1 limbs are far too
+  smooth/non-curvy compared to the real oak's gnarled twists.
+- **Maple still reads odd:** the mature codominant attempt looks awkward compared to real
+  old Norway maples (short trunk forking into heavy ascending stems under a lush, broad,
+  rounded golden dome).
+- **For any followup:** all Step 3 `Growth` switches remain off by default so the app is
+  untouched and byte-identical to candidate 5. Check the user's mature-maple reference
+  images (including the last 3 images in `Downloads` from 2026-11-29) and reconsider
+  whether patching Weber-Penn rod-plus-children can reach real broadleaf architecture vs
+  a different growth model (such as space colonization / self-organizing buds).
