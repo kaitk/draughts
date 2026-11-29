@@ -3296,8 +3296,9 @@ fn lace_or_stand_in(g: Gpu&) -> Texture { if g.lace_mask.id != 0 { g.lace_mask }
 fn tree_key(g: Gpu&) -> float4[11] {
     let r = tree_room(g);
     let v = tree_view_of(g);
+    let gk = if tree_grown_whole { trees::growth_key(tree_growth) } else { float2_0 };
     return [r.tree, r.crown, r.foliage, r.leaves, r.window, r.panes, r.opening, r.key, float4 { r.tree_blur, 0.0, 0.0, 0.0 },
-            float4 { r.species, if tree_grown_whole { 1.0 } else { 0.0 }, 0.0, 0.0 }, float4 { v.size.x, v.size.y, v.middle.x, v.middle.y }];
+            float4 { r.species, if tree_grown_whole { 1.0 } else { 0.0 }, gk.x, gk.y }, float4 { v.size.x, v.size.y, v.middle.x, v.middle.y }];
 }
 
 // The tree grown and its shadow drawn on the CPU, then put on the GPU with its mips:
@@ -3340,10 +3341,10 @@ fn bake_tree<O>(o: O&, g: Gpu&) {
     g.tree_ms = (clock() - t0) * 1000.0;
 }
 
-// The maple's growth past its habit (trees::Growth, task 117: broken leaders, the gravity
-// layer, shedding), all off as in the app until checked: the light tuner's --tree-elbows,
-// --tree-gravity and --tree-shed.
-var tree_growth = trees::Growth { .. };
+// The maple's growth past its habit (trees::Growth, task 117 / 133): candidate 5 by default
+// (gravity 1, mild shedding 0.3, shoot-tip plates without nudge, October tilts, bent blades),
+// tunable live in light_tune's Tree section or via --tree-preset / --tree-*.
+var tree_growth = trees::GROWTH_MAPLE_PLATES;
 
 // The old maple as the shell grows it, with tree_growth.
 fn whole_tree_of(g: Gpu&) -> trees::Whole {
@@ -3406,7 +3407,7 @@ var tree_detail:  f32 = 1.0;
 var tree_albedo:  f32 = 1.0;
 var tree_lichen:  f32 = 1.0;
 var tree_spec:    f32 = 0.0;
-var tree_wood = trees::WoodShape { .. };
+var tree_wood = trees::WoodShape { junctions: true, roots: true, .. };
 
 // The wind on the tree's geometry (task 107's T4; shaders::TREE_WIND, TREE_FLUTTER): off
 // (still, the app's), or the shadow's field moving it, each leaf also turning about its stalk
@@ -3443,12 +3444,15 @@ fn tree_block(g: Gpu&, samples: i32) -> TreeBlock {
 // drawn in its place.
 fn tree_drawn(g: Gpu&) -> bool { tree_draw != TREE_OFF && outside_shown(g) && g.tree.wood_vb.id != 0 && !tree_card_in_view(g) }
 
-// What the tree's geometry is grown and lit from: the room's key and tree, the shell's table.
-let TREE_GEOMETRY_KEY = 5;
+// What the tree's geometry is grown and lit from: the room's key and tree, the shell's table,
+// and the tree's growth and wood shape settings.
+let TREE_GEOMETRY_KEY = 6;
 fn tree_geometry_key(g: Gpu&) -> float4[TREE_GEOMETRY_KEY] {
     let r = g.room;
     let t = room_shell::LIBRARY.table;
-    return [r.key, r.window, r.tree, r.foliage, float4 { t.x, t.y, tree_draw, trees::wood_shape_key(tree_wood) }];
+    let gk = trees::growth_key(tree_growth);
+    return [r.key, r.window, r.tree, r.foliage, float4 { t.x, t.y, tree_draw, trees::wood_shape_key(tree_wood) },
+            float4 { gk.x, gk.y, 0.0, 0.0 }];
 }
 
 // The tree grown whole and made into its meshes and leaf cards (all drawn), lit by its
@@ -3696,11 +3700,11 @@ fn tree_card_block(g: Gpu&) -> TreeCardBlock {
 }
 
 // What the card is drawn from: the tree as grown, its light and look, the sun's way.
-let TREE_CARD_KEY = 9;
+let TREE_CARD_KEY = 10;
 fn tree_card_key(g: Gpu&) -> float4[TREE_CARD_KEY] {
     let m = g.tree.made_for;
     let b = tree_block(g, 1);
-    return [m[0], m[1], m[2], m[3], m[4], b.light, b.look, b.tint, g.frame.light_dir];
+    return [m[0], m[1], m[2], m[3], m[4], m[5], b.light, b.look, b.tint, g.frame.light_dir];
 }
 
 // The card drawn again when what it is drawn from changed: before a draw, outside a pass,

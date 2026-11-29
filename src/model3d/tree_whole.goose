@@ -105,6 +105,75 @@ struct Growth {
     hanging_twigs: float4 = float4 { 0.0, -1.5, 0.45, 0.3 },
 }
 
+// The maple's chosen presets (task 117 / 133 review, 2026-11-29): candidate 5 as the
+// default (gravity 1, mild shedding 0.3, shoot-tip plates without the 28 ms nudge,
+// October tilts, bent blades), candidate 3 (gravity 1 and mild shedding, baseline
+// add_cards leaves), and candidate 1 (the untouched task-107 baseline).
+let GROWTH_MAPLE_PLATES = Growth {
+    gravity: 1.0,
+    shed:    float2 { 0.3, 0.5 },
+    plates:  float4 { 1.0, 3.0, 0.0, 0.0 },
+    tilt:    float4 { 1.0, 2.0, 8.0, 0.0 },
+    bend:    float2 { 1.0, 25.0 },
+    ..
+};
+let GROWTH_GRAVITY_SHED = Growth {
+    gravity: 1.0,
+    shed:    float2 { 0.3, 0.5 },
+    ..
+};
+let GROWTH_BASELINE = Growth { .. };
+
+let MAPLE_PRESET_PLATES = 0;
+let MAPLE_PRESET_GRAV_SHED = 1;
+let MAPLE_PRESET_BASELINE = 2;
+let MAPLE_PRESET_CUSTOM = 3;
+let MAPLE_PRESET_NAMES = ["5: plates", "3: grav+shed", "1: baseline", "custom"];
+let MAPLE_PRESET_FLAGS = ["plates", "grav-shed", "baseline"];
+
+fn growth_preset(which: i64) -> Growth {
+    if which == MAPLE_PRESET_GRAV_SHED { return GROWTH_GRAVITY_SHED; }
+    if which == MAPLE_PRESET_BASELINE { return GROWTH_BASELINE; }
+    return GROWTH_MAPLE_PLATES;
+}
+
+fn mix_growth(h: u64, x: f32) -> u64 {
+    let q = (floor(x * 1000.0 + 0.5) as i64 + 1000000) as u64;
+    return mixed(h ^ q);
+}
+
+fn mix_growth4(h: u64, v: float4) -> u64 {
+    return mix_growth(mix_growth(mix_growth(mix_growth(h, v.x), v.y), v.z), v.w);
+}
+
+// Two exact 24-bit floats hashing every field of Growth, for render3d's geometry and shadow keys.
+fn growth_key(g: Growth) -> float2 {
+    var h: u64 = 0x517CC1B727220A95;
+    h = mix_growth4(h, g.elbows);
+    h = mix_growth(h, g.gravity);
+    h = mix_growth(mix_growth(h, g.shed.x), g.shed.y);
+    h = mix_growth4(h, g.plates);
+    h = mix_growth4(h, g.tilt);
+    h = mix_growth(mix_growth(h, g.bend.x), g.bend.y);
+    h = mix_growth(h, g.elbow_plane);
+    h = mix_growth4(h, g.limb_angle);
+    h = mix_growth4(h, g.hanging_twigs);
+    return float2 { h >> 40, (h >> 16) & 0xFFFFFF };
+}
+
+fn same_growth(a: Growth, b: Growth) -> bool {
+    let ka = growth_key(a);
+    let kb = growth_key(b);
+    return ka.x == kb.x && ka.y == kb.y;
+}
+
+fn growth_preset_of(g: Growth) -> i64 {
+    if same_growth(g, GROWTH_MAPLE_PLATES) { return MAPLE_PRESET_PLATES; }
+    if same_growth(g, GROWTH_GRAVITY_SHED) { return MAPLE_PRESET_GRAV_SHED; }
+    if same_growth(g, GROWTH_BASELINE) { return MAPLE_PRESET_BASELINE; }
+    return MAPLE_PRESET_CUSTOM;
+}
+
 // Whether the grown skeleton is reshaped after growth (gravity, shedding): then the tree is
 // grown whole, reshaped, and culled after (keep_parts), not as it grows.
 fn reshaped(g: Growth) -> bool { g.gravity > 0.0 || g.shed.x > 0.0 }
