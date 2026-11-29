@@ -1844,6 +1844,8 @@ fn room_textures(g: Gpu&, group: i64, ssao: bool, planar: bool, mirror: bool = f
         // The floor's view out: FLOOR_REFL's floor its map (view), the others the outside's.
         let v = if view { g.floor_view } else { g.outside_map };
         if group == GROUP_FLOOR { add_texture(t, if v.id != 0 { v } else { g.crown_map }, g.linear); }
+        // The walls' view out past the glass (refl_wall).
+        if group == GROUP_WALLS { add_texture(t, if g.outside_map.id != 0 { g.outside_map } else { g.crown_map }, g.linear); }
     }
     if planar { add_texture(t, g.planar_map, g.planar_sampler); }
     return t;

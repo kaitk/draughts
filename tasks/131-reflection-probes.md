@@ -88,12 +88,28 @@ this file's history (e591a1cb's file has them all). `--refl off` gives the box b
   Floor glossy against Cycles: window 0.82 → 0.95 (tiles 0.88 → 0.76), low toward the glow
   0.68 → 1.26 (0.75 → 0.68), the other five unchanged; cost within its spread (+0.58 ±0.48 ms
   looking down at 1440p, timed with the user's tuner open), no new spills.
-- The wallpaper's gold print looks like mirror gold (the user, 2026-11-29): bright reflected
-  windows in three tall bands, where before it looked refined and natural (and Cycles has
-  neither). From the code: d359e472 let the walls read the room's map with the view's light
-  added where a ray reaches the glass (`refl_seen`'s `refl_wall`), and the print is a metal, so
-  its lobe mirrors the three windows; before, the walls took the probes' wide light along the
-  reflection. Screenshot `build/notes/floor-speed/img/found-21.png`.
+- Fixed (2026-11-29): the wallpaper's gold print as mirror gold (three tall bands of reflected
+  windows on the stove wall, `build/notes/floor-speed/img/found-21.png`) and the ceiling by the
+  windows with three bright patches and hard-edged blocks (the user's screenshot, in
+  `build/notes/wallpaper-gold/img/`). Both from d359e472's `refl_wall`: the window wall's
+  outlines as soft as the lobe gave a window's whole light at half the lobe's width or more, the
+  view out's one mean colour through it, and the nearest window's outline and the middle ray's
+  face picked per pixel (the blocks). Cycles (`build/notes/wallpaper-gold/c/`, Glossy Direct is
+  the view out): the print a smooth glow toward the window side, its glossy 9.2 → 2.2 (×1000)
+  across the wall, Direct 0.2–1.2 of it; the ceiling's glossy 6% of its light, Direct 0. Now
+  each window, glass and lace by the share of the lobe's footprint (decision in
+  `docs/decisions/rendering.md`). The print over Cycles by strip from the window side (strips
+  1–9): before d359e472 0.35 0.57 0.74 0.82 0.95 1.02 1.08 1.16 1.17; at 01e97c77 0.60 0.53 0.71
+  0.70 0.32 0.34 0.37 0.41 0.43; now 0.73 0.54 0.46 0.37 0.37 0.38 0.39 0.41 0.43; The ceiling over Cycles: 0.79 before d359e472, 1.05 at 01e97c77 (blocks 0.90–1.22, a 1% step
+  between columns), now 0.98 (0.91–1.05, steps as Cycles'); the ceiling's diffuse alone 0.93,
+  its reflection 0.05 against Cycles' 0.06. The seven views' blocks against Cycles barely move
+  (lace view's pier 0.80 → 0.64 and 1.05 → 0.85, room 0.79 → 0.70 at its worst). Cost
+  (`mac_room_bench.py`, two rounds, 3840 × 2160): corner +0.8 ms, room +0.6, within the spread;
+  the first version, the lining looked up per window and side, cost +4.4 and +9.5. Left: the
+  print's reflection of the room 0.37–0.46 of Cycles' away from the windows and on the lace
+  view's pier, where Cycles' print sees the lit room near the wall (Glossy Indirect) brighter
+  than the map does; the brass's `refl_seen` takes the same footprint shares, not measured
+  against `build/notes/brass/` again. Page `build/notes/wallpaper-gold/`.
 - The bake's floor reads lighter and more orange than the room's.
 - The floor's diffuse light by the near window's wainscot is half Cycles' (task 122).
 - The blind review's regressions (2026-11-29), open for another session:
@@ -103,8 +119,8 @@ this file's history (e591a1cb's file has them all). `--refl off` gives the box b
 
 ## Handover
 
-1. First: the wallpaper's gold print as mirror gold (Open), against Cycles' wall; with task
-   122's chair sides, the session's first look.
+1. The print's reflection of the room away from the windows (Open, 0.4 of Cycles'), with
+   task 122's chair sides.
 2. The brass's two points above, the view through the glass first.
 3. Step 4 for the other materials, removing each one's box code.
 4. Step 5.

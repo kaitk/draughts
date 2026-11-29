@@ -271,6 +271,10 @@ let ROOM_HEAD = """
     // and the panelling's coat see, the lit lace and the sunlit floor in it.
     #define REFL_MAP 1
     layout(set = 2, binding = 11) uniform sampler2D refl_map;
+    // The outside's radiance by direction through the glazing (render3d::outside_map), as the
+    // floor's: the view out the print and the coat see past the glass (refl_wall).
+    #define OUTSIDE_MAP 1
+    layout(set = 2, binding = 12) uniform sampler2D outside_map;
     #endif
     #endif
     #endif
@@ -884,17 +888,23 @@ let ROOM_FRAG = """
     const vec3 NICHE_ALBEDO = vec3(0.55, 0.5, 0.43);
     const float NICHE_SUN_LETS = 0.75;
     // The light leaving the niche's lining at q (a reveal, the sill or the head; n its normal,
-    // into the niche): the window's light through the glass, the room's through the niche's
+    // into the niche, or a mix of a reveal's and the sill's or head's by their shares): the window's light through the glass, the room's through the niche's
     // mouth and the lining across, each by the share of q's view it fills (two planes square
     // to the lining, the glass a from q and the mouth b, the lining across W away:
     // ½(1 - a/√(a² + W²)) each, the rest the lining across, lit as q), and the sun as the bake
     // takes it. The probes at q itself read the window from beside the glass face on, as if
     // the lining looked out of it: 40 to 60 times the room's light by the glass against
     // Cycles' 3 to 4.
+    // The share of [x - s, x + s] inside [a, b].
+    float overlap(float x, float s, float a, float b) { return clamp((min(b, x + s) - max(a, x - s)) / (2.0 * s), 0.0, 1.0); }
     // The sun's share reaching q, before the window's inner glass, through the window: the
     // line toward the sun through both casements (their members and the opening's outline
-    // at each glass, as niche_seen's panes), past both panes' Fresnel at its incidence.
-    float niche_sun(vec3 q) {
+    // at each glass, as niche_seen's panes), past both panes' Fresnel at its incidence. `soft`
+    // (metres): how wide a lobe's footprint is about q, over which the members average to
+    // LACE_GLAZED and the opening's outline blurs, so a sunlit patch seen in a rough
+    // reflection spreads as the lobe does (no step on the ceiling where the sill's middle
+    // passes the sun's patch's edge).
+    float niche_sun(vec3 q, float soft) {
         vec2 nw = -axes.zw;
         float toward = dot(light_dir.xz, nw);
         if (toward < 1e-3 || shell.x < 0.5) return 0.0;
@@ -910,20 +920,28 @@ let ROOM_FRAG = """
             for (int i = 1; i < 3; i++) {
                 if (float(i) < shell.x && abs(along - shell_mids[i]) < abs(along - mid)) mid = shell_mids[i];
             }
-            lets *= casement(vec2(along - mid, e.y - shell.z) / metre, (0.003 * metre + 0.0046 * t) / metre, slope);
+            vec2 w = vec2(along - mid, e.y - shell.z) / metre;
+            float sharp = casement(w, (0.003 * metre + 0.0046 * t) / metre, slope);
+            if (soft > 0.03) {
+                bool box = shell_case.x > 0.5;
+                float wide = overlap(w.x, soft, -BOX_JAMB, BOX_JAMB)
+                           * overlap(w.y, soft, shell_niche.y + (box ? BOX_FOOT : 0.03), shell_niche.y + shell_niche.z - (box ? BOX_HEAD : 0.06));
+                sharp = mix(sharp, wide * LACE_GLAZED, smoothstep(0.03, 0.15, soft));
+            }
+            lets *= sharp;
         }
         float fresnel = 0.04 + 0.96 * pow(1.0 - toward, 5.0);
         float pane = (1.0 - fresnel) * (1.0 - fresnel);
         return lets * pane * pane;
     }
-    vec3 niche_lining(vec3 q, vec3 n) {
+    vec3 niche_lining(vec3 q, vec3 n, float soft) {
         float metre = shell.w;
         vec2 nw = -axes.zw;
         vec3 out_w = vec3(nw.x, 0.0, nw.y);
         float d = dot(q.xz, nw);
         float a = max(shell.y + shell_glass.x - d, 0.0);
         float b = max(d - shell.y, 0.0);
-        float across = (n.y != 0.0 ? shell_niche.z : 2.0 * shell_niche.x) * metre;
+        float across = mix(2.0 * shell_niche.x, shell_niche.z, abs(n.y)) * metre;
         float fr = 0.5 - 0.5 * b / sqrt(b * b + across * across);
         // The glass seen from q spans the angles from the lining's normal φ0 = atan(a / W) to a
         // right angle, each ½ cos φ dφ of q's view; past the inner pane, the box window's
@@ -950,91 +968,177 @@ let ROOM_FRAG = """
         vec3 window = room_irradiance(vec3(dot(pane.xz, axes.xy), pane.y, dot(pane.xz, axes.zw)), out_w);
         vec3 room = room_irradiance(vec3(dot(face.xz, axes.xy), face.y, dot(face.xz, axes.zw)), -out_w);
         float nol = max(dot(n, light_dir.xyz), 0.0);
-        vec3 sun = nol > 0.0 ? room_sun_color(room_sun.x) * (light_dir.w * shell_sun.y * nol / PI * niche_sun(q + n * 0.01 * metre)) : vec3(0.0);
+        vec3 sun = nol > 0.0 ? room_sun_color(room_sun.x) * (light_dir.w * shell_sun.y * nol / PI * niche_sun(q + n * 0.01 * metre, soft)) : vec3(0.0);
         return NICHE_ALBEDO * ((through + by_cavity) * window + fr * room + sun) / (1.0 - NICHE_ALBEDO * fo);
     }
-    // What r from p sees where it meets the window wall's face at hw: the niche goes on behind
-    // the face, so within a niche's outline r reaches the glass (the map there) or first
-    // meets a reveal, the sill or the head (their limewash in the room's light and the sun).
-    // The map from the room's middle sees the glass and the view out there, which a point
-    // near the wall, looking along it, sees only at the niche's side. Both outlines as soft as
-    // the lobe is wide where r meets them.
-    vec3 refl_wall(vec3 p, vec3 r, vec3 hw, float alpha) {
-        vec3 wall = refl_at(p, hw, alpha);
-        float metre = shell.w;
-        vec2 nw = -axes.zw;
-        float toward = max(dot(r.xz, nw), 1e-3);
-        float along = dot(hw.xz, axes.xy);
-        float mid = shell_mids[0];
-        for (int i = 1; i < 3; i++) {
-            if (float(i) < shell.x && abs(along - shell_mids[i]) < abs(along - mid)) mid = shell_mids[i];
-        }
+    // How wide a lobe alpha wide is where r meets the window wall's planes t along it: its half
+    // widths in metres along the wall and up it, the lobe's cone stretched as slant as r meets
+    // the wall (a grazing look at the wall spreads it far along it).
+    vec2 lobe_spread(vec3 r, float t, float alpha) {
+        float s = 0.005 + alpha * t / shell.w;
+        float stretch = 1.0 / max(dot(r.xz, -axes.zw), 0.1);
+        vec2 u = vec2(dot(r.xz, axes.xy), r.y);
+        u /= max(length(u), 1e-4);
+        return s * sqrt(vec2(stretch * stretch * u.x * u.x + u.y * u.y, stretch * stretch * u.y * u.y + u.x * u.x));
+    }
+    // How much of a footprint at `along` (world units) and y (metres up from the floor), s its
+    // half widths, falls in each window's niche outline (its arch's head where the footprint's
+    // middle is): one share a window, so the windows' light stays as large as the footprint
+    // takes in, however wide the lobe. At the glass, `shift` (metres) is how far r has moved
+    // along the wall and up since the face: the outline there is the opening's own and the
+    // face's moved by it, as the niche's sides hide the rest.
+    vec3 niche_cover(float along, float y, vec2 s, vec2 shift) {
         float half_w = shell_niche.x;
         float rise = shell_niche.w;
         float radius = (half_w * half_w + rise * rise) / (2.0 * rise);
         float arch_mid = shell_niche.y + shell_niche.z + rise - radius;
-        vec2 w = vec2(along - mid, hw.y - shell.z) / metre;
-        float head = arch_mid + sqrt(max(radius * radius - w.x * w.x, 0.0));
-        float soft = 0.01 + alpha * length(hw - p) / metre;
-        float inside = smoothstep(-soft, soft, min(half_w - abs(w.x), min(w.y - shell_niche.y, head - w.y)));
-        if (inside < 0.001) return wall;
+        vec3 c = vec3(0.0);
+        for (int i = 0; i < 3; i++) {
+            if (float(i) < shell.x) {
+                float x = (along - shell_mids[i]) / shell.w;
+                float xc = clamp(x, -half_w, half_w);
+                float xf = clamp(x - shift.x, -half_w, half_w);
+                float top = min(sqrt(max(radius * radius - xc * xc, 0.0)), sqrt(max(radius * radius - xf * xf, 0.0)) + shift.y);
+                c[i] = overlap(x, s.x, max(-half_w, shift.x - half_w), min(half_w, shift.x + half_w))
+                     * overlap(y, s.y, shell_niche.y + max(shift.y, 0.0), arch_mid + top);
+            }
+        }
+        return c;
+    }
+    // What r from p sees where its lobe meets the window wall, `base` the map where r meets the
+    // room's box: the niche goes on behind the face, so the share of the lobe's footprint inside
+    // a niche's outline reaches the glass (the map there and the view out) or first meets a
+    // reveal, the sill or the head (their limewash in the room's light and the sun). The map from
+    // the room's middle sees the glass and the view out there, which a point near the wall,
+    // looking along it, sees only at the niche's side. Each window's share is the footprint's
+    // overlap with its outline, so a wide lobe takes in a window's light by its size, not as a
+    // soft-edged copy of it.
+    vec3 refl_wall(vec3 p, vec3 r, vec3 base, float alpha) {
+        float metre = shell.w;
+        vec2 nw = -axes.zw;
+        float toward = dot(r.xz, nw);
+        if (toward < 1e-3) return base;
         float t_face = (shell.y - dot(p.xz, nw)) / toward;
         float t_glass = (shell.y + shell_glass.x - dot(p.xz, nw)) / toward;
+        vec3 hw = p + r * t_face;
         vec3 g = p + r * t_glass;
-        vec2 wg = vec2(dot(g.xz, axes.xy) - mid, g.y - shell.z) / metre;
-        float soft_g = 0.01 + alpha * length(g - p) / metre;
-        float glass = smoothstep(-soft_g, soft_g, min(half_w - abs(wg.x), min(wg.y - shell_niche.y, head - wg.y)));
+        vec3 inside = niche_cover(dot(hw.xz, axes.xy), (hw.y - shell.z) / metre, lobe_spread(r, t_face, alpha), vec2(0.0));
+        float in_all = min(inside.x + inside.y + inside.z, 1.0);
+        if (in_all < 0.001) return base;
+        vec2 sg = lobe_spread(r, t_glass, alpha);
+        float along_g = dot(g.xz, axes.xy);
+        float yg = (g.y - shell.z) / metre;
+        vec3 glass = min(niche_cover(along_g, yg, sg, vec2(along_g - dot(hw.xz, axes.xy), g.y - hw.y) / metre), inside);
+        float half_w = shell_niche.x;
+        float rise = shell_niche.w;
+        float radius = (half_w * half_w + rise * rise) / (2.0 * rise);
+        float arch_mid = shell_niche.y + shell_niche.z + rise - radius;
+        // The view out each glass shows of the footprint: the outside that way through the
+        // glazing (outside_map, the lower sash or the upper lights over the transom), else the
+        // view's one light through the casements' glazed share, toward its mean (LACE_GLAZED)
+        // once the footprint is wider than the bars' pitch.
+        float to_mean = smoothstep(0.03, 0.15, min(sg.x, sg.y));
+        vec3 view = vec3(0.0);
+        // The niche's sides seen, by their shares: one lookup of the lining's light, in the
+        // niche that takes most of the footprint, at its sides' point and facing by their shares
+        // (the light volume's cells change sharply between the niches, in the wall).
+        vec3 lining_at = vec3(0.0);
+        vec3 lining_n = vec3(0.0);
+        float lining_w = 0.0;
+        float lining_most = 0.0;
+        float soft = max(sg.x, sg.y) * metre;
+        float ra = dot(r.xz, axes.xy);
+        for (int i = 0; i < 3; i++) {
+            if (glass[i] > 0.001) {
+                vec2 wg = vec2(clamp((along_g - shell_mids[i]) / metre, -half_w, half_w), clamp(yg, shell_niche.y, shell_niche.y + shell_niche.z));
+    #ifdef OUTSIDE_MAP
+                vec3 l = vec3(0.0, shell.z + wg.y * metre, 0.0);
+                l.xz = axes.xy * (shell_mids[i] + wg.x * metre) + nw * (shell.y + shell_glass.x);
+                l = normalize(l - p);
+                float az = (degrees(atan(-dot(l.xz, axes.xy), dot(l.xz, nw))) + 85.0) / 170.0;
+                float el = clamp((degrees(asin(clamp(l.y, -1.0, 1.0))) + 30.0) / 120.0, 0.5 / 24.0, 23.5 / 24.0);
+                float upper = clamp((yg - (shell_niche.y + shell_niche.z * 2.0 / 3.0)) / (2.0 * sg.y) + 0.5, 0.0, 1.0);
+                view += glass[i] * mix(texture(outside_map, vec2(az, el * 0.5)).rgb, texture(outside_map, vec2(az, (el + 1.0) * 0.5)).rgb, upper);
+    #else
+                view += glass[i] * mix(casement(wg, 0.01 + min(sg.x, sg.y), vec2(0.0)), LACE_GLAZED, to_mean) * lace_light.rgb / max(params.x * shade.w, 1e-3);
+    #endif
+            }
+            if (inside[i] - glass[i] > 0.001) {
+                // The niche's sides past the face: the reveal r heads for, and the sill or the head
+                // taken flat at its height where the line entered, each by the share of the lobe's
+                // lines that meet it first (as soft as the footprint is wide); where the line
+                // reaches the glass first, the side at the glass's foot.
+                float mid = shell_mids[i];
+                float x = clamp((dot(hw.xz, axes.xy) - mid) / metre, -half_w, half_w);
+                float head = arch_mid + sqrt(max(radius * radius - x * x, 0.0));
+                float sx = 1e6;
+                vec3 nx = vec3(0.0);
+                if (abs(ra) > 1e-5) {
+                    sx = ((mid + sign(ra) * half_w * metre) - dot(p.xz, axes.xy)) / ra;
+                    nx = -sign(ra) * vec3(axes.x, 0.0, axes.y);
+                }
+                float sy = 1e6;
+                vec3 ny = vec3(0.0);
+                if (abs(r.y) > 1e-5) {
+                    sy = (shell.z + (r.y < 0.0 ? shell_niche.y : head) * metre - p.y) / r.y;
+                    ny = vec3(0.0, r.y < 0.0 ? 1.0 : -1.0, 0.0);
+                }
+                float by_reveal = smoothstep(-soft, soft, sy - sx);
+                // The lining's light changes fast over it (the glass's share of its view, the
+                // probes by the glass): a footprint as wide as the niche takes each side at its
+                // middle.
+                float to_middle = smoothstep(0.0, half_w, soft / metre);
+                vec2 depth = axes.zw * -(shell.y + 0.5 * shell_glass.x);
+                vec3 reveal_mid = vec3(0.0, shell.z + (shell_niche.y + 0.5 * shell_niche.z) * metre, 0.0);
+                reveal_mid.xz = axes.xy * (mid + sign(ra) * half_w * metre) + depth;
+                vec3 flat_mid = vec3(0.0, shell.z + (r.y < 0.0 ? shell_niche.y : arch_mid + radius) * metre, 0.0);
+                flat_mid.xz = axes.xy * mid + depth;
+                float w = inside[i] - glass[i];
+                if (w > lining_most) {
+                    lining_most = w;
+                    lining_at = mix(mix(p + r * clamp(sy, t_face, t_glass), flat_mid, to_middle), mix(p + r * clamp(sx, t_face, t_glass), reveal_mid, to_middle), by_reveal);
+                    lining_n = mix(ny, nx, by_reveal);
+                }
+                lining_w += w;
+            }
+        }
+        float glass_all = min(glass.x + glass.y + glass.z, in_all);
         // At the glass the map holds the casements' members over black (refl_pass draws no
-        // view out), and the view out's light (lace_light, back in the room's units) shows
-        // through their glazed share.
-        vec3 seen = vec3(0.0);
-        if (glass > 0.001) {
-            vec3 view = lace_light.rgb / max(params.x * shade.w, 1e-3);
-            seen = (refl_at(p, g, alpha) + view * casement(wg, soft_g, vec2(0.0))) * glass;
-        }
-        if (glass < 0.999) {
-            // The first of the niche's sides the line crosses past the face: a reveal, the
-            // sill, or the head taken flat at its height where the line entered.
-            float ra = dot(r.xz, axes.xy);
-            float s = t_glass;
-            vec3 n = vec3(0.0, 0.0, 0.0);
-            if (abs(ra) > 1e-5) {
-                float sx = ((mid + sign(ra) * half_w * metre) - dot(p.xz, axes.xy)) / ra;
-                if (sx > t_face && sx < s) { s = sx; n = -sign(ra) * vec3(axes.x, 0.0, axes.y); }
-            }
-            if (r.y < -1e-5) {
-                float sy = (shell.z + shell_niche.y * metre - p.y) / r.y;
-                if (sy > t_face && sy < s) { s = sy; n = vec3(0.0, 1.0, 0.0); }
-            } else if (r.y > 1e-5) {
-                float sy = (shell.z + head * metre - p.y) / r.y;
-                if (sy > t_face && sy < s) { s = sy; n = vec3(0.0, -1.0, 0.0); }
-            }
-            seen += niche_lining(p + r * s, n) * (1.0 - glass);
-        }
-        return mix(wall, seen, inside);
+        // view out), and the view out shows through both panes, each pane's two faces taking
+        // Schlick's Fresnel at r's incidence (niche_sun's) over straight on: at a slant the glass
+        // lets little through.
+        float fresnel = 0.04 + 0.96 * pow(1.0 - toward, 5.0);
+        float pane = (1.0 - fresnel) * (1.0 - fresnel) / (0.96 * 0.96);
+        vec3 seen = glass_all > 0.001 ? refl_at(p, g, alpha) * glass_all + view * (pane * pane) : vec3(0.0);
+        vec3 lining = lining_w > 0.001 ? niche_lining(lining_at, lining_n / max(length(lining_n), 1e-4), soft / metre) * lining_w : vec3(0.0);
+        return base * (1.0 - in_all) + seen + lining;
     }
     // The share of the lace open square on (room_light's 1 - LACE_COVER).
     const float LACE_OPEN = 0.59;
-    // What r from p sees past the lace's plane (shell_glass.z out of the wall): where a panel
-    // hangs there (lace_edges), the cloth's own light (the map at it: the probe sees the cloth
-    // there too, over no view out) and what it lets through of `behind` (refl_wall's); as
-    // soft as the lobe is wide there.
+    // What r from p sees past the lace's plane (shell_glass.z out of the wall): the share of the
+    // lobe's footprint there on a panel (lace_edges, each window's two), the cloth's own light
+    // (the map at it: the probe sees the cloth there too, over no view out) and what it lets
+    // through of `behind` (refl_wall's).
     vec3 refl_lace(vec3 p, vec3 r, float alpha, vec3 behind) {
         float metre = shell.w;
         vec2 nw = -axes.zw;
-        float toward = max(dot(r.xz, nw), 1e-3);
+        float toward = dot(r.xz, nw);
+        if (toward < 1e-3) return behind;
         float t = (shell.y - shell_glass.z - dot(p.xz, nw)) / toward;
         if (t <= 0.0) return behind;
         vec3 c = p + r * t;
         float along = dot(c.xz, axes.xy);
-        float mid = shell_mids[0];
-        for (int i = 1; i < 3; i++) {
-            if (float(i) < shell.x && abs(along - shell_mids[i]) < abs(along - mid)) mid = shell_mids[i];
+        float y = (c.y - shell.z) / metre;
+        vec2 e = lace_edges(y);
+        vec2 s = lobe_spread(r, t, alpha);
+        float on = 0.0;
+        for (int i = 0; i < 3; i++) {
+            if (float(i) < shell.x) {
+                float x = (along - shell_mids[i]) / metre;
+                on += overlap(x, s.x, e.x, e.y) + overlap(x, s.x, -e.y, -e.x);
+            }
         }
-        vec2 w = vec2(along - mid, c.y - shell.z) / metre;
-        vec2 e = lace_edges(w.y);
-        float soft = 0.01 + alpha * t / metre;
-        float on = smoothstep(-soft, soft, min(min(abs(w.x) - e.x, e.y - abs(w.x)), min(w.y - 0.05, 3.7 - w.y)));
+        on = min(on, 1.0) * overlap(y, s.y, 0.05, 3.7);
         return on > 0.001 ? mix(behind, refl_at(p, c, alpha) + behind * LACE_OPEN, on) : behind;
     }
     #endif
@@ -1052,7 +1156,10 @@ let ROOM_FRAG = """
         float ty = abs(lr.y) < 1e-4 ? big : ((lr.y > 0.0 ? room_heights.x : shell.z) - lp.y) / lr.y;
         float t = max(min(tx, min(ty, tz)), 0.0);
     #ifdef SHELL_WINDOWS
-        if (window_wall && t == tz && lr.z < 0.0 && shell.x > 0.5) return refl_lace(p, r, alpha, refl_wall(p, r, p + r * t, alpha));
+        // Toward the window wall its niches and lace take their share of the lobe wherever r meets
+        // the box, so the windows' light doesn't end where r turns from the wall to the floor or
+        // the ceiling.
+        if (window_wall && lr.z < 0.0 && shell.x > 0.5) return refl_lace(p, r, alpha, refl_wall(p, r, refl_at(p, p + r * t, alpha), alpha));
     #endif
         return refl_at(p, p + r * t, alpha);
     }
@@ -1106,7 +1213,7 @@ let ROOM_FRAG = """
                 // lace_shade.w of the room's on through.
                 vec3 out_w = vec3(nw.x, 0.0, nw.y);
                 vec3 lc = vec3(dot(c.xz, axes.xy), c.y, dot(c.xz, axes.zw));
-                vec3 sun_w = room_sun_color(room_sun.x) * (light_dir.w * shell_sun.y * max(dot(out_w, light_dir.xyz), 0.0) / PI * niche_sun(c));
+                vec3 sun_w = room_sun_color(room_sun.x) * (light_dir.w * shell_sun.y * max(dot(out_w, light_dir.xyz), 0.0) / PI * niche_sun(c, 0.0));
                 vec3 cloth = srgb(lace_thread.rgb) * mix(lace_back.rgb + sun_w, room_irradiance(lc, -out_w), lace_shade.w);
                 seen = mix(seen, cloth + seen * LACE_OPEN, on);
             }
@@ -1129,7 +1236,7 @@ let ROOM_FRAG = """
                 s = sy;
                 n = vec3(0.0, r.y > 0.0 ? -1.0 : 1.0, 0.0);
             }
-            seen += niche_lining(p + r * min(s, t_face), n) * (1.0 - inside);
+            seen += niche_lining(p + r * min(s, t_face), n, 0.0) * (1.0 - inside);
         }
         return seen;
     }

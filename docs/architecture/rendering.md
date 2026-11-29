@@ -865,7 +865,10 @@ it) and a CPU tracer for points and probes (`tools/path_trace.goose`).
   map holds no view out: where a ray from the surface reaches a window's glass through its
   niche, the view's light is added there, and on the walls a ray into a niche that misses
   the glass meets its reveal, sill or head, and a ray past a lace panel sees the cloth and
-  what it lets through. The niche's lining is lit by the shares of its view the glass, the
+  what it lets through. On the walls each window, its glass and its lace count by the share
+  of the lobe's footprint they cover (the lobe's width at that distance, stretched along the
+  wall at a slant), the glass's share narrowed by the reveals, its view the outside's by
+  direction through both panes at the ray's incidence. The niche's lining is lit by the shares of its view the glass, the
   niche's mouth and the lining across fill (`niche_lining`): the window's light through
   both panes at the glass's angle and past the box window's cavity, the room's from the
   probe at the mouth, and the sun through both casements as the point sees it. On the coated floor the view's light
