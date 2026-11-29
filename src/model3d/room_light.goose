@@ -563,6 +563,52 @@ fn under_chairs(a: float3, b: float3) -> bool {
     return false;
 }
 
+// What the legs under the chairs' seats and the table's top let through (chairs_in_bake): each
+// chair's legs a ring of the seat's radius to its height, the table's four legs a ring of
+// TABLE_LEGS to TABLE_KNEE, each crossing letting LEGS_LET through; the table's column and urn
+// a post of TABLE_POST to the top.
+let TABLE_POST: f32 = 0.1;
+let TABLE_LEGS: f32 = 0.3;
+let TABLE_KNEE: f32 = 0.3;
+let LEGS_LET:   f32 = 0.5;
+fn legs_let(t: float4, a: float3, b: float3) -> f32 {
+    guard chairs_in_bake else { return 1.0; }
+    let tc = float2 { t.x + table_off.x, t.y + table_off.y };
+    guard a.z < t.w || b.z < t.w else { return 1.0; }
+    guard ring_crossings(a, b, tc, TABLE_POST, t.w) == 0 && !inside_post(a, tc, TABLE_POST, t.w) && !inside_post(b, tc, TABLE_POST, t.w) else { return 0.0; }
+    var n = ring_crossings(a, b, tc, TABLE_LEGS, TABLE_KNEE);
+    for c in chair_seats {
+        if c.z > 0.0 { n += ring_crossings(a, b, float2 { c.x, c.y }, c.z, CHAIR_SEAT_UP); }
+    }
+    var lets: f32 = 1.0;
+    for i in n { lets *= LEGS_LET; }
+    return lets;
+}
+fn inside_post(p: float3, c: float2, r: f32, top: f32) -> bool {
+    p.z < top && (p.x - c.x) * (p.x - c.x) + (p.y - c.y) * (p.y - c.y) < r * r
+}
+// How many times the segment a to b crosses the circle of radius r round c (the plan's) below
+// height top.
+fn ring_crossings(a: float3, b: float3, c: float2, r: f32, top: f32) -> i64 {
+    guard a.z < top || b.z < top else { return 0; }
+    var t0: f32 = 0.0;
+    var t1: f32 = 1.0;
+    if a.z >= top { t0 = (top - a.z) / (b.z - a.z); }
+    if b.z >= top { t1 = (top - a.z) / (b.z - a.z); }
+    let d = float2 { b.x - a.x, b.y - a.y };
+    let f = float2 { a.x - c.x, a.y - c.y };
+    let qa = max(dot(d, d), 1e-9);
+    let qb = dot(f, d);
+    let disc = qb * qb - qa * (dot(f, f) - r * r);
+    guard disc > 0.0 else { return 0; }
+    let root = sqrt(disc);
+    var n = 0;
+    let ta = (-qb - root) / qa;
+    let tb = (-qb + root) / qa;
+    if ta >= t0 && ta <= t1 { n++; }
+    if tb >= t0 && tb <= t1 { n++; }
+    return n;
+}
 // Whether the segment a to b crosses the table's top (a disc at its height; t its middle,
 // radius and height) or a chair's seat (under_chairs).
 fn under_table(t: float4, a: float3, b: float3) -> bool {
@@ -1176,7 +1222,7 @@ fn direct_into(sun: Sun, patches: Patch[BINS]&, count: i64, patch_niche: i64[BIN
             if p.y < lace_y && in_lace(o, c) { lets = lace_passes(c.z, v); }
         }
         guard !under_table(sun.table, p, s) else { continue; }
-        lets = lets * sky_through(sky_ij[si] % SKY_X, sky_ij[si] / SKY_X, v);
+        lets = lets * legs_let(sun.table, p, s) * sky_through(sky_ij[si] % SKY_X, sky_ij[si] / SKY_X, v);
         let r2 = max(dot(v, v), near2);
         let r = sqrt(r2);
         take(g, f, sky_along(sun, v) * (sky_scale * lets * sky_area[si] * (v.y / r) / r2), v / r);
@@ -1904,7 +1950,7 @@ fn seen_through(t: float4, wins: room_shell::Opening[3]&, a: float3, ka: i64, b:
         if room.y < lace_y && in_lace(o, c) { lets = lace_passes(c.z, v); }
     }
     guard !under_table(t, a, b) else { return 0.0; }
-    return lets;
+    return lets * legs_let(t, a, b);
 }
 
 // A colour taken part of the way to grey, as the sun's patches are (bounce_grey).

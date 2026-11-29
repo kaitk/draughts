@@ -2608,6 +2608,12 @@ to be is in tasks 042, 059, 071, 081, and 086.
   their wall don't take 10 to 25% of the next layer in, about twice as bright. The wainscot
   at the reference view 1.19 → 1.10 of Cycles'. Rejected: a hard snap (a step across
   mouldings), and the niches too (their reveals took the walled probes' neighbours).
+- The legs under the chairs' seats and the table's top hide part of what lies past them in
+  the bake (2026-11-29, task 122; `room_light::legs_let`, under `--light physical`): each
+  chair's legs a ring of the seat's radius, the table's a ring of 0.3 m to 0.3 m up, each
+  crossing letting half through, the table's column a solid post. The close view's blocks by
+  the chairs' feet 3.19 → 1.21 of Cycles', the low view's 2.63 → 1.81. Rejected: solid posts
+  of the seats' radius, which put the rug under each seat in the dark.
 - Open: at rest the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3 (task 042).
 

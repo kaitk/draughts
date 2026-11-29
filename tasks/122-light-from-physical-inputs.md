@@ -486,7 +486,26 @@ Numbers are the app over Cycles in linear light at the reference view under the 
     tracer's don't (under the table 0.048 against 0.0007, by chair 1 0.019 against 0.0006).
     Lines from the rug to the windows pass under the table's top's disc and beside the seats'
     discs; in the tracer the chairs' legs, the table's base and feet stop them (some probes
-    lie inside a foot). Left: the table's base and the chairs' footprints as occluders.
+    lie inside a foot). Done (below).
+  - The legs as occluders (2026-11-29, `room_light::legs_let`, under `--light physical`):
+    each chair's legs a ring of its seat's radius to the seat, the table's legs a ring of 0.3
+    m to 0.3 m up, each crossing letting 0.5 through, the table's column and urn a post of 0.1
+    m to the top; a probe inside a ring sees out through it once. A first try with solid
+    posts of the seats' radius put the probes under the seats at 0 (the tracer's 0.005 to
+    0.021). Against the tracer at the rug's probes: by chair 0 3.08 → 1.53, by chair 1 6.13 →
+    2.39, under the table 12.6 → 7.2 (that probe likely inside the base in the tracer).
+    Through the camera (after e68ae867): the close view's blocks by the chairs' feet 3.19 →
+    1.21, 2.48 → 1.52, 1.83 → 1.17, its median 1.14 → 1.03 (error ×1.45 → ×1.35); the low
+    view's 2.63 → 1.81 (median 1.13 → 1.07); the reference view's rug blocks 1.80 → 1.22 and
+    1.90 → 1.46; the stove view's 1.67 → 1.33. Moved away by more than 0.1 stops: the close
+    view's (3,2) 1.07 → 0.86 and two at 0.78 → 0.71, 0.65 → 0.61, the low view's 0.97 → 0.83
+    and 0.98 → 0.88, the reference view's 0.99 → 0.90. The bake 442 → 498 ms.
+- The room view's block (0,0) at 2.92 of Cycles: the right window's upper lights and lace
+  seen from the far corner at a grazing angle. The app's lace there is near white and opaque,
+  Cycles' thin with the sky through it. It is the lace's look at a slant (task 124), not the
+  bake. Recorded.
+- The stove trial stays parked until the new stove comes.
+- The walls' spill: the Metal System Trace not run (this session's budget).
   - A second bounce (`--bounces 2`, the bake inside the tracer, 560 probes): away from the
     window wall 0.79 → 0.84 of the tracer, up 0.90 → 0.99, down 0.94 → 0.98, toward the
     windows 1.01 → 1.07; about 20 ms. It closes a quarter of the walls' gap: not made the
