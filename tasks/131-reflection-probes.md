@@ -95,6 +95,19 @@ The floor's wax reads the baked map; nothing else does yet. `--refl off` gives t
     7.6–11.9 and darker. `room_wide` without the old albedo alone: rods 195,164,129 (B/G 0.62,
     the niche's probes see the sky), highlights 1.6. So the hardware keeps `niche_seen` until
     the niche's probes' light (too blue and bright toward the room) is settled.
+    Where the highlights on the map come from (debug builds writing each pixel's reflected
+    light, its reflected share, the niche step's room share, roughness): the top 5% of the
+    brass's pixels are 91–95% reflection, and 79% (handle) to 87% (rods from below) of them
+    are rays that meet the niche's lining, which is 10–15% of the brass's pixels. There the
+    reflected light's median is 0.66 and 1.02 against 0.016–0.018 where the ray leaves into
+    the room: 40 to 60 times. Cycles' panorama from the handle has the lining sideways about 3
+    to 4 times its room at eye height (0.076 against 0.027 green). Not the sun on the lining
+    (without it the handle's 95th percentile over the median is 15.5 against 17.7), nor the
+    roughness (the highlights' mean 0.44–0.47, all 0.49–0.51), nor the map's level. The lining
+    is read where these grazing rays meet it, at the hardware's own depth, beside the glass,
+    where the niche's probes see the sky through it; the lace session's check (1.42× Cycles in
+    shade) was of the lining as a whole. So the lining's light by the glass, not the lookup,
+    makes the sparkle; not committed.
 - [ ] 5. Phones (its size, the A33), ngfx at parity, the bake's time; the decision and the
   architecture docs.
 
