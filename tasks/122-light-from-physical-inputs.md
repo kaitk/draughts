@@ -83,6 +83,12 @@ toward the windows 1.01, down 0.93, up 0.90, away from the window wall 0.77.
   against Cycles' 0.09; the apron 2.2 times, the back's front pad 1.7 times, its G and B 2 to
   3 times, R 1.1 to 1.7), the far chair's side 0.71; a longer reach for the props' own
   occlusion (1 m) darkened all of it alike and left the colour.
+  Against the tracer at the near chair's faces (`build/notes/chair-sides/`, second section):
+  the side 0.96, the rail 0.97, the front pad 1.70 of its light, B/R 1.6 to 2.4 times its.
+  In free air, facing away from the windows, the narrowed L2 is 0.89 of the tracer at the
+  median (×1.46 error, ×8.1 before) but 1.58 times as blue: the windows' sky spread by three
+  bands. The pad faces the table, which hides the windows; the open part dims every direction alike.
+  Waiting on a design call: the windows' sky per pixel out of the L2 probes, or occlusion by direction.
 - The chairs' wood 0.56 to 0.70 of Cycles' light (up 0.31), the tracer against Cycles by
   task 120's measure, below its 0.8 to 1.6 in the props' shade; the table's top away from
   the window 0.57, its base 0.64 to 0.86.
