@@ -2,7 +2,9 @@
 // against. Every triangle of the shell, the window's glass and lace, the games table and
 // its two chairs, made by model3d as the light tuner makes them at its default placement
 // (the sun at azimuth 0 and 15 degrees up, the window wall turned 12 degrees, the table 25,
-// the chairs on the rug; the sun as --light physical's autumn, room_scene::sun_take). Lambertian surfaces with room_light's albedos; the sun by a
+// the chairs on the rug; the sun and the light from outside as --light physical's autumn air,
+// model3d::outside_light, --air-clear the one sky colour and room_scene::sun_take before it).
+// Lambertian surfaces with room_light's albedos; the sun by a
 // shadow ray at every hit toward a point of its disc (0.53 degrees across, as Cycles'),
 // through the panes and the lace; the sky's radiance for a ray leaving through a window's
 // outer opening, past both casements (their panes, frames and bars); up to 10 bounces. The
@@ -17,7 +19,7 @@
 //   build/path_trace points [--samples 4096] [--backs on|off] [--sun-clear] [--box-window on|off (task 127's
 //       window; on; off window B, to be dropped)]
 //   build/path_trace picture VIEW [--size 480x270] [--samples 64] [--light] [--exposure EV (1.4)] [--backs on|off]
-//       [--out build/path_traced/VIEW] [--sun-clear]
+//       [--out build/path_traced/VIEW] [--sun-clear] [--air-clear]
 // --sun-clear: the clear sky's sun at its own height's colour, as before the autumn haze.
 //
 // points: named points on the chairs and the table, each its height, the light without the
@@ -140,12 +142,31 @@ fn add_mesh(verts: mesh::Vertex[>..]&, indices: u32[>..]&, which: i64) {
     }
 }
 
+// The sky's radiance outside along d (the world's): one colour, or by direction under the air.
+var air = true;
+var air_sun = default<room_light::Sun>();
+fn sky_toward(d: float3) -> float3 {
+    guard air else { return sky; }
+    let r = to_room(d);
+    return room_light::sky_along(air_sun, float3 { -r.x, -r.z, r.y });
+}
 fn build_scene() {
     let light = room_scene::light_of(float2 { 0.0, 15.0 }, 12.0);
     axes = light.axes;
     toward_sun = light.toward;
     sun_light = light.sun;
     sky = light.sky * rooms::AUTUMN.baked.x;
+    // Autumn's air, as the tuner's --light physical takes it (--season-air hazy): the sun the
+    // sky model's, the light from outside by direction (room_light::sky_along).
+    if air {
+        let r = rooms::AUTUMN;
+        let key = rooms::color_of(r.key_color);
+        let y = 0.2126 * key.x + 0.7152 * key.y + 0.0722 * key.z;
+        sun_light = outside_light::AUTUMN_SUN * (y * r.key.z * r.shell_sun.y);
+        room_light::outside_on = true;
+        room_light::outside_table = outside_light::outside_of(0);
+        air_sun = room_light::Sun { float3_0, sun_light, light.sky, float4_0, rooms::AUTUMN.baked.x, 1.0 };
+    }
     room_shell::hang_lace(room_shell::LACE_HANG);
     room_shell::LIBRARY.table = table_at;
     let wall = room_shell::LIBRARY.walls[room_shell::WINDOW_WALL];
@@ -492,7 +513,7 @@ recursive fn radiance(o0: float3, d: float3, depth: i64) -> float3 {
     for step in 24 {
         let t = nearest(o, d);
         guard hit_tri >= 0 else {
-            if to_sky(o, d) { return sky * through; }
+            if to_sky(o, d) { return sky_toward(d) * through; }
             escapes += 1;
             return float3_0;
         }
@@ -723,7 +744,7 @@ fn shade(cam: Camera, d: float3, sums: f32[24]&, counts: f32[24]&) -> float3 {
     var through: f32 = 1.0;
     for step in 24 {
         let t = nearest(o, d);
-        guard hit_tri >= 0 else { return if to_sky(o, d) { sky * through } else { float3_0 }; }
+        guard hit_tri >= 0 else { return if to_sky(o, d) { sky_toward(d) * through } else { float3_0 }; }
         let k = hit_tri;
         let p = o + d * t;
         if kind[k] == GLASS {
@@ -962,7 +983,8 @@ fn main() {
     let t0 = clock();
     let backs_at = flag_at(argv, "--backs");
     casement_backs = !(backs_at > 0 && argv[backs_at] == "off");
-    for a in argv { if a == "--sun-clear" { room_scene::sun_take = float2 { 1.0, -1.0 }; } }
+    for a in argv { if a == "--sun-clear" { room_scene::sun_take = float2 { 1.0, -1.0 }; air = false; } }
+    for a in argv { if a == "--air-clear" { air = false; } }
     let box_at = flag_at(argv, "--box-window");
     room_shell::box_window_on = !(box_at > 0 && argv[box_at] == "off");
     build_scene();

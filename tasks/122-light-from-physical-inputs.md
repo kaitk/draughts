@@ -357,6 +357,24 @@ Numbers are the app over Cycles in linear light at the reference view under the 
   probes there 1.0 to 1.4 of the tracer's, so the tracer reads above Cycles at the far end).
   Next: why Cycles' oak is lighter than the app's (the export's stain), and the tracer against
   Cycles at the far end.
+- The CPU tracer on the season's air (2026-11-29; `tools/path_trace.goose` takes autumn's sun
+  and the outside's light by direction by default, `--air-clear` the one sky colour before):
+  its light against Cycles' light pass at the reference view, scaled on the floor's sun, 0.86
+  to 1.04 on the paper, wainscot, ceiling, floor, door and rug, B/G and R/G within 0.03 and
+  0.15 (the far wainscot 0.97, B/G 0.54 against 0.53); at the casement view the niche's lining
+  1.25 in shade and 0.96 lit, B/G 0.49 against 0.49. The props' light by part and facing
+  (task 120's measure) against Cycles': the table's top up 1.01, x- 0.91, away 0.57; the
+  table's base 0.64 to 0.86; the chairs' seats 0.75 to 1.04; the chairs' wood 0.56 to 0.70,
+  up 0.31 — below task 120's 0.8 to 1.6 in the props' shade, to look into.
+- The far wainscot's light and the niche's lining against Cycles through the app, with a
+  scratch build whose panelling and plaster are grey 0.5 (no coat, no sheen): the far
+  wainscot's light 1.1 to 1.7 of Cycles' across the box and bluer (B/G 0.46–0.65 against
+  0.34–0.58), the lining's 1.59 in shade and 1.10 lit (B/G 0.56 against 0.49). The tracer
+  agrees with Cycles there, so the surplus is the bake's: at the far end's probe column the
+  atlas 1.53 of the tracer toward the wall. The oak's colour: the tuner's `--ssao-view
+  diffuse` and `glossy` draw the walls without `PHYSICAL_COAT` (the old oak, no coat), so
+  their 0.048 was not the app's oak; from the grey build the app's oak under the physical light
+  is about 0.088 against Cycles' 0.075 at the far wainscot (1.17 times).
 - The niche's lining (2026-11-29, the casement view, Cycles at 128 samples): the app's plaster
   and paint there B/G 0.54 against 0.39 in shade, R/G 1.70 against 2.05; its light 0.75 of
   Cycles' in shade, 1.25 lit. The bake's niche probes against the tracer's at the same points:
