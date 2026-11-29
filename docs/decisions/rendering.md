@@ -2546,6 +2546,20 @@ to be is in tasks 042, 059, 071, 081, and 086.
   tracer's light, now 1.1; behind the lace 1.7, now 1.4. Its print's reflection is left: Cycles'
   paper in shade is 0.5 to 0.75 the print's gloss, much of it the lit lace, which the app's
   reflection doesn't hold.
+- The walls read the room's reflection map, and the map holds no view out (2026-11-29, task
+  124 with 131; `refl_pass`, ROOM_FRAG's `refl_look`, `refl_wall`, `refl_lace`,
+  `refl_glass_view`): the panelling's coat and the wallpaper's print take the map as the floor
+  does, its level narrowed by the surface's distance to what it sees over the map's middle's;
+  the view out's light is added only where a ray reaches the glass through its niche, the
+  niche's reveal, sill or head lit by the probes and the sun where it misses the glass, and the
+  lace panels' cloth where a ray passes them (the floor's four taps read the box, the view once
+  for their middle ray). From the room's middle the windows are large and near every
+  direction, so the map's levels carried their light into every lookup made near a wall
+  (5 to 9 times Cycles' 0.1 m before the pier). Replaces the walls' probes' wide light and the
+  map with the view out baked in. Against Cycles' glossy pass the print over each view's paper
+  0.51–0.95 → 0.73–0.97; the floor's glossy toward the windows 4.8 → 3.6 (window), 6.3 → 4.3
+  (low toward the glow), 3.6 → 2.0 (corner), 1.7 → 0.8 (low along the wall); about 1 to 2 ms a
+  frame at 3840 × 2160 on the Mac.
 - Open: at rest the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3 (task 042).
 

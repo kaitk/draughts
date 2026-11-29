@@ -789,7 +789,8 @@ fn refl_pass(own: Own&, g: render3d::Gpu&) {
         pass.color[0] = g.refl_face;
         gfx::begin_pass(pass);
         g.frame = f;
-        if render3d::outside_shown(g) { draw_outside(own, g, true); }
+        // No view out: behind the glass the map is black, and the lookups add the view's light
+        // where a ray from the surface reaches the glass (ROOM_FRAG's refl_wall).
         if render3d::table_shown(g) && render3d::table_in_room(g) && g.room_props {
             gfx::bind(g.refl_table);
             let ta, tn = render3d::wood_maps(g, render3d::WOOD_TABLE, g.table_albedo, g.table_normal);

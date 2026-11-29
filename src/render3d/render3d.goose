@@ -1821,8 +1821,9 @@ fn room_textures(g: Gpu&, group: i64, ssao: bool, planar: bool, mirror: bool = f
         if !window_group(group) { add_texture(t, pre_place_or_stand_in(g), g.linear); }
         if group == GROUP_METALS { add_texture(t, if g.brass_tile.id != 0 { g.brass_tile } else { g.crown_map }, g.aniso); }
     }
-    // The room's reflection on the floor under the physical light (refl_map), else a stand-in.
-    if group == GROUP_FLOOR && ssao && !planar && !mirror && physical_coat {
+    // The room's reflection on the floor and the walls under the physical light (refl_map), else
+    // a stand-in.
+    if (group == GROUP_FLOOR || group == GROUP_WALLS) && ssao && !planar && !mirror && physical_coat {
         add_texture(t, if g.refl_map.id != 0 { g.refl_map } else { g.crown_map }, g.planar_sampler);
     }
     if planar { add_texture(t, g.planar_map, g.planar_sampler); }
