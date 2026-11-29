@@ -72,6 +72,9 @@ this file's history (e591a1cb's file has them all). `--refl off` gives the box b
   parked, the user's choice.
 - The bake's floor reads lighter and more orange than the room's.
 - The floor's diffuse light by the near window's wainscot is half Cycles' (task 122).
+- Brass from afar overshoots 2.4 times in the corner and room views (the door lever glints gold, Cycles' dim brown); the window hardware 2.6 times in the grazing view under a window.
+- Speckled brass hinges.
+
 
 ## Handover
 

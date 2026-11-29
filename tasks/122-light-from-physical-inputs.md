@@ -101,6 +101,15 @@ toward the windows 1.01, down 0.93, up 0.90, away from the window wall 0.77.
 - The phone tier: the props' light a colour a vertex (`PROPS_VERTEX`), designed only.
 - Smaller: the bake's `PAPER_ALBEDO` the old mean; the engraved wallpaper mask, the user's
   call; the sunlit table top paler than Cycles' (AgX's shoulder).
+- The grazing view under a window runs bright, 1.29 times overall: shutter paint 1.75, stone sill 1.66, chairs 1.86 to 2.00, niche plaster 5.7.
+- The ceiling by the windows overshoots: the menu view's top strip 3.23 times, the niche arch in the lace view 1.94.
+- The paper and oak under the window in the menu view dark (0.65, 0.80); the paper bluer than Cycles' in the window-wall view (B/R 0.25 against 0.09).
+- The tie-back cord 3.03 times and grey-taupe instead of warm brown.
+- The table's top from afar 3.07 times.
+- Pale rings round the tree crowns against the sky (glow plus local adaptation); a hard bright point on the middle window's transom in the menu view.
+- The view out: trees 0.55 to 0.6 of Cycles', the lawn below the horizon 1.1 to 1.4.
+- Speckles down one lace fold.
+
 
 ## Handover
 
