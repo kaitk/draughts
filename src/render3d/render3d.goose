@@ -376,6 +376,9 @@ struct Gpu {
     window_ib:    Buffer,
     window_count: i64,
     lace_first:   i64,
+    lace_back:    i64,               // the lace's columns the other way along its grids, after window_count
+    lace_grids:   LaceGrid[LACE_GRIDS],
+    lace_grid_count: i64,
     room_glass:   Pipeline,
     room_lace:    Pipeline,
     room_vb:      Buffer,
@@ -1606,28 +1609,160 @@ fn by_group(room: corner_map::RoomVertex[>..]&, indices: u32[>..]&) -> i64[ROOM_
 // Where group k's indices end.
 fn group_end(g: Gpu&, k: i64) -> i64 { if k + 1 < ROOM_GROUPS { g.room_from[k + 1] } else { g.room_count } }
 
-// Separate the window mesh's glass and lace, keeping the original triangle order within
-// each range. The material is integral here, after the fold shade moved into the corner.
-fn window_indices_by_group(verts: corner_map::RoomVertex[>..]&, indices: u32[>..]&) -> i64 {
+// Separate the window mesh's glass and lace, the glass in the mesh's own order, the lace
+// laid out to be drawn back to front (lace_order). The material is integral here, after
+// the fold shade moved into the corner.
+fn window_indices_by_group(g: Gpu&, verts: corner_map::RoomVertex[>..]&, indices: u32[>..]&) {
     var sorted: u32[>..] = [];
-    var lace_first = 0;
-    for material in [surfaces::MAT_GLASS, surfaces::MAT_LACE] {
-        lace_first = sorted.len;
-        var i = 0;
-        while i < indices.len {
-            if verts[indices[i] as i64].mat == material {
-                for j in 0..3 { sorted.push(indices[i + j]); }
+    var lace: u32[>..] = [];
+    var i = 0;
+    while i < indices.len {
+        let mat = verts[indices[i] as i64].mat;
+        for j in 0..3 {
+            if mat == surfaces::MAT_GLASS { sorted.push(indices[i + j]); }
+            if mat == surfaces::MAT_LACE { lace.push(indices[i + j]); }
+        }
+        i += 3;
+    }
+    g.lace_first = sorted.len;
+    lace_order(g, verts, lace, sorted);
+    let n = indices.len;
+    indices[..].move_from(sorted[0..n]);
+    indices.append(sorted[n..]);
+}
+
+// The lace drawn back to front (task 124). It blends without writing depth, so a fold
+// drawn after one nearer the eye paints over it. Each panel is two grids of cells
+// (room_shell::put_lace: the hem's, then the rest), its columns side by side along the
+// wall and the eye always out in the room, so a column can hide only those between it and
+// the eye's foot on the wall. Each grid's columns go in twice, along the wall one way from
+// lace_first and the other way after window_count, and a draw takes those on each side of
+// the eye's foot from the way that ends there (lace_ranges), the panels farthest first.
+let LACE_GRIDS = 32;       // two a panel
+let LACE_GRID_COLS = 72;   // room_shell::HEM_COLS − 1, the most columns of cells
+struct LaceGrid {
+    first:  i64,                  // its columns one way along `axis`; the other way from first + Gpu.lace_back
+    column: i64,                  // a column's indices
+    cols:   i64,
+    axis:   float3,               // along the wall
+    along:  f32[LACE_GRID_COLS],  // the columns' middles along it, in the first way's order
+    top:    f32,                  // its highest point's height
+    middle: float3,               // its panel's middle, the grid of the rest's
+}
+
+// The lace's triangles (each panel's grids in the mesh's order, its cells row by row) into
+// out, after the glass: each grid's columns along its axis, then the same the other way.
+fn lace_order(g: Gpu&, verts: corner_map::RoomVertex[>..]&, lace: u32[>..]&, out: u32[>..]&) {
+    let hem = (room_shell::HEM_COLS - 1) * (room_shell::HEM_ROWS - 1) * 6;
+    let high = (room_shell::LACE_COLS - 1) * (room_shell::LACE_ROWS - 1) * 6;
+    if lace.len % (hem + high) != 0 || lace.len / (hem + high) * 2 > LACE_GRIDS { abort("render3d: the lace isn't the curtains' grids"); }
+    g.lace_grid_count = 0;
+    g.lace_back = lace.len;
+    var o = 0;
+    while o < lace.len {
+        let is_hem = g.lace_grid_count % 2 == 0;
+        let cols = if is_hem { room_shell::HEM_COLS } else { room_shell::LACE_COLS };
+        let rows = if is_hem { room_shell::HEM_ROWS } else { room_shell::LACE_ROWS };
+        let base = lace[o] as i64;
+        let row = base + (rows / 2) * cols;
+        let run = verts[row + cols - 1].pos - verts[row].pos;
+        var lg = default<LaceGrid>();
+        lg.first = out.len;
+        lg.column = (rows - 1) * 6;
+        lg.cols = cols - 1;
+        lg.axis = normalize(float3 { run.x, 0.0, run.z });
+        lg.top = verts[base].pos.y;
+        var order: i64[LACE_GRID_COLS] = [0; LACE_GRID_COLS];
+        var sum = float3_0;
+        for v in base..base + rows * cols {
+            sum = sum + verts[v].pos;
+            lg.top = max(lg.top, verts[v].pos.y);
+        }
+        lg.middle = sum * (1.0 / (rows * cols) as f32);
+        for i in lg.cols {
+            var a: f32 = 0.0;
+            for j in rows { a += dot(verts[base + j * cols + i].pos + verts[base + j * cols + i + 1].pos, lg.axis); }
+            a = a / (2 * rows) as f32;
+            var k = i;
+            while k > 0 && lg.along[k - 1] > a {
+                lg.along[k] = lg.along[k - 1];
+                order[k] = order[k - 1];
+                k--;
             }
-            i += 3;
+            lg.along[k] = a;
+            order[k] = i;
+        }
+        for k in lg.cols {
+            for j in rows - 1 {
+                let c = o + (j * lg.cols + order[k]) * 6;
+                for t in 6 { out.push(lace[c + t]); }
+            }
+        }
+        if !is_hem { g.lace_grids[g.lace_grid_count - 1].middle = lg.middle; }
+        g.lace_grids[g.lace_grid_count] = lg;
+        g.lace_grid_count++;
+        o += if is_hem { hem } else { high };
+    }
+    for k in g.lace_grid_count {
+        let lg = g.lace_grids[k];
+        var c = lg.cols - 1;
+        while c >= 0 {
+            let at = lg.first + c * lg.column;
+            for t in lg.column {
+                let v = out[at + t];
+                out.push(v);
+            }
+            c--;
         }
     }
-    indices[..].move_from(sorted[..]);
-    return lace_first;
+}
+
+// The lace's draws back to front from eye: the panels farthest first, the grid the eye's
+// height is out of before the other, and in each grid the columns on either side of the
+// eye's foot, each run toward it.
+struct LaceRanges { first: i64[LACE_GRIDS * 2], count: i64[LACE_GRIDS * 2], n: i64 }
+fn lace_ranges(g: Gpu&, eye: float3) -> LaceRanges {
+    var r = default<LaceRanges>();
+    var order: i64[LACE_GRIDS] = [0; LACE_GRIDS];
+    var far: f32[LACE_GRIDS] = [0.0; LACE_GRIDS];
+    let panels = g.lace_grid_count / 2;
+    for p in panels {
+        let d = length(g.lace_grids[2 * p].middle - eye);
+        var k = p;
+        while k > 0 && far[k - 1] < d {
+            far[k] = far[k - 1];
+            order[k] = order[k - 1];
+            k--;
+        }
+        far[k] = d;
+        order[k] = p;
+    }
+    for k in panels {
+        let hem = 2 * order[k];
+        let hem_first = eye.y > g.lace_grids[hem].top;
+        for t in 2 {
+            let lg = g.lace_grids[if (t == 0) == hem_first { hem } else { hem + 1 }];
+            let e = dot(eye, lg.axis);
+            var c = 0;
+            while c < lg.cols && lg.along[c] < e { c++; }
+            if c > 0 {
+                r.first[r.n] = lg.first;
+                r.count[r.n] = c * lg.column;
+                r.n++;
+            }
+            if c < lg.cols {
+                r.first[r.n] = lg.first + g.lace_back;
+                r.count[r.n] = (lg.cols - c) * lg.column;
+                r.n++;
+            }
+        }
+    }
+    return r;
 }
 
 fn room_index_range(g: Gpu&, group: i64) -> i64, i64 {
     if group == GROUP_GLASS { return 0, g.lace_first; }
-    if group == GROUP_LACE { return g.lace_first, g.window_count - g.lace_first; }
+    if group == GROUP_LACE { return g.lace_first, g.window_count - g.lace_first; }  // in one way only (lace_ranges)
     let first = g.room_from[group];
     return first, group_end(g, group) - first;
 }
@@ -1860,8 +1995,8 @@ fn room_surfaces<O>(o: O&, g: Gpu&) {
     if g.window_vb.id != 0 { o.gpu_release_mesh(g.window_vb, g.window_ib); }
     g.room_vb, g.room_ib = o.gpu_mesh(bytes_of(room), bytes_of(room_indices));
     g.room_count = g.cheap_from;
-    g.window_count = glass_indices.len;
-    g.lace_first = window_indices_by_group(glass_room, glass_indices);
+    g.window_count = glass_indices.len;  // the lace's other way after it (lace_order)
+    window_indices_by_group(g, glass_room, glass_indices);
     if g.window_count > 0 { g.window_vb, g.window_ib = o.gpu_mesh(bytes_of(glass_room), bytes_of(glass_indices)); }
     else {
         g.window_vb = Buffer { 0 };

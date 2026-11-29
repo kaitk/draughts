@@ -286,7 +286,12 @@ fn draw_room_group(g: render3d::Gpu&, f: render3d::Frame, surfaces: render3d::Su
     gfx::uniforms(gfx::FRAGMENT, 1, surfaces);
     gfx::bind_vertex_buffer(if window { g.window_vb } else { g.room_vb });
     gfx::bind_index_buffer(if window { g.window_ib } else { g.room_ib }, 4);
-    gfx::draw_indexed(count, 1, first, 0, 0);
+    guard group == render3d::GROUP_LACE else {
+        gfx::draw_indexed(count, 1, first, 0, 0);
+        return;
+    }
+    let r = render3d::lace_ranges(g, float3 { f.eye.x, f.eye.y, f.eye.z });
+    for k in r.n { gfx::draw_indexed(r.count[k], 1, r.first[k], 0, 0); }
 }
 
 // The floor in its pieces (render3d::SunDerived), each kind with its own pipeline: without

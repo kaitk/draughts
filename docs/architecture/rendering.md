@@ -780,7 +780,11 @@ board's light:
   `ROOM_SILL`, `ROOM_METALS`, `ROOM_GLASS`, `ROOM_LACE`). The floor, walls, painted wood,
   stone, and metals have index ranges in the opaque room mesh. Glass and lace have separate
   index ranges in the window mesh. Both renderers blend glass first and lace second after
-  the opaque surfaces in the room and floor mirror. A phone's pipelines are compiled
+  the opaque surfaces in the room and floor mirror. The lace writes no depth, so it is
+  drawn back to front (`render3d::lace_order`, task 124): each panel's two grids hold their
+  columns of cells twice, along the wall each way, and each draw takes the columns on
+  either side of the eye's foot on the wall from the way that runs toward it, the panels
+  farthest first (`lace_ranges`, up to four draws a panel). A phone's pipelines are compiled
   without the screen's maps
   (`NO_SSAO`) and it makes no mirror's; the standard and high tiers' with them, made again
   if the tier changes. A phone's take the room's fixed numbers as constants

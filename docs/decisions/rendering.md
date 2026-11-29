@@ -1205,6 +1205,16 @@ to be is in tasks 042, 059, 071, 081, and 086.
   glass before the lace in the room and its floor reflection. The order of triangles
   within each material follows the window mesh. See task 107 for the Mac timings and
   image comparisons.
+- The lace is drawn back to front (2026-11-29, task 124), replacing the window mesh's own
+  triangle order above for the lace. It blends without writing depth, and from low along
+  the window wall a far fold's triangles painted over a near one's. Each panel's grids
+  (the hem's and the rest) hold their columns twice, along the wall each way, built with
+  the mesh; a draw takes the columns on each side of the eye's foot from the way that runs
+  toward it, the panels farthest from the eye first. The cloth is a sheet over the wall,
+  the eye always out in the room, so a column hides only columns between it and the foot.
+  Rejected: sorting triangles each frame (an upload a frame, and wrong between long
+  triangles); writing depth for the thread (the lace's soft edge and its alpha lost);
+  weighted blended OIT (another target and pass for one material).
 - The high tier draws the 3D scene under a budget of 4.1 million pixels and scales it up to
   the screen with Catmull-Rom; the UI over it keeps the screen's pixels (2026-11-22, task
   110's fix 4; `render3d::scene_size_of`, `HIGH_SCENE_PIXELS`, `upscale_pass`,

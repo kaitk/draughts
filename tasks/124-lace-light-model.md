@@ -156,6 +156,29 @@ Under B3's air (7c019ca0). Results page `build/notes/lace-room-light/index.html`
   paper there); low, the window wall's corner 1.97 → 1.51 and 1.46 → 1.05; close, the
   pier's top 2.50 → 2.07.
 
+## The folds' draw order and the arch's slits (2026-11-29)
+
+- Low along the window wall (`--plan-eye 5.0,6.45,1.25 --plan-at 2.5,6.95,0.55 --fov 40`) a
+  far fold's triangles painted over a near one's in stair-stepped blocks, in every build and
+  the default light too: the lace blends with no depth write, and drew in the mesh's own
+  order, row by row. Now drawn back to front (`render3d::lace_order`, `lace_ranges`): each
+  panel's two grids hold their columns twice, along the wall each way, built with the mesh;
+  each draw takes the columns on either side of the eye's foot on the wall from the way
+  that runs toward it, the panels farthest first, the hem's grid before the rest when the
+  eye is above it. The cloth is a sheet over the wall with the eye always out in the room,
+  so a column hides only columns between it and the foot: no fold interpenetrates another
+  in that order. Up to four draws a panel (24 for the three windows), the lace's indices
+  twice on the GPU (150 KB more), nothing per frame but a few dozen compares.
+- The bright diagonal line over the lace's upper part: the wallpaper over each window's arch
+  was cut on 16 chords and the band's outer edge on 12, leaving slits up to 2.8 mm between
+  them where the view out showed through the wall (in 7c019ca0's build as bright as in
+  73a69032's, so not the bake). The paper now takes the band's own 12 segments, tucked
+  `PAPER_UNDER` (1 cm) behind it.
+- Checked: the reference, lace, close, room, menu, far-side and both grazing views against
+  73a69032; the order-only and the paper-only changes apart (`build/notes/lace-order/`).
+  Cost at 3840 × 2160: the table view 14.2 → 14.2 ms, the corner 17.5 → 17.6
+  (`mac_room_bench.py`'s clean round).
+
 ## Open
 
 - The paper's print reflects the room's box, where the lit lace isn't: Cycles' paper in shade
@@ -168,18 +191,11 @@ Under B3's air (7c019ca0). Results page `build/notes/lace-room-light/index.html`
 - The window side's cavity share is the room side's phase mirrored, not traced (1.15–1.47
   of the tracer under 0.6 m); the per-vertex light carries the cloth's mean colour, not
   each vertex's.
-- The folds drawn out of order (2026-11-27): low along the window wall (`--plan-eye
-  5.0,6.45,1.25 --plan-at 2.5,6.95,0.55 --fov 40`) a far fold's triangles paint over a near
-  one's in stair-stepped blocks, in every build and the default light too. The lace pipeline
-  blends (premultiplied, depth test, no depth write, no culling) in the mesh's own order
-  (`window_indices_by_group`); the described light makes it show more. A fix sorts back to
-  front: per view, or a few presorted orders chosen by the view's direction at the draw.
 - A scratch build with `LACE_THROUGH` 0 needs the shader's described lace gated apart from it.
 
 ## Handover
 
-1. The folds' draw order.
-2. The lace in shade: each vertex's own sun in `lace_glow` (the bake's ray nearest its
+1. The lace in shade: each vertex's own sun in `lace_glow` (the bake's ray nearest its
    crossing, as `board_sun`), not its band's.
 
 Tools, all scratch (not in git):

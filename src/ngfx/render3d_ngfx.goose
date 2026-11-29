@@ -254,7 +254,7 @@ fn make_motes(own: Own&, g: Gpu&) {
 // Draw a material group from the room or window mesh with pipeline p. The screen's maps
 // (ssao) and the floor's mirror (planar) determine its texture bindings
 // (render3d::room_textures), as in the gfx renderer.
-fn draw_room_group(g: Gpu&, f: u64, u: u64, p: nx::Pipeline, group: i64, ssao: bool, planar: bool) {
+fn draw_room_group(g: Gpu&, f: u64, u: u64, p: nx::Pipeline, group: i64, ssao: bool, planar: bool, eye: float4 = float4_0) {
     let window = render3d::window_group(group);
     let first, count = render3d::room_index_range(g, group);
     guard count > 0 else { return; }
@@ -265,7 +265,13 @@ fn draw_room_group(g: Gpu&, f: u64, u: u64, p: nx::Pipeline, group: i64, ssao: b
     r.verts = nx::address(if window { g.window_vb } else { g.room_vb });
     let t = render3d::room_textures(g, group, ssao, planar);
     for i in t.count { slot(r, i, t.tex[i], t.smp[i]); }
-    nx::draw_indexed(ngfx::root(r), if window { g.window_ib } else { g.room_ib }, 4, count, first);
+    guard group == render3d::GROUP_LACE else {
+        nx::draw_indexed(ngfx::root(r), if window { g.window_ib } else { g.room_ib }, 4, count, first);
+        return;
+    }
+    let e = if eye.w == 0.0 { g.frame.eye } else { eye };  // the mirror's, or the view's
+    let lr = render3d::lace_ranges(g, float3 { e.x, e.y, e.z });
+    for k in lr.n { nx::draw_indexed(ngfx::root(r), g.window_ib, 4, lr.count[k], lr.first[k]); }
 }
 
 // The floor in its pieces (render3d::SunDerived), each kind with its own pipeline: without
@@ -440,7 +446,7 @@ fn planar_pass(own: Own&, g: Gpu&, size: int2, clip: render3d::Frame, plain: ren
     draw_room_group(g, f, u, g.planar_paint, render3d::GROUP_PAINT, false, false);
     draw_room_group(g, f, u, g.planar_metals, render3d::GROUP_METALS, false, false);
     draw_room_group(g, f, u, g.planar_glass, render3d::GROUP_GLASS, false, false);
-    draw_room_group(g, f, u, g.planar_lace, render3d::GROUP_LACE, false, false);
+    draw_room_group(g, f, u, g.planar_lace, render3d::GROUP_LACE, false, false, clip.eye);
     ngfx::end_pass();
     barrier_between_passes();
     var into = nx::PassDesc { clear_color: false };
