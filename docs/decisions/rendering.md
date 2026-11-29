@@ -2560,6 +2560,14 @@ to be is in tasks 042, 059, 071, 081, and 086.
   0.51–0.95 → 0.73–0.97; the floor's glossy toward the windows 4.8 → 3.6 (window), 6.3 → 4.3
   (low toward the glow), 3.6 → 2.0 (corner), 1.7 → 0.8 (low along the wall); about 1 to 2 ms a
   frame at 3840 × 2160 on the Mac.
+- The chairs' seats in the bake (2026-11-29, task 122; `room_light::chair_seats`,
+  `under_chairs`, under `--light physical`): each seat a disc of 0.21 m at 0.44 m, placed at
+  each bake from `mesh::CHAIRS` through the room's frame, hides the sky, the cells and the
+  patches from the probes under it, as the table's top does. Against the tracer the rug's
+  probes under the chairs 3.8 → 1.5 and 4.7 → 1.9 of its light; through the camera the blocks
+  by the chairs' feet in the close and low views 3.6 → 1.9, 3.4 → 2.4 and 4.0 → 2.8 of Cycles',
+  the rest unchanged. Rejected: the chairs' backs and legs (a disc holds most of what they
+  hide from the rug).
 - Open: at rest the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3 (task 042).
 

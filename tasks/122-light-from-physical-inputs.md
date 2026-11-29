@@ -375,6 +375,10 @@ Numbers are the app over Cycles in linear light at the reference view under the 
   diffuse` and `glossy` draw the walls without `PHYSICAL_COAT` (the old oak, no coat), so
   their 0.048 was not the app's oak; from the grey build the app's oak under the physical light
   is about 0.088 against Cycles' 0.075 at the far wainscot (1.17 times).
+- The rug (2026-11-29): the chairs' seats in the bake as discs (the decision). The rug's box
+  at the reference view still 2.17 of Cycles' (it lies past the chairs); its probes there 1.1
+  to 1.9 of the tracer's, its colour Cycles'. Left: what else lights it (the floor's coat on
+  the rug, the probes' L1 by the table's base).
 - The niche's lining (2026-11-29, the casement view, Cycles at 128 samples): the app's plaster
   and paint there B/G 0.54 against 0.39 in shade, R/G 1.70 against 2.05; its light 0.75 of
   Cycles' in shade, 1.25 lit. The bake's niche probes against the tracer's at the same points:

@@ -2679,12 +2679,15 @@ fn light_key(g: Gpu&) -> float4[LIGHT_KEY] {
     return [f.light_dir, f.light_color, r.baked, r.shell_sun, f.tree, f.room, f.panes, f.room_axes,
             float4 { if props_light { 1.0 } else { 0.0 }, if room_light::rug_in_bake { 1.0 } else { 0.0 },
                      (if room_light::gather_exact { 1.0 } else { 0.0 }) + (if room_light::niche_light { 2.0 } else { 0.0 }), if room_light::volumes_on { room_light::cavity_up + 1000 * room_light::cavity_across } else { 0.0 } },
-            float4 { mesh::TABLE_R, g.tree_ms as f32, light_bounces as f32, room_sun.x },
+            float4 { mesh::TABLE_R + (if room_light::chairs_in_bake && g.chairs { 1000.0 } else { 0.0 }), g.tree_ms as f32, light_bounces as f32, room_sun.x },
             float4 { room_light::bounce_grey, room_light::lace_source, room_light::gather_near,
                      (if room_shell::shutters_on { 1.0 } else { 0.0 }) + 2.0 * room_shell::lace_hang },
             float4 { room_shell::LIBRARY.table.x, room_shell::LIBRARY.table.y, room_light::glazing, sun_panes }];
 }
 
+// The chairs' seats as discs in the bake (room_light::chair_seats): about the seat's mean
+// half width and depth (mesh's SEAT_HALF), metres.
+let CHAIR_SEAT_RADIUS: f32 = 0.21;
 // The bake's buffers, sized once: the probes' atlas in floats and as half floats (and the
 // props' with props_light), the sun's
 // patches, how much of the sun the tree lets through each sun ray's glass point, and the
@@ -2766,6 +2769,13 @@ fn bake_room_light<O>(o: O&, g: Gpu&) {
     };
     room_light::members_traced = f.panes.w > 0.5;
     room_light::table_off = if room_light::gather_exact { float2 { fr.along.y, fr.into.y } * (-mesh::TABLE_Z / surfaces::METRE) } else { float2_0 };
+    // The chairs' seats in the plan: their middles from the board's world as the room's frame
+    // turns it (the plan's x and y are the frame's -u and -v), round the table's place.
+    for c, k in mesh::CHAIRS {
+        let w = float2 { c.x, c.y } * (1.0 / surfaces::METRE);
+        let at = float2 { s.table.x - (w.x * fr.along.x + w.y * fr.along.y), s.table.y - (w.x * fr.into.x + w.y * fr.into.y) };
+        room_light::chair_seats[k] = if room_light::chairs_in_bake && g.chairs { float3 { at.x, at.y, CHAIR_SEAT_RADIUS } } else { float3_0 };
+    }
     room_light::nine_harmonics = props_light;
     tree_through(g, l);
     var at = clock();

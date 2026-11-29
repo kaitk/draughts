@@ -544,8 +544,30 @@ fn along_keys(keys: float2[6], h: f32) -> f32 {
 // render3d sets it with --light physical.
 var table_off = float2_0;
 
-// Whether the segment a to b crosses the table's top (a disc at its height).
+// The two chairs' seats round the games table (mesh::CHAIRS) as discs in the plan, their
+// middles and radius (metres), set at each bake with the table's place (render3d's
+// bake_room_light) while chairs_in_bake (the tuner's --light physical) and the chairs stand;
+// a radius of 0 none. Their seats' top is CHAIR_SEAT_UP over the floor, and the light under
+// them (the rug's by their feet) is what they hide from it.
+var chairs_in_bake = false;
+var chair_seats: float3[2] = [float3_0; 2];
+let CHAIR_SEAT_UP: f32 = 0.44;
+fn under_chairs(a: float3, b: float3) -> bool {
+    guard (a.z - CHAIR_SEAT_UP) * (b.z - CHAIR_SEAT_UP) < 0.0 else { return false; }
+    let f = (CHAIR_SEAT_UP - a.z) / (b.z - a.z);
+    for c in chair_seats {
+        guard c.z > 0.0 else { continue; }
+        let x = a.x + (b.x - a.x) * f - c.x;
+        let y = a.y + (b.y - a.y) * f - c.y;
+        if x * x + y * y < c.z * c.z { return true; }
+    }
+    return false;
+}
+
+// Whether the segment a to b crosses the table's top (a disc at its height; t its middle,
+// radius and height) or a chair's seat (under_chairs).
 fn under_table(t: float4, a: float3, b: float3) -> bool {
+    guard !under_chairs(a, b) else { return true; }
     guard (a.z - t.w) * (b.z - t.w) < (if gather_exact { -1e-6 } else { 0.0 }) else { return false; }
     let f = (t.w - a.z) / (b.z - a.z);
     let x = a.x + (b.x - a.x) * f - t.x - table_off.x;
