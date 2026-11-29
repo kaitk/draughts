@@ -9,8 +9,8 @@
 //       [--elbows FEWEST,MOST,TURN_LO,TURN_HI] [--gravity STRENGTH] [--shed LIGHT,STUBS]
 //       [--plates ON,SPURS,NUDGE] [--tilt ON,SEASON,SAG] [--bend SHARE,TWIST]
 //       [--elbow-plane ON] [--limb-angle ON,DOWN,DOWN_V] [--hanging-twigs ON,ATTRACTION,LEVEL,TWIGS]
-//       [--pipe EXP,DEFLECT,TIP_FLOOR,LEN_POW] [--wander AMP,PERSIST,FLAT,DRIFT]
-//       [--crown-profile BOOST,PEAK_H,BASE_FULL,TOP_EXP] [--hierarchy VIGOR,LEN_KIDS,OUTWARD,LOW_BOOST]
+//       [--pipe EXP,DEFLECT,CODOM,LEN_POW] [--wander AMP,GNARL,FLAT,MAX_TURN]
+//       [--crown-profile BOOST,PEAK_H,BASE_FULL,TOP_EXP] [--hierarchy VIGOR,LEN_KIDS,FAN,LOW_BOOST]
 //       [--clear INWARD,GAP2,GAP3,TRUNK_GAP] [--climb LOW,HIGH,FROM,LVL2] [--droop SCALE,YOUNG,OLD,SAG]
 //       [--hangs N (the first N low limbs, 4)]
 //

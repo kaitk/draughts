@@ -114,24 +114,26 @@ let OAK_HABIT = Habit {
 // The skeleton, task 133:
 // pipe: decurrent trunk handover and pipe-model radii (x: pipe exponent, 0 off, ~2.1-2.5
 // da Vinci / Murray; y: fork deflection in radians at full share, 0 off, turning the
-// continuing parent slightly away from heavy side limbs into natural Y-forks; z: trunk
-// tip radius floor against girth, 0 pure pipe; w: terminal length power, 0 equal per tip,
-// 1 proportional to terminal segment length).
-// wander: continuous correlated heading meander along branches in place of uncorrelated
-// per-step crook noise (x: meander amplitude scaling Habit.crook, 0 off; y: correlation
-// persistence 0..0.9 across consecutive segments; z: vertical damping 0..0.95 on limbs and
-// branches; w: slow heading drift 0..0.5 so a limb can arc broadly without spiraling).
+// continuing parent slightly away from heavy side limbs into natural Y-forks; z: codominant
+// crown-split stem count at top of trunk, 0 = single tapering leader, >=2 = trunk splits
+// near fork height into z massive ascending codominant stems; w: terminal length power,
+// 0 equal per tip, 1 proportional to terminal segment length).
+// wander: smooth low-frequency 3D curvature along branches in place of uncorrelated
+// per-step crook noise (x: curve amplitude scaling Habit.crook, 0 off; y: secondary wave
+// / gnarliness share 0..1; z: vertical damping 0..0.95; w: max turn per segment, radians,
+// default ~0.28 so bends stay smooth and organic rather than jagged).
 // crown_profile: species height-vs-width crown envelope and soft length targeting replacing
 // hard ellipsoid chopping (x: arc-length boost over straight-ray reach, 0 off = legacy
 // ellipsoid; y: height fraction 0..1 where crown is widest; z: base fullness 0..1 at fork
 // height; w: upper dome roundness exponent, ~0.55 broad dome .. ~1.0 oval).
-// hierarchy: sibling vigor hierarchy and length-proportional children (x: skewed vigor
-// spread 0..1 so a few strong scaffolds dominate; y: child count scaled by branch length
-// 0..1; z: outward bias 0..1 on order-2+ forks away from the trunk; w: low-limb extra reach
-// boost 0..1 for wide-base open-grown species).
-// clear: interior and inter-limb space clearing before pipe radii (x: inward-pointing
-// interior branch drop 0..1; y: order-2 inter-limb competition spacing / H; z: order-3
-// competition spacing / H; w: trunk-corridor clearance radius / H).
+// hierarchy: sibling vigor hierarchy, lateral bough fanning, and length-proportional
+// children (x: skewed vigor spread 0..1, strongest on order-2 sub-limbs; y: child count
+// scaled by branch length 0..1; z: lateral bough fanning & outward bias 0..1 on order-2+
+// forks so branches fan into layered boughs instead of vertical spikes; w: low-limb extra
+// reach boost 0..1 for wide-base open-grown species).
+// clear: interior self-pruning and inter-limb space clearing before pipe radii (x: bare
+// inner-limb base & outer-shell twig clearing 0..1; y: order-2 inter-limb competition
+// spacing / H; z: order-3 competition spacing / H; w: trunk-corridor clearance radius / H).
 // climb: height-aware phototropism along limbs (x: low-limb rise at fork height, 0 off =
 // constant Habit.rise[1]; y: high-limb rise near crown top; z: fraction along limb where
 // upward climb begins, default 0.25; w: level-2 upward phototropism scale in upper crown).
@@ -429,7 +431,9 @@ fn grow_whole(t: Tree&, w: Whole, v: View, sight: Sight, cull: bool) {
     let cull_growing = cull && !after;
     var d = Dice { mixed(w.seed as u64 + 11) };
     let lean = float3 { roll_between(d, -0.04, 0.04), 1.0, roll_between(d, -0.04, 0.04) };
-    let trunk = Part { w.foot, normalize(lean), max(w.leader * w.height, w.fork * 1.3), w.girth, 0, d.state, w.autumn, -1, false, -1, -1 };
+    var trunk_len = max(w.leader * w.height, w.fork * 1.3);
+    if w.growth.pipe.z >= 2.0 { trunk_len = min(trunk_len, max(w.fork * 1.85, w.height * 0.24)); }
+    let trunk = Part { w.foot, normalize(lean), trunk_len, w.girth, 0, d.state, w.autumn, -1, false, -1, -1 };
     grow_part(t, wh, vw, sg, cull_growing, trunk);
     // The hanging limb, on dice of its own, from the trunk's side.
     if w.hang > 0.0 {
@@ -578,19 +582,27 @@ recursive fn grow_part(t: Tree&, w: Whole&, v: View&, sight: Sight&, cull: bool,
     var thinner:     f32          = 1.0;
     let wander_on = w.growth.wander.x > 0.0;
     var wd = Dice { mixed(b.dice ^ 0x7A4D3E1C9B) };
-    var sway = float3_0;
     var goal = dir;
-    let wander_persist = clamp(w.growth.wander.y, 0.0, 0.9);
-    let wander_flat = clamp(w.growth.wander.z, 0.0, 0.95);
-    let wander_drift = clamp(w.growth.wander.w, 0.0, 0.8);
     let wander_amp = h.crook[level] * w.growth.wander.x;
-    let wander_kick = wander_amp * sqrt(max(1.0 - wander_persist * wander_persist, 0.05));
+    let wander_gnarl = clamp(w.growth.wander.y, 0.0, 1.0);
+    let wander_flat = clamp(w.growth.wander.z, 0.0, 0.95);
+    let max_step_turn = if w.growth.wander.w > 0.0 { clamp(w.growth.wander.w, 0.06, 0.5) } else { 0.28 };
     let trunk_fork_f = if level == 0 { clamp(w.fork / max(b.length, 1.0), 0.0, 0.9) } else { 0.0 };
-    if wander_on && wander_amp > 0.0 {
-        var k0 = roll_ball(wd);
-        if level > 0 { k0.y *= 1.0 - wander_flat; }
-        sway = (k0 - goal * dot(k0, goal)) * (wander_amp * 0.65);
-    }
+    // Smooth multi-harmonic transverse curve modes per branch: broad C/S sweep + medium
+    // gnarly undulation, giving organic wooden bends without jagged sawtooth kinks.
+    let w_freq1 = roll_between(wd, 2.6, 4.8);
+    let w_freq2 = roll_between(wd, 6.0, 9.5);
+    let w_freq3 = roll_between(wd, 10.5, 14.5);
+    let w_ph1h = roll(wd) * TAU;
+    let w_ph1v = roll(wd) * TAU;
+    let w_ph2h = roll(wd) * TAU;
+    let w_ph2v = roll(wd) * TAU;
+    let w_ph3h = roll(wd) * TAU;
+    let w_a1h = roll_between(wd, 0.65, 1.3) * (if roll(wd) < 0.5 { -1.0 } else { 1.0 });
+    let w_a1v = roll_between(wd, 0.4, 0.95) * (if roll(wd) < 0.5 { -1.0 } else { 1.0 });
+    let w_a2h = roll_between(wd, 0.5, 1.1) * wander_gnarl;
+    let w_a2v = roll_between(wd, 0.3, 0.75) * wander_gnarl;
+    let w_a3h = roll_between(wd, 0.3, 0.65) * wander_gnarl * wander_gnarl;
     var n = 0;
     for i in segments {
         let f = (i + 0.5) / segments;
@@ -599,23 +611,41 @@ recursive fn grow_part(t: Tree&, w: Whole&, v: View&, sight: Sight&, cull: bool,
         let tropism = up * (rise * clamp((f - rise_from) / (1.0 - rise_from), 0.0, 1.0) - sag * f * (0.3 + level_out));
         if wander_on {
             goal = normalize(goal + tropism);
+            var target_dir = goal;
             if wander_amp > 0.0 {
-                // Keep the trunk's lower bole below the fork steadier before it weaves into the crown.
-                let here = if level == 0 && f < trunk_fork_f { 0.25 } else { 1.0 };
-                var kick = roll_ball(wd);
-                if level > 0 { kick.y *= 1.0 - wander_flat; }
-                sway = sway * wander_persist + kick * (wander_kick * here);
-                sway = sway - goal * dot(sway, goal);
+                let here = if level == 0 && f < trunk_fork_f { 0.18 } else { 1.0 };
+                let ref_up = if abs(goal.y) < 0.92 { up } else { float3 { 1.0, 0.0, 0.0 } };
+                let lat_u = normalize(cross(ref_up, goal));
+                let lat_v = cross(goal, lat_u);
+                // Smooth envelope: gentle at the fork collar, building smoothly along the bough.
+                let half_pi: f32 = PI * 0.5;
+                let env = sin(min(f * PI * 1.25, half_pi));
+                let h_off = (w_a1h * sin(w_ph1h + f * w_freq1) + w_a2h * sin(w_ph2h + f * w_freq2) + w_a3h * sin(w_ph3h + f * w_freq3)) * wander_amp * here * env;
+                let v_scale = if level > 0 { 1.0 - wander_flat } else { 1.0 };
+                let v_off = (w_a1v * sin(w_ph1v + f * w_freq1) + w_a2v * sin(w_ph2v + f * w_freq2)) * wander_amp * here * env * v_scale;
+                var sway = lat_u * h_off + lat_v * v_off;
                 let sm = length(sway);
-                if sm > 2.2 { sway = sway * (2.2 / sm); }
-                if wander_drift > 0.0 && level > 0 {
-                    let drifted = normalize(goal + sway * (wander_drift * 0.35));
-                    // Prevent broad drift from ever folding backward past 75 deg off b.dir.
-                    if dot(drifted, b.dir) > 0.25 { goal = drifted; }
+                if sm > 1.45 { sway = sway * (1.45 / sm); }
+                target_dir = normalize(goal + sway);
+            }
+            // Keep limbs from diving steeply toward the ground and keep trunk generally upright.
+            if level == 0 && target_dir.y < 0.84 {
+                target_dir = normalize(float3 { target_dir.x, 0.84, target_dir.z });
+            } else if level == 1 && !hanging && !hangs {
+                let min_y = -0.14 + 0.28 * h_frac;
+                if target_dir.y < min_y {
+                    target_dir = normalize(float3 { target_dir.x, min_y, target_dir.z });
                 }
-                dir = normalize(goal + sway);
+            }
+            // Limit angular turn per segment so wood curves organically with zero sharp spikes.
+            let cdot = clamp(dot(dir, target_dir), -1.0, 1.0);
+            let need = acos(cdot);
+            if need > max_step_turn {
+                let axis = cross(dir, target_dir);
+                let al = length(axis);
+                if al > 1e-5 { dir = normalize(about(dir, axis / al, max_step_turn)); }
             } else {
-                dir = goal;
+                dir = target_dir;
             }
         } else {
             let bend = tropism + side * (h.wave[level] * sin(phase + i * 1.9)) + roll_ball(d) * h.crook[level];
@@ -705,8 +735,14 @@ recursive fn grow_part(t: Tree&, w: Whole&, v: View&, sight: Sight&, cull: bool,
     }
     let profile_on = w.growth.crown_profile.x > 0.0;
     let hier = w.growth.hierarchy;
+    let clear_in = clamp(w.growth.clear.x, 0.0, 1.0);
+    let codom = if level == 0 && w.growth.pipe.z >= 2.0 { clamp(floor(w.growth.pipe.z + 0.5) as i64, 2, 10) } else { 0 };
     var count = h.children[level];
-    if hier.y > 0.0 && level >= 1 && level <= 3 {
+    if codom >= 2 {
+        // Codominant crown split: all main stems fan cleanly from the crown-fork zone
+        // (no low horizontal wing limbs sticking out below the fork).
+        count = codom;
+    } else if hier.y > 0.0 && level >= 1 && level <= 3 {
         // Scale child count proportionally to actual grown branch length against a
         // level-typical length so long dominant limbs carry many branches and short ones few.
         let ref_share: f32 = if level == 1 { 0.65 } else if level == 2 { 0.24 } else { 0.09 };
@@ -720,7 +756,9 @@ recursive fn grow_part(t: Tree&, w: Whole&, v: View&, sight: Sight&, cull: bool,
         if h.paired[level] && k % 2 == 1 { k = min(k + 1, max_kids); }
         count = k;
     }
-    let start = h.start[level];
+    var start = h.start[level];
+    // Keep the inner base of major limbs clean of twigs near the trunk fork when clearing is on.
+    if clear_in > 0.0 && level == 1 { start = max(start, 0.16 + 0.16 * clear_in); }
     let paired = h.paired[level];
     let first_round = roll(d) * TAU;
     let slots = max(if paired { (count + 1) / 2 } else { count }, 1);
@@ -728,36 +766,90 @@ recursive fn grow_part(t: Tree&, w: Whole&, v: View&, sight: Sight&, cull: bool,
     // crown's top (a fork), its last limb leads on.
     let fork_share = clamp(w.fork / b.length, 0.0, 0.95);
     let forks = level == 0 && w.leader * w.height < w.fork * 1.3 + 30.0;
+    let lower_cnt = if codom >= 2 { max(count - codom, 0) } else { 0 };
     for c in count {
+        let is_codom = codom >= 2 && c >= lower_cnt;
         let slot = if paired { c / 2 } else { c };
         var f = start + (1.0 - start) * (slot + roll_between(d, 0.15, 0.85)) / slots;
-        if level == 0 { f = fork_share + (1.0 - fork_share) * (slot + roll_between(d, 0.3, 1.0)) / slots; }
+        if level == 0 {
+            if codom >= 2 {
+                if is_codom {
+                    let ci = c - lower_cnt;
+                    // Cluster codominant stems tightly in the upper crown-fork zone (0.72..1.00).
+                    f = 0.72 + 0.28 * (ci + roll_between(d, 0.2, 0.8)) / codom;
+                } else {
+                    f = fork_share + (0.70 - fork_share) * (c + roll_between(d, 0.25, 0.75)) / max(lower_cnt, 1);
+                }
+            } else {
+                f = fork_share + (1.0 - fork_share) * (slot + roll_between(d, 0.3, 1.0)) / slots;
+            }
+        }
         let at = f * n;
         let i = min(floor(at) as i64, n - 1);
         let k = at - i;
         let foot = points[i] + (points[i + 1] - points[i]) * k;
         let along = dirs[i + 1];
         let radius_there = radii[i] + (radii[i + 1] - radii[i]) * k;
-        let leader = level == 0 && c == count - 1;
+        let leader = level == 0 && codom < 2 && c == count - 1;
+        // Sympodial Y-fork boughs on main limbs (when hierarchy.x > 0): 1-2 strong mid-limb
+        // branches split off at acute Y-angles (32-48 deg) with matching reach so limbs
+        // bifurcate organically instead of looking like straight poles with side sticks.
+        let is_yfork = hier.x > 0.0 && level == 1 && !b.free && count >= 4 && (c == count / 3 || (count >= 8 && c == (count * 2) / 3));
         // The limbs wide low on the trunk, steeper up it, each its own way.
         let high = (f - fork_share) / max(1.0 - fork_share, 0.05);
+        let ang_jit: f32 = if level == 0 && (hier.x > 0.0 || codom >= 2) { 8.0 } else { 10.0 };
         let spread_deg = if leader { roll_between(d, 6.0, 14.0) }
-                         else if level == 0 { limb_angle(w, high) + roll_between(d, -10.0, 10.0) }
+                         else if is_codom {
+                             // Tight ascending V-crotches: inner crown stems steep (12-24 deg)
+                             // and outer ring stems (30-46 deg) arching into a full rounded dome.
+                             let ci = c - lower_cnt;
+                             let inner_cnt = if codom >= 6 { 2 } else { 1 };
+                             if ci >= codom - inner_cnt { roll_between(d, 12.0, 24.0) }
+                             else { roll_between(d, 30.0, 46.0) }
+                         }
+                         else if is_yfork { roll_between(d, 32.0, 48.0) }
+                         else if level == 0 { limb_angle(w, high) + roll_between(d, -ang_jit, ang_jit) }
                          else { h.angle[level] + roll_between(d, -14.0, 14.0) };
         let tilt = radians(spread_deg);
-        let turn = if paired { slot * (PI * 0.5) + (c % 2) * PI } else { c * 2.39996 };
-        let round = first_round + turn + roll_between(d, -0.35, 0.35);
+        let turn = if is_codom {
+                       let ci = c - lower_cnt;
+                       let inner_cnt = if codom >= 6 { 2 } else { 1 };
+                       let outer_cnt = max(codom - inner_cnt, 1);
+                       if ci >= outer_cnt { (ci - outer_cnt) * PI + PI * 0.35 }
+                       else { ci * (TAU / outer_cnt) }
+                   }
+                   else if paired { slot * (PI * 0.5) + (c % 2) * PI }
+                   else { c * 2.39996 };
+        let az_jit: f32 = if level == 0 && (hier.x > 0.0 || codom >= 2) { 0.18 } else { 0.35 };
+        let round = first_round + turn + roll_between(d, -az_jit, az_jit);
         var cdir = turned(along, tilt, round);
-        // Outward bias on order-2+ forks (Growth.hierarchy.z): discourage shoots from diving
-        // straight back toward the trunk center.
-        if hier.z > 0.0 && level >= 1 && !b.free {
+        // Lateral bough fanning & outward bias (Growth.hierarchy.z): order-2/3 branches fan
+        // predominantly to the left and right sides in a sunlit horizontal/arching layer
+        // instead of shooting straight down into the ground or back toward the trunk.
+        if hier.z > 0.0 && (level == 1 || level == 2) && !b.free {
+            let ref_up = if abs(along.y) < 0.92 { up } else { float3 { 1.0, 0.0, 0.0 } };
+            let side_h = normalize(cross(ref_up, along));
+            let loc_up = cross(along, side_h);
+            let side_sign: f32 = if c % 2 == 0 { 1.0 } else { -1.0 };
+            let pitch = if is_yfork {
+                roll_between(d, 0.08, 0.38)
+            } else if paired {
+                let alt: f32 = if slot % 2 == 0 { 0.22 } else { -0.10 };
+                alt + roll_between(d, -0.16, 0.16)
+            } else {
+                roll_between(d, -0.14, 0.40)
+            };
+            let lateral = side_h * (side_sign * cos(pitch)) + loc_up * sin(pitch);
+            let fan_dir = normalize(along * cos(tilt) + lateral * sin(tilt));
+            let fan_w = clamp(hier.z, 0.0, 1.0);
+            cdir = normalize(cdir * (1.0 - fan_w) + fan_dir * fan_w);
             let rad_out = float3 { foot.x - w.foot.x, 0.0, foot.z - w.foot.z };
             let rl = length(rad_out);
             if rl > 1e-4 {
                 let out_h = rad_out / rl;
                 let inward = -dot(cdir, out_h);
                 if inward > 0.0 {
-                    cdir = normalize(cdir + out_h * (inward * 1.4 * hier.z));
+                    cdir = normalize(cdir + out_h * (inward * 1.4 * fan_w));
                 }
             }
         }
@@ -770,16 +862,24 @@ recursive fn grow_part(t: Tree&, w: Whole&, v: View&, sight: Sight&, cull: bool,
             let out = normalize(foot - (w.foot + w.middle));
             cdir = normalize(cdir + out * 0.35 + up * 0.15);
         }
-        // Skewed sibling vigor (Growth.hierarchy.x): mean ~1.0, many modest shoots and a few
-        // strong dominant scaffolds (strongest on limbs and order-2 sub-limbs).
+        // Sibling vigor hierarchy (Growth.hierarchy.x): coherent variation on main limbs
+        // (so no crown sector goes bald) and stronger skewed dominance on order-2 sub-limbs.
         var vigor: f32 = 1.0;
         if hier.x > 0.0 && level <= 2 {
             let u = roll(d);
-            let skewed = 0.42 + 1.74 * u * u;
-            let amp = if level == 2 { hier.x * 0.6 } else { hier.x };
-            vigor = 1.0 + (skewed - 1.0) * amp;
+            if level == 0 {
+                let spread = 0.78 + 0.54 * u * u;
+                vigor = 1.0 + (spread - 1.0) * hier.x;
+            } else if is_yfork {
+                // Sympodial Y-fork arm reaches out comparably to the parent limb's continuation.
+                vigor = 1.45 + 0.35 * u;
+            } else {
+                let skewed = 0.45 + 1.45 * u * u;
+                let amp = if level == 2 { hier.x * 0.55 } else { hier.x };
+                vigor = 1.0 + (skewed - 1.0) * amp;
+            }
         }
-        let shape: f32 = if level == 0 { 1.0 } else { 1.0 - 0.45 * f };
+        let shape: f32 = if level == 0 { 1.0 } else if is_yfork { max(1.0 - 0.3 * f, 0.65) } else { 1.0 - 0.45 * f };
         var want = b.length * h.ratio[level] * shape * roll_between(d, 0.8, 1.15) * vigor;
         if level == 0 { want = w.height * 1.2; }
         var length: f32 = 0.0;
@@ -788,15 +888,14 @@ recursive fn grow_part(t: Tree&, w: Whole&, v: View&, sight: Sight&, cull: bool,
             let room = crown_ahead(w, foot, cdir, max(want, w.height * 1.2));
             if level == 0 {
                 // Low limbs get an optional extra reach boost (Growth.hierarchy.w) for wide-base species.
-                let low_boost = 1.0 + hier.w * max(1.0 - high * 2.2, 0.0);
-                let base_len = room * arc_boost * roll_between(d, 0.85, 1.02) * vigor * low_boost;
-                length = min(base_len, w.height * 1.25);
+                let low_boost = if is_codom { 1.0 } else { 1.0 + hier.w * max(1.0 - high * 2.2, 0.0) };
+                let base_len = room * arc_boost * roll_between(d, 0.88, 1.04) * vigor * low_boost;
+                length = min(base_len, w.height * 1.18);
             } else if level == 1 {
-                // Soft length targeting: let order-2 sub-limbs span their vigor/ratio range
-                // without straight-ray chopping, only softly bounded by the outer crown.
-                length = min(want, max(room * arc_boost * 1.15, want * 0.55));
+                let min_k: f32 = if is_yfork { 0.75 } else { 0.55 };
+                length = min(want, max(room * arc_boost * 1.12, want * min_k));
             } else {
-                length = min(want, max(room * arc_boost * 1.15, want * 0.65));
+                length = min(want, max(room * arc_boost * 1.12, want * 0.65));
             }
         } else {
             let room = if b.free { want } else { crown_ahead(w, foot, cdir, want) };
@@ -814,6 +913,13 @@ recursive fn grow_part(t: Tree&, w: Whole&, v: View&, sight: Sight&, cull: bool,
         let foot_slack = if b.free { HANG_SLACK } else if profile_on { 1.38 } else { 1.06 };
         let held = inside_crown(w, foot, foot_slack) || level == 0;
         guard length > 1.0 && held else { continue; }
+        // Keep interior structural wood open and move fine twigs to the outer crown shell
+        // when interior clearing (Growth.clear.x) is on.
+        if clear_in > 0.0 && !b.free {
+            let cr_foot = crown_radius(w, foot);
+            if level == 2 && cr_foot < 0.55 * clear_in && f < 0.55 && roll(d) < 0.85 * clear_in { continue; }
+            if level == 3 && cr_foot < 0.72 * clear_in && roll(d) < 0.92 * clear_in { continue; }
+        }
         // The core's twigs die back: the leaves stay in the shell.
         if level == 3 && !b.free && crown_depth(w, foot) > w.shell * 1.4 && roll(d) < 0.8 { continue; }
         let child = Part { foot, cdir, length, radius, level + 1, dice, tint, me, b.free, (first + i) as i32, hang_from };

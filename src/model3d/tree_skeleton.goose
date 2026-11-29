@@ -211,15 +211,20 @@ fn clear_crowded(t: Tree&, w: Whole&) {
         limb_len[li] = len;
     }
 
-    // Pass 1: drop inward-pointing interior branches and trunk-corridor invaders (order 2).
+    // Pass 1: drop inward-pointing interior branches, ground-diving spikes, and trunk-corridor invaders (order 2).
     if inward_clear > 0.0 || trunk_gap > 0.0 {
         let in_rad_lim = 0.35 + 0.55 * clamp(inward_clear, 0.0, 1.0);
+        let floor_y = w.foot.y + w.fork * 0.55;
         for li in n {
             let l = t.limbs[li];
             guard l.level == 2 && l.count > 0 && !is_stub(t, l) else { continue; }
             let foot = t.segments[l.first].a;
             let mid = t.segments[l.first + l.count / 2].b;
             let tip = t.segments[l.first + l.count - 1].b;
+            if inward_clear > 0.0 && tip.y < floor_y && tip.y < foot.y - 1.0 {
+                t.limb_shed[li] = SHED_GONE;
+                continue;
+            }
             let rad_foot = float2 { foot.x - w.foot.x, foot.z - w.foot.z };
             let rf = length(rad_foot);
             if trunk_gap > 0.0 {
@@ -368,7 +373,6 @@ fn apply_pipe_model(t: Tree&, w: Whole&) {
     guard n > 0 && t.limbs.len > 0 else { return; }
     let exp = max(w.growth.pipe.x, 1.0);
     let deflect = w.growth.pipe.y;
-    let tip_floor = w.growth.pipe.z;
     let len_pow = w.growth.pipe.w;
     let inv_exp: f32 = 1.0 / exp;
     let inv_metre: f32 = 1.0 / surfaces::METRE;
@@ -417,7 +421,6 @@ fn apply_pipe_model(t: Tree&, w: Whole&) {
     guard trunk.count > 0 else { return; }
     let trunk_flow = max(flow[trunk.first], 1e-6);
     let scale = w.girth / pow(trunk_flow, inv_exp);
-    let trunk_floor = tip_floor * w.girth;
 
     for s in n {
         guard !stub_seg[s] else { continue; }
@@ -430,10 +433,6 @@ fn apply_pipe_model(t: Tree&, w: Whole&) {
         var ra = max(scale * pow(fa, inv_exp), min_r);
         var rb = max(scale * pow(fb, inv_exp), min_r);
         if lvl == 0 {
-            if trunk_floor > 0.0 {
-                ra = max(ra, trunk_floor);
-                rb = max(rb, trunk_floor);
-            }
             ra *= flare(w, t.segments[s].a);
             rb *= flare(w, t.segments[s].b);
         }
@@ -503,7 +502,10 @@ fn apply_pipe_model(t: Tree&, w: Whole&) {
                 let axis = cross(cur, away);
                 let al = length(axis);
                 if al > 1e-5 {
-                    let ang = min(pw * deflect, 0.45);
+                    let cap: f32 = if sg.level == 0 { 0.14 } else { 0.3 };
+                    var ang = min(pw * deflect, cap);
+                    // Keep the trunk balanced around vertical rather than leaning over to one side.
+                    if sg.level == 0 && cur.y < 0.96 && away.y < cur.y { ang *= 0.25; }
                     q = rotation_then(rotation_about(axis / al, ang), q);
                 }
             }

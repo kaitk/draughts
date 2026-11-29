@@ -322,3 +322,48 @@ and `MAPLE_HABIT`/library `whole_tree` unchanged, differing only in `Growth` swi
 Comparison page updated at `build/notes/tree/skeleton-fit/index.html`. Ready for Step 4
 (retuning `MAPLE_HABIT` / maple `Whole` against the bare photo and reviewing in `light_tune`
 from `--view table-window` and outside).
+
+### Step 3b: visual architecture fixes after side-by-side review (2026-11-29)
+
+Visual review of `Side (all orders)` against the oak splat and mature Norway maple photos
+caught four structural defects from chasing 1D statistics: jagged lightning-bolt segment
+zig-zags, diving/crossing limbs and bald sectors on some seeds, an interior green/teal twig
+fuzzball around the lower trunk, and an upright sparse broom look on the maple instead of
+a mature multi-stem rounded dome.
+
+Refined the same `Growth` switches (all still off by default, byte-identical verified;
+`tree_junctions` shaped wood mesh verified on the codominant maple at 15.0 ms):
+- **Smooth multi-harmonic curvature (`Growth.wander`)**: replaced raw per-step random
+  heading jumps with smooth low/mid-frequency 3D curve modes, capped per-segment turn
+  (`wander.w`), and ground-dive / trunk-tilt guards so wood bends organically without kinks.
+- **Sympodial Y-forking & lateral bough fanning (`Growth.hierarchy`)**: main limbs now
+  split into 1–2 acute Y-fork boughs (32–48°) with matching reach while side branches fan
+  laterally/outward (`hierarchy.z`) into layered horizontal boughs (no downward spikes);
+  main-limb vigor stays coherent across sectors (no bald holes).
+- **Codominant crown split (`Growth.pipe.z >= 2`)**: lets a short clean trunk (~0.24–0.26 H)
+  divide cleanly into `z` heavy ascending codominant stems (tight V-crotches, pipe model
+  giving each stem ~50–65% of trunk thickness) that arch into a broad rounded dome for a
+  mature Norway maple, while capping trunk fork deflection on single-leader oaks.
+- **Clean interior & outer-shell twigs (`Growth.clear.x`)**: lifts order-2 start off limb
+  collars near the trunk and keeps fine order-3/4 twigs on the outer crown shell so inner
+  structural wood and dark gaps read clearly.
+
+Measured on Windows (`tools/tree_dump`, `-O2`, flags only, `OAK_HABIT`/`MAPLE_HABIT` unchanged):
+- Oak v4 flags: `--gravity 1 --shed 0.25,0.4 --pipe 2.45,0.80,0,1 --wander 3.1,0.85,0.35,0.36 --crown-profile 1.08,0.34,0.82,0.50 --hierarchy 0.78,1.0,0.85,0.12 --clear 0.80,0.055,0.025,0.10 --climb 0.06,0.70,0.22,0.0 --droop 3.5,0.22,0.88,0.20`
+- Maple v4 flags (mature 7-stem codominant dome): `--preset plates --pipe 2.2,0.45,7,1 --wander 6.5,0.55,0.35,0.24 --crown-profile 1.02,0.48,0.68,0.48 --hierarchy 0.45,1.0,0.85,0.0 --clear 0.22,0.022,0.010,0.04 --climb -0.04,0.08,0.40,0.05 --droop 1.6,0.42,0.80,0.15`
+
+| Measure | Oak splat (ref) | Oak v4 (seed 11) | Oak v4 (seed 7) | Maple v4 (codom 7) | Maple base (cand. 5) |
+|---|---|---|---|---|---|
+| Growth time (ms) | – | 15.4 | 14.2 | 19.7 | 21.9 |
+| Segments / cards | 10,673 nodes | 13,625 / 12,333 | 12,198 / 10,278 | 15,370 / 14,976 | 35,112 / 36,328 |
+| Trunk tip / first big limb | 0.88H / 0.20H | 0.83H / 0.20H | 0.76H / 0.19H | 0.26H / 0.19H | 0.65H / 0.17H |
+| Crown width X, Z / H | 1.24, 1.23 | 1.51, 1.39 | 1.23, 1.40 | 1.20, 1.10 | 1.03, 0.76 |
+| Limb count / length / H | 22 / 0.634 (0.22–1.03) | 22 / 0.596 (0.33–0.78) | 22 / 0.520 (0.38–0.74) | 7 / 0.595 (0.51–0.67) | 12 / 0.403 (0.34–0.53) |
+| Limb fork angle (°) | 88 (63–104) | 81 (57–90) | 68 (54–94) | 33 (23–46) | 53 (27–70) |
+| Limb chord elev (lo/mid/hi) | 0 / 15–35 / 35–50 | 22 / 17 / 29 | -5 / 27 / 40 | 45 (codom dome) | 30 / 35 / 75 |
+| Limb path / chord & bow | 1.39 / 0.18 | 1.18 / 0.20 | 1.14 / 0.15 | 1.03 / 0.10 | 1.01 / 0.04 |
+| Limb share / continuation | 0.26 / 0.95 | 0.29 / 0.91 | 0.23 / 0.93 | 0.38 / 0.92 | 0.21 / 0.98 |
+| Order-2 count (`r2`) / droop | 156 / +14° | 195 / +16° | 211 / +13° | 70 / +6° | 141 / -10° |
+| Order-2 length / parent | 0.20 (0.08–0.57) | 0.29 (0.16–0.52) | 0.26 (0.14–0.47) | 0.41 (0.21–0.68) | 0.43 (0.23–0.59) |
+
+Updated comparison page at `build/notes/tree/skeleton-fit/index.html`.
