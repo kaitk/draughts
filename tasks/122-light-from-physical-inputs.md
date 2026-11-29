@@ -308,6 +308,14 @@ Numbers are the app over Cycles in linear light at the reference view under the 
   lace or its extent past the niche. Its diffuse light at the window wall is now 1.13 of the
   tracer's (2.07 before). The tuner's `--ssao-view glossy` gives the print 0.028 to 0.037
   against Cycles' Glossy Color 0.077; to check that both views mean the same before changing it.
+- The paper split (2026-11-29, both sides with the print black, `--paper-gold 0,0,0,0.42`):
+  its ground 0.61 to 0.92 of Cycles', its print's reflection 0.36 to 0.62 at the reference
+  and lace views' boxes; over each view's paper 0.51 to 0.94 with the probes' wide light. A
+  trial with the walls reading the floor's room map (`build/lace-room/walls-map.diff`, not
+  committed): the print 1.13 to 1.69 (tiles to 2.5), the lace view's pier back (0.59 → 0.81),
+  but the panelling's coat 0.85 → 2.0 in the low view. The map from the room's middle has its
+  floor and ceiling about 1.8 times brighter against the walls than Cycles' from the pier, and
+  holds no lit lace at a grazing look. Which world the walls' gloss reads is open (the user).
 - The far wainscot 1.51 of Cycles': its probes 1.0 to 1.4 of the tracer's light after the fold
   crossings (1.25 to 1.77 before); its coat's reflectance in the tuner's glossy view 0.033
   against Cycles' 0.015, its diffuse colour 0.64 of Cycles'.
