@@ -2431,6 +2431,16 @@ to be is in tasks 042, 059, 071, 081, and 086.
   low-end Android tier takes the props' light as a colour a vertex (task 120), so L2 costs
   it only at the bake. To revisit when optimizing: the props' 18 texel reads a pixel
   against L1's 6, and whether the walls need L2 after all. Rejected for now: L2 everywhere.
+- The props' probes narrowed where they ring (2026-11-29, task 122, `build/notes/chair-sides/`;
+  `room_light::narrow_ringing`): three bands of one light's clamped cosine go 0.04 of it below
+  zero 122° away, so a face turned from the windows read their light below zero, clamped per
+  colour to a dark red band under the chairs' seat rolls and a blot at a front corner. Each
+  probe's first band is scaled by 1 - s/2 and its second by 1 - s with the least s that keeps
+  its light at least zero toward 64 directions (half the probes need some, median s 0.15). The
+  seat's roll 0.52 → 0.88 and 0.85 → 0.99 of Cycles, its sides 0.57 → 0.71 and 0.97 → 1.32 in the
+  two chair views; the close, low and reference views' blocks move 1.000 at the median, 0.18
+  stops at most. Rejected: one window for every probe (it blurs the probes that don't ring),
+  and the bands left as gathered with the shader's clamp alone.
 - One camera under `--light physical`: AgX (a degree-8 fit to Blender's, within 1.5 levels
   of it on Cycles' pictures) at an exposure metered once at the bake, the room's surfaces'
   log-average to 0.18 (2026-11-26, task 122). Replaces the old toe and shoulder with their

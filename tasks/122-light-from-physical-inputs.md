@@ -74,6 +74,15 @@ toward the windows 1.01, down 0.93, up 0.90, away from the window wall 0.77.
   ceiling's and the hall wall's cells). A second bounce (`--bounces 2`, about 20 ms) took
   away 0.79 → 0.84, up 0.90 → 0.99, down 0.94 → 0.98, toward the windows 1.01 → 1.07: a
   quarter of the gap, not made the default. The rest not found.
+- The chairs' seat sides (2026-11-29, `build/notes/chair-sides/`, views `--plan-eye
+  3.85,4.65,0.95 --plan-at 3.55,5.55,0.42 --fov 34` and `5.25,4.6,1.15` → `5.25,6.0,0.4`
+  `--fov 40`): the dark red band under the roll and the front corner's blot were the props'
+  L2 probes ringing below zero, fixed (`narrow_ringing`): the roll 0.85 → 0.99 and 0.52 → 0.88
+  of Cycles, the sides 0.97 → 1.32 and 0.57 → 0.71, the top 0.96 → 1.00 and 1.00 → 1.01. Left:
+  the near chair's faces toward the room and the table too light and too blue (side B/R 0.14
+  against Cycles' 0.09; the apron 2.2 times, the back's front pad 1.7 times, its G and B 2 to
+  3 times, R 1.1 to 1.7), the far chair's side 0.71; a longer reach for the props' own
+  occlusion (1 m) darkened all of it alike and left the colour.
 - The chairs' wood 0.56 to 0.70 of Cycles' light (up 0.31), the tracer against Cycles by
   task 120's measure, below its 0.8 to 1.6 in the props' shade; the table's top away from
   the window 0.57, its base 0.64 to 0.86.
@@ -112,10 +121,9 @@ toward the windows 1.01, down 0.93, up 0.90, away from the window wall 0.77.
 
 ## Handover
 
-1. First, against Cycles: the chairs' seat sides (the upholstery's sides and the frame's rail
-   below them) look odd, pale and flat, which the user is sure Cycles doesn't show (the
-   user's screenshots `build/notes/recap-room-light/img/chair-side-*.png`, 2026-11-29); and
-   the wallpaper's mirror gold (task 131). Then the blind review's other regressions (Open).
+1. The chairs' seat sides: the ringing band fixed (2026-11-29); the near chair's faces toward
+   the room and the table still too light and blue (Open). The wallpaper's mirror gold
+   (task 131). Then the blind review's other regressions (Open).
 2. The chairs' wood and the walls facing away from the window wall, against the tracer.
 3. The paper's print at the room and low views, then the wainscot's panel edges.
 4. The board's colours under the light grade, measured again before any change.

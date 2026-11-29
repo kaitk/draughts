@@ -850,7 +850,8 @@ it) and a CPU tracer for points and probes (`tools/path_trace.goose`).
   what it stops on into the room and the rest back. In the bake each band of a panel throws
   that share into the room and the rest toward its window, from the sky its panel sees
   through the niche's outline and the sun that falls on it; a line along the wall at a slant
-  crosses its folds more than once. The props read nine-harmonic probes; the board reads the
+  crosses its folds more than once. The props read nine-harmonic probes, each probe's bands
+  narrowed just enough that its light goes below zero in no direction; the board reads the
   props' probes.
 - **The materials.** Varnish and wax are clear coats (Fresnel 0.04, the sun's lobe at the
   coat's roughness, the room's light along the reflection). The wallpaper's print is a metal
