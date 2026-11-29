@@ -80,7 +80,10 @@ So:
     node spacing (measure every fourth node). A few limbs run along the trunk, and the
     three lowest end on the ground: likely extraction errors.
 - **The maple:** the photos in `build/notes/tree/photos/` (`bare-maple/` for the
-  skeleton, `tartu-maple-*.jpg`, the user's `user-maple-*.png`). Round two's sheets in
+  skeleton, `tartu-maple-*.jpg`, the user's `user-maple-*.png`, and the three generated
+  mature-maple references moved from Downloads: `old-maple-ref-1.png` full bare silhouette,
+  `old-maple-ref-2.png` annotated winter branch-order diagram with opposite-branching inset,
+  and `old-maple-ref-3.png` dark-background order-coloured skeleton). Round two's sheets in
   `build/notes/tree/round-2/branches/`, of which `limb-angle.jpg` puts the bare photo
   beside our trees.
 - **The rules already read:** Weber and Penn 1995; Sapling's `utils.py`; ez-tree;
@@ -379,7 +382,16 @@ Parked after reviewing the v4 comparison side-by-side (`build/notes/tree/skeleto
   old Norway maples (short trunk forking into heavy ascending stems under a lush, broad,
   rounded golden dome).
 - **For any followup:** all Step 3 `Growth` switches remain off by default so the app is
-  untouched and byte-identical to candidate 5. Check the user's mature-maple reference
-  images (including the last 3 images in `Downloads` from 2026-11-29) and reconsider
-  whether patching Weber-Penn rod-plus-children can reach real broadleaf architecture vs
-  a different growth model (such as space colonization / self-organizing buds).
+  untouched and byte-identical to candidate 5. Look at the three moved mature-maple
+  references in `build/notes/tree/photos/`:
+  - `old-maple-ref-1.png` — full bare mature Norway maple silhouette (sturdy flared trunk
+    tapering gradually through the crown, broad rounded-oval dome of arching limbs and fine
+    opposite outer twigs, no empty centre ring).
+  - `old-maple-ref-2.png` — annotated winter branch-order diagram (primary, secondary,
+    tertiary, twigs, and opposite-branching inset on sinuous old-bark limbs).
+  - `old-maple-ref-3.png` — dark-background order-coloured skeleton diagram in the same
+    palette as `tools/tree_measure.py` (trunk tapering to ~0.75 H, wide low limbs and
+    steeper upper limbs curving outward and up with balanced Y-forking and even crown fill).
+  Reconsider whether patching Weber-Penn rod-plus-children can reach real broadleaf
+  architecture vs a different growth model (such as space colonization / self-organizing
+  buds).
