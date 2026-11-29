@@ -62,7 +62,10 @@ let OUTSIDE_FRAG = """
     // how sharp: the distance along the view it is looked up from (world units).
     // sky_gain: x the sky's gain over the pictures' (render3d::outside_sky: the season's air's
     // sky over the painted one, 1 as made).
-    layout(set = 3, binding = 1) uniform Outside { vec4 exposure; vec4 sun_disc; vec4 sun_glare; vec4 sun_tree; vec4 sky_gain; };
+    // aureole_a, aureole_b: the sky by the sun the painted sky lacks, two Gaussians in the angle
+    // from it (rgb, w the width in degrees; render3d::outside_aureole, the season's air's; 0 none).
+    layout(set = 3, binding = 1) uniform Outside { vec4 exposure; vec4 sun_disc; vec4 sun_glare; vec4 sun_tree; vec4 sky_gain;
+                                               vec4 aureole_a; vec4 aureole_b; };
     // The haze's broad veil round the sun, some 10° (the forward scattering a low autumn
     // sun shows through the air), over the halo's two narrower terms.
     const float SUN_VEIL = 0.5;
@@ -100,7 +103,9 @@ let OUTSIDE_FRAG = """
         float core = sun_glare.x * exp(-(ang / sun_glare.y) * (ang / sun_glare.y));
         float glow = sun_glare.z * exp(-(ang / sun_glare.w) * (ang / sun_glare.w));
         float halo = core + glow + exposure.w * SUN_VEIL * exp(-(ang / 10.0) * (ang / 10.0));
-        return c + (disc * exposure.y + halo) * decode(CORE) * step(0.0, el);
+        vec3 aureole = aureole_a.rgb * exp(-(ang / max(aureole_a.w, 1e-3)) * (ang / max(aureole_a.w, 1e-3)))
+                     + aureole_b.rgb * exp(-(ang / max(aureole_b.w, 1e-3)) * (ang / max(aureole_b.w, 1e-3)));
+        return c + ((disc * exposure.y + halo) * decode(CORE) + aureole) * step(0.0, el);
     }
     // The tree outside (trees.goose's, its map as the sun sees it) seen against the sky from
     // the eye along d, near the sun only (sun_tree.y degrees, fading over the last third), where

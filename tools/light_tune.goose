@@ -437,18 +437,20 @@ fn physical_light(r0: rooms::Room, made: rooms::Room, key_given: bool, exposure_
     if !exposure_given { r.exposure = made.exposure * made.room_exposure / PANES; }
     // Under the season's air the view out's pictures at the light the air sends on them, in the
     // HDR target's units (the sun's luminance times VIEW times the exposure), its painted sky at
-    // the air's sky (SKY over the pictures'), and the sun's disc at the air's sun over that sky
-    // (its irradiance over the disc's solid angle).
+    // the air's sky (SKY over the pictures', and its AUREOLE by the sun), and the sun's disc at
+    // the air's sun over that sky (its irradiance over the disc's solid angle).
     if air_on() {
         let view = outside_light::view_of(light_season);
         let key = rooms::color_of(r.key_color);
         let sky = outside_light::sky_of(light_season);
         if !outside_given { r.outside = r.exposure * r.key.z * (0.2126 * key.x + 0.7152 * key.y + 0.0722 * key.z) * view; }
         render3d::outside_sky = sky;
+        render3d::outside_aureole = outside_light::aureole_of(light_season);
         let rad = radians(render3d::sun_look.disc.x);
         if !disc_given { render3d::sun_look.disc.w = 1.0 / (PI * rad * rad * view * sky * CORE_Y); }
     } else {
         render3d::outside_sky = 1.0;
+        render3d::outside_aureole = [float4_0, float4_0];
     }
     if !adapt_given { render3d::local_adapt = if render3d::camera_toe > 2.5 { PHYSICAL_ADAPT } else { render3d::LocalAdapt {} }; }
     r.room_exposure = 1.0;

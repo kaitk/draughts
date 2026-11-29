@@ -2516,6 +2516,14 @@ to be is in tasks 042, 059, 071, 081, and 086.
   or bloom by the windows. The view out is brighter than Cycles' again (its grass and trees
   paler), the price of the old window. Rejected: no adaptation (the disc lost in the white),
   a knee at 3 (more disc, panes duller than before).
+- The view out's sky by the sun takes the air's aureole (2026-11-29, task 122;
+  `model3d::outside_light`'s AUREOLE, OUTSIDE_FRAG): two Gaussians in the angle from the sun
+  fitted to Cycles' panorama over the painted sky (8.5° and 19.5° wide for autumn), so the
+  window as drawn agrees with the outside's table the floor reflects. The painted sky was 15
+  times short of Cycles' within 8° of the sun. Looked at straight on the pane round the sun
+  goes white with its bloom and the disc hides in its aureole. Rejected: a stronger
+  adaptation by the sun to keep the disc (it shows only with the glow picked after the
+  adaptation, which loses the halo and the sills' bloom).
 - Each season's air is its own (2026-11-28): its sky model's inputs in
   `tools/blender/seasons_air.json` (`sky_model.py --season`), its block in
   `model3d::outside_light` (the sun, VIEW, SKY, the outside's table), its grade in

@@ -291,6 +291,19 @@ sun 254 249 241 / 200 192 178 / 241 237 231; the lace by the sun 202 167 133 / 1
 Away from the windows nothing moves (the floor's sun 121 68 23 in both, the room view's mean
 within 3 levels). The view out is again paler than Cycles'.
 
+## The sky by the sun at the air's light (2026-11-29)
+
+The floor's agent measured the drawn view out by the low sun 11 times darker than Cycles'
+(task 131). Cycles' panorama (autumn's air, no maple) over the painted sky at VIEW and SKY, by
+the angle from the sun: 15.8 at 0 to 4°, 13.6 at 6°, 8.6 at 10°, 5.2 at 15°, 3.3 at 20°, 1.7
+at 30°, 0.9 at 45°. Fitted (`outside_table.py`) as two Gaussians, rgb 12.3 7.66 3.09 at 8.5°
+and 7.15 4.74 2.48 at 19.5° in the painted sky's units, within 2% to 20° and 13% beyond, and
+added to OUTSIDE_FRAG's sky. The sky 2° from the sun in the sun view (light units, the tuner's
+probes): 2.5 → 22, Cycles' 38 before the panes. The approved window otherwise within 2
+levels (the sill view's frame 218 195 159 → 219 196 161, the reference view's view out 212
+192 159 → 213 192 159); the disc now hides in the aureole (`build/notes/sun-glow/`). gfx and
+ngfx: the pane round the sun within 1 level on average.
+
 ## Open
 
 Numbers are the app over Cycles in linear light at the reference view under the hazy air

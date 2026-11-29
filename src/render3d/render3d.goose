@@ -1845,10 +1845,15 @@ fn outside_shown(g: Gpu&) -> bool {
 // the floor's mirror, z how much brighter the view out is than its look (rooms::Room.planar.w),
 // drawn as its light before the tonemap; else 0.
 // Then the sun's look (SunLook) and, out of the mirror, the tree seen round it.
-struct OutsideBlock { exposure: float4, sun_disc: float4, sun_glare: float4, sun_tree: float4, sky: float4 }
+struct OutsideBlock { exposure: float4, sun_disc: float4, sun_glare: float4, sun_tree: float4, sky: float4,
+                     aureole_a: float4, aureole_b: float4 }
 // The sky's gain over the view out's pictures' (OUTSIDE_FRAG's sky_gain): the light tuner's
 // --light physical takes the season's air's (model3d::outside_light's SKY); 1 as made.
 var outside_sky: f32 = 1.0;
+// The sky by the sun the painted sky lacks (OUTSIDE_FRAG's aureole_a and aureole_b): the light
+// tuner's --light physical takes the season's air's (model3d::outside_light's AUREOLE); none as
+// made.
+var outside_aureole: float4[2] = [float4_0, float4_0];
 // The sun in the view out (OUTSIDE_FRAG's sky and tree_seen): disc x its radius (degrees,
 // the real sun's 0.27), y its limb's darkening, z its edge's softness (degrees), w its
 // brightness over the sky's, linear; glare the haze's halo round it, x and y a tight core's
@@ -1874,7 +1879,7 @@ fn outside_block(g: Gpu&, in_mirror: bool = false) -> OutsideBlock {
                    sun_look.disc, sun_look.glare,
                    if in_mirror || near_trees_left_out(g) { float4_0 }
                    else { float4 { sun_look.tree.x, sun_look.tree.y, sun_look.tree.z, sun_look.tree.w * surfaces::METRE } },
-                   float4 { outside_sky, 0.0, 0.0, 0.0 } }
+                   float4 { outside_sky, 0.0, 0.0, 0.0 }, outside_aureole[0], outside_aureole[1] }
 }
 
 // Whether the view out's near trees are left out of the main view: their pictures (the oak,

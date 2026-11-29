@@ -15,6 +15,8 @@ let OUTSIDE_STEP: f32 = 5.0;
 let AUTUMN_SUN = float3 { 0.50288, 0.24403, 0.06113 };
 let AUTUMN_VIEW: f32 = 0.241114;
 let AUTUMN_SKY:  f32 = 2.08136;
+// The aureole by the sun over the painted sky (rgb; w its width, degrees): two Gaussians.
+let AUTUMN_AUREOLE: float4[2] = [float4 { 12.32, 7.6581, 3.0941, 8.5 }, float4 { 7.1473, 4.7391, 2.4846, 19.5 }];
 let AUTUMN_OUTSIDE: float3[816] = [
     float3 { 0.028963, 0.027567, 0.0087605 }, float3 { 0.029204, 0.027995, 0.0090281 }, float3 { 0.029389, 0.028322, 0.0092261 }, float3 { 0.029463, 0.028516, 0.0093691 },
     float3 { 0.029633, 0.028756, 0.0095001 }, float3 { 0.029762, 0.028947, 0.0096117 }, float3 { 0.029794, 0.02906, 0.009704 }, float3 { 0.029837, 0.029145, 0.0097683 },
@@ -236,6 +238,10 @@ fn view_of(season: i64) -> f32 {
 fn sky_of(season: i64) -> f32 {
     if season == 0 { return AUTUMN_SKY; }
     return 1.0;
+}
+fn aureole_of(season: i64) -> float4[2] {
+    if season == 0 { return AUTUMN_AUREOLE; }
+    return [float4_0, float4_0];
 }
 fn outside_of(season: i64) -> float3[816] {
     return AUTUMN_OUTSIDE;

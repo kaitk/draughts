@@ -828,8 +828,9 @@ it) and a CPU tracer for points and probes (`tools/path_trace.goose`).
   over the sun's luminance: the sky, the lawn, the tree line and the oak as Cycles draws them
   from just outside the middle window
   (`tools/blender/sky_model.py`, `outside_table.py`), and the view out's light: VIEW on its
-  pictures and SKY on its painted sky, over the sun's luminance, and the sun's disc at the
-  air's sun over its solid angle. Each season's inputs are in
+  pictures and SKY on its painted sky, over the sun's luminance, the aureole by the sun as
+  two Gaussians in the angle from it (AUREOLE), and the sun's disc at the air's sun over its
+  solid angle. Each season's inputs are in
   `tools/blender/seasons_air.json` and its block in `model3d::outside_light`. The other
   seasons have no air yet: they keep one sky colour in every direction and the sun at its
   own height's colour.

@@ -17,7 +17,8 @@
 # pictures, over the sun's luminance, is VIEW (the app draws a picture times VIEW times the sun's
 # luminance). SKY is the sky's gain over the pictures': the panorama's sky away from the sun (20
 # to 45° up, 20 to 60° to the side away from it) over OUTSIDE_FRAG's painted sky there (sky_painted,
-# kept equal to the shader's), over VIEW. The panorama's middle looks along the plan's +y (out), u 0.75 along the plan's +x,
+# kept equal to the shader's), over VIEW. AUREOLE is the sky by the sun the painted sky lacks,
+# fitted by the angle from it (OUTSIDE_FRAG adds it). The panorama's middle looks along the plan's +y (out), u 0.75 along the plan's +x,
 # so a cell's azimuth is atan2(v.x, v.y) of the plan's direction v outward.
 import json
 import sys
@@ -82,6 +83,30 @@ def block(name, pano, lit, emit, sky_json, S):
     ang = np.degrees(np.arccos(np.clip(d @ sd, -1, 1)))
     painted = lum(sky_painted(np.degrees(LAT), ang))
     sky = float((lum(c)[m] * w[m]).sum() / (painted[m] * w[m]).sum() / lum(sun) / view)
+    # The aureole: the sky by the sun over the painted sky drawn at VIEW and SKY, by the angle
+    # from the sun (the sky's pixels above the horizon, the pictures left out), fitted as two
+    # Gaussians in that angle with their widths shared by the channels, in the painted sky's
+    # units (over VIEW times SKY), for OUTSIDE_FRAG to add above the horizon.
+    open_sky = (lum(e) < 0.01) & (LAT > 0)
+    edges = np.concatenate([np.arange(0, 10, 1.0), np.arange(10, 60, 2.5)])
+    mid, resid = [], []
+    for a0, a1 in zip(edges[:-1], edges[1:]):
+        k = open_sky & (ang >= a0) & (ang < a1)
+        if k.sum() < 8:
+            continue
+        drawn = sky_painted(np.degrees(LAT)[k], ang[k]).mean(0) * view * sky
+        mid.append(0.5 * (a0 + a1))
+        resid.append(np.maximum(c[k].mean(0) / lum(sun) - drawn, 0.0) / (view * sky))
+    mid, resid = np.array(mid), np.array(resid)
+    best = None
+    for w1 in np.arange(2.0, 20.0, 0.5):
+        for w2 in np.arange(w1 + 2.0, 45.0, 1.0):
+            X = np.stack([np.exp(-(mid / w1) ** 2), np.exp(-(mid / w2) ** 2)], 1)
+            amp = np.maximum(np.linalg.lstsq(X, resid, rcond=None)[0], 0.0)
+            err = (((X @ amp - resid) / (resid + 0.05)) ** 2).sum()
+            if best is None or err < best[0]:
+                best = (err, w1, w2, amp)
+    _, w1, w2, amp = best
     U = name.upper()
     lines = [
         "// %s's air (%s): the sun's light over the clear sun's" % (name, ", ".join(
@@ -93,11 +118,15 @@ def block(name, pano, lit, emit, sky_json, S):
         "let %s_SUN = float3 { %.5f, %.5f, %.5f };" % ((U,) + tuple(sun / clear)),
         "let %s_VIEW: f32 = %.6g;" % (U, view),
         "let %s_SKY: f32 = %.6g;" % (U, sky),
+        "// The aureole by the sun over the painted sky (rgb; w its width, degrees): two Gaussians.",
+        "let %s_AUREOLE: float4[2] = [float4 { %.5g, %.5g, %.5g, %.4g }, float4 { %.5g, %.5g, %.5g, %.4g }];" % (
+            (U,) + tuple(amp[0]) + (w1,) + tuple(amp[1]) + (w2,)),
         "let %s_OUTSIDE: float3[%d] = [" % (U, len(cells)),
     ]
     for k in range(0, len(cells), 4):
         lines.append("    " + " ".join("float3 { %.5g, %.5g, %.5g }," % tuple(v) for v in cells[k:k + 4]))
     lines.append("];")
+    print(name, "aureole", amp, w1, w2, "fit", np.round(resid @ [0.2126, 0.7152, 0.0722], 3))
     print(name, "sun over the clear sun", sun / clear, "view", view, "sky", sky, "brightest cell", max(lum(v) for v in cells))
     return lines
 
@@ -136,6 +165,9 @@ def main():
         "fn sky_of(season: i64) -> f32 {",
     ] + ["    if season == %d { return %s_SKY; }" % (k, n.upper()) for k, n in zip(seasons, names)] + [
         "    return 1.0;", "}",
+        "fn aureole_of(season: i64) -> float4[2] {",
+    ] + ["    if season == %d { return %s_AUREOLE; }" % (k, n.upper()) for k, n in zip(seasons, names)] + [
+        "    return [float4_0, float4_0];", "}",
         "fn outside_of(season: i64) -> float3[%d] {" % (COLS * ROWS),
     ] + ["    if season == %d { return %s_OUTSIDE; }" % (k, n.upper()) for k, n in zip(seasons[:-1], names[:-1])] + [
         "    return %s_OUTSIDE;" % names[-1].upper(), "}",
