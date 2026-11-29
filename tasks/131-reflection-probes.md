@@ -164,6 +164,36 @@ The floor's wax reads the baked map; nothing else does yet. `--refl off` gives t
     from 0.4–2.2 of Cycles'. Each of the three (the lining's and lace's sun, the lace's window
     side, the view through the glass) needs its own match against the panorama before the
     brass can follow; not committed.
+    The last round (committed, but the view through the glass): one at a time against the
+    panorama, then the brass.
+    - The sun on the lining (`niche_sun`): the line toward the sun through both casements'
+      members and the opening's outline at each glass, past both panes' Fresnel, in place of
+      0.75 everywhere. The lining between 90° and 120° from straight out: 0.37–0.79 of
+      Cycles' (unshaded it was 1.85–2.9). The walls by the windows in the reference view (4,647
+      pixels): linear 0.098, 0.042, 0.012 → 0.103, 0.041, 0.011, Cycles 0.114, 0.035, 0.006.
+    - The lace seen from the niche, its window side (`lace_back`, the sun through the
+      casements, `lace_shade.w` of the room's on through): 120°–150° from 0.14–0.34 to
+      0.45–0.86 of Cycles'.
+    - The view through the glass and casement for the hardware's rays toward the window
+      (the members as the map holds them, the view out's one colour through the glazed share
+      past the panes' Fresnel): 1.8–3.2 of Cycles' below the horizon, 0.41 in the sky: the
+      view out's single colour (`lace_light`), lawn and sky alike. Not committed; those rays
+      stay turned back into the niche.
+    The brass on the map with the first two (`METAL_PHYSICAL`'s map, `hardware_seen`,
+    `room_wide` without the old albedo in the metals). Linear green, median / 95th
+    percentile, Cycles / before / after: handle 0.068/0.223, 0.031/0.376, 0.024/0.270; rods
+    low 0.087/0.205, 0.171/0.462, 0.061/0.328; keeper 0.063/0.141, 0.034/0.305, 0.044/0.309;
+    rod level 0.105/0.205, 0.074/0.342, 0.078/0.337; sunlit grip 0.133/0.371, 0.127/0.503,
+    0.159/0.468; reference 0.087/0.376, 0.084/0.397, 0.114/0.371. Mean sRGB: handle 138,83,32 /
+    97,64,32 / 96,57,23; rods low 143,88,37 / 150,113,72 / 118,77,37; keeper 131,75,21 /
+    104,66,29 / 112,69,27; rod level 148,93,41 / 122,85,46 / 132,88,45; sunlit grip 154,104,54 /
+    139,105,66 / 159,113,63; reference 130,81,35 / 117,81,43 / 129,85,39. The peaks and the hue
+    nearer Cycles' in every view (red over green 2.2–2.5 against 1.7–2.3 before, Cycles 2.2–3.1),
+    the body in the close views 0.7–1.2 of Cycles' but the handle's 0.35 (the housing's face,
+    reflecting the room straight back, which reads 0.64–0.81 of Cycles' at eye height). The
+    highlight ratio stronger than before only on the rods from below (5.4 against 2.7, Cycles
+    2.4). Left: the handle's face, and the view out by direction for the rays toward the
+    window.
 - [ ] 5. Phones (its size, the A33), ngfx at parity, the bake's time; the decision and the
   architecture docs.
 

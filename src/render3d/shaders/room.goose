@@ -297,6 +297,11 @@ let ROOM_HEAD = """
     // The window hardware's antique brass (room_shell::brass_tile): the rank, the pits; not on
     // the phone's tier, which takes its mean.
     layout(set = 2, binding = 9) uniform sampler2D brass_tile;
+    #ifdef METAL_PHYSICAL
+    // The room's reflection (render3d::refl_pass), the brass's under the physical light.
+    #define REFL_MAP 1
+    layout(set = 2, binding = 10) uniform sampler2D refl_map;
+    #endif
     #endif
     #endif
     #ifdef ROOM_GLASS
@@ -770,7 +775,7 @@ let ROOM_FRAG = """
     // With PHYSICAL_COAT the light arriving at lp from r's side as it is: the probes' light
     // there is already what the room's surfaces send, so no albedo goes on it again.
     vec3 room_wide(vec3 lp, vec3 r) {
-    #ifdef PHYSICAL_COAT
+    #if defined(PHYSICAL_COAT) || defined(METAL_PHYSICAL)
         return room_irradiance(lp, r);
     #else
         float albedo = r.y > 0.0 ? mix(0.12, 0.41, r.y * r.y) : mix(0.12, 0.06, -r.y);
@@ -877,6 +882,31 @@ let ROOM_FRAG = """
     // takes it. The probes at q itself read the window from beside the glass face on, as if
     // the lining looked out of it: 40 to 60 times the room's light by the glass against
     // Cycles' 3 to 4.
+    // The sun's share reaching q, before the window's inner glass, through the window: the
+    // line toward the sun through both casements (their members and the opening's outline
+    // at each glass, as niche_seen's panes), past both panes' Fresnel at its incidence.
+    float niche_sun(vec3 q) {
+        vec2 nw = -axes.zw;
+        float toward = dot(light_dir.xz, nw);
+        if (toward < 1e-3 || shell.x < 0.5) return 0.0;
+        float metre = shell.w;
+        vec2 slope = vec2(dot(light_dir.xz, axes.xy), light_dir.y) / toward;
+        float lets = 1.0;
+        for (int k = 0; k < 2; k++) {
+            float t = (shell.y + (k == 0 ? shell_glass.x : shell_glass.y) - dot(q.xz, nw)) / toward;
+            if (t < 0.0) continue;
+            vec3 e = q + light_dir.xyz * t;
+            float along = dot(e.xz, axes.xy);
+            float mid = shell_mids[0];
+            for (int i = 1; i < 3; i++) {
+                if (float(i) < shell.x && abs(along - shell_mids[i]) < abs(along - mid)) mid = shell_mids[i];
+            }
+            lets *= casement(vec2(along - mid, e.y - shell.z) / metre, (0.003 * metre + 0.0046 * t) / metre, slope);
+        }
+        float fresnel = 0.04 + 0.96 * pow(1.0 - toward, 5.0);
+        float pane = (1.0 - fresnel) * (1.0 - fresnel);
+        return lets * pane * pane;
+    }
     vec3 niche_lining(vec3 q, vec3 n) {
         float metre = shell.w;
         vec2 nw = -axes.zw;
@@ -911,7 +941,7 @@ let ROOM_FRAG = """
         vec3 window = room_irradiance(vec3(dot(pane.xz, axes.xy), pane.y, dot(pane.xz, axes.zw)), out_w);
         vec3 room = room_irradiance(vec3(dot(face.xz, axes.xy), face.y, dot(face.xz, axes.zw)), -out_w);
         float nol = max(dot(n, light_dir.xyz), 0.0);
-        vec3 sun = room_sun_color(room_sun.x) * (light_dir.w * shell_sun.y * nol / PI * NICHE_SUN_LETS);
+        vec3 sun = nol > 0.0 ? room_sun_color(room_sun.x) * (light_dir.w * shell_sun.y * nol / PI * niche_sun(q + n * 0.01 * metre)) : vec3(0.0);
         return NICHE_ALBEDO * ((through + by_cavity) * window + fr * room + sun) / (1.0 - NICHE_ALBEDO * fo);
     }
     // What r from p sees where it meets the window wall's face at hw: the niche goes on behind
@@ -1018,6 +1048,83 @@ let ROOM_FRAG = """
         return refl_at(p, p + r * t, alpha);
     }
     vec3 refl_seen(vec3 p, vec3 r, float alpha) { return refl_look(p, r, alpha, true); }
+    #if defined(METAL_PHYSICAL) && defined(SHELL_WINDOWS)
+    // What the windows' hardware sees along r from p in its niche, past the window wall's face
+    // (refl_seen's niche step from inside it): a ray toward the window meets the casement and
+    // the glass right behind, which give the niche and the room back, so it is turned back; a
+    // ray into the room meets a reveal, the sill or the head (their limewash in the room's
+    // light and the sun, as refl_wall's) or leaves the niche through the face, past the lace
+    // (refl_lace's, the cloth seen from its window side) to the room's box. Outside a niche
+    // (the doors' hinges) refl_seen.
+    vec3 hardware_seen(vec3 p, vec3 r, float alpha) {
+        float metre = shell.w;
+        vec2 nw = -axes.zw;
+        float along = dot(p.xz, axes.xy);
+        float mid = shell_mids[0];
+        for (int i = 1; i < 3; i++) {
+            if (float(i) < shell.x && abs(along - shell_mids[i]) < abs(along - mid)) mid = shell_mids[i];
+        }
+        float half_w = shell_niche.x;
+        float deep = dot(p.xz, nw) - shell.y;
+        float toward = dot(r.xz, nw);
+        if (toward > 0.0) {
+            r.xz -= 2.0 * toward * nw;
+            toward = -toward;
+        }
+        if (shell.x < 0.5 || deep <= 0.0 || abs(along - mid) >= half_w * metre) return refl_seen(p, r, alpha);
+        float rise = shell_niche.w;
+        float radius = (half_w * half_w + rise * rise) / (2.0 * rise);
+        float arch_mid = shell_niche.y + shell_niche.z + rise - radius;
+        // Where it leaves the niche through the face, and how far inside the opening.
+        float t_face = deep / max(-toward, 1e-4);
+        vec3 e = p + r * t_face;
+        vec2 w = vec2(dot(e.xz, axes.xy) - mid, e.y - shell.z) / metre;
+        float head = arch_mid + sqrt(max(radius * radius - w.x * w.x, 0.0));
+        float soft = 0.01 + alpha * t_face / metre;
+        float inside = smoothstep(-soft, soft, min(half_w - abs(w.x), min(w.y - shell_niche.y, head - w.y)));
+        vec3 seen = vec3(0.0);
+        if (inside > 0.001) {
+            seen = refl_look(p, r, alpha, false);
+            float t = (deep + shell_glass.z) / max(-toward, 1e-4);
+            vec3 c = p + r * t;
+            vec2 wc = vec2(dot(c.xz, axes.xy) - mid, c.y - shell.z) / metre;
+            vec2 edges = lace_edges(wc.y);
+            float soft_c = 0.01 + alpha * t / metre;
+            float on = smoothstep(-soft_c, soft_c, min(min(abs(wc.x) - edges.x, edges.y - abs(wc.x)), min(wc.y - 0.05, 3.7 - wc.y)));
+            if (on > 0.001) {
+                // The cloth's window side: its thread's albedo scattering the window's light on
+                // it as the bake has it (lace_back) and the sun through the casements back, and
+                // lace_shade.w of the room's on through.
+                vec3 out_w = vec3(nw.x, 0.0, nw.y);
+                vec3 lc = vec3(dot(c.xz, axes.xy), c.y, dot(c.xz, axes.zw));
+                vec3 sun_w = room_sun_color(room_sun.x) * (light_dir.w * shell_sun.y * max(dot(out_w, light_dir.xyz), 0.0) / PI * niche_sun(c));
+                vec3 cloth = srgb(lace_thread.rgb) * mix(lace_back.rgb + sun_w, room_irradiance(lc, -out_w), lace_shade.w);
+                seen = mix(seen, cloth + seen * LACE_OPEN, on);
+            }
+            seen *= inside;
+        }
+        if (inside < 0.999) {
+            // The first of the niche's sides the ray meets: a reveal, the sill, or the head
+            // taken flat at its height over p.
+            float ra = dot(r.xz, axes.xy);
+            float big = 1e6;
+            float s = big;
+            vec3 n = vec3(0.0);
+            if (abs(ra) > 1e-5) {
+                s = ((mid + sign(ra) * half_w * metre) - along) / ra;
+                n = -sign(ra) * vec3(axes.x, 0.0, axes.y);
+            }
+            float hp = arch_mid + sqrt(max(radius * radius - (along - mid) * (along - mid) / (metre * metre), 0.0));
+            float sy = r.y < -1e-5 ? (shell.z + shell_niche.y * metre - p.y) / r.y : (r.y > 1e-5 ? (shell.z + hp * metre - p.y) / r.y : big);
+            if (sy < s) {
+                s = sy;
+                n = vec3(0.0, r.y > 0.0 ? -1.0 : 1.0, 0.0);
+            }
+            seen += niche_lining(p + r * min(s, t_face), n) * (1.0 - inside);
+        }
+        return seen;
+    }
+    #endif
     // The view out's light alone where r from p reaches a window's glass through its niche
     // (refl_wall's, without the niche's sides or the lace), for the floor's taps, which read
     // the map's box alone.
@@ -2519,8 +2626,15 @@ let ROOM_FRAG = """
         vec3 env = room_baked.x > 0.5 ? (matt_floor ? floor_reflection(p, v_local, rv, ar_env, nov, px) : room_wide(v_local, rv))
                                       : sh_eval(rv) * params.z;
     #else
-        vec3 env = room_baked.x > 0.5 ? (window_hw ? niche_seen(p, v_local, rv, ar, spread) : (matt_floor ? floor_reflection(p, v_local, rv, ar_env, nov, px) : room_reflection(p, v_local, rv, ar_env, nov, px)))
-                                      : sh_eval(rv) * params.z;
+        vec3 env;
+    #ifdef METAL_PHYSICAL
+        // The brass under the physical light (the curtains' and the windows' hardware): the
+        // room as baked along its reflection, the radiance Cycles' metal reflects.
+        if (kind > 11.5 && kind < 12.5 && room_baked.x > 0.5 && refl.w > 0.5) env = window_hw ? hardware_seen(p, rv, ar) : refl_seen(p, rv, ar);
+        else
+    #endif
+        env = room_baked.x > 0.5 ? (window_hw ? niche_seen(p, v_local, rv, ar, spread) : (matt_floor ? floor_reflection(p, v_local, rv, ar_env, nov, px) : room_reflection(p, v_local, rv, ar_env, nov, px)))
+                                 : sh_eval(rv) * params.z;
     #endif
     #elif defined(REFL_MAP)
         vec3 env = room_baked.x > 0.5 ? (refl.w > 0.5 ? refl_seen(p, rv, ar_env) : room_wide(v_local, rv)) : sh_eval(rv) * params.z;
@@ -2544,7 +2658,7 @@ let ROOM_FRAG = """
         // Brass in a window's niche (the shutters' hinges) sees the window and the lit reveals
         // the way it faces out, not the room's box behind the glass; the windows' own hardware
         // (its fraction a half) sees the panes beside it (niche_seen).
-        if (metal > 0.9 && !window_hw && v_local.z < room_box.z)
+        if (metal > 0.9 && !window_hw && v_local.z < room_box.z && !(kind > 11.5 && kind < 12.5 && refl.w > 0.5))
             env = mix(env, lace_light.rgb / max(params.x * shade.w, 1e-3), clamp(0.6 - dot(rv.xz, axes.zw), 0.15, 1.0));
     #endif
         spec *= gloss;

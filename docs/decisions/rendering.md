@@ -2542,6 +2542,16 @@ to be is in tasks 042, 059, 071, 081, and 086.
   whatever its state: the screen's darkened its tarnish and deposits only, 0.65 on the
   housing's open face. The antique brass's model stays Cycles' own; what the metal reflects
   (`niche_seen`, the map) is left for the map without the view out.
+- The brass reads the room's map under the physical light (2026-11-29, task 131 step 4a;
+  `METAL_PHYSICAL`, `hardware_seen`): the curtains' brass along its reflection, the windows'
+  hardware from inside its niche: a ray into the room meets the niche's lining or the lace's
+  window side or leaves to the room's box; a ray toward the window is turned back into the
+  niche (the view out's one colour read 1.8–3.2 of Cycles' below the horizon). The lining's
+  sun goes through both casements as the point sees it (`niche_sun`), not 0.75 everywhere;
+  the metals' `room_wide` takes the probes' light without the old albedo. Replaces
+  `niche_seen` and the analytic box for the brass under the physical light; the app keeps
+  them. Rejected: the probes' light along the reflection alone (far too pale), the lining by
+  the probe at its point (40–60 times the room's light by the glass).
 - The lace as a source in the bake follows its description on both sides (2026-11-29, task
   124; `room_light::lace_side_cosine`, `lace_cell_sky`, `cell_sides`, `lace_passes`): of what
   its thread stops, 0.65 leaves its room side and the rest its window side, toward the niche
