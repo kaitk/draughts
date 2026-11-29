@@ -62,7 +62,13 @@ this file's history (e591a1cb's file has them all). `--refl off` gives the box b
   shift by the reflection's gradients) cost 0.3 ms looking down at 1440p and moved the
   picture further from the per-pixel version, not nearer (the room view 61,240 pixels over 8,
   up to 72 levels, against the smooth sheen's 10,391; the corner 7,631 against 379), the
-  shift also moving the floor point and crossing the map's edges. Per pixel costs 4 ms.
+  shift also moving the floor point and crossing the map's edges. Per pixel costs 4 ms. With
+  Cycles' floor given the app's tilt (the export's film normal, each plank's tilt and cup) the
+  user compared, in the tuner, the smooth sheen and one scaled per pixel by the lobe toward the
+  view out's main direction with the tilted normal over the flat one (+0.07 ms looking down at
+  1440p, no spills; the room +0.75 ms, ±0.75), and picked the smooth one: no difference to see,
+  simpler, as Cycles (2026-11-29). Both kept only as patches in that session's scratch folder
+  (`scalepatch.py`, `cycles-tilt.patch`); page `build/notes/floor-speed/`.
 - The walls' pipeline spills 80 bytes from the window wall's reflection (`refl_seen`'s
   `refl_wall` and `refl_lace`; with `refl_look`'s box alone it spills nothing). The code is
   reachable, so no lean trim; the walls cost about 2.9 ms of the room view at 1440p. A cut
@@ -74,6 +80,20 @@ this file's history (e591a1cb's file has them all). `--refl off` gives the box b
 - The table's shader spills 272 bytes and the board's 400; the table's costs 2.45 ms in the
   table view at 1440p. Cutting it would split the table's draw into pipelines by material:
   parked, the user's choice.
+- Fixed (2026-11-29): an aliased, stepped dark shape stamped into the floor's sheen between
+  the rug and the windows (the user's screenshots `build/notes/floor-speed/img/found-2?.png`).
+  The view out cut each window's seen glass at the band the table's top or a seat hides,
+  keeping the larger part, and its share jumped where the part kept changed. Now each window's
+  light is scaled by the share of its seen glass the discs leave (`disc_hides`), continuous.
+  Floor glossy against Cycles: window 0.82 → 0.95 (tiles 0.88 → 0.76), low toward the glow
+  0.68 → 1.26 (0.75 → 0.68), the other five unchanged; cost within its spread (+0.58 ±0.48 ms
+  looking down at 1440p, timed with the user's tuner open), no new spills.
+- The wallpaper's gold print looks like mirror gold (the user, 2026-11-29): bright reflected
+  windows in three tall bands, where before it looked refined and natural (and Cycles has
+  neither). From the code: d359e472 let the walls read the room's map with the view's light
+  added where a ray reaches the glass (`refl_seen`'s `refl_wall`), and the print is a metal, so
+  its lobe mirrors the three windows; before, the walls took the probes' wide light along the
+  reflection. Screenshot `build/notes/floor-speed/img/found-21.png`.
 - The bake's floor reads lighter and more orange than the room's.
 - The floor's diffuse light by the near window's wainscot is half Cycles' (task 122).
 - The blind review's regressions (2026-11-29), open for another session:
