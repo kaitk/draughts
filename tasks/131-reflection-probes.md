@@ -238,9 +238,15 @@ The floor's wax reads the baked map; nothing else does yet. `--refl off` gives t
   in the down view too: likely vertex shaders.
 - The floor's diffuse light by the near window's wainscot is half Cycles' (0.00015 against
   0.00031 in `build/lace124/meas.py`'s units), the room's light (task 122).
-- The main pass's spills at d44aa4cc: 80 bytes (as since e68ae867), 272 the table's, 400 the
-  board's, and one of 512 that with the floor's view out reads 656 though no floor shader
-  holds it (a flat floor keeps it); no frame cost shows for it in the views without floor.
+- The main pass's spills at 8fc02268: 80 bytes the walls' (a flat-walls build drops it), 272
+  the table's, 400 the board's, and one of 512 that with the floor's view out reads 656
+  though no floor shader holds it (a flat floor keeps it); no frame cost shows for it in the
+  views without floor. The walls' 80 come from the window wall's reflection (`refl_seen`'s
+  `refl_wall` and `refl_lace`): with `refl_look`'s box alone the walls spill nothing. That
+  code is reachable (a wall facing the windows reflects them), so there is no lean trim; the
+  walls' share of the room view at 1440p is about 2.9 ms (8.05 → 5.11 with the walls flat).
+  A cut would be a design change, e.g. the walls' window term at a reduced size as the
+  floor's view out is (2026-11-29).
 
 ## Handover
 
