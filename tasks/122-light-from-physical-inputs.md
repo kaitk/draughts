@@ -53,7 +53,9 @@ Done, each in a line (the decisions file has the numbers):
 - One camera: AgX at a metered exposure, a grade per season (autumn's the light one),
   local adaptation from 4 stops over grey with the glow picked before it.
 - Autumn's air (haze 25, air 2, ozone 3): the sun 0.29 of the clear sun, R/G 2.06; VIEW
-  0.2411, SKY 2.081, the aureole fitted to Cycles' panorama; the meter's EV 3.42.
+  0.2411, SKY 2.081, the aureole fitted to Cycles' panorama; the meter's EV 3.42. The
+  sun's disc: the user keeps the glow as it is, the disc hidden in its aureole looked at
+  straight on (2026-11-29).
 - In the bake: the lace as a source on both sides (task 124), the table's top, the chairs'
   seats and legs as occluders, the casements' members as cells, each probe by a wall
   holding its face's own light; a wall reads its own probe layer.
@@ -81,10 +83,6 @@ toward the windows 1.01, down 0.93, up 0.90, away from the window wall 0.77.
   tracer's 11.6 to 16.8 × 10⁻⁴ at the lace's probe row). With it: its outline from
   `stove.goose`, probes inside solids walled, prop faces settled. A trial moving the cells
   behind it onto its faces (`build/members/stove-trial.diff`) is parked until then.
-- The sun's disc: the aureole's glow now hides it looked at straight on. The user decides
-  whether to keep the glow with the disc lost or to look for a way to keep it visible
-  (a stronger adaptation by the sun showed it only with the glow picked after, which loses
-  the halo and the sills' bloom).
 - The paper's print reflection at the room and low views 0.78 and 0.73 of Cycles' glossy
   (the rest 0.83 to 0.97).
 - The far wainscot's oak about 0.088 against Cycles' 0.075 (1.17 times): the export's stain.
@@ -101,6 +99,7 @@ toward the windows 1.01, down 0.93, up 0.90, away from the window wall 0.77.
 - The phone tier: the props' light a colour a vertex (`PROPS_VERTEX`), designed only.
 - Smaller: the bake's `PAPER_ALBEDO` the old mean; the engraved wallpaper mask, the user's
   call; the sunlit table top paler than Cycles' (AgX's shoulder).
+- The blind review's regressions (2026-11-29), open for another session:
 - The grazing view under a window runs bright, 1.29 times overall: shutter paint 1.75, stone sill 1.66, chairs 1.86 to 2.00, niche plaster 5.7.
 - The ceiling by the windows overshoots: the menu view's top strip 3.23 times, the niche arch in the lace view 1.94.
 - The paper and oak under the window in the menu view dark (0.65, 0.80); the paper bluer than Cycles' in the window-wall view (B/R 0.25 against 0.09).
@@ -113,7 +112,7 @@ toward the windows 1.01, down 0.93, up 0.90, away from the window wall 0.77.
 
 ## Handover
 
-1. The sun's disc: ask the user (above).
+1. The blind review's regressions (Open), in another session.
 2. The chairs' wood and the walls facing away from the window wall, against the tracer.
 3. The paper's print at the room and low views, then the wainscot's panel edges.
 4. The board's colours under the light grade, measured again before any change.
