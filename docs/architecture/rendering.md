@@ -840,7 +840,8 @@ it) and a CPU tracer for points and probes (`tools/path_trace.goose`).
   direction through the glass (`room_light::sky_along`), the sun's patches, and the light
   thrown on at the surfaces' albedos with no gain or caps. The stove stops the sun's rays;
   the table's sides stop them and throw them back as patches. The table's top and the chairs'
-  seats (as discs) hide what lies past them from the probes under them. The lace has one description
+  seats (as discs) hide what lies past them from the probes under them. A probe before a wall, the floor or
+  the ceiling holds that face's own light as it falls on the face. The lace has one description
   shared with the tracer and Cycles: its open share from its mask, its thread sending 0.65 of
   what it stops on into the room and the rest back. In the bake each band of a panel throws
   that share into the room and the rest toward its window, from the sky its panel sees

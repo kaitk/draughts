@@ -417,6 +417,13 @@ Numbers are the app over Cycles in linear light at the reference view under the 
   aligned geometric normal to the face's own probe layer (one clamp in `baked_light`, but
   its callers pass the normal-mapped normal), or the near faces' exact terms gathered at the
   face rather than at the probe.
+- The walls' light at their faces (2026-11-29, the decision): the reference view's regions,
+  app over Cycles, before → after: the far wainscot 1.41 → 1.12, the rug 2.17 → 1.73, the
+  floor in shade 1.11 → 1.03, the paper in shade 0.70 → 0.66, the ceiling 0.70 → 0.68, the
+  door in shade 0.76 → 0.73; the other views' overshoots toward Cycles (close 3.35 → 2.43,
+  lace 1.75 → 1.35, low 2.15 → 1.61, along the window wall 1.45 → 1.08). The bake 277 → 357
+  ms. On the way (f688519e) a lace band split near a probe lay on its side; the low view's
+  pier beside the lace 0.97 → 0.71 of Cycles: the 0.97 was that band's extra lace light.
 - The lace in shade's per-vertex sun: not lean (each vertex's own sun through the casement's
   members and the tree), left.
 - The niche's lining (2026-11-29, the casement view, Cycles at 128 samples): the app's plaster

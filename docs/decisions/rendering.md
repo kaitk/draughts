@@ -2576,6 +2576,16 @@ to be is in tasks 042, 059, 071, 081, and 086.
   by the chairs' feet in the close and low views 3.6 → 1.9, 3.4 → 2.4 and 4.0 → 2.8 of Cycles',
   the rest unchanged. Rejected: the chairs' backs and legs (a disc holds most of what they
   hide from the rug).
+- A probe before a wall, the floor or the ceiling holds that face's own light as it falls on
+  the face (2026-11-29, task 122; `room_light::faces_at_wall`, `face_point`, under `--light
+  physical`): the exact term settle turns its direction to is gathered a centimetre out of the
+  face, on the half grid for the bounced light and at each probe for the sky and the sun's
+  patches; a probe whose face point lies in a niche's opening keeps its own. Replaces that term
+  taken at the probe, 0.15 m out, where more of the room shows: at the far end's panelling the
+  probe held 1.16 of the tracer's light at the face, now 0.90. Through the camera every
+  overshoot moved toward Cycles (the far wainscot 1.41 → 1.12, the rug 2.17 → 1.73, the floor
+  in shade 1.11 → 1.03); the shade 1 to 4% darker overall, the paper 0.70 → 0.66 and the
+  ceiling 0.70 → 0.68, the room's own shortfall. The bake about 80 ms longer.
 - Open: at rest the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3 (task 042).
 

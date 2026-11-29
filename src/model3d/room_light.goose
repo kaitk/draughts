@@ -1164,6 +1164,80 @@ fn settle(g: Gathered&, f: float3) {
 // A direction of the plan in the room's frame: x along u is the plan's -x, z along v its -y.
 fn to_room(d: float3) -> float3 { float3 { -d.x, d.z, -d.y } }
 
+// The light straight from the windows' sky and the sun's patches at p (probe place kp, near
+// faces f) into g: the sky seen through the niche's outline at the wall's face and past the
+// lace, each patch a small lambertian light facing its normal (bake's).
+fn direct_into(sun: Sun, patches: Patch[BINS]&, count: i64, patch_niche: i64[BINS]&, sky_at: float3[120]&, sky_area: f32[120]&,
+               sky_window: i64[120]&, sky_ij: i64[120]&, sky_n: i64, wins: room_shell::Opening[3]&, p: float3, kp: i64, f: float3,
+               g: Gathered&) {
+    let face = wall_face();
+    let lace_y = face - room_shell::LACE_OFF;
+    let sky_scale = glazing / PI;
+    let inv_pi2 = sun.bounce_gain / (PI * PI);
+    let near2: f32 = gather_near;
+    for si in sky_n {
+        let s = sky_at[si];
+        let v = s - p;
+        guard v.y > 1e-3 else { continue; }
+        let o = wins[sky_window[si]];
+        guard kp < 0 || sky_window[si] == kp else { continue; }
+        var lets: f32 = 1.0;
+        if p.y <= face + 1e-4 {
+            let t = max(face - p.y, 0.0) / v.y;
+            guard in_niche(o, p + v * t) && past_shutters(o, p, v) else { continue; }
+            let c = p + v * ((lace_y - p.y) / v.y);
+            if p.y < lace_y && in_lace(o, c) { lets = lace_passes(c.z, v); }
+        }
+        guard !under_table(sun.table, p, s) else { continue; }
+        lets = lets * sky_through(sky_ij[si] % SKY_X, sky_ij[si] / SKY_X, v);
+        let r2 = max(dot(v, v), near2);
+        let r = sqrt(r2);
+        take(g, f, sky_along(sun, v) * (sky_scale * lets * sky_area[si] * (v.y / r) / r2), v / r);
+    }
+    for pi in count {
+        let pt .= patches[pi];
+        let v = pt.at - p;
+        let r2 = max(dot(v, v), near2);
+        let r = sqrt(r2);
+        let off = -dot(pt.normal, v);
+        guard off > 0.0 else { continue; }
+        let facing = off / r;
+        let lets = seen_through(sun.table, wins, p, kp, pt.at, patch_niche[pi]);
+        guard lets > 0.0 else { continue; }
+        take(g, f, pt.power * (lets * facing * inv_pi2 / r2), v / r);
+    }
+}
+
+// With faces_at_wall (the tuner's --light physical) a probe before a wall, the floor or the
+// ceiling (near_faces) holds that face's own light (ex, ey, ez, which settle turns its
+// direction to) as it falls on the face, not 0.15 m before it, where more of the room shows:
+// the light at the panelling's face was 0.87 of the light at its probe (task 122).
+var faces_at_wall = false;
+// f with only its axis a kept.
+fn axis_only(f: float3, a: i64) -> float3 {
+    if a == 0 { float3 { f.x, 0.0, 0.0 } } else if a == 1 { float3 { 0.0, f.y, 0.0 } } else { float3 { 0.0, 0.0, f.z } }
+}
+// Whether a face point (face_point's) lies on a face, not in a niche's opening on the window
+// wall, where a probe's own place serves its neighbours better.
+fn on_face(wins: room_shell::Opening[3]&, q: float3) -> bool {
+    guard abs(q.y - wall_face()) < 0.05 else { return true; }
+    for k in 3 { if in_niche(wins[k], float3 { q.x, wall_face(), q.z }) { return false; } }
+    return true;
+}
+// The point of the face p stands before along the one axis of fa (near_faces' sign: the
+// face's normal), a centimetre out of it: the end walls, the window wall's face, the hall
+// wall or its bookcases' fronts, the floor, the ceiling.
+fn face_point(p: float3, fa: float3) -> float3 {
+    let s = room_shell::LIBRARY;
+    let out: f32 = 0.01;
+    if fa.x > 0.0 { return float3 { out, p.y, p.z }; }
+    if fa.x < 0.0 { return float3 { s.walls[room_shell::FAR_WALL].a.x - out, p.y, p.z }; }
+    if fa.y < 0.0 { return float3 { p.x, wall_face() - out, p.z }; }
+    if fa.y > 0.0 { return float3 { p.x, case_depth(p.x, p.z) + out, p.z }; }
+    if fa.z > 0.0 { return float3 { p.x, p.y, out }; }
+    return float3 { p.x, p.y, s.ceiling - out };
+}
+
 // The bake: every probe's light into `atlas` (ATLAS_FLOATS, the layout above), light over
 // pi as the shaders' harmonics are. `patches` and `count` from sun_patches; the bounced
 // light from bounce.half (gather_half), spread over the whole grid. A probe in a niche sees
@@ -1231,39 +1305,23 @@ fn bake(sun: Sun, patches: Patch[BINS]&, count: i64, bounce: Bounce&, atlas: f32
                     float3 { hp[18], hp[19], hp[20] }, float3 { hp[21], hp[22], hp[23] }, float3 { hp[24], hp[25], hp[26] },
                     float3 { hp[27], hp[28], hp[29] }, float3 { hp[30], hp[31], hp[32] }, float3 { hp[33], hp[34], hp[35] },
                     float3 { hp[36], hp[37], hp[38] } } };
-                // The sky, seen through the niche's outline at the wall's face and past
-                // the lace.
-                for si in sky_n {
-                    let s = sky_at[si];
-                    let v = s - p;
-                    guard v.y > 1e-3 else { continue; }
-                    let o = wins[sky_window[si]];
-                    guard kp < 0 || sky_window[si] == kp else { continue; }
-                    var lets: f32 = 1.0;
-                    if p.y <= face + 1e-4 {
-                        let f = max(face - p.y, 0.0) / v.y;
-                        guard in_niche(o, p + v * f) && past_shutters(o, p, v) else { continue; }
-                        let c = p + v * ((lace_y - p.y) / v.y);
-                        if p.y < lace_y && in_lace(o, c) { lets = lace_passes(c.z, v); }
+                // The light straight from the windows' sky and the sun's patches; with
+                // faces_at_wall each near face's own term from its face (face_point), the
+                // bounced light's already so from the half grid.
+                let cells_e: float3[3] = [got.ex, got.ey, got.ez];
+                direct_into(sun, patches, count, patch_niche, sky_at, sky_area, sky_window, sky_ij, sky_n, wins, p, kp, f, got);
+                if faces_at_wall && kp == -1 {
+                    for a in 3 {
+                        let fa = axis_only(f, a);
+                        guard fa.x + fa.y + fa.z != 0.0 && on_face(wins, face_point(p, fa)) else { continue; }
+                        var at_face = Gathered { float3_0, float3_0, float3_0, float3_0, float3_0, float3_0, float3_0, float3_0, float3_0,
+                                                 float3_0, float3_0, float3_0, float3_0 };
+                        direct_into(sun, patches, count, patch_niche, sky_at, sky_area, sky_window, sky_ij, sky_n, wins, face_point(p, fa), kp, fa,
+                                    at_face);
+                        if a == 0 { got.ex = cells_e[0] + at_face.ex; }
+                        if a == 1 { got.ey = cells_e[1] + at_face.ey; }
+                        if a == 2 { got.ez = cells_e[2] + at_face.ez; }
                     }
-                    guard !under_table(sun.table, p, s) else { continue; }
-                    lets = lets * sky_through(sky_ij[si] % SKY_X, sky_ij[si] / SKY_X, v);
-                    let r2 = max(dot(v, v), near2);
-                    let r = sqrt(r2);
-                    take(got, f, sky_along(sun, v) * (sky_scale * lets * sky_area[si] * (v.y / r) / r2), v / r);
-                }
-                // The sun's patches, each a small lambertian light facing its normal.
-                for pi in count {
-                    let pt .= patches[pi];
-                    let v = pt.at - p;
-                    let r2 = max(dot(v, v), near2);
-                    let r = sqrt(r2);
-                    let off = -dot(pt.normal, v);
-                    guard off > 0.0 else { continue; }
-                    let facing = off / r;
-                    let lets = seen_through(sun.table, wins, p, kp, pt.at, patch_niche[pi]);
-                    guard lets > 0.0 else { continue; }
-                    take(got, f, pt.power * (lets * facing * inv_pi2 / r2), v / r);
                 }
                 let x = ih * NX + ix;
                 if nine_harmonics { put_props(props, iz, x, got); }
@@ -1961,7 +2019,18 @@ fn gather_half(sun: Sun, bounce: Bounce&) {
                 let p = float3 { x0 - INSET - half_column(ix) * CELL, PLAN_Y0 - 2 * iz * CELL, INSET + 2 * ih * CELL };
                 let kp = probe_place(wins, p);
                 guard kp > -2 else { continue; }
-                let g = gather_cells(sun, bounce, wins, p, kp, near_faces(p));
+                let f = near_faces(p);
+                var g = gather_cells(sun, bounce, wins, p, kp, f);
+                if faces_at_wall && kp == -1 {
+                    for a in 3 {
+                        let fa = axis_only(f, a);
+                        guard fa.x + fa.y + fa.z != 0.0 && on_face(wins, face_point(p, fa)) else { continue; }
+                        let at_face = gather_cells(sun, bounce, wins, face_point(p, fa), kp, fa);
+                        if a == 0 { g.ex = at_face.ex; }
+                        if a == 1 { g.ey = at_face.ey; }
+                        if a == 2 { g.ez = at_face.ez; }
+                    }
+                }
                 let at = GATHERED * ((ih * HALF_Z + iz) * HALF_X + ix);
                 let q: f32[GATHERED] = [g.c.x, g.dr.x, g.dr.y, g.dr.z, g.c.y, g.dg.x, g.dg.y, g.dg.z, g.c.z, g.db.x, g.db.y, g.db.z,
                                         g.ex.x, g.ex.y, g.ex.z, g.ey.x, g.ey.y, g.ey.z, g.ez.x, g.ez.y, g.ez.z, g.qxx.x, g.qxx.y,
