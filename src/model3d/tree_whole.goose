@@ -68,6 +68,24 @@ let MAPLE_HABIT = Habit {
     paired:   [false, false, true, true, true],
 };
 
+// An open-grown oak (task 133), tuned with the existing generator parameters alone against
+// the scanned oak reference (build/notes/tree/oak-splat/results.json): alternate branching,
+// wide wide-angled spreading limbs and branches, strong crookedness and wave, limbs rising
+// at their ends while side branches droop.
+let OAK_HABIT = Habit {
+    segments: [12, 12, 9, 6, 3],
+    children: [22, 18, 6, 4, 0],
+    start:    [0.0, 0.15, 0.15, 0.15, 0.0],
+    angle:    [85.0, 82.0, 84.0, 84.0, 0.0],
+    ratio:    [1.0, 0.40, 0.45, 0.5, 0.0],
+    share:    [0.26, 0.24, 0.22, 0.22, 0.0],
+    crook:    [0.1, 0.4, 0.4, 0.3, 0.18],
+    wave:     [0.06, 0.3, 0.26, 0.2, 0.1],
+    rise:     [0.0, 0.36, 0.0, 0.0, 0.0],
+    sag:      [0.0, 0.04, 0.24, 0.2, 0.08],
+    paired:   [false, false, false, false, false],
+};
+
 // What grow_whole does past the habit (task 117), each part off as made, for the light
 // tuner and tools/tree_dump until checked: broken leaders a hero limb (elbows x the fewest,
 // y the most, z and w the side shoot's turn in degrees; a branch has one at even odds when
@@ -207,6 +225,37 @@ struct Whole {
     hang_sag:   f32,    // how much it sags (a main limb's 0.16)
     habit:      Habit,
     growth:     Growth = Growth { .. },
+}
+
+// An open-grown oak standing clear of any building (task 133), scaled to `height_m` metres
+// (15 m by default, matching the scanned oak reference's proportions: crown ~1.24 H wide,
+// lowest scaffold limbs near 0.18 H, trunk girth ~0.030 H above the flare, Growth off).
+fn oak_whole(seed: f32 = 11.0, height_m: f32 = 15.0) -> Whole {
+    let metre = surfaces::METRE;
+    let height = height_m * metre;
+    let half_w = 0.64 * height;
+    return Whole {
+        seed:       seed,
+        foot:       float3_0,
+        height:     height,
+        girth:      0.028 * height,
+        fork:       0.18 * height,
+        leader:     0.82,
+        limbs:      float2 { 92.0, 56.0 },
+        crown:      float4 { half_w, 0.44 * height, half_w, half_w },
+        middle:     float3 { 0.0, 0.54 * height, 0.0 },
+        house:      -1e6,
+        leaf:       0.12 * metre,
+        leafy:      0.65,
+        autumn:     1.0,
+        shell:      0.22 * height,
+        hang_at:    0.0,
+        hang_dir:   float3 { 0.0, 0.0, 1.0 },
+        hang:       0.0,
+        hang_thick: 0.0,
+        hang_sag:   0.0,
+        habit:      OAK_HABIT,
+    };
 }
 
 // Where the tree may be seen from: eyes in the room and the openings they look through,

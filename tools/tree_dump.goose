@@ -98,6 +98,13 @@ fn has_flag(args: u8[:][>..]&, name: const u8[:]) -> bool {
     return false;
 }
 
+fn flag_str(args: u8[:][>..]&, name: const u8[:], fallback: const u8[:]) -> const u8[:] {
+    for a, i in args {
+        if a == name && i + 1 < args.len { return args[i + 1]; }
+    }
+    return fallback;
+}
+
 fn line3(out: u8[>..]&, name: const u8[:], v: float3) { format(out, name, " ", v.x, " ", v.y, " ", v.z, "\n"); }
 
 fn main() {
@@ -110,7 +117,14 @@ fn main() {
     let v = rooms::shell_tree_view(r, s);
     let spec = rooms::tree_spec(rooms::shell_tree(r));
     let w = rooms::whole_tree(r, s);
+    let species = flag_str(args, "--species", "maple");
+    let preset = flag_str(args, "--preset", "");
+    let skeleton_only = has_flag(args, "--skeleton-only");
     var growth = trees::Growth { .. };
+    if preset == "plates" { growth = trees::GROWTH_MAPLE_PLATES; }
+    else if preset == "grav-shed" { growth = trees::GROWTH_GRAVITY_SHED; }
+    else if preset == "baseline" { growth = trees::GROWTH_BASELINE; }
+    else if preset.len > 0 { abort(str("unknown --preset: ", preset)); }
     growth.elbows = numbers(args, "--elbows", growth.elbows);
     growth.gravity = numbers(args, "--gravity", float4 { growth.gravity, 0.0, 0.0, 0.0 }).x;
     let shed = numbers(args, "--shed", float4 { growth.shed.x, growth.shed.y, 0.0, 0.0 });
@@ -122,21 +136,31 @@ fn main() {
     growth.elbow_plane = numbers(args, "--elbow-plane", float4 { growth.elbow_plane, 0.0, 0.0, 0.0 }).x;
     growth.limb_angle = numbers(args, "--limb-angle", growth.limb_angle);
     growth.hanging_twigs = numbers(args, "--hanging-twigs", growth.hanging_twigs);
-    let hangs = numbers(args, "--hangs", float4 { 4.0, 0.0, 0.0, 0.0 }).x as i64;
+    let has_seed = has_flag(args, "--seed");
+    let seed_override = numbers(args, "--seed", float4 { 11.0, 0.0, 0.0, 0.0 }).x;
+    let hangs = if skeleton_only || species == "oak" { 1 } else { numbers(args, "--hangs", float4 { 4.0, 0.0, 0.0, 0.0 }).x as i64 };
     var times: u8[>..] = [];
-    // old-leader, the user's pick, with each of its low limbs (rooms::WHOLE_HANGS).
+    // old-leader, the user's pick, with each of its low limbs (rooms::WHOLE_HANGS);
+    // or the open-grown oak (--species oak).
     for name, k in rooms::WHOLE_HANGS {
         guard k < hangs else { break; }
-        var wk = rooms::whole_tree(r, s, rooms::WHOLE_OLD_LEADER, k);
+        var wk = if species == "oak" { trees::oak_whole() }
+                 else if species == "maple" { rooms::whole_tree(r, s, rooms::WHOLE_OLD_LEADER, k) }
+                 else { abort(str("unknown --species: ", species)); rooms::whole_tree(r, s, rooms::WHOLE_OLD_LEADER, k) };
+        if has_seed { wk.seed = seed_override; }
         wk.growth = growth;
         var t = trees::Tree { .. };
         var t0 = clock();
         trees::grow_whole(t, wk, v, sight, false);
         let whole_ms = (clock() - t0) * 1000.0;
-        print(name, " whole: ", t.segments.len, " segments, ", t.limbs.len, " limbs (", trees::limbs_at(t, 0), " ",
+        print(species, " ", name, " whole: ", t.segments.len, " segments, ", t.limbs.len, " limbs (", trees::limbs_at(t, 0), " ",
               trees::limbs_at(t, 1), " ", trees::limbs_at(t, 2), " ", trees::limbs_at(t, 3), " ", trees::limbs_at(t, 4), "), ",
               t.cards.len, " leaves, ", whole_ms, " ms");
         write_tree(str(dir, "/tree-", name, "-whole.bin")[..], t);
+        if skeleton_only {
+            format(times, name, " ", whole_ms, "\n");
+            continue;
+        }
         var c = trees::Tree { .. };
         t0 = clock();
         trees::grow_whole(c, wk, v, sight, true);
@@ -163,6 +187,7 @@ fn main() {
         }
     }
     guard write_file(str(dir, "/times.txt")[..], times[..]) else { abort("could not write the times"); }
+    if skeleton_only { return; }
 
     // The bent leaves' meshes, as the leaves' vertex shader reads them.
     var shapes: float4[>..] = [];

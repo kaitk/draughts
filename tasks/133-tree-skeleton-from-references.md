@@ -1,6 +1,6 @@
 # 133: Tree skeletons measured against real trees, the oak first
 
-Status: todo
+Status: in progress
 
 Task 117 grew the maple outside the library's windows with Weber-Penn rules plus elbows,
 gravity, shedding and hanging twigs (`trees::grow_whole`). The user's verdict
@@ -184,7 +184,7 @@ The oak measures the same faults:
 
 ## Acceptance criteria
 
-- [ ] `tools/tree_dump`'s skeleton measured by the same per-order measures as the oak, on
+- [x] `tools/tree_dump`'s skeleton measured by the same per-order measures as the oak, on
       a page beside it.
 - [ ] An oak grown by our generator whose limbs, orders 2-3 and crown shape fall within
       the oak's measured ranges (count of big limbs, their length and rise, the angles
@@ -201,3 +201,58 @@ The oak measures the same faults:
       and gaps between the big limbs.
 - [ ] Times and counts recorded; growth under 100 ms on the Mac.
 - [ ] The user has picked the settings; only then do they become the defaults.
+
+## Steps 1 and 2: measuring tool and initial oak baseline (2026-11-29)
+
+- Added `tools/tree_measure.py`, which reads `tools/tree_dump`'s `tree-*-whole.bin`
+  with the exact per-order formulas of `build/notes/tree/oak-splat/src/analyze.py`,
+  renders height- and framing-matched front/side/top views (orders 0–2 and all orders)
+  beside the oak splat, and writes `build/notes/tree/skeleton-fit/index.html`.
+- Added `trees::OAK_HABIT` and `trees::oak_whole` (`src/model3d/tree_whole.goose`,
+  `Growth` all-off by default) tuned with existing parameters alone, and `--species`,
+  `--preset`, `--seed`, and `--skeleton-only` flags to `tools/tree_dump.goose`.
+
+Measured on Windows (`tools/tree_dump`, `-O2`, seed 11; seeds 7 and 19 match within a few
+percent):
+
+| Measure | Oak splat (ref) | Our oak (habit+whole) | Our oak (+grav 1, shed 0.3) | Current maple (cand. 5) |
+|---|---|---|---|---|
+| Growth time (ms) | – | 7.5 | 17.0 | 21.9 |
+| Segments / cards | 10,673 nodes | 44,475 / 38,845 | 34,673 / 28,159 | 35,112 / 36,328 |
+| Crown width X, Z / H | 1.24, 1.23 | 1.19, 1.18 | 1.23, 1.17 | 1.03, 0.76 |
+| Lowest big limb / H | 0.20 (long) | 0.20 | 0.20 | 0.17 |
+| Big limbs (≥ 0.15 H) | 22 | 22 | 22 | 12 |
+| Limb length / H | 0.634 (0.22–1.03) | 0.459 (0.31–0.66) | 0.496 (0.31–0.66) | 0.403 (0.34–0.53) |
+| Limb fork angle (°) | 88 (63–104) | 75 (68–101) | 83 (70–108) | 53 (27–70) |
+| Limb start / end elev (°) | 6 / 21 | 13 / 43 | 6 / 31 | 38 / 44 |
+| Limb chord elev (low/mid/high) | 0 / 15–35 / 35–50 | 10 / 9 / 26 | 0 / -5 / 16 | 30 / 35 / 75 |
+| Limb path / chord | 1.39 (1.18–1.70) | 1.11 (1.05–1.18) | 1.11 (1.05–1.17) | 1.01 (1.00–1.01) |
+| Limb continuation `r₁/r₀` | 0.95 (0.82–1.00) | 0.98 (0.96–0.99) | 0.98 (0.96–0.99) | 0.98 (0.96–0.99) |
+| Order-2 length / H | 0.147 (0.07–0.51) | 0.135 (0.08–0.20) | 0.139 (0.08–0.20) | 0.175 (0.09–0.26) |
+| Order-2 length / parent | 0.20 (0.08–0.57) | 0.28 (0.20–0.37) | 0.27 (0.20–0.36) | 0.43 (0.23–0.59) |
+| Order-2 angle (°) | 82 (48–122) | 82 (57–106) | 81 (57–106) | 52 (40–67) |
+| Order-2 droop (°) | 14 (-34–69) | 21 (-16–62) | 2 (-32–40) | -10 (-30–4) |
+| Order-2 path / chord | 1.25 (1.06–1.62) | 1.09 (1.04–1.20) | 1.08 (1.04–1.16) | 1.02 (1.01–1.04) |
+
+Structural gaps the existing rules cannot reach (both oak and maple show the same root
+causes):
+1. **No decurrent trunk handover / pipe-model taper:** `tip = 0.6` is hardcoded for the
+   trunk and children take zero area from their parent, leaving a thick straight pole
+   ending in a blunt stump (at 0.86 H oak, 0.65 H maple) instead of tapering down to
+   0.42× by 0.46 H and 0.11× by 0.85 H.
+2. **Hard ellipsoid truncation (`crown_ahead` / `inside_crown`):** sets limb arc length
+   from straight-line ray distance and hard-breaks segments, capping limbs at ~0.50 H
+   (p90 0.66 H) when crooked limbs need 0.63–1.03 H of path length to span the crown.
+3. **No continuous random-walk crookedness:** even at `crook = 0.40, wave = 0.30` (7×
+   maple's), `path/chord` saturates at 1.11 (limbs) / 1.08 (order 2) because uncorrelated
+   per-step noise and single-plane `sin` cancel out (adding 1–3 elbows reaches only 1.13
+   with sharp kinks). Maple limbs sit at 1.01.
+4. **No length-proportional children or vigor hierarchy:** every limb spawns the fixed
+   `h.children[1]` branches regardless of length (`18 (15–18)` oak, `12 (12–12)` maple)
+   and siblings share a narrow band of length and radius share (`0.20–0.29` vs oak's
+   `0.05–0.49`), creating a dense uniform bottlebrush halo with no gaps between major
+   limbs.
+5. **Limb climb-by-height & gravity suppressing order-2 droop:** a single `Habit.rise[1]`
+   cannot let limbs leave near level at every height while climbing by height in the
+   crown; and `gravity = 1` zeroes `Habit.sag` while `CORRECT_YOUNG = 0.85` removes 85%
+   of the bend under 2.5 cm radius, dropping order-2 droop from +21° to +2° (oak +14°).
