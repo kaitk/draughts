@@ -108,6 +108,22 @@ The floor's wax reads the baked map; nothing else does yet. `--refl off` gives t
     where the niche's probes see the sky through it; the lace session's check (1.42× Cycles in
     shade) was of the lining as a whole. So the lining's light by the glass, not the lookup,
     makes the sparkle; not committed.
+    The lining's light (`niche_lining`, used by the walls' niche step and the hardware): the
+    probes at the lining's point beside the glass read the window face on, as if the lining
+    looked out of it. Now its view's shares: the glass a from it and the niche's mouth b, each
+    ½(1 − a/√(a² + W²)) across the niche's width or height W, the window's light as the probe
+    at the glass facing out reads it, the room's as the probe at the face facing in, the
+    lining across lit as itself, and the sun as before. In the reference view the paper and
+    the coat by the windows that changed (2,616 pixels, all darker, the largest 56 levels)
+    read in linear light 0.142, 0.065, 0.020 before, 0.100, 0.041, 0.011 after, Cycles 0.126,
+    0.039, 0.005; the menu and sun views move under 30 levels in under 100 pixels. Committed.
+    The brass on the map with it: the lining's reflection 30 times the room's (was 40–60;
+    Cycles' 3–4), the highlights still over Cycles' and the committed brass's (handle 14.0,
+    rods low 9.0, against 11.3 and 2.6; Cycles 3.2 and 2.4) though its colour nears Cycles'
+    (R/G 2.1–2.4 against 1.8–2.1 committed, 2.2–3.1 Cycles; the reference 131,87,41 against
+    Cycles' 130,81,35). What is left: the window's light reaches the lining beside the glass at
+    a grazing angle, through both panes' Fresnel and past the box window's cavity between
+    them, not face on as the probe at the glass has it. Not committed.
 - [ ] 5. Phones (its size, the A33), ngfx at parity, the bake's time; the decision and the
   architecture docs.
 

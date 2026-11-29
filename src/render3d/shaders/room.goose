@@ -854,6 +854,33 @@ let ROOM_FRAG = """
     // (room_light's PHYSICAL_GLAZING).
     const vec3 NICHE_ALBEDO = vec3(0.55, 0.5, 0.43);
     const float NICHE_SUN_LETS = 0.75;
+    // The light leaving the niche's lining at q (a reveal, the sill or the head; n its normal,
+    // into the niche): the window's light through the glass, the room's through the niche's
+    // mouth and the lining across, each by the share of q's view it fills (two planes square
+    // to the lining, the glass a from q and the mouth b, the lining across W away:
+    // ½(1 - a/√(a² + W²)) each, the rest the lining across, lit as q), and the sun as the bake
+    // takes it. The probes at q itself read the window from beside the glass face on, as if
+    // the lining looked out of it: 40 to 60 times the room's light by the glass against
+    // Cycles' 3 to 4.
+    vec3 niche_lining(vec3 q, vec3 n) {
+        float metre = shell.w;
+        vec2 nw = -axes.zw;
+        vec3 out_w = vec3(nw.x, 0.0, nw.y);
+        float d = dot(q.xz, nw);
+        float a = max(shell.y + shell_glass.x - d, 0.0);
+        float b = max(d - shell.y, 0.0);
+        float across = (n.y != 0.0 ? shell_niche.z : 2.0 * shell_niche.x) * metre;
+        float fg = 0.5 - 0.5 * a / sqrt(a * a + across * across);
+        float fr = 0.5 - 0.5 * b / sqrt(b * b + across * across);
+        float fo = max(1.0 - fg - fr, 0.0);
+        vec3 face = q + out_w * (shell.y - d);
+        vec3 pane = q + out_w * a;
+        vec3 window = room_irradiance(vec3(dot(pane.xz, axes.xy), pane.y, dot(pane.xz, axes.zw)), out_w);
+        vec3 room = room_irradiance(vec3(dot(face.xz, axes.xy), face.y, dot(face.xz, axes.zw)), -out_w);
+        float nol = max(dot(n, light_dir.xyz), 0.0);
+        vec3 sun = room_sun_color(room_sun.x) * (light_dir.w * shell_sun.y * nol / PI * NICHE_SUN_LETS);
+        return NICHE_ALBEDO * (fg * window + fr * room + sun) / (1.0 - NICHE_ALBEDO * fo);
+    }
     // What r from p sees where it meets the window wall's face at hw: the niche goes on behind
     // the face, so within a niche's outline r reaches the glass (the map there) or first
     // meets a reveal, the sill or the head (their limewash in the room's light and the sun).
@@ -910,11 +937,7 @@ let ROOM_FRAG = """
                 float sy = (shell.z + head * metre - p.y) / r.y;
                 if (sy > t_face && sy < s) { s = sy; n = vec3(0.0, -1.0, 0.0); }
             }
-            vec3 q = p + r * s;
-            vec3 lq = vec3(dot(q.xz, axes.xy), q.y, dot(q.xz, axes.zw));
-            float nol = max(dot(n, light_dir.xyz), 0.0);
-            vec3 sun = room_sun_color(room_sun.x) * (light_dir.w * shell_sun.y * nol / PI * NICHE_SUN_LETS);
-            seen += NICHE_ALBEDO * (room_irradiance(lq, n) + sun) * (1.0 - glass);
+            seen += niche_lining(p + r * s, n) * (1.0 - glass);
         }
         return mix(wall, seen, inside);
     }
