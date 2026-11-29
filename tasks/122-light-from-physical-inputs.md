@@ -124,6 +124,13 @@ toward the windows 1.01, down 0.93, up 0.90, away from the window wall 0.77.
   call; the sunlit table top paler than Cycles' (AgX's shoulder).
 - The blind review's regressions (2026-11-29), open for another session:
 - The grazing view under a window runs bright, 1.29 times overall: shutter paint 1.75, stone sill 1.66, chairs 1.86 to 2.00, niche plaster 5.7.
+  Measured again on e13e850b (2026-11-29, `build/notes/grazing-window/`): 1.39 overall, the
+  sill 1.79, the shutters 1.75, the reveal behind the leaves 5.6 of Cycles; the tracer agrees
+  with Cycles there (0.68 to 0.92). The niche's lining reads the L1 probes 0.15 m out in the
+  open niche, two to four times the light the shaded surface gets (the reveal 0.020 against 0.59,
+  the sill 0.22 against 0.89, the leaf's front 0.14 against 0.67); no settle or `on_layer` in the
+  niches. Fix waiting on a call: the lining lit from `niche_lining` with the leaves' cover, or
+  faces settled in the niches. The chairs there (1.9 of the tracer) are the props' probes.
 - The ceiling by the windows overshoots: the menu view's top strip 3.23 times, the niche arch in the lace view 1.94. Its window patches and block edges were the walls' reflection of the window wall (task 131, fixed 2026-11-29: looking up at it from the room 1.05 → 0.98 of Cycles', its diffuse alone 0.93); the menu view's strip not measured again.
 - The paper and oak under the window in the menu view dark (0.65, 0.80); the paper bluer than Cycles' in the window-wall view (B/R 0.25 against 0.09).
 - The tie-back cord 3.03 times and grey-taupe instead of warm brown.
