@@ -347,9 +347,24 @@ Numbers are the app over Cycles in linear light at the reference view under the 
   Metal System Trace taken. Left: the floor toward the windows 3.6 to 4.3 times (the view's
   one colour where a ray reaches the glass), the niche's lining lit by its probes bluer than
   Cycles' (B/G 0.4 against 0.21 on the brass).
-- The far wainscot 1.51 of Cycles': its probes 1.0 to 1.4 of the tracer's light after the fold
-  crossings (1.25 to 1.77 before); its coat's reflectance in the tuner's glossy view 0.033
-  against Cycles' 0.015, its diffuse colour 0.64 of Cycles'.
+- The far wainscot (2026-11-29, after d359e472; `build/lace-room/`, a scratch build with the
+  panelling's coat and sheen off): its gloss now as Cycles' (0.00009 against 0.00009 at the
+  reference view's box; over each view's panelling 0.18 to 0.71 of Cycles' glossy pass). The
+  tuner's glossy view and Cycles' Glossy Color don't mean the same for the oak (the view shows
+  the base's reflectance, not the coat's), so the 0.033 against 0.015 was no surplus. What is
+  left (1.41 of Cycles) is diffuse: the oak's colour 0.64 of Cycles' Diffuse Color (0.048
+  against 0.075), and the light on it 2.0 to 3.0 times Cycles' across the box (the bake's
+  probes there 1.0 to 1.4 of the tracer's, so the tracer reads above Cycles at the far end).
+  Next: why Cycles' oak is lighter than the app's (the export's stain), and the tracer against
+  Cycles at the far end.
+- The niche's lining (2026-11-29, the casement view, Cycles at 128 samples): the app's plaster
+  and paint there B/G 0.54 against 0.39 in shade, R/G 1.70 against 2.05; its light 0.75 of
+  Cycles' in shade, 1.25 lit. The bake's niche probes against the tracer's at the same points:
+  B/G 0.60/0.61, 0.89/0.82, 0.86/0.75, 0.45/0.45. So the bake follows its reference; the
+  difference is between the tracer and Cycles in the niche (the outside's colour, the sunlit
+  sill's bounce). Not changed.
+- The print's reflection at the room and low views 0.78 and 0.73 of Cycles' (the rest 0.83 to
+  0.97), left for now.
 - The rug 2.18 of Cycles': its colour the same (0.99); the probes round the chairs' feet 4.8
   and 16 times the tracer's light (the sky under the chairs, which the bake doesn't hold), the
   rest of the rug's 1.1 to 1.9.
