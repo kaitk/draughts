@@ -205,14 +205,37 @@ fn lace_flat(d: float3) -> float2 {
     return float2 { e, (1.0 - pow(open, 1.0 / e)) / 0.5137 };
 }
 
-// What the lace lets straight through at h along d: as described, or lace_lets as before.
-fn lace_passes(h: f32, d: float3) -> f32 { if lace_described { lace_open(h, d) } else { lace_lets(h) } }
-// Of the light the lace stops along d, what its thread throws on into the room: as described
-// (its albedo's share on through), or LACE_SCATTER as before.
+// What the lace lets straight through at h along d: as described, or lace_lets as before. As
+// described a line at a slant along the wall crosses more than one fold: the folds' depth (the
+// sine's of make_lace_slopes, LACE_FOLDS a panel) over half their period, times the slant's
+// tangent, at least one and at most the panel's folds' two sides.
+fn lace_passes(h: f32, d: float3) -> f32 {
+    guard lace_described else { return lace_lets(h); }
+    let f = clamp((h - room_shell::LACE_HEM) / (room_shell::LACE_TOP - room_shell::LACE_HEM), 0.0, 1.0) * (LACE_SLOPES - 1);
+    let i = min(f as i64, LACE_SLOPES - 2);
+    let slope = lace_slope[i] + (lace_slope[i + 1] - lace_slope[i]) * (f - i);
+    let crossings = clamp(4.0 * slope / TAU * abs(d.x) / max(abs(d.y), 1e-3), 1.0, 2.0 * room_shell::LACE_FOLDS);
+    return pow(lace_open(h, d), crossings);
+}
+// Of the light the lace stops along d, what its thread scatters: as described its albedo, of
+// which LACE_THROUGH leaves its room side and the rest its window side (lace_side_cosine); or
+// LACE_SCATTER as before, all into the room.
 fn lace_throws(h: f32, d: float3) -> float3 {
-    if lace_described { return lace_albedo() * ((1.0 - lace_open(h, d)) * LACE_THROUGH); }
+    if lace_described { return lace_albedo() * (1.0 - lace_open(h, d)); }
     let s = (1.0 - lace_lets(h)) * LACE_SCATTER;
     return float3 { s, s, s };
+}
+// The share of a lace cell's light (lace_throws') that leaves its room side.
+fn lace_forward() -> f32 { if lace_described { LACE_THROUGH } else { 1.0 } }
+
+// A lace cell's light (what its thread scatters, first_light's) toward a point on either side
+// of it, off the cosine's numerator (-dot(normal, v) of the room side, v from the point to the
+// cell): its room side the forward share (lace_forward); its window side, under niche_faces,
+// the rest as described, the same as before.
+fn lace_side_cosine(off: f32) -> f32 {
+    guard off < 0.0 else { return off * lace_forward(); }
+    guard niche_faces else { return 0.0; }
+    return if lace_described { -off * (1.0 - LACE_THROUGH) } else { -off };
 }
 
 // The surfaces' mean albedo, linear: the herringbone's oak, the wallpaper, the wainscot,
@@ -1632,13 +1655,45 @@ fn sky_on(sun: Sun, wins: room_shell::Opening[3]&, cell: Cell, lace: bool, own: 
                 let r = sqrt(r2);
                 let facing = if lace { v.y / r } else { dot(cell.normal, v) / r };
                 guard facing > 0.0 else { continue; }
-                let lets = if lace || own >= 0 { 1.0 } else { seen_through(sun.table, wins, cell.at, -1, float3 { x, gy, h }, k) };
+                let lets = if lace && lace_described { if lace_sees(o, cell.at, v) { 1.0 } else { 0.0 } }
+                           else if lace || own >= 0 { 1.0 } else { seen_through(sun.table, wins, cell.at, -1, float3 { x, gy, h }, k) };
                 guard lets > 0.0 else { continue; }
                 e = e + sky_along(sun, v) * (sky_scale * lets * sky_through(i, j, v) * area * (v.y / r) * facing / r2);
             }
         }
     }
     return e;
+}
+
+// Whether the lace's window side at p sees along v through niche o's outline at the wall's
+// face and past its shutters.
+fn lace_sees(o: room_shell::Opening, p: float3, v: float3) -> bool {
+    in_niche(o, p + v * ((wall_face() - p.y) / v.y)) && past_shutters(o, p, v)
+}
+
+// The sky on lace cell c's window side as described: the mean of sky_on over LACE_SPOTS
+// across its panel at its band's middle and LACE_SPOTS up its band, each seeing the glazing
+// through the niche's outline (lace_sees), so the cloth before the wall and below the sill
+// takes the little it sees.
+let LACE_SPOTS = 3;
+fn lace_cell_sky(sun: Sun, wins: room_shell::Opening[3]&, c: i64) -> float3 {
+    let k = (c - LACE_C0) / (2 * LACE_BANDS);
+    let side: f32 = if ((c - LACE_C0) / LACE_BANDS) % 2 == 0 { -1.0 } else { 1.0 };
+    let o = wins[k];
+    let band = (room_shell::LACE_TOP - room_shell::LACE_HEM) / LACE_BANDS;
+    let low = room_shell::LACE_HEM + band * ((c - LACE_C0) % LACE_BANDS);
+    let y = wall_face() - room_shell::LACE_OFF;
+    var e = float3_0;
+    for j in LACE_SPOTS {
+        let h = low + (j + 0.5) * band / LACE_SPOTS;
+        let inner = along_keys(room_shell::LACE_INNER, h);
+        let outer = along_keys(room_shell::LACE_OUTER, h);
+        for i in LACE_SPOTS {
+            let x = o.mid + side * (inner + (i + 0.5) * (outer - inner) / LACE_SPOTS);
+            e = e + sky_on(sun, wins, Cell { float3 { x, y, h }, float3 { 0.0, -1.0, 0.0 }, float3_0, 1.0, -1 }, true, k);
+        }
+    }
+    return e * (1.0 / (LACE_SPOTS * LACE_SPOTS));
 }
 
 // What the lace's window side sees at p (the plan's) facing n (either way): its form factors
@@ -1781,7 +1836,7 @@ fn lace_glow(bounce: Bounce&, p: float3, back: float3) -> float3 {
     let low = room_shell::LACE_HEM + band * ((c - LACE_C0) % LACE_BANDS);
     let more = if o.sill > low { band / (low + band - o.sill) - 1.0 } else { 0.0 };
     let sun = balanced(bounce.sun[c] * (1.0 / (PI * bounce.cells[c].area))) * (lace_source * more);
-    return (bounce.seen[c] + sun) * (1.0 / max(1.0 - lace_open(p.z, float3 { 0.0, 1.0, 0.0 }), 0.05));
+    return (bounce.seen[c] + sun) * (lace_forward() / max(1.0 - lace_open(p.z, float3 { 0.0, 1.0, 0.0 }), 0.05));
 }
 
 // The light the room first throws on, besides the sun's patches: each cell's sky (seen
@@ -1813,7 +1868,7 @@ fn first_light(sun: Sun, bounce: Bounce&) {
         guard cell.area > 0.0 else { continue; }
         let lace = c >= LACE_C0;
         let own = if lace { (c - LACE_C0) / (2 * LACE_BANDS) } else { cell.niche };
-        let e = sky_on(sun, wins, cell, lace, own);
+        let e = if lace && lace_described { lace_cell_sky(sun, wins, c) } else { sky_on(sun, wins, cell, lace, own) };
         let thrown = bounce.sun[c] * (gain / cell.area);
         if lace {
             // The lace's share of the sun it stops is its own (LACE_SCATTER), not lifted by
@@ -1848,7 +1903,7 @@ fn bounce_once(sun: Sun, bounce: Bounce&, first: bool) {
             let v = b.at - a.at;
             let ca = dot(a.normal, v);
             guard ca > 0.0 else { continue; }
-            let cb = if niche_faces && j >= LACE_C0 { abs(dot(b.normal, v)) } else { -dot(b.normal, v) };
+            let cb = if j >= LACE_C0 { lace_side_cosine(-dot(b.normal, v)) } else { -dot(b.normal, v) };
             guard cb > 0.0 else { continue; }
             let r2 = max(dot(v, v), 0.5 * (a.area + b.area));
             let lets = seen_through(sun.table, wins, a.at, a.niche, b.at, b.niche);
@@ -1932,11 +1987,12 @@ fn gather_cells(sun: Sun, bounce: Bounce&, wins: room_shell::Opening[3]&, p: flo
             g.lace = g.lace + e;
         }
         let v = b.at - p;
-        let off = if niche_faces && j >= LACE_C0 { abs(dot(b.normal, v)) } else { -dot(b.normal, v) };
+        let off = if j >= LACE_C0 { lace_side_cosine(-dot(b.normal, v)) } else { -dot(b.normal, v) };
         guard off > 0.0 else { continue; }
         let lets = seen_through(sun.table, wins, p, kp, b.at, b.niche);
         guard lets > 0.0 else { continue; }
         let side = sqrt(b.area);
+        let wide = cell_sides(b, j);
         if gather_exact && dot(v, v) < 4.0 * side * side {
             // Split in its plane, along the plan's axes it lies across.
             let ta = if abs(b.normal.z) > 0.5 { float3 { 1.0, 0.0, 0.0 } } else { float3 { 0.0, 0.0, 1.0 } };
@@ -1944,9 +2000,9 @@ fn gather_cells(sun: Sun, bounce: Bounce&, wins: room_shell::Opening[3]&, p: flo
             let each = b.area / (SPLIT * SPLIT);
             for sj in SPLIT {
                 for si in SPLIT {
-                    let q = b.at + ta * (side * ((si + 0.5) / SPLIT - 0.5)) + tb * (side * ((sj + 0.5) / SPLIT - 0.5));
+                    let q = b.at + ta * (wide.x * ((si + 0.5) / SPLIT - 0.5)) + tb * (wide.y * ((sj + 0.5) / SPLIT - 0.5));
                     let vq = q - p;
-                    let off_q = if niche_faces && j >= LACE_C0 { abs(dot(b.normal, vq)) } else { -dot(b.normal, vq) };
+                    let off_q = if j >= LACE_C0 { lace_side_cosine(-dot(b.normal, vq)) } else { -dot(b.normal, vq) };
                     guard off_q > 0.0 else { continue; }
                     let r2 = max(dot(vq, vq), 1e-4);
                     let r = sqrt(r2);
@@ -1962,22 +2018,31 @@ fn gather_cells(sun: Sun, bounce: Bounce&, wins: room_shell::Opening[3]&, p: flo
     return g;
 }
 
+// The sides of cell b (index j) as its split takes them, across and up its plane: a square
+// of its area, but a lace band as described its panel's width by the band's height, so its
+// edge stands where the cloth's does.
+fn cell_sides(b: Cell&, j: i64) -> float2 {
+    guard j >= LACE_C0 && lace_described else { let side = sqrt(b.area); return float2 { side, side }; }
+    let band = (room_shell::LACE_TOP - room_shell::LACE_HEM) / LACE_BANDS;
+    return float2 { b.area / band, band };
+}
+
 // The light lace cell b (leaving it, l) throws back on the window wall's face at q, behind
 // it (niche_light): a probe before the wall stands in front of the lace, which the wall, the
 // shutters' fronts and the frames in the niche's mouth see from behind.
 fn lace_on_wall(b: Cell&, l: float3, q: float3) -> float3 {
-    let side = sqrt(b.area);
+    let wide = cell_sides(b, LACE_C0);
     let ta = float3 { 1.0, 0.0, 0.0 };
     let tb = cross(b.normal, ta);
     let each = b.area / (SPLIT * SPLIT);
     var e = float3_0;
     for sj in SPLIT {
         for si in SPLIT {
-            let c = b.at + ta * (side * ((si + 0.5) / SPLIT - 0.5)) + tb * (side * ((sj + 0.5) / SPLIT - 0.5));
+            let c = b.at + ta * (wide.x * ((si + 0.5) / SPLIT - 0.5)) + tb * (wide.y * ((sj + 0.5) / SPLIT - 0.5));
             let v = c - q;
             let r2 = max(dot(v, v), 1e-4);
             let r = sqrt(r2);
-            e = e + l * (each * abs(dot(b.normal, v)) * max(-v.y / r, 0.0) / (PI * r * r2));
+            e = e + l * (each * lace_side_cosine(-dot(b.normal, v)) * max(-v.y / r, 0.0) / (PI * r * r2));
         }
     }
     return e;

@@ -288,20 +288,32 @@ Numbers are the app over Cycles in linear light at the reference view under the 
     overdone (on the wainscot and elsewhere), while aerosol 25 already turns yellow. Look
     at the air's other inputs and the light grade again, side by side with the concept.
   - The view out's correction undone (2026-11-28, above). The air picked (2026-11-29, below).
-- The lace's forward light thrown into the room at several times Cycles' share (task 124):
-  with `LACE_THROUGH` 0.65 the paper pier gains 1.13 of its no-throw light against Cycles'
-  0.13; under the hazy air the lace adds ×1.67 to the paper in shade and ×1.33 to the
-  ceiling. Suspect, unmeasured: counted twice, as `gather_cells` takes the lace cells (from
-  `LACE_C0` on, under `niche_faces`) by `abs(dot)` to both their sides and the cloth's
-  `lace_glow` carries the same light. Measure the bake's lace as a source against the
-  tracer at the probes first.
-- With it, the room's own light short: the paper in shade 0.62, the ceiling 0.68 of
-  Cycles', while the lace adds ×1.67 and ×1.33 to them. Earlier leads: the probes' sun
-  bounce 0.52 of the tracer's (0.77 of it the stove), the casements' members with no cells
-  (5% of the probes' light), the walls' relief in the sun.
-- The far wainscot 1.82 and the rug 2.22 of Cycles', not from the lace.
-- The sunlit lace folds read black without the forward share, where Cycles' keep most of
-  their light (task 124).
+- The lace as a source fixed (task 124, 2026-11-29): its window side's share, each band's sky
+  through the niche's outline, its split, several folds at a slant. The app over Cycles at the
+  reference view (no tree, B3's air; `build/lace-room/lin2.py`), before → after: the paper in
+  shade 0.62 → 0.58, the wainscot 1.68 → 1.51, the ceiling 0.67 → 0.70, the floor in shade
+  1.15 → 1.13, the floor's sun 0.94, the lit door 0.83, the door in shade 0.74 → 0.76, the lit
+  lace 0.67, the lace in shade 1.22 → 1.24, the view out 0.64, the tapestry 1.08 → 1.01, the rug
+  2.18. The lace's own share is now 0.94 to 1.14 of Cycles' where it can be told (task 124).
+- The room's own light, source by source against the tracer at the probes
+  (`build/lace-room/lr src --air`, the bake run inside the tracer; exact clamped cosines, no
+  L1): the floor's, the ceiling's and the walls' cells within 0.5 to 1.4 of the tracer's;
+  missing, the stove's sunlit tiles (0.0007 to 0.0024 of the tracer's 0.006 to 0.013 at the
+  pier and ceiling probes, up to 31% at the pier) and the casements' members and the niches'
+  inner faces by the glass (the tracer 0.0015 to 0.0063 against the bake's 0.0002 to 0.0005 at
+  probes facing a window, up to 43% of a ceiling probe's light).
+- The paper in shade: Cycles' paper there is mostly its print's reflection, 0.53 to 0.77 of
+  its light (the end wall's box 0.00145 of 0.00189; 60% of it the lit lace, gone with the thread
+  black). The app's print reflects the room's box, whose windows hold the view out, not the
+  lace or its extent past the niche. Its diffuse light at the window wall is now 1.13 of the
+  tracer's (2.07 before). The tuner's `--ssao-view glossy` gives the print 0.028 to 0.037
+  against Cycles' Glossy Color 0.077; to check that both views mean the same before changing it.
+- The far wainscot 1.51 of Cycles': its probes 1.0 to 1.4 of the tracer's light after the fold
+  crossings (1.25 to 1.77 before); its coat's reflectance in the tuner's glossy view 0.033
+  against Cycles' 0.015, its diffuse colour 0.64 of Cycles'.
+- The rug 2.18 of Cycles': its colour the same (0.99); the probes round the chairs' feet 4.8
+  and 16 times the tracer's light (the sky under the chairs, which the bake doesn't hold), the
+  rest of the rug's 1.1 to 1.9.
 - The floor's pale band between the rug and the near window's wainscot, 1.7 to 2.1 of
   Cycles' and blue: the baked reflection's lookup (task 131, step 3c).
 - The stove's sun waits for the new stove: its sunlit tiles throw nothing in the bake (the
@@ -330,15 +342,11 @@ In this order:
 
 0. The adaptation's 0.9 ms, if it matters: 4 taps neither halved it nor kept the look
    (above); a cheaper weight or the base at a 16th are the next tries.
-1. With task 124: the bake's lace as a source against the tracer at the probes (the
-   thread's light alone, `LACE_THROUGH` 0.65 against 0), the `abs(dot)` double count
-   checked first; fix, then the "app over Cycles" list above measured again
-   (`build/sky-look/lin.py`).
-2. The room's own light with the lace right: where the paper's and the ceiling's
-   shortfall comes from, source by source against the tracer (`build/indirect/pts/`'s
-   modes), compared with Cycles under `--tree 0,11,70,1` or with Cycles' maple
-   (`blender_export --tree on`).
-3. The far wainscot's and the rug's surplus.
+1. The paper's print: what it reflects (the box's windows without the lace) against Cycles'
+   gloss, the two glossy views checked to mean the same first.
+2. The rug and the wainscot by the chairs: the chairs as occluders in the bake (as the
+   table's top), or measured to leave; the far wainscot's coat against Cycles'.
+3. The casements' members and the niches' inner faces by the glass as cells lit by the sky.
 4. The floor's band (task 131, step 3c), then the wainscot's panel edges.
 5. The board's colours under the light grade, measured again before any change.
 6. The other seasons' air and grade: ask the user for the order and references.

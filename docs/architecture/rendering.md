@@ -834,10 +834,13 @@ it) and a CPU tracer for points and probes (`tools/path_trace.goose`).
 - **The bake.** The probes, the cells and the windows' probe volumes take the sky by
   direction through the glass (`room_light::sky_along`), the sun's patches, and the light
   thrown on at the surfaces' albedos with no gain or caps. The stove stops the sun's rays;
-  the table's sides stop them and throw them back as patches. The lace has one description shared with the
-  tracer and Cycles: its open share from its mask, its thread sending 0.65 of what it stops
-  on into the room and the rest back. The props read nine-harmonic probes; the board reads
-  the props' probes.
+  the table's sides stop them and throw them back as patches. The lace has one description
+  shared with the tracer and Cycles: its open share from its mask, its thread sending 0.65 of
+  what it stops on into the room and the rest back. In the bake each band of a panel throws
+  that share into the room and the rest toward its window, from the sky its panel sees
+  through the niche's outline and the sun that falls on it; a line along the wall at a slant
+  crosses its folds more than once. The props read nine-harmonic probes; the board reads the
+  props' probes.
 - **The materials.** Varnish and wax are clear coats (Fresnel 0.04, the sun's lobe at the
   coat's roughness, the room's light along the reflection). The wallpaper's print is a metal
   over a matt ground. Glossy surfaces read the room's reflection baked into a map from the
@@ -856,8 +859,10 @@ it) and a CPU tracer for points and probes (`tools/path_trace.goose`).
   metered exposure. The glow's pick takes the same gain.
 - **Comparing with Cycles.** `tools/blender/app_camera.py` puts Cycles' light through the
   tuner's camera (its metered exposure, AgX and grade), so only the light differs. At the
-  reference view the app's sunlit floor is within 10% of Cycles' light. The paper in shade
-  and the ceiling are 0.6 to 0.7 of it; the far wainscot and the rug are about twice it.
+  reference view the app's sunlit floor is within 10% of Cycles' light, and the light the
+  lace throws into the room within 15% of Cycles' on the ceiling, the floor and the far
+  wainscot. The paper in shade and the ceiling are 0.6 to 0.7 of Cycles' light, the paper
+  short of its print's reflection; the far wainscot is 1.5 times it and the rug about twice.
 
 ### The library's bookcases and books
 

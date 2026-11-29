@@ -111,17 +111,58 @@ ceiling; the paper still 0.62 of Cycles').
   measured sheer above.
 - Both probe changes went ahead (done above).
 
+## The lace as a source against the tracer and Cycles (2026-11-29)
+
+Under B3's air (7c019ca0). Results page `build/notes/lace-room-light/index.html`; scratch
+`build/lace-room/` (below).
+
+- The `abs(dot)` was no double count: `lace_glow` is the cloth's own look, not a source of
+  the room's light. It gave the lace's window side (the niche, the wall behind the cloth) the
+  forward share (0.65) where the thread sends 0.35 that way.
+- "Several times Cycles' share" was the comparison: Cycles' `through` 0 keeps the thread's
+  light, all sent back into the niche and on into the room past the lace, so it hid most of
+  Cycles' own share. Against Cycles with the thread black (`build/lace-room/cysceneA0`) and
+  the tuner's `--lace-source 0`, the lace's share at the reference view (over Cycles' whole
+  light, app against Cycles) was already near before this change: the ceiling 0.19 against
+  0.22, the floor in shade 0.08 against 0.09, the far wainscot 0.27 against 0.29, the
+  tapestry 0.21 against 0.27, the rug 0.07 against 0.06.
+- Against the path tracer at the probes (the tracer's thread black for the reference, the
+  bake's `--lace-source 0`; the season's air in both), the bake's own errors: the paper
+  beside the lace took 2.07 times the tracer's light (its lace part 7.7 times), the wall
+  behind the lace 1.66. Three causes: the window side's share (above); each band's sky seen
+  from its middle with no niche in the way (the band below the sill saw the glass through
+  the wall); a band split as a square of its area near a probe, its edge up to 0.1 m past the
+  cloth's toward the pier. And the far wainscot by the window wall 1.25 to 1.77: a line
+  along the wall at a slant crosses several folds, the bake took one.
+- The change (`room_light::lace_side_cosine`, `lace_cell_sky`, `cell_sides`,
+  `lace_passes`): the paper beside the lace 2.07 → 1.13 of the tracer (its lace part 7.7 →
+  2.5), behind the lace 1.66 → 1.44, the far wainscot's probes 1.25–1.77 → 1.00–1.38. Facing
+  the windows mid-room the lace's direct light 0.75–0.90 → 0.90–1.10 of the tracer's; toward
+  the other axes 1.5 to 3 times, the L1 probes' lobe (every source from the windows spreads so).
+- The light under the lace at the reference view, the lace's share against Cycles' (the
+  thread black for both), the ratio after: the ceiling 1.03, the floor in shade 1.01, the
+  far wainscot 1.14, the tapestry 0.94, the floor's sun 0.98, the door 0.94, the rug 1.67;
+  the paper 0.47 (the end wall) and 0.65 (the pier), short by its print's reflection (task
+  122): Cycles' paper there is 0.59 to 0.77 gloss, 60% of it the lit lace.
+- The lit flanks: no fault in the shader. The scratch build with `LACE_THROUGH` 0 turned the
+  described lace off (the shader's `lace_shade.w > 0` gate), drawing the old path with broken
+  values. At 0.001 the near lit panel is 0.73 of Cycles' (0.72 at 0.65) and gains 1.59 times
+  from the forward share against Cycles' 1.60; the far one 1.33 against 1.06.
+- The other views against Cycles through the same camera (8 × 6 blocks, app over Cycles,
+  geometric mean before → after): reference 0.98 → 0.99, close 1.31 → 1.29, lace 0.71 →
+  0.68, room 0.88 → 0.89, stove 1.01 → 1.03, low 1.28 → 1.24, along the window wall 1.25 →
+  1.22. What moved most: in the lace view the pier's paper beside the lace 0.96 → 0.59 of
+  Cycles' (the lace's surplus had hidden the print's missing reflection, 59–75% of Cycles'
+  paper there); low, the window wall's corner 1.97 → 1.51 and 1.46 → 1.05; close, the
+  pier's top 2.50 → 2.07.
+
 ## Open
 
-- The forward light thrown into the room at several times Cycles' share (the table above).
-  Suspect, unmeasured: with `niche_faces` the lace cells (from `LACE_C0` on) throw their
-  light to both their sides (`gather_cells`' `abs(dot)`), so what the thread sends forward
-  may reach the room twice, once as the cells' and once as `lace_glow`'s on the cloth.
-- The sunlit folds read black without the forward share: with it at 0 Cycles' lit panel
-  keeps most of its light (the flanks' window sides the eye sees), the app's almost none.
-  As seen now the lit panel is 0.73 of Cycles', under the hazy air 0.74.
-- The lace in shade 1.37 of Cycles' under the hazy air (task 122); the near panel in shade
-  bluer (B/R 0.49 against 0.39).
+- The paper's print reflects the room's box, where the lit lace isn't: Cycles' paper in shade
+  is 0.53 to 0.77 gloss. Next: the box's window rectangle as the lace's light and extent.
+- The lace in shade 1.24 of Cycles' (the near panel's lower part takes 0.44 of Cycles' light
+  from the forward share against Cycles' 0.02): `lace_glow` gives each vertex its band's mean
+  light, the band's sun in it, so the folds in shade beside a sunlit patch take it too.
 - The stove's share at the lace's probe row (window 0's room side 0.33–0.69 of the tracer):
   waits for the new stove (task 122).
 - The window side's cavity share is the room side's phase mirrored, not traced (1.15–1.47
@@ -133,36 +174,35 @@ ceiling; the paper still 0.62 of Cycles').
   blends (premultiplied, depth test, no depth write, no culling) in the mesh's own order
   (`window_indices_by_group`); the described light makes it show more. A fix sorts back to
   front: per view, or a few presorted orders chosen by the view's direction at the draw.
+- A scratch build with `LACE_THROUGH` 0 needs the shader's described lace gated apart from it.
 
 ## Handover
 
-1. The bake's lace as a source against the tracer at the probes: the tracer's thread's
-   light alone, `LACE_THROUGH` 0.65 against 0, the `abs(dot)` double count checked first.
-   Fix, then the table above and task 122's "app over Cycles" list measured again.
-2. The lit flanks: why the app's sunlit folds go dark without the forward share where
-   Cycles' don't.
-3. The folds' draw order.
-4. Then the second criterion: the light under the lace against Cycles with a stated error.
+1. The folds' draw order.
+2. The lace in shade: each vertex's own sun in `lace_glow` (the bake's ray nearest its
+   crossing, as `board_sun`), not its band's.
 
 Tools, all scratch (not in git):
 
-- `build/lace124b/tree/`: a copy of the sources for dump builds (copy the checkout's changed
-  files in first); `render3d.dump`'s `LV|` dump of each lace vertex below 1.2 m; `lv*.txt`
-  the dumps (`lv-nosun`, `lv-nosky` from `--key 30,18,0,0.85` and `--baked 0,1,0,0`).
-- `build/lace124b/pt/ptl`: the tracer with `lacelight FILE --rays N [--no-sky] [--no-sun]
-  [--depth N]` and `firstsrc` (`path_trace_lace.goose`); `ppts.txt` the probe row's points
-  (6.85 m), `tl2k.txt` the vertices at 2,048 rays a side.
-- `cmpv.py` (vertices against the tracer), `cmp3.py` and `cmp3p1.py` (the row by sky and
-  sun), `cmpsrc*.py`; `build/lace124/meas.py` and `solid.py` for the reference view against
-  Cycles (`build/lace124/shot.sh BIN TAG reference` shoots).
-- `build/lace124b/cy.sh SCENE TAG [flags]` renders Cycles at the reference view (the quiet
-  lock); `cynosky/` the scene with the sky off, `cyscene65` with `through` 0.65.
+- `build/lace-room/lr`: the tracer with the bake run in it (`lr.goose`, from
+  `tools/path_trace.goose` and the checkout's `model3d`; `lr-base` on 7c019ca0's bake):
+  `lace [--air] [--back-off] [--at IX IZ IH ...]` the probes' light both ways with the lace's
+  light on and off, `lacefront --window K` the light before each band, `src --air --at IX IZ
+  IH AXIS ...` each probe's light by source (bake: cells and patches; tracer: what each ray
+  meets first). `an.py`, `wsplit.py` read them.
+- `shot.sh BIN TAG [flags]` (the reference view's tone probes), `vshot.sh BIN TAG` (seven
+  views, `views.txt`), `cy.sh SCENE TAG` and `vcy.sh` (Cycles under B3's air), `inc.py`,
+  `lin2.py`, `vcmp.py`, `matcmp.py`; `lock.sh` holds the quiet lock. `cysceneA0/` the scene
+  with the thread black, `cyscene0/` with `through` 0.
+- Older: `build/lace124b/` (dump builds, `pt/ptl`), `build/lace124/`.
 
 ## Acceptance criteria
 
 - [x] One description of the lace (open part from its mask, the thread's transmission and
       scattering) used by the bake, the shaders, the CPU tracer and the Cycles scene
       (2026-11-27, `LACE_THROUGH` from a measured sheer the same night)
-- [ ] The light under the lace in the tuner within a stated error of the reference (the
-      room's light thrown from the lace several times Cycles' share on 2026-11-27)
+- [x] The light under the lace in the tuner within a stated error of the reference
+      (2026-11-29: the lace's share 0.94 to 1.14 of Cycles' on the ceiling, the floor, the far
+      wainscot and the tapestry at the reference view, 1.67 on the rug; the paper short by its
+      print's reflection, not the lace's light)
 - [x] The lace's hand-tuned terms kept, fitted or removed, as in task 122

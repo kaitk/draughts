@@ -2508,6 +2508,18 @@ to be is in tasks 042, 059, 071, 081, and 086.
   vertical plane. Replaces the analytic box and each material's own sharpness, and the
   earlier rejection of a cube map ("a pass per face, and the room changes with the sun"):
   the sun moves only with a rebake.
+- The lace as a source in the bake follows its description on both sides (2026-11-29, task
+  124; `room_light::lace_side_cosine`, `lace_cell_sky`, `cell_sides`, `lace_passes`): of what
+  its thread stops, 0.65 leaves its room side and the rest its window side, toward the niche
+  and the wall behind it; a band's sky is the mean of what nine places across its panel see of
+  the glazing through the niche's outline; near a probe a band splits as its panel's width by
+  its height; and a line along the wall at a slant crosses the folds' depth more than once.
+  Replaces the forward share thrown to both sides (`niche_faces`, 2026-11-27), the band's
+  sky seen from its middle through the wall, and one crossing at every slant. Against the
+  path tracer at the probes the window wall's paper beside the lace took 2.1 times the
+  tracer's light, now 1.1; behind the lace 1.7, now 1.4. Its print's reflection is left: Cycles'
+  paper in shade is 0.5 to 0.75 the print's gloss, much of it the lit lace, which the app's
+  reflection doesn't hold.
 - Open: at rest the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3 (task 042).
 
