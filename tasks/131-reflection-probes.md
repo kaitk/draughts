@@ -141,6 +141,13 @@ The floor's wax reads the baked map; nothing else does yet. `--refl off` gives t
     The peaks are 1.0–2.5 times Cycles', the body on the map 2–3 times darker: the
     room-facing reflection (the map from inside the niche, about 0.6 of Cycles' light there
     against the probes' irradiance), which the map's level toward the room sets.
+    After 1dbb63b5 (the casements' members as cells), the brass on the map again, median /
+    95th percentile, Cycles / committed / on the map: handle 0.068/0.223, 0.031/0.376,
+    0.024/0.356; rods low 0.087/0.205, 0.171/0.462, 0.053/0.361; keeper 0.063/0.141,
+    0.034/0.305, 0.033/0.347; rod level 0.105/0.205, 0.074/0.342, 0.076/0.356; sunlit grip
+    0.133/0.371, 0.127/0.503, 0.072/0.451; the reference 0.087/0.376, 0.084/0.397,
+    0.114/0.386. The body on the map 0.35–0.72 of Cycles' in the close views (1.3 in the
+    reference), little changed (handle 0.022 → 0.024); not committed.
 - [ ] 5. Phones (its size, the A33), ngfx at parity, the bake's time; the decision and the
   architecture docs.
 
