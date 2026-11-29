@@ -148,6 +148,22 @@ The floor's wax reads the baked map; nothing else does yet. `--refl off` gives t
     0.133/0.371, 0.127/0.503, 0.072/0.451; the reference 0.087/0.376, 0.084/0.397,
     0.114/0.386. The body on the map 0.35–0.72 of Cycles' in the close views (1.3 in the
     reference), little changed (handle 0.022 → 0.024); not committed.
+    Direction by direction from the handle (`hardware_seen` drawn as the tuner's panorama
+    against Cycles' from 4.5, 7.25, 1.62; ratios of green, by angle from straight out of the
+    window and by height): straight back into the room (150–180°) the map is 0.64–1.02 of
+    Cycles' and its level makes little difference (roughness 0 and 0.2 alike): not the
+    parallax nor the level. The shortfall is the niche's own surfaces between 90° and 150°,
+    which Cycles shows as the folded shutters' panels and the lace bunched beside the opening,
+    and the window behind (0–90°): with the outward rays turned back and the lace read as the
+    map sees its room side, 0.13–0.30 there and 0.06–0.45 behind. Tried (`map3.py`,
+    `fix4.py` in `build/notes/brass/`): the outward rays through the glass (the casement's
+    members as the map holds them, the view out through the glazed share at the panes'
+    Fresnel, the rest reflected back) and the lace's window side in the window's light:
+    0.4–1.0 behind with the sky band 0.41, but the lining and lace overshot 1.8–4× with the
+    sun on them unshaded and fell to 0.2–0.8 with `window_open`'s shade, the body swinging
+    from 0.4–2.2 of Cycles'. Each of the three (the lining's and lace's sun, the lace's window
+    side, the view through the glass) needs its own match against the panorama before the
+    brass can follow; not committed.
 - [ ] 5. Phones (its size, the A33), ngfx at parity, the bake's time; the decision and the
   architecture docs.
 
