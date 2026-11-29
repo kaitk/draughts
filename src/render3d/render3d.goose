@@ -1280,10 +1280,12 @@ fn refl_shown(g: Gpu&) -> bool {
     refl_on && physical_coat && g.room_ssao && room_shown(g) && light_baked(g) && g.light_volume.id != 0
 }
 // Whether the floor draws with shaders::FLOOR_REFL: the map in the room's block (its refl),
-// the floor's own coat on all of it but the rug, and its wax on the map (not --floor-box).
+// the floor's own coat on all of it but the rug, and its wax on the map (not --floor-box), and
+// no panorama of the lookups (env_pano), which only the full shader draws.
 fn floor_refl_only(g: Gpu&) -> bool {
     let w = wood_rows(g, WOOD_FLOOR);
     g.refl_map.id != 0 && refl_on && physical_coat && w[2].w > 0.5 && w[3].z > 0.0 && floor_box.x < 0.5
+        && env_pano[0].w < 0.5
 }
 // The probe: the middle of the room's box, REFL_HEIGHT over the floor (the world's).
 fn refl_probe(g: Gpu&) -> float3 { refl_probe_of(surfaces_block(g)) }

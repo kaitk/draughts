@@ -1517,7 +1517,7 @@ let ROOM_FRAG = """
 
     #if !defined(MIRROR_CHEAP) && !defined(BOX_MAP_BAKE)
     void main() {
-    #if defined(ROOM_FLOOR) && defined(SHARP_BOX)
+    #if defined(ROOM_FLOOR) && defined(SHARP_BOX) && !defined(FLOOR_REFL)
         if (env_pano[0].w > 0.5 && (env_pano[0].w < 4.5 || env_pano[0].w > 7.5)) {
             result = room_out(env_pano_seen() * params.x * shade.w, 1.0);
             return;
@@ -2766,8 +2766,8 @@ let FLOOR_NO_TABLE = "#define FLOOR_NO_TABLE 1\n";
 // surface not a metal has px 1, so sharp 0).
 let SHARP_BOX = "#define SHARP_BOX 1\n";
 // The coated floor's wax on the room's baked reflection alone (render3d::floor_refl_only),
-// with PHYSICAL_COAT and SHARP_BOX: the box's sharp lookups left out, which the floor's
-// registers spilled for, unused, at twice the floor's time (task 131).
+// with PHYSICAL_COAT and SHARP_BOX: the box's sharp lookups and the tuner's panoramas left
+// out, which the floor's registers spilled for, unused, at twice the floor's time (task 131).
 let FLOOR_REFL = "#define FLOOR_REFL 1\n";
 // The metals under the physical light (render3d::physical_coat): the brass's reflectance as
 // Cycles' multiscatter GGX has it, the windows' hardware occluded as the brass (task 131).
