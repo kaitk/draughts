@@ -81,6 +81,20 @@ The floor's wax reads the baked map; nothing else does yet. `--refl off` gives t
     median, low view) 2.4 / 3.6 / 2.6. Hue still bluer than Cycles' (B/G 0.28–0.47 against
     0.12–0.33): the panes and the probes in the niche. Cost within the bench's noise
     (corner 24.6 ± 3.7 → 21.0, menu 23.7 → 22.3 ms at 3840 × 2160).
+    On d359e472's map (without the view out), tried and not committed
+    (`build/notes/brass/map2.py`): the curtains' brass on `refl_seen`; the hardware's ray
+    toward the glass turned back, into the room meeting a reveal, the sill or the head (the
+    map's niche step from inside) or leaving past the lace to the box; and `room_wide` without
+    the old albedo in `METAL_PHYSICAL`. Mean sRGB, Cycles / committed / on the map: handle
+    138,83,32 / 98,63,30 / 104,63,28; rods low 143,88,37 / 149,112,71 / 123,84,45; rod level
+    148,93,41 / 120,82,43 / 145,101,57; keeper 131,75,21 / 110,69,29 / 114,70,29; sunlit grip
+    154,104,54 / 140,105,66 / 129,90,51; reference 130,81,35 / 114,79,42 / 133,89,44. The
+    highlights stronger than Cycles' and the committed state's (rods low 2.4 / 2.6 / 11.6,
+    handle 3.2 / 11.1 / 17.7); the face's mottle 0.15 / 0.49 / 0.42 (handle), 0.49 / 1.34 /
+    2.05 (sunlit). Without the lining's sun: little change; without the niche step: highlights
+    7.6–11.9 and darker. `room_wide` without the old albedo alone: rods 195,164,129 (B/G 0.62,
+    the niche's probes see the sky), highlights 1.6. So the hardware keeps `niche_seen` until
+    the niche's probes' light (too blue and bright toward the room) is settled.
 - [ ] 5. Phones (its size, the A33), ngfx at parity, the bake's time; the decision and the
   architecture docs.
 
