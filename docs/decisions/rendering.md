@@ -2601,6 +2601,13 @@ to be is in tasks 042, 059, 071, 081, and 086.
   Cycles', the paper in shade 0.62 → 0.69. The shade 2 to 4% brighter, so the overshoots from
   other causes (the rug, the floor's band) grow by as much. The bake 90 ms longer once a run
   for the tables.
+- A wall reads its own probe layer (2026-11-29, task 122; `ROOM_FRAG`'s `on_layer`, under
+  `PHYSICAL_COAT`, not the floor's pipelines or the niches): along the geometric normal's
+  axis, when square to one, a lookup within a quarter step of a probe layer takes that layer,
+  the rest of the step spread over the half beyond, so the panels standing 3 to 6 cm out of
+  their wall don't take 10 to 25% of the next layer in, about twice as bright. The wainscot
+  at the reference view 1.19 → 1.10 of Cycles'. Rejected: a hard snap (a step across
+  mouldings), and the niches too (their reveals took the walled probes' neighbours).
 - Open: at rest the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3 (task 042).
 

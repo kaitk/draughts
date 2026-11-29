@@ -880,7 +880,8 @@ it) and a CPU tracer for points and probes (`tools/path_trace.goose`).
   reference view the app's sunlit floor is within 10% of Cycles' light, and the light the
   lace throws into the room within 15% of Cycles' on the ceiling, the floor and the far
   wainscot. The paper in shade is 0.7 of Cycles' light, short of its print's reflection, and
-  the ceiling 0.8; the wainscot is 1.2 times it and the rug about 1.8.
+  the ceiling 0.8; the wainscot is 1.1 times it and the rug about 1.8. A wall square to an axis
+  reads its own probe layer, so panels standing out of it don't take the next layer in.
 
 ### The library's bookcases and books
 

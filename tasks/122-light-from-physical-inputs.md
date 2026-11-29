@@ -465,6 +465,32 @@ Numbers are the app over Cycles in linear light at the reference view under the 
   2.45 → 2.92 at the ceiling's corner), seven blocks newly over 1.25; the graze view 17 blocks
   away, 5 toward. The bake 342–357 → 442 ms (the tables 90 ms once a run, in the first light;
   the bounces +8, the half grid +17, the probes −20 with the members' patches gone).
+- A wall's own probe layer (2026-11-29, e68ae867): under `PHYSICAL_COAT`, outside the floor's
+  pipelines and the niches, `baked_light` reads along the geometric normal's axis (when square
+  to one) the probe layer within a quarter step of the lookup, the rest of the step spread
+  over the half beyond (`on_layer`, continuous). Through the camera (after 1dbb63b5): the
+  reference view's wainscot 1.19 → 1.10 of Cycles, the rest within 0.01; the graze view's
+  panelling 5 blocks toward Cycles, 1 away; every view's median block unchanged (1.000). A
+  first try without the niches left out took the reveals behind the lace in the lace view
+  3.09 → 3.44. The walls' spill not measured: no malioc here, and the Metal trace not run.
+- The overshoots after 1dbb63b5, by source (`lr src --air`, 65,536 paths):
+  - Over the stove's corner the bake's ceiling probes took 1.4 to 3.3 of the tracer's light:
+    the hall wall's and stove end's cells behind the stove (the stove's albedo, at the wall's
+    plane) and the floor's under it, seen through its body. A trial (`build/members/stove-
+    trial.diff`: those cells moved to the stove's faces, the floor's under it left out, no
+    line through its body in `seen_through`) took them to 0.69 to 0.87, but through the camera
+    the room view's block by the stove 1.01 → 0.79 and the rest within 0.1 stops, the bake 56
+    ms longer (the body's test in every gather): not committed. The room view's 2.92 block
+    (0,0) is not that corner and was not found.
+  - The rug by the chairs' feet and under the table: the probes there take the sky the
+    tracer's don't (under the table 0.048 against 0.0007, by chair 1 0.019 against 0.0006).
+    Lines from the rug to the windows pass under the table's top's disc and beside the seats'
+    discs; in the tracer the chairs' legs, the table's base and feet stop them (some probes
+    lie inside a foot). Left: the table's base and the chairs' footprints as occluders.
+  - A second bounce (`--bounces 2`, the bake inside the tracer, 560 probes): away from the
+    window wall 0.79 → 0.84 of the tracer, up 0.90 → 0.99, down 0.94 → 0.98, toward the
+    windows 1.01 → 1.07; about 20 ms. It closes a quarter of the walls' gap: not made the
+    default; the rest of the gap not found.
 - The lace in shade's per-vertex sun: not lean (each vertex's own sun through the casement's
   members and the tree), left.
 - The niche's lining (2026-11-29, the casement view, Cycles at 128 samples): the app's plaster
