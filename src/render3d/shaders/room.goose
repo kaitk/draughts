@@ -1275,28 +1275,25 @@ let ROOM_FRAG = """
         d = normalize(inv * d);
         return abs(ltc_edge(a, b) + ltc_edge(b, c) + ltc_edge(c, d) + ltc_edge(d, a));
     }
-    // The seen glass (vlo to vhi, metres along the window from its middle and up from the floor)
-    // less what a disc on the way hides from p: its middle c (the world's xz), radius rad and
-    // height h (metres up). Along p's line to the glass at x, the rays crossing the disc reach
-    // the glass in a band of heights; the glass's foot is raised or its head lowered past it,
-    // whichever keeps more.
-    void past_disc(vec3 p, vec2 at, vec2 g, vec2 c, float rad, float h, inout vec2 vlo, inout vec2 vhi) {
+    // The share of the seen glass's height (vlo.y to vhi.y, metres up from the floor) that a disc
+    // on the way hides from p: its middle c (the world's xz), radius rad and height h (metres up).
+    // Along p's line to the glass at g (the world's xz), the rays crossing the disc reach the
+    // glass in a band of heights; its share is continuous as p moves (a cut of the glass at the
+    // band, keeping the larger part, stepped where the part kept changed).
+    float disc_hides(vec3 p, vec2 at, vec2 g, vec2 c, float rad, float h, vec2 vlo, vec2 vhi) {
         vec2 dir = g - p.xz;
         vec2 o = p.xz - c;
         float A = dot(dir, dir);
         float B = dot(o, dir);
         float disc = B * B - A * (dot(o, o) - rad * rad);
-        if (disc <= 0.0 || h <= at.y) return;
+        if (disc <= 0.0 || h <= at.y) return 0.0;
         float root = sqrt(disc);
         float s1 = max((-B - root) / A, 1e-3);
         float s2 = min((-B + root) / A, 1.0);
-        if (s2 <= s1) return;
+        if (s2 <= s1) return 0.0;
         float y0 = at.y + (h - at.y) / s2;
         float y1 = at.y + (h - at.y) / s1;
-        if (y0 <= vlo.y) vlo.y = max(vlo.y, y1);
-        else if (y1 >= vhi.y) vhi.y = min(vhi.y, y0);
-        else if (vhi.y - y1 > y0 - vlo.y) vlo.y = y1;
-        else vhi.y = y0;
+        return clamp((min(y1, vhi.y) - max(y0, vlo.y)) / (vhi.y - vlo.y), 0.0, 1.0);
     }
     // The view out in the floor's wax: the lobe's mean of the light it takes from the windows'
     // glass, about the reflection r from p. Each window: the glass p sees through the niche's
@@ -1340,19 +1337,18 @@ let ROOM_FRAG = """
             // What the table's top and the chairs' seats hide (discs as the bake's: room_light's
             // under_table, CHAIR_SEAT_UP, render3d's CHAIR_SEAT_RADIUS), along the line to the
             // seen glass's middle.
-            float xm = 0.5 * (vlo.x + vhi.x);
-            vec2 gm = p.xz + base.xz + axes.xy * (xm * metre);
-            past_disc(p, at, gm, vec2(0.0, TABLE_Z), table.x, (TABLE_TOP - shell.z) / metre, vlo, vhi);
+            vec2 gm = p.xz + base.xz + axes.xy * (0.5 * (vlo.x + vhi.x) * metre);
+            float kept = 1.0 - disc_hides(p, at, gm, vec2(0.0, TABLE_Z), table.x, (TABLE_TOP - shell.z) / metre, vlo, vhi);
             if (shell_ends.w > 1.5) {
-                past_disc(p, at, gm, CHAIR_A.xy, 0.21 * metre, 0.44, vlo, vhi);
-                past_disc(p, at, gm, CHAIR_B.xy, 0.21 * metre, 0.44, vlo, vhi);
+                kept *= 1.0 - disc_hides(p, at, gm, CHAIR_A.xy, 0.21 * metre, 0.44, vlo, vhi);
+                kept *= 1.0 - disc_hides(p, at, gm, CHAIR_B.xy, 0.21 * metre, 0.44, vlo, vhi);
             }
-            if (vhi.y <= vlo.y) continue;
+            if (kept < 1e-3) continue;
             // The lace either side, carried out to the glass from its plane: clear between its
             // inner edges at the seen glass's middle height, its open share (LACE_OPEN) past them.
             float edge = lace_edges(at.y + (0.5 * (vlo.y + vhi.y) - at.y) / kl).x;
             float clear = clamp((min(vhi.x, at.x + (edge - at.x) * kl) - max(vlo.x, at.x + (-edge - at.x) * kl)) / (vhi.x - vlo.x), 0.0, 1.0);
-            float lets = mix(LACE_OPEN, 1.0, clear);
+            float lets = mix(LACE_OPEN, 1.0, clear) * kept;
             // Its corners from p, in the lobe's frame.
             vec3 c0 = base + ax * vlo.x + vec3(0.0, vlo.y * metre, 0.0);
             vec3 c1 = base + ax * vhi.x + vec3(0.0, vlo.y * metre, 0.0);
