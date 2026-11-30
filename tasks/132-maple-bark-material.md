@@ -16,9 +16,8 @@ It is written to be picked up cold, by a session that has not seen task 117.
    `room-light` yet). Read `AGENTS.md`, `agents/goose.md`, `agents/testing.md`,
    `agents/design.md`, and task 117's sections "Step three" and "Round two: the bark's
    material" (`tasks/117-maple-branches-and-leaves.md`).
-2. The references are local material kept out of git; a copy is in git under
-   `handoff-117/notes/`. Copy `handoff-117/notes/*` to `build/notes/` (see
-   `handoff-117/README.md`), so the paths below resolve.
+2. The references are local material kept out of git, in `build/notes/` (on the Mac and
+   the Windows PC; a machine without them asks the user).
 3. On Windows: never `git worktree remove --force`, and remove any junction inside a
    worktree (`cmd //c rmdir build\ngfx\goose-ngfx`) before removing the worktree. Git
    followed that junction and deleted the user's goose-ngfx checkout twice

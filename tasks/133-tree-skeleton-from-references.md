@@ -56,8 +56,8 @@ So:
    - task 117 (`tasks/117-maple-branches-and-leaves.md`), above all "Round two: the
      skeleton and density";
    - task 113's section "Reference: an open-grown oak measured from a splat".
-2. The references are local and kept out of git; a copy is in `handoff-117/notes/`. Copy
-   `handoff-117/notes/*` to `build/notes/`. The oak's raw data
+2. The references are local and kept out of git, in `build/notes/` (on the Mac and the
+   Windows PC; a machine without them asks the user). The oak's raw data
    (`build/notes/tree/oak-splat/source/`, about 19 MB, no license stated) is on the
    Windows PC only, not in git. Without it, use `results.json` and the pictures, or ask
    the user to copy `source/` over.

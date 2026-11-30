@@ -53,8 +53,7 @@ discs) for the blur the pictures stop carrying.
 
 A third-party Gaussian splat of an oak grown in the open (from a public claude.ai
 artifact), its skeleton extracted by code, radii by a pipe model fitted to the trunk alone.
-Measured per branch order in `build/notes/tree/oak-splat/index.html` (local; a copy in
-`handoff-117/notes/tree/oak-splat/`). The raw data (about 19 MB) and the decoder stay
+Measured per branch order in `build/notes/tree/oak-splat/index.html` (local). The raw data (about 19 MB) and the decoder stay
 local: no license is stated. Lengths as shares of the height H; numbers for the step 1
 oak habit (`Habit`, `Whole` in `tree_whole.goose`):
 
