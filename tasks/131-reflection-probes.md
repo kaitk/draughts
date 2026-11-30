@@ -112,23 +112,13 @@ this file's history (e591a1cb's file has them all). `--refl off` gives the box b
   against `build/notes/brass/` again. Page `build/notes/wallpaper-gold/`.
 - The bake's floor reads lighter and more orange than the room's.
 - The floor's diffuse light by the near window's wainscot is half Cycles' (task 122).
-- The blind review's regressions (2026-11-29), open for another session:
-- Brass from afar overshoots 2.4 times in the corner and room views (the door lever glints gold, Cycles' dim brown); the window hardware 2.6 times in the grazing view under a window.
-  Measured again with e13e850b (2026-11-29, the review's cameras and masks, `build/notes/brass-far/`): 2.37
-  and 2.40, unchanged. With the brass's environment off it is 0, so all of it is the map. Most of it is the
-  stove's warming-niche door (2.3 to 5.8 by tile; the curtain rods 1.0 to 2.6, the far door's lever 0.7).
-  Its reflection runs along the hall wall 9° down. Cycles meets the bookcase's end and plinth beside the
-  stove, in shade; the box-projected map meets the sunlit floor past it (panoramas from the door). Scaling
-  the map by the probes' light at the brass over at the map's middle: 2.40 → 2.19 only. Proposed, needs a
-  decision since the lookup is recorded as corrected to the room's box: the map's distance in its alpha
-  and the metals' lookup corrected against it in two or three steps.
+- The blind review's regressions (brass from afar, 2026-11-29) are in task 132.
 - Speckled brass hinges.
 
 
 ## Handover
 
-1. The print's reflection of the room away from the windows (Open, 0.4 of Cycles'), with
-   task 122's chair sides.
+1. The print's reflection of the room away from the windows (0.4 of Cycles'): task 132.
 2. The brass's two points above, the view through the glass first.
 3. Step 4 for the other materials, removing each one's box code.
 4. Step 5.
