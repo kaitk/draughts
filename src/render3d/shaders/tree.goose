@@ -840,12 +840,12 @@ let NEAR_GRASS_VERT = """
         float fb = float(blade);
         float ba = rt.x + fb * 1.0472 + 0.35 * sin(rt.w * 17.0 + fb * 2.3);
         float bh = ps.w * (0.72 + 0.44 * fract(rt.w * 11.3 + fb * 0.37));
-        float bw = bh * 0.095 * (1.0 - t * 0.85);
-        float lean = bh * (0.34 + 0.28 * fract(rt.w * 7.1 + fb * 0.61));
+        float bw = bh * 0.125 * (1.0 - t * 0.80);
+        float lean = bh * (0.38 + 0.30 * fract(rt.w * 7.1 + fb * 0.61));
         vec2 dir = vec2(cos(ba), sin(ba));
         vec2 side = vec2(-dir.y, dir.x);
         float sway = sin(wind.z * 1.7 + rt.w * 6.2832 + ps.x * 0.08) * bh * 0.11 * t * t;
-        vec3 base_r = ps.xyz + vec3(dir.x * (bh * 0.14), 0.0, dir.y * (bh * 0.14));
+        vec3 base_r = ps.xyz + vec3(dir.x * (bh * 0.22), 0.0, dir.y * (bh * 0.22));
         vec3 center_r = base_r + vec3(dir.x * (lean * t * t) + sway,
                                       bh * (t - 0.16 * t * t),
                                       dir.y * (lean * t * t));
@@ -886,9 +886,9 @@ let NEAR_GRASS_FRAG = """
         float tip = 1.0 - smoothstep(0.72, 1.0, h);
         float alpha = clamp(edge * v_aa.y * (0.18 + 0.82 * tip), 0.0, 1.0);
         if (alpha < 0.01) discard;
-        vec3 base_c = mix(vec3(0.105, 0.145, 0.024), vec3(0.185, 0.172, 0.036), dry);
-        vec3 tip_c = mix(vec3(0.20, 0.22, 0.040), vec3(0.30, 0.27, 0.058), dry);
-        vec3 alb = mix(base_c, tip_c, h * h) * mix(0.64, 1.05, h);
+        vec3 base_c = mix(vec3(0.115, 0.155, 0.028), vec3(0.205, 0.190, 0.042), dry);
+        vec3 tip_c = mix(vec3(0.24, 0.255, 0.048), vec3(0.36, 0.315, 0.072), dry);
+        vec3 alb = mix(base_c, tip_c, h * h) * mix(0.68, 1.12, h);
         vec3 l = normalize(light_dir.xyz);
         vec3 v = normalize(eye.xyz - v_world);
         vec3 n = normalize(v_normal);

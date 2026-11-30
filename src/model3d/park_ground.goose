@@ -380,51 +380,76 @@ fn near_sun_vis(ax: f32, az: f32) -> f32 {
 }
 
 // Build instanced 3D grass tufts (2 float4s each: pos+height_world, yaw+dryness+sun+phase).
-// Distributed uniformly across the near 1.6..12.5 m lawn (jittered grid + denser root collar
-// around the hero maple so the whole yard reads as continuous lawn). Returns tuft count.
+// Distributed densely across the entire near lawn (1.5..6.5 m dense continuous turf,
+// 6.5..12.5 m smooth density/height transition into the anisotropic grass tile, plus
+// root-collar tufts around the hero maple). Returns tuft count.
 fn near_grass_instances(centre: float2, out: float4[>..]&, phone: bool = false) -> i64 {
     out.resize(0, float4_0);
     let metre = surfaces::METRE;
     var seed: u64 = 31337;
     var placed = 0;
-    // 1. Uniform jittered lawn grid across all three windows (x: -7.5..+7.5 m, out: 1.6..12.5 m).
-    let cols = if phone { 34 } else { 70 };
-    let rows = if phone { 22 } else { 48 };
+    // 1. Dense continuous close-up meadow across all three windows (x: -7.5..+7.5 m, out: 1.5..6.8 m).
+    let near_cols = if phone { 52 } else { 132 };
+    let near_rows = if phone { 22 } else { 54 };
     let x0: f32 = -7.5;
     let x1: f32 = 7.5;
-    let z0: f32 = 1.6;
-    let z1: f32 = 12.5;
-    let dx = (x1 - x0) / (cols as f32);
-    let dz = (z1 - z0) / (rows as f32);
-    for r in rows {
-        let rt = (r as f32 + 0.5) / (rows as f32);
-        for c in cols {
-            let ax = x0 + ((c as f32) + 0.1 + 0.8 * near_roll(seed)) * dx;
-            let out_m = z0 + ((r as f32) + 0.1 + 0.8 * near_roll(seed)) * dz;
+    let z0: f32 = 1.5;
+    let z1: f32 = 6.8;
+    let ndx = (x1 - x0) / (near_cols as f32);
+    let ndz = (z1 - z0) / (near_rows as f32);
+    for r in near_rows {
+        let rt = (r as f32 + 0.5) / (near_rows as f32);
+        for c in near_cols {
+            let ax = x0 + ((c as f32) + 0.08 + 0.84 * near_roll(seed)) * ndx;
+            let out_m = z0 + ((r as f32) + 0.08 + 0.84 * near_roll(seed)) * ndz;
             let az = -out_m;
             let hd = hypot(ax - NEAR_HERO_X, az - NEAR_HERO_Z);
             if hd < 0.44 { continue; }
-            // Slightly taller near the house and maple roots, tapering gently toward 12.5 m.
-            let near_root = exp(-(hd / 2.6) * (hd / 2.6));
-            let near_wall = 1.0 - model3d::ease(1.6, 3.8, out_m);
-            let dist_fade = 1.0 - 0.35 * rt;
-            let h_m = (0.075 + 0.045 * near_roll(seed) + 0.065 * near_root + 0.045 * near_wall) * dist_fade;
+            let near_root = exp(-(hd / 2.2) * (hd / 2.2));
+            let patch = 0.85 + 0.30 * sin(ax * 0.9 + out_m * 0.7) * cos(ax * 0.5 - out_m * 1.1);
+            let h_m = (0.105 + 0.055 * near_roll(seed) + 0.045 * near_root) * patch * (1.0 - 0.12 * rt);
             let lift = near_mound_y(ax, az);
             out.push(float4 { centre.x + ax * metre, LAWN_Y + lift * metre, centre.y + az * metre, h_m * metre });
             out.push(float4 { near_roll(seed) * TAU, near_roll(seed), near_sun_vis(ax, az), near_roll(seed) });
             placed++;
         }
     }
-    // 2. Extra root-collar tufts tightly wrapping the hero maple trunk flare (0.45..2.0 m).
-    let collar = if phone { 180 } else { 650 };
+    // 2. Mid-transition lawn (x: -7.8..+7.8 m, out: 6.8..12.5 m), tapering smoothly into the tile.
+    let mid_cols = if phone { 32 } else { 84 };
+    let mid_rows = if phone { 14 } else { 36 };
+    let mx0: f32 = -7.8;
+    let mx1: f32 = 7.8;
+    let mz0: f32 = 6.8;
+    let mz1: f32 = 12.5;
+    let mdx = (mx1 - mx0) / (mid_cols as f32);
+    let mdz = (mz1 - mz0) / (mid_rows as f32);
+    for r in mid_rows {
+        let rt = (r as f32 + 0.5) / (mid_rows as f32);
+        for c in mid_cols {
+            let ax = mx0 + ((c as f32) + 0.08 + 0.84 * near_roll(seed)) * mdx;
+            let out_m = mz0 + ((r as f32) + 0.08 + 0.84 * near_roll(seed)) * mdz;
+            let az = -out_m;
+            let hd = hypot(ax - NEAR_HERO_X, az - NEAR_HERO_Z);
+            if hd < 0.44 { continue; }
+            let near_root = exp(-(hd / 2.4) * (hd / 2.4));
+            let dist_fade = 0.88 - 0.36 * rt;
+            let h_m = (0.095 + 0.050 * near_roll(seed) + 0.050 * near_root) * dist_fade;
+            let lift = near_mound_y(ax, az);
+            out.push(float4 { centre.x + ax * metre, LAWN_Y + lift * metre, centre.y + az * metre, h_m * metre });
+            out.push(float4 { near_roll(seed) * TAU, near_roll(seed), near_sun_vis(ax, az), near_roll(seed) });
+            placed++;
+        }
+    }
+    // 3. Extra root-collar tufts tightly wrapping the hero maple trunk flare (0.45..1.8 m).
+    let collar = if phone { 120 } else { 420 };
     for i in collar {
         let ang = near_roll(seed) * TAU;
         let u = near_roll(seed);
-        let r = 0.45 + 1.55 * u * u;
+        let r = 0.45 + 1.35 * u * u;
         let ax = NEAR_HERO_X + cos(ang) * r;
         let az = NEAR_HERO_Z + sin(ang) * r;
         if az > -1.55 { continue; }
-        let h_m = 0.11 + 0.11 * (1.0 - u) + 0.04 * near_roll(seed);
+        let h_m = 0.12 + 0.09 * (1.0 - u) + 0.04 * near_roll(seed);
         let lift = near_mound_y(ax, az);
         out.push(float4 { centre.x + ax * metre, LAWN_Y + lift * metre, centre.y + az * metre, h_m * metre });
         out.push(float4 { near_roll(seed) * TAU, near_roll(seed), near_sun_vis(ax, az), near_roll(seed) });
