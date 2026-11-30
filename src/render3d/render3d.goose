@@ -727,6 +727,12 @@ struct GroveDrawBlock {
 }
 
 var grove_on = false;
+// The solitary oak grown from the local oak splat (trees::grow_splat_oak, task 134), when
+// its file is there; the light tuner's --oak splat.
+var oak_splat_on = false;
+var oak_splat_leaves: i64 = 380000;
+var oak_splat_leaf:   f32 = 0.13;
+var oak_splat_yaw:    f32 = 90.0; // degrees about the trunk: the splat's front toward the house
 
 fn grove_wanted(g: Gpu&) -> bool { grove_on && outside_shown(g) && g.tree.leaf_shape.id != 0 }
 fn grove_drawn(g: Gpu&) -> bool { grove_on && outside_shown(g) && g.grove.alb.id != 0 }
@@ -3995,7 +4001,9 @@ fn oak_block(g: Gpu&, samples: i32) -> TreeBlock {
             from = (target_near - z_near * squeeze) / (1.0 - squeeze);
         }
     }
-    let oak_tint = float4 { tree_tint.x + view_out::SOLITARY_OAK.tint, tree_tint.y, tree_tint.z * 0.85, tree_tint.w };
+    // The splat oak's leaves carry their own tint from the splat, browner than the maple's.
+    let oak_tint = if oak_splat_on { float4 { tree_tint.x, tree_tint.y * 0.85, tree_tint.z * 0.85, tree_tint.w } }
+                   else { float4 { tree_tint.x + view_out::SOLITARY_OAK.tint, tree_tint.y, tree_tint.z * 0.85, tree_tint.w } };
     return TreeBlock { model3d::f4(o, samples), tree_light, float4 { g.room.outside, tree_shade, tree_spread, tree_twig_px },
                        float4 { from, squeeze, radians(tree_flutter.x), tree_flutter.y }, oak_tint, g.oak.layers,
                        float4 { 1.0, tree_relief, trees::bark_age_scale(), trees::bark_age_from() },
@@ -4020,7 +4028,19 @@ fn oak_geometry<O>(o: O&, g: Gpu&) {
     var leaf_count = 0;
     {
         var t = trees::Tree { .. };
-        trees::grow_whole(t, w, v, sight, false);
+        var splat = false;
+        if oak_splat_on {
+            var oak = trees::SplatOak { .. };
+            if trees::load_splat_oak(oak) {
+                let sg = trees::SplatGrowth { view_out::SOLITARY_OAK.height * surfaces::METRE, radians(oak_splat_yaw),
+                                              oak_splat_leaves, oak_splat_leaf * surfaces::METRE, 0.55, 0.0 };
+                trees::grow_splat_oak(t, oak, sg);
+                splat = true;
+            } else {
+                print("no ", trees::SPLAT_OAK_PATH, " (tools/oak_splat.py writes it): the habit's oak");
+            }
+        }
+        if !splat { trees::grow_whole(t, w, v, sight, false); }
         let grid = trees::crown_grid(t, density);
         let sun_dir = trees::toward_sun(v);
         made = trees::wood_mesh(t, density, grid, sun_dir, verts, indices, trees::WoodShape { .. }, true);

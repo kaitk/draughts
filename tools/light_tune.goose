@@ -1654,6 +1654,15 @@ fn tune<O>(r3d: O&) {
     let grove_flag = flag_value(argv, "--grove");
     let grove = if grove_flag > 0 { argv[grove_flag] != "off" } else { physical_early && season == looks::AUTUMN };
     render3d::grove_on = grove;
+    // The solitary oak from the local oak splat (tools/oak_splat.py): --oak splat[,LEAVES[,LEAF_M[,YAW_DEG]]].
+    let oak_flag = flag_value(argv, "--oak");
+    if oak_flag > 0 {
+        let parts = split(argv[oak_flag], ',');
+        render3d::oak_splat_on = parts[0] == "splat";
+        if parts.len > 1 { let v, ok = parse_int(parts[1]); if ok { render3d::oak_splat_leaves = v; } }
+        if parts.len > 2 { let v, ok = parse_flt(parts[2]); if ok { render3d::oak_splat_leaf = v as f32; } }
+        if parts.len > 3 { let v, ok = parse_flt(parts[3]); if ok { render3d::oak_splat_yaw = v as f32; } }
+    }
     render3d::park_leaves_on = season == looks::AUTUMN && park != PARK_NO_LEAVES;
     if park > 0 {
         let part = if season != looks::AUTUMN && park == 1 { PARK_NO_LEAVES } else { park };

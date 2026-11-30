@@ -12,6 +12,7 @@ import .rooms;
 import .surfaces;
 import .trees;
 import .tree_whole;
+import .tree_splat;
 import .tree_skeleton;
 import .tree_leaves;
 import .tree_mesh;

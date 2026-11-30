@@ -107,3 +107,26 @@ room's angles, no baked blur) and task 111's lens depth of field, extending it w
       halos or scorching on interior shots, and the non-physical default look is unchanged
 - [ ] Bake time, memory, and outside-pass cost recorded per tier, and `docs/decisions/`
       updated for the removed baked blur
+
+## The splat oak (branch `oak-splat`, 2026-11-30)
+
+The habit-grown 3D oak (`7ab4b170`) read as a maple: 9,423 maple-atlas leaves of 26 cm in
+the maple's orange, on the habit task 133 parked as unlike the splat. The light tuner's
+`--oak splat[,LEAVES[,LEAF_M[,YAW_DEG]]]` grows the solitary oak from the local splat
+instead (`tools/oak_splat.py` writes `build/notes/tree/oak-splat/oak.txt`; the splat has no
+license, so its data stays local and the app keeps the habit's oak):
+
+- Wood: the skeleton's 10,673 nodes as chains of one order (tubes for orders 0-2, ribbons
+  past them), radii by the pipe model at exponent 2 fitted to the measured trunk, chain
+  ends tapered to 0.35, three smoothing passes along the chains, and the trunk stood
+  straight below 0.03 H (the skeleton follows a root flare there). Yaw 90° puts the
+  splat's front, as `splats-front.png` shows it, toward the house.
+- Leaves: 53,380 rosettes, one per 0.011 H cell of the leaf splats, each a short shoot's
+  tip carrying up to 14 separate leaves turned out by the golden angle; 380,000 leaves of
+  13 cm asked for, 324,505 made. Tint from the splat's hue (27-54°, median 42°, low
+  saturation) onto the ramp's lime to gold, saturation 0.85 of the maple's.
+- Cost at setup on the PC: 0.48 s; 45,872 tube and 7,682 ribbon triangles, 324,505 leaf
+  cards (the habit oak 28 ms, 5,564 and 1,948, 9,423).
+- Still to do: an oak leaf in the atlas (the cards still draw maple outlines, narrowed to
+  0.55); the crown still thinner than the splat's; the frame cost per tier; a tablet LOD;
+  the habit oak grown to match it for the app (task 133), or the splat's license.
