@@ -4744,8 +4744,9 @@ struct Grade {
     power:      f32    = 1.0,
     saturation: f32    = 1.0,
 }
-// By looks' season: autumn, winter (neutral, not tuned yet), spring, summer.
-let GRADES: Grade[4] = [Grade { -3.6, float3 { 1.1, 1.0, 0.85 }, 1.0, 0.0, 0.9, 1.0 }, Grade {}, Grade {}, Grade {}];
+// By looks' season: autumn (neutral white balance, -4.9 EV and 0.78 AgX power so the sunlit
+// board and outside stay readable while the dark room keeps open shadows), winter, spring, summer.
+let GRADES: Grade[4] = [Grade { -4.9, float3 { 1.0, 1.0, 1.0 }, 1.0, 0.0, 0.78, 1.0 }, Grade {}, Grade {}, Grade {}];
 var grade = Grade {};
 fn meter_of(b: room_light::Bounce&, gain: f32) -> f32 {
     var sum:  f32 = 0.0;

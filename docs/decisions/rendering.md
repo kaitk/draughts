@@ -2801,6 +2801,19 @@ to be is in tasks 042, 059, 071, 081, and 086.
   the light tuner's default-off switches above (`2026-11-23` and `2026-11-24`); pass
   `--tree-draw off` (or `--tree 0,11,70,1`) for tuner shots or Cycles comparisons without
   the maple.
+- Autumn's physical camera uses neutral white balance (`1, 1, 1`), `-4.9 EV`, AgX look power
+  `0.78`, neutral ceiling tint (`1.4, 0.35`), outside foliage reflectance scale `0.184`
+  (`outside-exposure` ~0.45), sun-only bloom (`0.015, 16, 8, 0.65`), and turns off both
+  `--adapt` and `--board-meter` by default (2026-11-30; `render3d::GRADES`,
+  `tools/blender/app_camera.py`, `tools/light_tune.goose`). Replaces the `2026-11-27` warm
+  grade (`-3.6 EV`, `white 1.1, 1, 0.85`, `power 0.9`), `--board-meter on`, and the
+  `2026-11-29` 1/32-resolution bilateral local adaptation (`PHYSICAL_ADAPT` `share 0.75`).
+  The warm grade plus baked amber ceiling tint double-tinted white surfaces (ceiling,
+  curtains, chairs) orange; exposing for the dark room at `-3.6 EV` pushed the sunlit board
+  into AgX's white-desaturation shoulder in wide/medium shots; and lighting the already-lit
+  sRGB outside textures at `0.241 × sun` over-brightened the park while the 1/32-res
+  bilateral upsample drew stepped halos along the blurred tree line. Default non-physical
+  app look is unchanged. Page `build/notes/physical-look-cmp/index.html`.
 - Open: at rest the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3 (task 042).
 

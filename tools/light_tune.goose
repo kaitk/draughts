@@ -375,11 +375,17 @@ var disc_given = false;
 var adapt_given = false;
 var air_hazy = true;
 fn air_on() -> bool { return air_hazy && outside_light::has_air(light_season); }
-// --light physical's camera adapts locally (render3d::local_adapt): from 4 stops over grey, 0.75
-// of the stops over it taken off, the glow picked from the light before it, so the panes, the
-// sun's halo and the bloom on the sills read as before the adaptation and the sun's disc still
-// shows (task 122, 2026-11-29; build/notes/sun-glow/).
-let PHYSICAL_ADAPT = render3d::LocalAdapt { knee: 4.0, share: 0.75, cap: 9.0, glow: false };
+// --light physical's local adaptation (render3d::local_adapt): off by default (2026-11-30:
+// realistic outside reflectance + AgX -4.9 EV / power 0.78 handle the dynamic range cleanly
+// without the 1/32-res bilateral upsample halo along the tree line); override with --adapt.
+let PHYSICAL_ADAPT = render3d::LocalAdapt { knee: 4.0, share: 0.0, cap: 9.0, glow: false };
+// Reflectance scale for the already-lit sRGB outside park pictures under --light physical,
+// bringing them from bright diffuse walls (~0.24 of sun) down to realistic autumn foliage (~0.45
+// outside exposure in autumn).
+let PHYSICAL_OUTSIDE_SCALE: f32 = 0.184;
+// Under --light physical, reverse the old non-physical amber ceiling tint (surfaces::LOOK's
+// ceiling_shade/light) so real warm floor bounce colours a neutral limewash ceiling instead.
+let PHYSICAL_CEILING_TINT = float4 { 1.4, 0.35, 0.0, 0.0 };
 // The luminance of OUTSIDE_FRAG's sky's core colour, linear: the sun's disc is drawn times it.
 let CORE_Y: f32 = 0.9032;
 fn sun_color_as(height: f32) -> f32 { return if sun_color_height >= 0.0 { sun_color_height } else { height }; }
@@ -447,7 +453,7 @@ fn physical_light(r0: rooms::Room, made: rooms::Room, key_given: bool, exposure_
         let view = outside_light::view_of(light_season);
         let key = rooms::color_of(r.key_color);
         let sky = outside_light::sky_of(light_season);
-        if !outside_given { r.outside = r.exposure * r.key.z * (0.2126 * key.x + 0.7152 * key.y + 0.0722 * key.z) * view; }
+        if !outside_given { r.outside = r.exposure * r.key.z * (0.2126 * key.x + 0.7152 * key.y + 0.0722 * key.z) * view * PHYSICAL_OUTSIDE_SCALE; }
         render3d::outside_sky = sky;
         render3d::outside_aureole = outside_light::aureole_of(light_season);
         let rad = radians(render3d::sun_look.disc.x);
@@ -567,7 +573,7 @@ let SUN_GLOWS: float4[2] = [float4 { 0.06, 1.0, 0.5, 0.65 }, float4 { 0.06, 1.0,
 // --light physical's glow under AgX, its threshold and knee in the picture's light after the
 // camera's exposure (render3d::glow_exposure): about AgX's white (0.18 × 2^6.5 is 16), so
 // the window wall's glow in the room view adds about what today's does (task 122, step 5).
-let AGX_GLOW = float4 { 0.006, 16.0, 8.0, 0.65 };
+let AGX_GLOW = float4 { 0.015, 16.0, 8.0, 0.65 };
 
 let PLACE_NAMES = ["free", "concept", "concept-high", "along-wall", "less-turned", "concept-pier", "more-turned"];
 let PLACE_DEFAULT = 4;
@@ -1673,9 +1679,13 @@ fn tune<O>(r3d: O&) {
         render3d::tone_toe = float4 { 2.0, 2.0, 2.0, render3d::tone_toe.w };
         render3d::camera_toe = pick(argv, "--camera-toe", TOES, CAMERA_TOE) as f32;
         render3d::camera_ev = number(argv, "--camera-ev", 0.0);
-        render3d::board_meter = pick(argv, "--board-meter", OFF_ON, 1) == 1;
+        render3d::board_meter = pick(argv, "--board-meter", OFF_ON, 0) == 1;
     }
     if graded { render3d::grade = graded_as(season, exposure); }
+    if physical {
+        render3d::grade.power = number(argv, "--grade-power", render3d::grade.power);
+        render3d::grade.saturation = number(argv, "--grade-sat", render3d::grade.saturation);
+    }
     var room = rooms::get(room_take);
     room.key.x = number(argv, "--azimuth", room.key.x);
     room.key.y = number(argv, "--sun-height", room.key.y);
@@ -1915,7 +1925,7 @@ fn tune<O>(r3d: O&) {
     // The panelling oak's and the ceiling's tint (lightness, saturation; 1,1 as they are).
     let oak4 = four(argv, "--oak-tint", float4 { 1.0, 1.0, 0.0, 0.0 });
     var oak = float2 { oak4.x, oak4.y };
-    let ceiling4 = four(argv, "--ceiling-tint", float4 { 1.0, 1.0, 0.0, 0.0 });
+    let ceiling4 = four(argv, "--ceiling-tint", if physical { PHYSICAL_CEILING_TINT } else { float4 { 1.0, 1.0, 0.0, 0.0 } });
     var ceiling = float2 { ceiling4.x, ceiling4.y };
     // The lace's ways (C, --lace): f3 built in, the spare ones read from design/materials/
     // where they are there (not on a phone).
