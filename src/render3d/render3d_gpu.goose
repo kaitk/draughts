@@ -1791,7 +1791,7 @@ fn make_grove(own: Own&, g: render3d::Gpu&) {
         let ox = (sp & 1) * render3d::GROVE_COLS;
         let oy = (sp >> 1) * render3d::GROVE_ROWS;
         for iy in render3d::GROVE_ROWS {
-            let pitch = radians(-16.0 + 18.0 * (iy as f32) / ((render3d::GROVE_ROWS - 1) as f32));
+            let pitch = radians(-14.0 + 11.0 * (iy as f32) / ((render3d::GROVE_ROWS - 1) as f32));
             for ix in render3d::GROVE_COLS {
                 let yaw = radians(-14.0 + 28.0 * (ix as f32) / ((render3d::GROVE_COLS - 1) as f32));
                 let d = float3 { sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch) };

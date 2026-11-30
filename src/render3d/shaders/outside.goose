@@ -210,9 +210,9 @@ let PARK_FN = """
     #ifdef PARK_GROVE
     const int CARDS = 9;
     const vec4 CARD[9] = vec4[9](
-        vec4(6.0, 58.0, 23.0, 1.0), vec4(24.0, 56.0, 21.0, 2.0), vec4(34.0, 44.0, 20.0, 0.0), vec4(44.0, 38.0, 19.0, 1.0),
-        vec4(54.0, 34.0, 18.0, 0.0), vec4(-20.0, 56.0, 20.0, 0.0), vec4(-30.0, 44.0, 19.0, 3.0), vec4(-42.0, 38.0, 20.0, 2.0),
-        vec4(-54.0, 34.0, 19.0, 1.0));
+        vec4(6.0, 58.0, 22.0, 1.0), vec4(25.0, 76.0, 22.0, 2.0), vec4(35.0, 70.0, 21.0, 0.0), vec4(45.0, 65.0, 20.0, 1.0),
+        vec4(55.0, 62.0, 20.0, 0.0), vec4(-22.0, 76.0, 21.0, 0.0), vec4(-32.0, 70.0, 20.0, 3.0), vec4(-43.0, 65.0, 21.0, 2.0),
+        vec4(-54.0, 62.0, 20.0, 1.0));
     #else
     const int CARDS = 7;
     const vec4 CARD[7] = vec4[7](vec4(6.0, 100.0, 16.0, 2.0), vec4(-18.0, 88.0, 18.0, 1.0), vec4(22.0, 70.0, 20.0, 0.0),
@@ -567,9 +567,9 @@ let GROVE_FRAG = """
     const vec3 GROVE_GROUND = vec3(0.17, 0.12, 0.02);
     const vec2 GROVE_GRID = vec2(3.0, 2.0);
     const vec2 GROVE_ATLAS = vec2(6.0, 4.0);
-    const vec4 GROVE_SEC = vec4(-14.0, 14.0, -16.0, 2.0);
-    const int GROVE_STEPS = 12;
-    const float GROVE_THICK = 0.14;
+    const vec4 GROVE_SEC = vec4(-14.0, 14.0, -14.0, -3.0);
+    const int GROVE_STEPS = 24;
+    const float GROVE_THICK = 0.16;
     vec3 oct_dec(vec2 e) {
         vec2 p = e * 2.0 - 1.0;
         vec3 n = vec3(p.x, 1.0 - abs(p.x) - abs(p.y), p.y);
@@ -584,30 +584,91 @@ let GROVE_FRAG = """
         c = clamp(c, 0.0, 1.0);
         return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
     }
-    // Thin-shell ray-march through a single 512x512 baked view tile: uses unfiltered depth
-    // (grove_nd) for exact 3D surface alignment (no ghosted double trunks) and smooth
-    // textureGrad(grove_alb, tuv, ddx, ddy) with plane derivatives (no mip-level blocks!).
-    float grove_gap(vec2 sp_ofs, vec2 idx, vec3 d, vec3 x, vec3 y, vec3 C, vec3 rd, float den, float h, out vec2 tuv, out vec4 nd) {
+    // Depth-aware 2x2 bilinear sample of grove_nd around `tuv`: interpolates depth smoothly
+    // among valid texels within 0.06 of the closest valid texel so NEAREST depth-step
+    // stair-stepping is eliminated without averaging across sky or depth cliffs.
+    bool grove_nd_smooth(vec2 tuv, vec2 inv_sz, out float h_surf, out vec4 nd_ref) {
+        vec2 tc = tuv / inv_sz - 0.5;
+        vec2 f = fract(tc);
+        vec2 base = (floor(tc) + 0.5) * inv_sz;
+        vec4 s00 = textureLod(grove_nd, base, 0.0);
+        vec4 s10 = textureLod(grove_nd, base + vec2(inv_sz.x, 0.0), 0.0);
+        vec4 s01 = textureLod(grove_nd, base + vec2(0.0, inv_sz.y), 0.0);
+        vec4 s11 = textureLod(grove_nd, base + inv_sz, 0.0);
+        float dmin = 2.0;
+        nd_ref = vec4(0.0);
+        if (s00.a >= 0.005 && s00.a < dmin) { dmin = s00.a; nd_ref = s00; }
+        if (s10.a >= 0.005 && s10.a < dmin) { dmin = s10.a; nd_ref = s10; }
+        if (s01.a >= 0.005 && s01.a < dmin) { dmin = s01.a; nd_ref = s01; }
+        if (s11.a >= 0.005 && s11.a < dmin) { dmin = s11.a; nd_ref = s11; }
+        if (dmin > 1.5) return false;
+        float w00 = (s00.a >= 0.005 && s00.a - dmin < 0.06) ? (1.0 - f.x) * (1.0 - f.y) : 0.0;
+        float w10 = (s10.a >= 0.005 && s10.a - dmin < 0.06) ? f.x * (1.0 - f.y) : 0.0;
+        float w01 = (s01.a >= 0.005 && s01.a - dmin < 0.06) ? (1.0 - f.x) * f.y : 0.0;
+        float w11 = (s11.a >= 0.005 && s11.a - dmin < 0.06) ? f.x * f.y : 0.0;
+        float wsum = w00 + w10 + w01 + w11;
+        float d_avg = (w00 * s00.a + w10 * s10.a + w01 * s01.a + w11 * s11.a) / max(wsum, 1e-4);
+        h_surf = 1.0 - d_avg * 2.0;
+        return true;
+    }
+    // Thin-shell ray-march through a single 512x512 baked view tile: marches along the
+    // bounding-sphere chord, catches grazing trunk-foot exits, refines the hit with
+    // depth-aware bilinear depth (no NEAREST stair-stepping), and samples smooth
+    // textureGrad(grove_alb, tuv, ddx, ddy) with plane derivatives.
+    float grove_gap(vec2 sp_ofs, vec2 idx, vec3 d, vec3 x, vec3 y, vec3 C, vec3 rd, float den, vec2 inv_sz, float h, out vec2 tuv, out vec4 nd) {
         vec3 Q = C + rd * ((h - dot(C, d)) / den);
         vec2 uv = vec2(dot(Q, x) * 0.5 + 0.5, 0.5 - dot(Q, y) * 0.5);
         if (uv.x <= 0.004 || uv.y <= 0.004 || uv.x >= 0.996 || uv.y >= 0.996) return 1e3;
         tuv = (sp_ofs + idx + uv) / GROVE_ATLAS;
         nd = textureLod(grove_nd, tuv, 0.0);
-        if (nd.a < 0.005) return 1e3;
+        if (nd.a < 0.005) {
+            if (textureLod(grove_alb, tuv, 0.0).a < 0.02) return 1e3;
+            float h_s;
+            if (!grove_nd_smooth(tuv, inv_sz, h_s, nd)) return 1e3;
+            return h - h_s;
+        }
         return h - (1.0 - nd.a * 2.0);
     }
-    bool grove_trace(vec2 sp_ofs, vec2 idx, vec3 d, vec3 C, vec3 rd, vec2 ddx, vec2 ddy, out vec4 alb, out vec4 nd) {
+    bool grove_refine(vec2 sp_ofs, vec2 idx, vec3 d, vec3 x, vec3 y, vec3 C, vec3 rd, float den, vec2 inv_sz,
+                      float h_hit, vec2 tuv, vec2 ddx, vec2 ddy, out vec4 alb, out vec4 nd) {
+        float h_surf;
+        if (!grove_nd_smooth(tuv, inv_sz, h_surf, nd)) return false;
+        if (abs(h_hit - h_surf) > GROVE_THICK) return false;
+        vec3 Q = C + rd * ((h_surf - dot(C, d)) / den);
+        vec2 uv = vec2(dot(Q, x) * 0.5 + 0.5, 0.5 - dot(Q, y) * 0.5);
+        if (uv.x <= 0.004 || uv.y <= 0.004 || uv.x >= 0.996 || uv.y >= 0.996) return false;
+        vec2 tuv_r = (sp_ofs + idx + uv) / GROVE_ATLAS;
+        float h_surf2;
+        vec4 nd2;
+        if (grove_nd_smooth(tuv_r, inv_sz, h_surf2, nd2) && abs(h_surf - h_surf2) < GROVE_THICK) {
+            tuv = tuv_r;
+            nd = nd2;
+        }
+        alb = textureGrad(grove_alb, tuv, ddx, ddy);
+        return alb.a > 0.02;
+    }
+    bool grove_trace(vec2 sp_ofs, vec2 idx, vec3 d, vec3 C, vec3 rd, vec2 ddx, vec2 ddy, vec2 inv_sz, out vec4 alb, out vec4 nd) {
         float den = dot(rd, d);
         if (abs(den) < 1e-4) return false;
+        float b_sph = dot(C, rd);
+        float disc = b_sph * b_sph - (dot(C, C) - 1.0);
+        if (disc <= 0.0) return false;
+        float sq = sqrt(disc);
+        float t0 = max(-b_sph - sq, 0.0);
+        float t1 = -b_sph + sq;
+        if (t1 <= t0) return false;
+        float h0 = dot(C + rd * t0, d);
+        float h1 = dot(C + rd * t1, d);
         vec3 x = normalize(cross(vec3(0.0, 1.0, 0.0), d));
         vec3 y = cross(d, x);
-        float dh = 2.0 / float(GROVE_STEPS);
-        float hPrev = 1.0;
-        float gPrev = 1e3;
-        vec2 tuv = vec2(0.0);
+        float dh = (h0 - h1) / float(GROVE_STEPS);
+        float hPrev = h0;
+        vec2 tuvPrev = vec2(0.0);
+        float gPrev = grove_gap(sp_ofs, idx, d, x, y, C, rd, den, inv_sz, h0, tuvPrev, nd);
+        vec2 tuv = tuvPrev;
         for (int s = 1; s <= GROVE_STEPS; s++) {
-            float h = 1.0 - float(s) * dh;
-            float g = grove_gap(sp_ofs, idx, d, x, y, C, rd, den, h, tuv, nd);
+            float h = h0 - float(s) * dh;
+            float g = grove_gap(sp_ofs, idx, d, x, y, C, rd, den, inv_sz, h, tuv, nd);
             if (gPrev > 0.0 && g <= 0.0) {
                 float hi = hPrev;
                 float lo = h;
@@ -616,17 +677,27 @@ let GROVE_FRAG = """
                 float gm = g;
                 for (int b = 0; b < 4; b++) {
                     float m = 0.5 * (hi + lo);
-                    float gmid = grove_gap(sp_ofs, idx, d, x, y, C, rd, den, m, t2, n2);
+                    float gmid = grove_gap(sp_ofs, idx, d, x, y, C, rd, den, inv_sz, m, t2, n2);
                     if (gmid > 0.0) hi = m;
                     else { lo = m; tuv = t2; nd = n2; gm = gmid; }
                 }
-                if (abs(gm) < GROVE_THICK) {
-                    alb = textureGrad(grove_alb, tuv, ddx, ddy);
-                    if (alb.a > 0.05) return true;
+                if (abs(gm) < GROVE_THICK && grove_refine(sp_ofs, idx, d, x, y, C, rd, den, inv_sz, lo, tuv, ddx, ddy, alb, nd)) {
+                    return true;
+                }
+            } else if (gPrev > 0.0 && gPrev < dh * 1.2 && g > 100.0) {
+                // Grazing exit (e.g. trunk foot): ray was just in front of the surface at hPrev
+                // and stepped off its bottom/side edge at h — project directly to the surface plane.
+                float h_try = hPrev - gPrev;
+                vec2 t_try;
+                vec4 n_try;
+                float g_try = grove_gap(sp_ofs, idx, d, x, y, C, rd, den, inv_sz, h_try, t_try, n_try);
+                if (g_try < 100.0 && abs(g_try) < GROVE_THICK && grove_refine(sp_ofs, idx, d, x, y, C, rd, den, inv_sz, h_try, t_try, ddx, ddy, alb, nd)) {
+                    return true;
                 }
             }
             hPrev = h;
             gPrev = g;
+            tuvPrev = tuv;
         }
         return false;
     }
@@ -655,6 +726,7 @@ let GROVE_FRAG = """
         vec2 f = g - i0;
         int sp = int(grove_fwd_sp.w + 0.5);
         vec2 sp_ofs = vec2(float((sp & 1) * 3), float((sp >> 1) * 2));
+        vec2 inv_sz = 1.0 / vec2(textureSize(grove_nd, 0));
         vec3 accC = vec3(0.0);
         vec3 accN = vec3(0.0);
         float accLeaf = 0.0;
@@ -670,7 +742,7 @@ let GROVE_FRAG = """
             vec3 d = vec3(sin(ang.x) * cos(ang.y), sin(ang.y), cos(ang.x) * cos(ang.y));
             vec4 a;
             vec4 nd;
-            if (grove_trace(sp_ofs, idx, d, C, rd, ddx, ddy, a, nd)) {
+            if (grove_trace(sp_ofs, idx, d, C, rd, ddx, ddy, inv_sz, a, nd)) {
                 float wa = w * a.a;
                 accC += w * a.rgb;
                 accN += wa * oct_dec(nd.rg);
@@ -681,7 +753,7 @@ let GROVE_FRAG = """
                 accA += wa;
             }
         }
-        float alpha = smoothstep(0.15, 0.70, accA);
+        float alpha = smoothstep(0.06, 0.65, accA);
         if (alpha < 0.005) discard;
         vec3 alb = accC / max(accA, 1e-4);
         float is_leaf = accLeaf / max(accA, 1e-4);
