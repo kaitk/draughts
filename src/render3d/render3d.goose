@@ -598,6 +598,8 @@ struct Gpu {
     depth_show:  Pipeline,
     // The tree outside drawn as geometry (tree_geometry; the light tuner's --tree-draw).
     tree: TreeGpu,
+    // The solitary 3D LOD oak across the lawn (~58 m, task 134; grove_on).
+    oak: OakGpu,
     // The midground park grove impostors (task 113 / 134; grove_on).
     grove: GroveGpu,
 }
@@ -653,6 +655,21 @@ struct TreeGpu {
     card_range:    float2,
     card_for:      float4[TREE_CARD_KEY],
     card_ms:       f64,
+}
+
+// The solitary 3D LOD oak across the sunlit lawn (~58 m, task 134), reusing the foreground
+// maple's live bark, leaf, wind, and lighting shaders and pipelines with zero per-frame allocation.
+struct OakGpu {
+    wood_vb:      Buffer,
+    wood_ib:      Buffer,
+    tube_count:   i64,
+    ribbon_first: i64,
+    ribbon_count: i64,
+    leaves:       Buffer,
+    leaf_count:   i64,
+    layers:       float4,
+    made_for:     float4[2],
+    ms:           f64,
 }
 
 // The midground grove impostors (task 113 / 134): 4 park species baked once on the GPU
@@ -713,6 +730,8 @@ var grove_on = false;
 
 fn grove_wanted(g: Gpu&) -> bool { grove_on && outside_shown(g) && g.tree.leaf_shape.id != 0 }
 fn grove_drawn(g: Gpu&) -> bool { grove_on && outside_shown(g) && g.grove.alb.id != 0 }
+fn oak_wanted(g: Gpu&) -> bool { grove_on && outside_shown(g) && g.tree.bark_height.id != 0 && g.tree.leaf_shape.id != 0 }
+fn oak_drawn(g: Gpu&) -> bool { grove_on && outside_shown(g) && g.oak.wood_vb.id != 0 && g.tree.tube.id != 0 }
 
 fn room_turned(g: Gpu&, a: float3) -> float3 {
     let ax = g.frame.room_axes;
@@ -3944,6 +3963,86 @@ fn tree_geometry<O>(o: O&, g: Gpu&) {
     g.tree.ms = (clock() - t0) * 1000.0;
 }
 
+// The solitary 3D LOD oak's TreeBlock (shaders::TREE_HEAD), placing its trunk foot at
+// view_out::SOLITARY_OAK on the lawn and mapping its depth cleanly behind the foreground
+// maple and in front of the behind-oak grove impostors (0.9999) for 16-bit depth precision.
+fn oak_block(g: Gpu&, samples: i32) -> TreeBlock {
+    let centre = view_out::centre_of(room_shell::LIBRARY);
+    var foot_r = view_out::grove_foot(centre, view_out::SOLITARY_OAK);
+    foot_r.y -= 0.1 * surfaces::METRE;
+    let o = float3 { -foot_r.x, -foot_r.y, foot_r.z };
+    let m = g.frame.view_proj;
+    let ww = m.c0.w * m.c0.w + m.c1.w * m.c1.w + m.c2.w * m.c2.w;
+    let a = (m.c0.z * m.c0.w + m.c1.z * m.c1.w + m.c2.z * m.c2.w) / max(ww, 1e-12);
+    let b = a * m.c3.w - m.c3.z;
+    let far = b / max(a - 1.0, 1e-6);
+    let maple_from = a - b / (0.85 * far);
+    let maple_squeeze = (1.0 - 1e-4 - maple_from) / max(a - maple_from, 1e-6);
+    let z_maple_32 = a - b / (32.0 * surfaces::METRE);
+    let maple_far_z = min(z_maple_32, maple_from + (z_maple_32 - maple_from) * maple_squeeze);
+    var from = maple_from;
+    var squeeze = maple_squeeze;
+    let target_near: f32 = max(maple_far_z + 0.00015, 0.9978);
+    let target_far:  f32 = 0.99985;
+    if target_near < target_far - 0.0002 {
+        let foot_w = room_turned(g, foot_r);
+        let dist = max(length(foot_w - float3 { g.frame.eye.x, g.frame.eye.y, g.frame.eye.z }), 35.0 * surfaces::METRE);
+        let z_near = a - b / max(dist - 18.0 * surfaces::METRE, 20.0 * surfaces::METRE);
+        let z_far = a - b / (dist + 18.0 * surfaces::METRE);
+        let s = (target_far - target_near) / max(z_far - z_near, 1e-6);
+        if s > 0.0 && s < 0.95 {
+            squeeze = s;
+            from = (target_near - z_near * squeeze) / (1.0 - squeeze);
+        }
+    }
+    let oak_tint = float4 { tree_tint.x + view_out::SOLITARY_OAK.tint, tree_tint.y, tree_tint.z * 0.85, tree_tint.w };
+    return TreeBlock { model3d::f4(o, samples), tree_light, float4 { g.room.outside, tree_shade, tree_spread, tree_twig_px },
+                       float4 { from, squeeze, radians(tree_flutter.x), tree_flutter.y }, oak_tint, g.oak.layers,
+                       float4 { 1.0, tree_relief, trees::bark_age_scale(), trees::bark_age_from() },
+                       float4 { tree_scatter, tree_rough, tree_moss, 0.0 }, float4 { tree_detail, tree_albedo, tree_lichen, tree_spec } };
+}
+
+// Builds the solitary 3D LOD oak once at setup (outside a pass) when grove_on is active.
+fn oak_geometry<O>(o: O&, g: Gpu&) {
+    guard oak_wanted(g) && !g.bake_held else { return; }
+    let tb = room_shell::LIBRARY.table;
+    let key: float4[2] = [g.room.key, float4 { tb.x, tb.y, 0.0, 0.0 }];
+    if g.oak.wood_vb.id != 0 && same4(key[0], g.oak.made_for[0]) && same4(key[1], g.oak.made_for[1]) { return; }
+    let t0 = clock();
+    let v = tree_view_of(g);
+    let w = trees::oak_lod_whole(29.0, view_out::SOLITARY_OAK.height);
+    let sight = trees::Sight { .. };
+    var verts:   trees::WoodVertex[>..] = [];
+    var indices: u32[>..]               = [];
+    var density: f32[>..]               = [];
+    var cards:   float4[>..]            = [];
+    var made = trees::WoodMesh { 0, 0, 0, 0 };
+    var leaf_count = 0;
+    {
+        var t = trees::Tree { .. };
+        trees::grow_whole(t, w, v, sight, false);
+        let grid = trees::crown_grid(t, density);
+        let sun_dir = trees::toward_sun(v);
+        made = trees::wood_mesh(t, density, grid, sun_dir, verts, indices, trees::WoodShape { .. }, true);
+        let d = trees::depths(t, v);
+        g.oak.layers = float4 { v.shear.x, v.shear.y, d.near, d.far };
+        trees::leaf_shapes(cards);
+        leaf_count = trees::leaf_cards(t, density, grid, sun_dir, cards, cards.len);
+    }
+    if g.oak.leaves.id != 0 { o.gpu_release_storage(g.oak.leaves); g.oak.leaves = Buffer { 0 }; }
+    if leaf_count > 0 { g.oak.leaves = o.gpu_storage(bytes_of(cards)); }
+    g.oak.leaf_count = leaf_count;
+    if g.oak.wood_vb.id != 0 { o.gpu_release_mesh(g.oak.wood_vb, g.oak.wood_ib); }
+    g.oak.wood_vb, g.oak.wood_ib = o.gpu_mesh(bytes_of(verts), bytes_of(indices));
+    g.oak.tube_count = made.tube_indices;
+    g.oak.ribbon_first = made.ribbon_first;
+    g.oak.ribbon_count = made.ribbon_indices;
+    g.oak.made_for = key;
+    g.oak.ms = (clock() - t0) * 1000.0;
+    print("the solitary 3D oak built in ", g.oak.ms, " ms (", made.tube_indices / 3, " tube tris, ",
+          made.ribbon_indices / 3, " ribbon tris, ", leaf_count, " leaf cards)");
+}
+
 // The tree's card (task 107's T5; shaders::TREE_CARD, CARD_VERT, CARD_FRAG): the geometry,
 // still, drawn once into a TREE_CARD_W × TREE_CARD_H picture from one eye when the tree is
 // grown or its light changes, and drawn in the view out's place as one quad at the crown's
@@ -4369,6 +4468,7 @@ fn draw<O>(o: O&, g: Gpu&, view_proj: Mat, eye: float3, out: Texture, screen: in
     room_surfaces(o, g);
     tree_geometry(o, g);
     make_tree_card(o, g);
+    oak_geometry(o, g);
     if grove_wanted(g) { o.make_grove(g); }
     table_map(o, g);
     sun_derived(o, g);

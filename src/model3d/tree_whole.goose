@@ -303,6 +303,32 @@ fn oak_whole(seed: f32 = 11.0, height_m: f32 = 15.0) -> Whole {
     };
 }
 
+// LOD open-grown oak habit for the solitary 3D midground hero oak (~58 m across the lawn,
+// task 134): keeps OAK_HABIT's wide spreading crooked scaffold limbs and natural crown
+// silhouette while trimming segment and child counts to ~5-8k wood tris with LOD tubes.
+let OAK_LOD_HABIT = Habit {
+    segments: [10, 9, 5, 2, 2],
+    children: [14, 7, 5, 4, 0],
+    start:    [0.0, 0.15, 0.15, 0.15, 0.0],
+    angle:    [85.0, 82.0, 84.0, 84.0, 0.0],
+    ratio:    [1.0, 0.42, 0.45, 0.5, 0.0],
+    share:    [0.26, 0.24, 0.22, 0.22, 0.0],
+    crook:    [0.1, 0.4, 0.4, 0.3, 0.18],
+    wave:     [0.06, 0.3, 0.26, 0.2, 0.1],
+    rise:     [0.0, 0.36, 0.0, 0.0, 0.0],
+    sag:      [0.0, 0.04, 0.24, 0.2, 0.08],
+    paired:   [false, false, false, false, false],
+};
+
+fn oak_lod_whole(seed: f32 = 29.0, height_m: f32 = 22.0) -> Whole {
+    var w = oak_whole(seed, height_m);
+    w.habit = OAK_LOD_HABIT;
+    w.leaf = 0.26 * surfaces::METRE;
+    w.leafy = 0.78;
+    w.autumn = 1.55;
+    return w;
+}
+
 // Park impostor species (task 113 / 134): four distinct autumn silhouettes grown free of
 // any wall, with slightly larger leaves so they hold coverage cleanly in 256×256 baked
 // views at 12-65 m.

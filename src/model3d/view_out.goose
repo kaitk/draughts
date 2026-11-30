@@ -199,14 +199,16 @@ fn card(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, theta: f3
 }
 
 // The midground park grove (task 113 / 134): Image 2's V-shaped manor park — the grand
-// solitary open-grown oak as the closest focal point on the sunlit lawn (58 m), with the
-// two woodland flanks pushed further back (62-76 m) opening toward the lake behind.
+// solitary open-grown oak as the closest focal point on the sunlit lawn (58 m, drawn as
+// real 3D LOD geometry), with the two woodland flanks pushed further back (62-76 m)
+// opening toward the lake behind.
 struct GroveTree { az: f32, dist: f32, height: f32, yaw: f32, species: i32, tint: f32 }
 
-let GROVE_COUNT = 9;
+// Hero solitary oak across the open sunlit lawn (closest midground focal point, lake behind).
+let SOLITARY_OAK = GroveTree { 6.0, 58.0, 22.0, 0.5, 1, 0.08 };
+
+let GROVE_COUNT = 8;
 let GROVE_TREES: GroveTree[GROVE_COUNT] = [
-    // Hero solitary oak across the open sunlit lawn (closest midground focal point, lake behind)
-    GroveTree { 6.0, 58.0, 22.0, 0.5, 1, 0.08 },
     // Right woodland flank behind the oak (62 m -> 76 m)
     GroveTree { 25.0, 76.0, 22.0, 1.7, 2, -0.04 },
     GroveTree { 35.0, 70.0, 21.0, 0.2, 0, 0.06 },

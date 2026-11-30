@@ -227,8 +227,9 @@ fn board_pass(own: Own&, g: render3d::Gpu&, target: Texture, size: int2, backdro
             draw_room_group(g, f, surfaces, h.sill, render3d::GROUP_SILL, ssao, false);
             draw_room_group(g, f, surfaces, h.paint, render3d::GROUP_PAINT, ssao, false);
             draw_room_group(g, f, surfaces, if h.coat { h.metals_physical } else { h.metals }, render3d::GROUP_METALS, ssao, false);
-            if render3d::tree_drawn(g) { draw_tree(own, g); }
             if render3d::grove_drawn(g) { draw_grove(own, g); }
+            if render3d::oak_drawn(g) { draw_oak(own, g); }
+            if render3d::tree_drawn(g) { draw_tree(own, g); }
             draw_room_group(g, f, surfaces, h.glass, render3d::GROUP_GLASS, ssao, false);
             draw_room_group(g, f, surfaces, h.lace, render3d::GROUP_LACE, ssao, false);
         } else {
@@ -237,8 +238,9 @@ fn board_pass(own: Own&, g: render3d::Gpu&, target: Texture, size: int2, backdro
             draw_room_group(g, f, surfaces, g.room_sill, render3d::GROUP_SILL, ssao, false);
             draw_room_group(g, f, surfaces, g.room_paint, render3d::GROUP_PAINT, ssao, false);
             draw_room_group(g, f, surfaces, g.room_metals, render3d::GROUP_METALS, ssao, false);
-            if render3d::tree_drawn(g) { draw_tree(own, g); }
             if render3d::grove_drawn(g) { draw_grove(own, g); }
+            if render3d::oak_drawn(g) { draw_oak(own, g); }
+            if render3d::tree_drawn(g) { draw_tree(own, g); }
             // The shell's glass and lace over what stands behind them.
             draw_room_group(g, f, surfaces, g.room_glass, render3d::GROUP_GLASS, ssao, false);
             draw_room_group(g, f, surfaces, g.room_lace, render3d::GROUP_LACE, ssao, false);
@@ -1597,6 +1599,48 @@ fn draw_tree(own: Own&, g: render3d::Gpu&) {
     }
 }
 
+// The solitary 3D LOD oak across the sunlit lawn (~58 m, task 134): reuses the foreground
+// maple's live bark, leaf, wind, and lighting pipelines with its own TreeBlock and buffers.
+fn draw_oak(own: Own&, g: render3d::Gpu&) {
+    let t = g.tree;
+    let oak = g.oak;
+    let tb = render3d::oak_block(g, own.samples);
+    if oak.tube_count > 0 {
+        gfx::bind(if g.hdr { t.hdr_tube } else { t.tube });
+        gfx::bind_texture(gfx::FRAGMENT, 0, t.bark_height, g.aniso);
+        gfx::bind_texture(gfx::FRAGMENT, 1, t.bark_cavity, g.aniso);
+        gfx::bind_texture(gfx::FRAGMENT, 2, t.bark_detail, g.aniso);
+        gfx::uniforms(gfx::VERTEX, 0, g.frame);
+        gfx::uniforms(gfx::FRAGMENT, 0, g.frame);
+        gfx::uniforms(gfx::VERTEX, 1, tb);
+        gfx::uniforms(gfx::FRAGMENT, 1, tb);
+        gfx::bind_vertex_buffer(oak.wood_vb);
+        gfx::bind_index_buffer(oak.wood_ib, 4);
+        gfx::draw_indexed(oak.tube_count);
+    }
+    if oak.leaf_count > 0 {
+        gfx::bind(if g.hdr { t.hdr_leaf } else { t.leaf });
+        gfx::bind_storage_buffer(gfx::VERTEX, 0, oak.leaves);
+        gfx::bind_texture(gfx::FRAGMENT, 0, t.leaf_shape, g.aniso);
+        gfx::bind_texture(gfx::FRAGMENT, 1, t.leaf_marks, g.aniso);
+        gfx::uniforms(gfx::VERTEX, 0, g.frame);
+        gfx::uniforms(gfx::FRAGMENT, 0, g.frame);
+        gfx::uniforms(gfx::VERTEX, 1, tb);
+        gfx::uniforms(gfx::FRAGMENT, 1, tb);
+        gfx::draw_instanced(render3d::leaf_vertices(if g.hdr { t.hdr_leaf_mesh_made } else { t.leaf_mesh_made }), oak.leaf_count);
+    }
+    if oak.ribbon_count > 0 {
+        gfx::bind(if g.hdr { t.hdr_ribbon } else { t.ribbon });
+        gfx::uniforms(gfx::VERTEX, 0, g.frame);
+        gfx::uniforms(gfx::FRAGMENT, 0, g.frame);
+        gfx::uniforms(gfx::VERTEX, 1, tb);
+        gfx::uniforms(gfx::FRAGMENT, 1, tb);
+        gfx::bind_vertex_buffer(oak.wood_vb);
+        gfx::bind_index_buffer(oak.wood_ib, 4);
+        gfx::draw_indexed(oak.ribbon_count, 1, oak.ribbon_first, 0, 0);
+    }
+}
+
 // The tree's card (render3d::tree_card): the pipelines the first time, then the geometry,
 // still, its light exposed with no toe (shaders::TREE_CARD), into a 4× multisampled RGBA16F
 // target cleared to nothing, resolved into the card, whose mips follow; the multisampled
@@ -2523,7 +2567,8 @@ fn release(own: Own&, g: render3d::Gpu&) {
     for t in [g.hdr_image, g.scene_depth, g.park_grass, g.park_leaf, g.park_nrm] { if t.id != 0 { gfx::release(t); } }
     for t in g.glow_levels { if t.id != 0 { gfx::release(t); } }
     for t in g.adapt_levels { if t.id != 0 { gfx::release(t); } }
-    for b in [g.tree.wood_vb, g.tree.wood_ib, g.tree.leaves, g.near_ground.grass_buf, g.near_ground.leaf_buf] { if b.id != 0 { gfx::release(b); } }
+    for b in [g.tree.wood_vb, g.tree.wood_ib, g.tree.leaves, g.oak.wood_vb, g.oak.wood_ib, g.oak.leaves,
+              g.near_ground.grass_buf, g.near_ground.leaf_buf] { if b.id != 0 { gfx::release(b); } }
     for p in [g.tree.tube, g.tree.ribbon, g.tree.hdr_tube, g.tree.hdr_ribbon, g.tree.leaf, g.tree.hdr_leaf, g.tree.card_tube,
               g.tree.card_ribbon, g.tree.card_leaf, g.tree.card_draw, g.tree.hdr_card_draw,
               g.near_ground.grass, g.near_ground.hdr_grass, g.near_ground.leaf, g.near_ground.hdr_leaf] {

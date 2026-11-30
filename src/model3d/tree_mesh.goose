@@ -31,8 +31,10 @@ let BARK_H = 512;
 let BARK_ACROSS: f32 = 7.6;     // 25 cm
 let BARK_ALONG:  f32 = 15.2;    // 50 cm
 
-// The tubes' sides by level (the trunk, limbs, branches).
-let TUBE_SIDES: i64[3] = [12, 9, 6];
+// The tubes' sides by level (the trunk, limbs, branches), and the LOD set for midground
+// 3D trees (~58 m out).
+let TUBE_SIDES:     i64[3] = [12, 9, 6];
+let LOD_TUBE_SIDES: i64[3] = [8, 6, 4];
 let TUBE_LEVELS = 3;
 
 // The crown's grid: cells a side, how far past the leaves its box reaches (world units),
@@ -136,21 +138,22 @@ fn flex_at(level: i64, share: f32) -> f32 { clamp((level + share) / LEVELS, 0.0,
 // Wound outward as the room's frame sees them (the tree's frame is the room's mirrored in
 // depth, rooms::tree_origin).
 fn wood_mesh(t: Tree&, density: f32[>..]&, g: Grid, sun: float3, verts: WoodVertex[>..]&, indices: u32[>..]&,
-             shape: WoodShape = WoodShape { .. }) -> WoodMesh {
+             shape: WoodShape = WoodShape { .. }, lod: bool = false) -> WoodMesh {
     verts.clear();
     indices.clear();
     let ways = sky_ways();
-    if wood_shaped(shape) {
+    if !lod && wood_shaped(shape) {
         shaped_tubes(t, density, g, sun, ways, shape, verts, indices);
     } else {
         for &l in t.limbs {
             guard l.level < TUBE_LEVELS && l.count > 0 else { continue; }
-            tube(t, density, g, sun, ways, l, verts, indices);
+            tube(t, density, g, sun, ways, l, verts, indices, lod);
         }
     }
     let ribbon_first = indices.len;
     for &l in t.limbs {
         guard l.level >= TUBE_LEVELS && l.count > 0 else { continue; }
+        if lod && l.level > TUBE_LEVELS { continue; }
         ribbon(t, density, g, sun, ways, l, verts, indices);
     }
     return WoodMesh { ribbon_first, ribbon_first, indices.len - ribbon_first, verts.len };
@@ -176,8 +179,9 @@ fn joint_radius(t: Tree&, l: Limb, i: i64) -> f32 {
     return t.segments[l.first as i64 + i - 1].rb;
 }
 
-fn tube(t: Tree&, density: f32[>..]&, g: Grid, sun: float3, ways: float3[SKY_WAYS]&, l: Limb, verts: WoodVertex[>..]&, indices: u32[>..]&) {
-    let sides = TUBE_SIDES[l.level as i64];
+fn tube(t: Tree&, density: f32[>..]&, g: Grid, sun: float3, ways: float3[SKY_WAYS]&, l: Limb, verts: WoodVertex[>..]&, indices: u32[>..]&,
+        lod: bool = false) {
+    let sides = if lod { LOD_TUBE_SIDES[l.level as i64] } else { TUBE_SIDES[l.level as i64] };
     let joints = l.count as i64 + 1;
     // The bark's tiles round it, whole, from its foot's girth.
     let least: f32 = 1.0;
