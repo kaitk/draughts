@@ -374,7 +374,7 @@ fn apply_pipe_model(t: Tree&, w: Whole&) {
     let exp = max(w.growth.pipe.x, 1.0);
     let deflect = w.growth.pipe.y;
     let len_pow = w.growth.pipe.w;
-    let inv_exp: f32 = 1.0 / exp;
+    let inv_exp:   f32 = 1.0 / exp;
     let inv_metre: f32 = 1.0 / surfaces::METRE;
 
     var parent: i32[>..] = [];
@@ -680,9 +680,10 @@ fn keep_parts(t: Tree&, w: Whole&, v: View&, sight: Sight&, cull: bool) {
         let l = t.limbs[li];
         let count = kept_count(t, li);
         var keep = count > 0 && (l.parent < 0 || limb_to[l.parent as i64] >= 0);
-        if keep && cull && l.level > 0 && !is_stub(t, l) {
+        let stub = keep && l.parent >= 0 && t.limbs[limb_to[l.parent as i64] as i64].level == l.level;
+        if keep && cull && l.level > 0 && !stub {
             var len: f32 = 0.0;
-            for j in l.count as i64 { len += length(t.segments[l.first + j].b - t.segments[l.first + j].a); }
+            for j in count { len += length(t.segments[l.first + j].b - t.segments[l.first + j].a); }
             let foot = t.segments[l.first as i64].a;
             let reach = len * WHOLE_REACH + w.leaf * 3.0;
             keep = casts(v, foot, reach) || seen(sight, foot, reach);

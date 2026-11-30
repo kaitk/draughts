@@ -394,8 +394,8 @@ fn tree_origin(r: Room) -> float3 {
 // window wall's outer face at WHOLE_ALONG on the plan's x, its crown about 20 m across,
 // reaching a little toward the sun, its near side kept off the house. The garden lies
 // WHOLE_PLINTH under the library's floor.
-let WHOLE_ALONG:  f32 = 4.1;
-let WHOLE_OUT:    f32 = 6.0;
+let WHOLE_ALONG:  f32 = 3.0;
+let WHOLE_OUT:    f32 = 6.8;
 let WHOLE_PLINTH: f32 = 0.9;
 
 // The maple's variants (task 107's prep 2): an upright oval crown on a trunk going on
@@ -430,14 +430,14 @@ fn whole_tree(r: Room, s: room_shell::Shell, variant: i64 = WHOLE_OLD_LEADER, ha
         foot:       foot,
         height:     22.0 * metre,
         girth:      0.5 * metre,
-        fork:       3.0 * metre,
+        fork:       2.5 * metre,
         leader:     0.65,
         limbs:      float2 { 62.0, 28.0 },
-        crown:      float4 { 10.0 * metre, 9.5 * metre, 9.0 * metre, near },
-        middle:     float3 { toward_sun * 1.0 * metre, 12.5 * metre, 0.5 * metre },
+        crown:      float4 { 10.5 * metre, 9.2 * metre, 9.0 * metre, near },
+        middle:     float3 { toward_sun * 1.0 * metre, 11.2 * metre, 0.5 * metre },
         house:      house,
         leaf:       0.11 * metre,
-        leafy:      0.55,
+        leafy:      0.85,
         autumn:     1.2,
         shell:      2.6 * metre,
         hang_at:    2.7 * metre,
