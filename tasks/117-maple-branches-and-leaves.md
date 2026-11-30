@@ -39,7 +39,8 @@ branch), and `build/notes/tree/photos/tartu-maple-1.jpg` (leaf plates from below
       place of "level within about 15°"), some flat, some cupped, some sagging.
 - [ ] Each step behind a tuner switch, checked first as a CPU silhouette from
       `tools/tree_dump` against the photos, then on the Mac and the tablet.
-- [ ] Growth stays under 100 ms on the Mac (now 6.5 ms) and the segment and leaf counts
+- [ ] Growth stays under 100 ms on the Mac (6.5 ms before step one; round two all on
+      about 52 ms on the PC plus 26 ms of shaped wood) and the segment and leaf counts
       within `MAX_WHOLE_SEGMENTS` and `MAX_CARDS`; the times recorded here.
 - [ ] The decision recorded in `docs/decisions/` and `docs/architecture/` updated.
 
@@ -202,6 +203,121 @@ What still looks wrong:
   compiled shaders and counts.
 - The tuner cleanup (2026-11-26) removed the hall in winter sun (`rooms::HALL_SUN`), so
   `test/model3d/trees.goose` and its golden output lost that room's line.
+
+## Round two: the bark's material (2026-11-27)
+
+The bark still looked a little like plastic. Checked against the user's material spec
+(`build/notes/bark-roots/norway_maple_bark_material.txt`: geometry and normals first,
+then albedo and roughness, scattering last and barely there on old bark), each part behind
+a light-tuner switch, 0 and off by default, in a third bark texture made with the age
+layers (`trees::bark_detail`, `TREE_WOOD_FRAG`'s slot 2) and `TreeBlock.skin`:
+
+| Part | Tuner switch | Verdict |
+|---|---|---|
+| The cork's fine relief (small domes between the grooves of stretched cells, fibres along the stem; young bark at a third) and secondary cracks (1,400 short ones along the stem, 700 across the crowns, each stopping at a furrow; on grown bark), added to the height and its taps; the plates' edges jagged by noise of a few texels (the tile grown with `jagged`) | `--tree-detail K` (0; 1 tried) | Helps most: the plates are no longer smooth clay, the edges break up, the furrows stay dark |
+| Albedo: the crowns drift between warm grey-brown and olive grey, sheltered plates a fifth darker, weathered tops and the cells' domes lighter; the furrows' dark kept | `--tree-albedo K` (0; 1) | Helps a little, and takes the chalky white off the sunlit trunk |
+| Lichen: clustered pale grey-green patches on the ridges of grown bark, their own mask | `--tree-lichen K` (0; 1) | Helps a little close up; at first too pale (read as paint), darkened |
+| A weak broad specular: GGX, F0 0.034 (IOR 1.45), roughness by age 0.55 shoots, 0.72 young limbs, 0.9 the old trunk, on the sun alone, under the microshadow | `--tree-spec K` (0; 0.5, 1) | Subtle: a dry sheen on lit ridges at grazing light, not waxy. With the sky's reflection added too, the overcast trunk's median rose from 29 to 54 levels and greyed: dropped, as the albedo matched to photos already holds it |
+| Scattering by age: `--tree-scatter W` now W on the shoots, falling to none by age 0.65 (wood over about 2 cm) | `--tree-scatter W` (0; 0.5) | No gain: on the old trunk it is now 0 (round one's 0.5 everywhere made the backlit trunk warm and fleshy), and the thin tubes it reaches are a few pixels from the room. Left off |
+
+Recommended: `--tree-detail 1 --tree-albedo 1 --tree-lichen 1 --tree-spec 1`, scatter 0.
+
+Per tier: high (HDR) central slopes, ten taps with the detail; standard forward slopes,
+six, the fine relief at 0.6 (forward slopes drew the cells' grooves as hard lines; the
+secondary cracks still show as thin hard lines there); phone the screen's derivatives of
+the summed height. Each tap of the detail is skipped while its weights are 0.
+
+Times on the PC (RTX 4090): the bark's textures 57-60 ms once at startup (best of 5,
+`tools/tree_dump`; 34.6 ms before, so the detail costs about 22 ms; jagged edges 2.5 ms
+more). Frame, the light tuner at 1600 × 1000, `--fps-wait --no-vsync`, the trunk filling
+the view from 2.5 m, medians of three A B rounds: HDR 1.115 ms off, 1.128 ms all on
+(+0.013); 8-bit standard and the near-window view within the noise (±0.01).
+
+Checked under the room's low sun from behind the eye, grazing from the side, against it,
+and overcast (`--tree-light 0,1.8`), close (2.5 m) and at 7 m and from the middle
+window, beside the photos. Crack contrast kept: the darkest 5 % of the trunk stays at 4
+levels under overcast light with everything on. The ngfx build isn't checked: the PC's
+goose-ngfx checkout is empty; the translated tube shaders were written
+(`scripts/ngfx_3d_shaders.py`) and take the detail in their root's texture slot 2.
+
+Pictures and the page (local, `build/notes/tree/round-2/bark.html`, pictures in
+`round-2/bark/`): each light before and after, each switch alone, the distances, the
+scatter, the tiers, the specular with the sky.
+
+Open:
+
+- The furrows look thinner and more numerous with the detail (secondary cracks and jagged
+  edges); the old bark's stark wide furrows may want `BARK_EDGE_JAG` lower or the
+  furrows wider.
+- The sunlit trunk is still very light at the room's exposure; the photos' trunks read mid
+  grey in sun.
+- Moss and the green algae of the photos' lower trunks have no mask yet.
+
+## Round two: the skeleton and density (2026-11-27)
+
+Built on the Windows PC into `trees::grow_whole` (`tree_whole.goose`), each part off by
+default as `trees::Growth`, set by the light tuner and `tools/tree_dump` alike:
+
+| Part | Tuner switch | `tree_dump` flag | Tried | Recommended |
+|---|---|---|---|---|
+| Elbows in the limb's upright plane: the side shoot turns down on a rising limb (over 15° up), up on a level one, never past 55° up or 40° down, and one or two segments on turns back 60-100 % of the way, so the limb steps as the photos' zig-zags and keeps its way | `--tree-elbow-plane ON` (0) | `--elbow-plane` | 0, 1-2, 3 elbows, gravity off and 1 | 1, count the user's |
+| The limbs off the trunk at Sapling's down angle, `DOWN - DOWN_V × high²` (Weber and Penn's down angle and its variation; `high` the share up the trunk's limbs), in place of `Whole.limbs` (62° low to 28° high) | `--tree-limb-angle ON,DOWN,DOWN_V` (0,110,80) | `--limb-angle` | 110,80 (quaking aspen), 90,90 (Japanese maple), 90,60 | 1,90,90 |
+| Hanging twigs: branches and branchlets leaving the underside (pointing down) of limbs and branches within LEVEL of level hang; each segment turns toward the ground by Weber and Penn's AttractionUp (negative) times its declination over its segments, times 1 cm over its radius when thicker (ez-tree's force by the section's radius), their offspring by TWIGS of it | `--tree-hanging-twigs ON,ATTRACTION,LEVEL,TWIGS` (0,-1.5,0.45,0.3) | `--hanging-twigs` | -1.5 and -3 (Sapling's weeping willow), offspring 0.3 and 0 | 1,-3,0.45,0 |
+| Density: the shedding's light and the short shoots retuned | `--tree-shed`, `--tree-plates` | `--shed`, `--plates` | shed 0.3-0.45 × spurs 2-4 | shed 0.3,0.5; plates 1,3,1 |
+
+The published rules: Sapling's `fabricate_stems` (Blender's add-on, `utils.py`) computes a
+child's angle as `downAngle + -downAngleV × (1 - (1 - offset) / (1 - baseSize))²` for a
+positive variation (its comment: "(110, 80) = (60, -50)", Weber and Penn's quaking aspen);
+its presets give the quaking aspen 110,80, the Japanese maple 90,90, the small maple 48,48.
+Sapling's weeping willow hangs its twigs by `attractUp` -2.75 and -3; ez-tree turns each
+section toward its force by `strength / sectionRadius`. Gravity's limit (Stava's largest
+angle) stays as it was: the limbs leave flatter by the down angle, not by more bend.
+
+Off, every dump and the tests are byte-identical to before (`cmp` of the dumps and the wood).
+
+Counts, old-leader, no low limb, whole and culled:
+
+| | Segments | Leaves whole | Leaves culled |
+|---|---|---|---|
+| Before step one | 37,881 | 34,528 | 22,217 |
+| Steps one to three (elbows 1-2, gravity 1, shed 0.45,0.5, plates 1,2,1, tilt, bend) | 28,824 | 20,428 | 13,424 |
+| Round two at step two's density (shed 0.45, spurs 2) | 24,639 | 17,866 | 14,535 |
+| Round two, shed 0.45, spurs 4 | 24,639 | 26,619 | 21,700 |
+| Round two, recommended (shed 0.3, spurs 3) | 32,267 | 32,961 | 25,374 |
+
+All within `MAX_WHOLE_SEGMENTS` and `MAX_CARDS`. The recommended crown holds as many leaves
+seen from the room as before step one (25,374 culled against 22,217) and about as many whole.
+
+Times on the Windows PC (tools/tree_dump, -O2), the recommended tree whole: 52 ms (best
+three runs 52.1-53.5): the skeleton, shedding and bend 15.8, the plates and tilt 8, the
+nudge 28 (NUDGE 1 with SPURS 3; 0 keeps 24 ms in all), the bend's choice under 1. Culled by
+`grow_whole` 53 ms. The shaped wood (junctions and roots, high) 25.8 ms, 88,784 tube
+triangles. So a tree grown again costs about 78 ms with the bark tile made once, under 100
+on the Mac if it grows as fast; NUDGE 0 brings it to about 50.
+
+Pictures (local, `build/notes/tree/round-2/branches/`, the page `../branches.html`):
+`elbows-plane.jpg` (0, 1-2 any way, 1-2 and 3 up and down, with gravity off and 1),
+`limb-angle.jpg` (`Whole.limbs`, 110,80, 90,90, 90,60, front and side), `hanging-twigs.jpg`
+(none, -1.5 and -3, offspring 0.3 and 0), `density.jpg` (before step one, step two's
+density, spurs 4, the recommended: whole and culled from below), `app-up.jpg` and
+`app-table-window.jpg` (the light tuner, `--tree-draw all`: before step one, steps one to
+three, round two recommended).
+
+What still looks wrong:
+
+- The zig-zags read on a limb and a little at the whole tree; the photos' limbs are
+  crookeder over all their length, not only at 1-3 elbows.
+- Flatter limbs from low on the trunk run into the envelope's floor soon, so the low
+  limbs are short and the crown's middle a little hollow above them.
+- The hanging branches read as curtains under the low limbs, denser than the photos'
+  fans; their twigs don't yet spread into the photos' flat fans.
+- The crown's leaves still gather in plates at the shell, a little clumpy, with gaps in
+  the upper middle.
+- In the tuner's table-window view the table loses its sun patch with round two on: the
+  fuller crown and the hanging branches lie in the sun's path at that placement.
+- The season sets only the tilt; the leaves' tint stays autumn's (a later task). The
+  tuner's `--season winter` doesn't take the leaves off the geometry either.
+- Not yet seen on the Mac or the tablet.
 
 ## Round one and the user's answers (2026-11-26)
 

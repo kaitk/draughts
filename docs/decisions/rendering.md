@@ -2355,6 +2355,67 @@ to be is in tasks 042, 059, 071, 081, and 086.
   displacing the mesh by the tile (triangles everywhere for what a normal shows from the
   room), a separate mesh per root welded to the trunk (the seam of round one), and grain
   from world position (it stretched on the collar).
+- The maple's bark material follows the user's spec, geometry and normals first
+  (2026-11-27, task 117's round two; `trees::bark_detail`, `TREE_WOOD_FRAG`'s `tree_skin`,
+  `build/notes/tree/round-2/bark.html`), each part behind the light tuner's
+  `--tree-detail`, `--tree-albedo`, `--tree-lichen` and `--tree-spec`, off by default until
+  seen on the Mac and the tablet. A third bark texture, grown with the age layers, holds the
+  cork's fine relief and secondary cracks (added to the height, so the plates are no longer
+  smooth) and the colour's drift and lichen as masks of their own; the plates' edges are
+  jagged by noise when the tile is grown. The specular is a GGX lobe with F0 0.034 and
+  roughness by age (0.55 to 0.9), on the sun alone: the sky's reflection on top of an
+  albedo matched to photos greyed the overcast trunk by half again. This replaces the
+  scattering of step three above in part: the wrap now falls with age to none on wood over
+  about 2 cm, as the spec asks (barely any on old bark, never leaf-like backlighting), and
+  stays off, as it showed no gain; 0.5 on the whole trunk read fleshy against the light.
+  The detail costs about 22 ms once at startup and nothing measurable a frame on the PC.
+  Rejected: subsurface scattering on the trunk, the sky's specular, a pale lichen that read
+  as paint.
+- The maple's bark rebuilt to read as real old Norway maple and made the default, removing
+  the legacy `bark_tile`, round 1/2 `bark_layers`, and `--tree-bark` switch (2026-11-28,
+  finalised 2026-11-29, task 132; `trees::bark_maple`, `TREE_WOOD_FRAG`,
+  `build/notes/tree/bark-4/index.html`). Round two read white, chalky, clay-like and visibly
+  tiled because `seen_outside` (1.8) times the sun blew out a 0.155–0.20 linear ridge
+  albedo, 54 mm rounded-dome plates with a binary height step read as wide white slabs with
+  black outlines, Voronoi domes read as plaster, and unmasked GGX specular lifted sunlit
+  crevices and sparked white along backlit silhouettes. Round three still read too light in
+  direct sun (7 m median 122) and showed a 3× repeating horizontal ring and triangle landmark
+  across the trunk's circumference. Round four tightens plates to ~23 mm with calmer lean
+  (0.26), blends a second mirrored (`-v_uv.x`, preserving integer wrap) and 0.74× vertically
+  stretched layer in world space using `textureGrad` (killing repeating rings and triangles
+  with zero mip seams), lowers linear albedos into the dark half of Juola et al. 2022's
+  0.05–0.15 *Acer platanoides* range (crests 0.067/0.059/0.051, flanks 0.039/0.035/0.029,
+  furrows 0.018/0.015/0.013; 7 m sunlit median 84, near-window 38), couples vertical-runoff
+  moss colonies (`tree_moss = 0.65`, deep forest green, darker damp edge, zero specular) to
+  the bark's grain before thresholding, and sets Oren-Nayar roughness `0.82`, `detail/albedo/
+  lichen = 1`, matte specular `0`, and zero scattering on mature bark as the defaults (all
+  still tunable via light-tuner flags). Startup 66.8 ms on the PC; 2560 × 1600 HDR frame
+  1.30 ms on RTX 4090. Rejected: lowering `Room.outside` (moves the sky and leaves),
+  `sin`-based 3D shader hashing (cell-boundary seam on Vulkan), scaling `v_uv.x` by a
+  non-integer (seams odd-`rounds` limbs), smooth single-layer vertical slip alone (still
+  repeated rings around the 7 m trunk), soft noise-multiplied moss masks (camo blobs),
+  weathered-top brightening, and keeping legacy bark implementations after the user picked
+  the matte maple bark baseline.
+- The maple's skeleton, round two, behind the light tuner's `--tree-elbow-plane`,
+  `--tree-limb-angle` and `--tree-hanging-twigs`, each off by default, and its density
+  retuned by the existing `--tree-shed` and `--tree-plates` (2026-11-27, task 117;
+  `trees::Growth`, `build/notes/tree/round-2/branches.html`). A broken leader's side shoot
+  turns in the limb's upright plane, down on a rising limb and up on a level one, and turns
+  back most of the way a segment or two on, so the limb steps as the photos' zig-zags and
+  keeps its way; the step-one turn any way round read as noise at the tree's size, and a
+  turn without the turn back sent limbs out of the envelope and cost a crown's worth of
+  leaves. The limbs leave the trunk at Sapling's down angle (Blender's add-on, Weber and
+  Penn 1995's down angle and its variation: `DOWN - DOWN_V × high²`), 90,90 recommended,
+  Sapling's Japanese maple: level low on the trunk, steep at the top; not by more of the
+  gravity layer, which saturates at Stava's largest angle by design. Branches leaving the
+  underside of near-level wood hang by Weber and Penn's AttractionUp (negative, as
+  Sapling's weeping willow), less in wood thicker than 1 cm (ez-tree's force over the
+  section's radius), so thick wood arches and thin wood hangs; the step-two density then
+  needed shedding at 0.3 (not 0.45) and three short shoots a twig (not two) to see as many
+  leaves from the room as before step one. Rejected: a hanging rule of our own by
+  position, and pulling the twigs themselves down (they collapsed into vertical strands;
+  the photos' fans spread). With all on, the whole tree grows in about 52 ms on the PC, the
+  plates' nudge 28 ms of it.
 - Each limb's bark tile is shifted round and along by dice of its own (2026-11-24, task
   107; `trees::tube`), so neighbouring limbs' tiles don't line up. A stand-in until a
   real fix of the tile's repeat (stochastic or two-scale sampling, and the bare maple's
@@ -2713,6 +2774,17 @@ to be is in tasks 042, 059, 071, 081, and 086.
   sunlit-vs-shaded reveal and lace bounce from `light_dir`, and splits material roughness
   (for the room/niche skirt) from curvature-AA roughness (for suppressing sub-pixel pane
   glints) so thin 8 mm rods at 3–4 m keep their darker room reflections instead of glowing.
+- The library's maple geometry, its matching whole-maple shadow, and its wind (`--tree-draw
+  all`, `--tree-grow whole`, `--tree-wind on`, candidate 5 plates growth, junctions, roots,
+  and rebuilt Norway maple bark) all default on together in the light tuner so tree and
+  shadow move in lockstep, while remaining off in the app (`render3d::tree_draw = TREE_OFF`,
+  `render3d::tree_wind = false`) (2026-11-29, tasks 117 / 133; `tools/light_tune.goose`).
+  The tuner's deprecated standalone shadow-tree and noise-leaves controls (`Shadow tree`,
+  `Noise leaves`, `Leaves by`, `Shadow from`) are removed; the relevant shadow and wind
+  controls (`Seed`, `Shadow blur`, `Leaf lets`, `Wind`) live in the `Tree` section. Replaces
+  the light tuner's default-off switches above (`2026-11-23` and `2026-11-24`); pass
+  `--tree-draw off` (or `--tree 0,11,70,1`) for tuner shots or Cycles comparisons without
+  the maple.
 - Open: at rest the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3 (task 042).
 

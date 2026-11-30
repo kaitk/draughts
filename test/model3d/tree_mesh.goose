@@ -56,7 +56,10 @@ fn main() {
     }
     print("leaves: ", leaves, " cards (", t.cards.len, " grown), ", out_of_order, " out of order, ", dark, " lights out of 0..1, sun ",
           floor(sun_sum / leaves * 100.0 + 0.5), "% on the mean");
-    var bark: u8[>..] = [];
-    trees::bark_tile(bark);
-    print("bark: ", bark.len, " bytes, ", trees::mips_of(trees::BARK_W, trees::BARK_H), " levels");
+    var heights:  u8[>..] = [];
+    var cavities: u8[>..] = [];
+    var details:  u8[>..] = [];
+    trees::bark_maple(heights, cavities, details);
+    if cavities.len != heights.len || details.len != heights.len { print("bark: MISMATCHED SIZES"); }
+    print("bark: ", heights.len, " bytes, ", trees::mips_of(trees::BARK_W, trees::BARK_H), " levels");
 }

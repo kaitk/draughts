@@ -2,9 +2,8 @@
 // (rooms::LIBRARY..) and its values on sliders: the sun's direction, height, color and
 // strength, how dark its shadow is, the window's sky, the walls, and the window's pattern
 // with its bars, curtain, and the trees' leaves. Drag to orbit, scroll to zoom, R resets
-// the camera, W switches the pattern (its leaves swaying in the wind), T the leaves between
-// the tree's baked shadow and the noise, K the wind's kind (rooms::WIND_KINDS: sines,
-// noise, still, branches), D the dust in the sunbeam (the room round the table is the
+// the camera, W switches the pattern (the maple's shadow swaying in the wind), K the wind's kind
+// (rooms::WIND_KINDS: sines, noise, still, branches), D the dust in the sunbeam (the room round the table is the
 // library's shell, room_shell::LIBRARY: its walls, wainscot, windows, doors, cornice and
 // ceiling), V the views in turn (the board, then the room's: room, window, hall, stove,
 // VIEWS), U the view out of the shell's windows (model3d::view_out) or the plain sky behind
@@ -36,16 +35,19 @@
 //       [--tree|--crown|--foliage|--trees|--wind X,Y,Z,W (rooms::Room's tree, crown, foliage, leaves, wind)]
 //       [--wall|--panes|--opening X,Y,Z,W (the window's)] [--key|--fill|--walls|--pattern|--bounce X,Y,Z,W]
 //       [--dump-map out.pgm] [--tree-grow shadow|whole (the shell's tree's shadow from the old maple grown whole)]
-//       [--tree-draw off|wood|all (the tree outside drawn as geometry, render3d::TREE_DRAWS; off; on, its shadow grown whole too)
+//       [--tree-draw off|wood|all (the tree outside drawn as geometry, render3d::TREE_DRAWS; all; on, its shadow grown whole too)
 //       --tree-light SUN,SKY,THROUGH,FORWARD (2.5,1,0.35,0.6) --tree-look SHADE,TWIG_PX,SPREAD (1,1,0.15)
 //       --tree-tint TINT,LEAVES,BARK,DEEPER (0.2,1,1,0.6)
-//       --tree-elbows FEWEST,MOST,TURN_LO,TURN_HI (0,0,30,50) --tree-gravity S (0) --tree-shed LIGHT,STUBS (0,0.5)
-//       --tree-plates ON,SPURS,NUDGE (0,2,0) --tree-tilt ON,SEASON,SAG (0,2,8) --tree-bend SHARE,TWIST (0,25)
+//       [--tree-preset plates|grav-shed|baseline (maple growth preset; plates, candidate 5, by default)]
+//       [--tree-elbows FEWEST,MOST,TURN_LO,TURN_HI (0,0,30,50) --tree-gravity S (1) --tree-shed LIGHT,STUBS (0.3,0.5)
+//        --tree-plates ON,SPURS,NUDGE (1,3,0) --tree-tilt ON,SEASON,SAG (1,2,8) --tree-bend SHARE,TWIST (1,25)
+//       --tree-elbow-plane ON (0) --tree-limb-angle ON,DOWN,DOWN_V (0,110,80) --tree-hanging-twigs ON,ATTRACTION,LEVEL,TWIGS (0,-1.5,0.45,0.3)
 //       --tree-leaf-mesh tier|card|rows|fan (the leaves' meshes; tier)
-//       --tree-wind off|on (the shadow's wind on the geometry, the leaves fluttering in HDR; off) --tree-flutter DEG,RATE (6,9)
+//       --tree-wind off|on (the shadow's wind on the geometry, the leaves fluttering in HDR; on when drawn) --tree-flutter DEG,RATE (6,9)
 //       --tree-card off|on|main (the tree drawn once into a card: in the floor's mirror, or the main view too; off)
-//       --tree-bark off|on (the bark's age layers; off) --tree-relief K (1) --tree-scatter W (0) --tree-rough S (0)
-//       --tree-junctions off|on --tree-roots off|on (the wood's junctions, the flare's roots; off) --tree-wood-tier high|standard|phone]
+//       --tree-relief K (1) --tree-scatter W (0, the shoots' wrap, none on old bark) --tree-rough S (0.82) --tree-moss K (0.65)
+//       --tree-detail K --tree-albedo K --tree-lichen K (1 each) --tree-spec K (0, matte default)
+//       --tree-junctions off|on --tree-roots off|on (the wood's junctions, the flare's roots; on) --tree-wood-tier high|standard|phone]
 //       [--azimuth DEG] [--sun-height DEG]
 //       [--table-at X,Y (the games table's middle in the plan, metres; 4.5,5.8 as made)]
 //       [--table-turn DEG (the table turned under the board, its top's figure with it; 0 as the game's)]
@@ -1382,15 +1384,15 @@ fn room_flags(out: u8[>..]&, r: rooms::Room) {
 }
 
 // The panel's sections, each a tab that opens and closes (its state kept for the session),
-// and the parts inside Light and Sun and tree; their names for --sections, and which are
+// and the parts inside Light, Sun, and Tree; their names for --sections, and which are
 // open at the start.
-let SECTIONS = ["Scene", "Light", "Sun and tree", "Wallpaper", "Wainscot and panelling", "Ceiling", "Curtains and lace",
+let SECTIONS = ["Scene", "Light", "Sun", "Wallpaper", "Wainscot and panelling", "Ceiling", "Curtains and lace",
                 "Bookcases and books", "Table", "Outside", "Dust in the sunbeam (D)", "Camera and views", "Debug", "Keys",
-                "Lens and depth of field", "Window", "Light in detail (the board's)", "The sun", "The tree", "Wind", "The board's window", "Noise leaves"];
+                "Lens and depth of field", "Window", "Tree", "Light in detail (the board's)", "The sun", "Wind", "The board's window"];
 let SECTION_NAMES = ["scene", "light", "sun", "wallpaper", "wainscot", "ceiling", "curtains", "books", "table", "outside", "dust",
-                     "camera", "debug", "keys", "lens", "window", "detail", "sun-itself", "tree", "wind", "board-window", "noise"];
-let OPEN_AT_START: i64[22] = [1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0];
-let PARTS_FROM = 16;
+                     "camera", "debug", "keys", "lens", "window", "tree", "detail", "sun-itself", "wind", "board-window"];
+let OPEN_AT_START: i64[21] = [1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0];
+let PARTS_FROM = 17;
 let SCENE = 0;
 let LIGHT = 1;
 let SUN = 2;
@@ -1407,16 +1409,15 @@ let DEBUG = 12;
 let KEYS = 13;
 let LENS = 14;
 let WINDOW = 15;
-let DETAIL = 16;
-let SUN_ITSELF = 17;
-let TREE = 18;
+let TREE_TAB = 16;
+let DETAIL = 17;
+let SUN_ITSELF = 18;
 let WIND = 19;
 let BOARD_WINDOW = 20;
-let NOISE = 21;
 
 let KEY_HELP = ["drag: orbit, scroll: zoom", "R: reset the orbit and the view", "P: print the room and its flags",
                 "V: the views in turn", "U: the park or a plain sky outside",
-                "L: the wallpaper's tile, 0.65, 0.9 or 1.4 m", "C: the lace's way; B: the books; H: the shutters", "W: the window's pattern; T: leaves by",
+                "L: the wallpaper's tile, 0.65, 0.9 or 1.4 m", "C: the lace's way; B: the books; H: the shutters", "W: the window's pattern",
                 "K: the wind's kind; D: the dust's way", "Y: the lace's hang, 0.15 or 0 m", "Z: the window view's steps off or on", "F: the frame counter; G: wait for the GPU",
                 "N: the scene's scale; M: its upscale", "X: HDR or 8 bits; 1: the lens's views; 2: MSAA or SMAA",
                 "A: the sun's and table's placements in turn (Table)",
@@ -1424,12 +1425,12 @@ let KEY_HELP = ["drag: orbit, scroll: zoom", "R: reset the orbit and the view", 
                 "walking: C seated, Q down, E up", "R: back to the view, P: the walk's camera"];
 
 // The sections open at the start: OPEN_AT_START, or --sections NAME,NAME.. (or all).
-fn open_sections(argv: u8[:][>..]&) -> i64[22] {
+fn open_sections(argv: u8[:][>..]&) -> i64[21] {
     var open = OPEN_AT_START;
     let at = flag_value(argv, "--sections");
     guard at > 0 else { return open; }
     let all = argv[at] == "all";
-    for i in 22 { open[i] = if all { ui::MAXIMIZED } else { ui::MINIMIZED }; }
+    for i in 21 { open[i] = if all { ui::MAXIMIZED } else { ui::MINIMIZED }; }
     guard !all else { return open; }
     var rest: const u8[:] = argv[at];
     while rest.len > 0 {
@@ -1449,7 +1450,7 @@ fn open_sections(argv: u8[:][>..]&) -> i64[22] {
 }
 
 // A section's tab (or a part's node inside one): true while open, when tree_state_pop follows.
-fn section(c: ui::Context, open: i64[22]&, i: i64) -> bool {
+fn section(c: ui::Context, open: i64[21]&, i: i64) -> bool {
     let kind = if i >= PARTS_FROM { ui::TREE_NODE } else { ui::TREE_TAB };
     return ui::tree_state_push(c, kind, SECTIONS[i], open[i]);
 }
@@ -1952,21 +1953,26 @@ fn tune<O>(r3d: O&) {
     // --tree-grow shadow|whole: the shell's tree's shadow from the first tree or the old
     // maple grown whole (render3d::tree_grown_whole).
     // --tree-draw off|wood|all: the tree outside drawn as geometry (render3d::tree_draw, task 107's
-    // T2 and T3), off by default; on, the shadow comes from the same tree unless --tree-grow
-    // says otherwise. --tree-light SUN,SKY,THROUGH,FORWARD, --tree-look SHADE,TWIG_PX,SPREAD and
-    // --tree-tint TINT,LEAVES,BARK,DEEPER (render3d::tree_light..).
-    render3d::tree_draw = pick(argv, "--tree-draw", render3d::TREE_DRAWS, render3d::TREE_OFF);
+    // T2 and T3), all by default (unless --tree turned the maple off); on, its shadow comes from
+    // the same whole maple and both move together in the wind. --tree-light SUN,SKY,THROUGH,FORWARD,
+    // --tree-look SHADE,TWIG_PX,SPREAD and --tree-tint TINT,LEAVES,BARK,DEEPER (render3d::tree_light..).
+    let tree_default = if room.tree.x > 0.5 { render3d::TREE_ALL } else { render3d::TREE_OFF };
+    render3d::tree_draw = pick(argv, "--tree-draw", render3d::TREE_DRAWS, tree_default);
+    if render3d::tree_draw == render3d::TREE_OFF && !has(argv, "--tree") && !has(argv, "--leaves") { room.tree.x = 0.0; }
     render3d::tree_light = four(argv, "--tree-light", render3d::tree_light);
     let tree_look = four(argv, "--tree-look", float4 { render3d::tree_shade, render3d::tree_twig_px, render3d::tree_spread, 0.0 });
     render3d::tree_shade = tree_look.x;
     render3d::tree_twig_px = tree_look.y;
     render3d::tree_spread = tree_look.z;
     render3d::tree_tint = four(argv, "--tree-tint", render3d::tree_tint);
+    // --tree-preset plates|grav-shed|baseline: maple growth preset (default: plates, candidate 5);
+    // individual --tree-* flags below override the chosen preset.
+    if flag_value(argv, "--tree-preset") > 0 {
+        render3d::tree_growth = trees::growth_preset(pick(argv, "--tree-preset", trees::MAPLE_PRESET_FLAGS, trees::MAPLE_PRESET_PLATES));
+    }
     // --tree-elbows FEWEST,MOST,TURN_LO,TURN_HI: broken leaders a hero limb, the side shoot
-    // turned TURN_LO..TURN_HI degrees (0,0,30,50: none); --tree-gravity S: the gravity layer
-    // in place of the habit's sag, S its strength (0 off, 1 the study's); --tree-shed
-    // LIGHT,STUBS: thin wood whose twigs' sky share is under LIGHT dies back, STUBS of it left
-    // as stubs (0,0.5: none). trees::Growth, task 117; the tree as grown by tools/tree_dump.
+    // turned TURN_LO..TURN_HI degrees; --tree-gravity S: the gravity layer in place of the
+    // habit's sag; --tree-shed LIGHT,STUBS: shaded thin wood dies back, STUBS left as stubs.
     render3d::tree_growth.elbows = four(argv, "--tree-elbows", render3d::tree_growth.elbows);
     render3d::tree_growth.gravity = number(argv, "--tree-gravity", render3d::tree_growth.gravity);
     let shed = four(argv, "--tree-shed", float4 { render3d::tree_growth.shed.x, render3d::tree_growth.shed.y, 0.0, 0.0 });
@@ -1984,26 +1990,41 @@ fn tune<O>(r3d: O&) {
     // tier (the high tier's fan, the standard's rows, with the bend on) or one for all.
     let bend = four(argv, "--tree-bend", float4 { render3d::tree_growth.bend.x, render3d::tree_growth.bend.y, 0.0, 0.0 });
     render3d::tree_growth.bend = float2 { bend.x, bend.y };
+    // The skeleton, round two (trees::Growth, task 117): --tree-elbow-plane ON the broken
+    // leaders' side shoots turned up and down in turn in the limb's upright plane (0: any way);
+    // --tree-limb-angle ON,DOWN,DOWN_V the limbs off the trunk at Sapling's down angle, DOWN
+    // low, DOWN - DOWN_V at the top (0,110,80: Whole.limbs); --tree-hanging-twigs
+    // ON,ATTRACTION,LEVEL,TWIGS the branchlets under level branches (|slope| under LEVEL)
+    // hanging by Weber and Penn's AttractionUp, their twigs by TWIGS of it (0,-1.5,0.45,0.3:
+    // none).
+    render3d::tree_growth.elbow_plane = number(argv, "--tree-elbow-plane", render3d::tree_growth.elbow_plane);
+    render3d::tree_growth.limb_angle = four(argv, "--tree-limb-angle", render3d::tree_growth.limb_angle);
+    render3d::tree_growth.hanging_twigs = four(argv, "--tree-hanging-twigs", render3d::tree_growth.hanging_twigs);
     render3d::tree_leaf_mesh = pick(argv, "--tree-leaf-mesh", render3d::TREE_LEAF_MESHES, render3d::tree_leaf_mesh);
     // --tree-wind off|on: the shadow's wind on the tree's geometry, each leaf turning about
-    // its stalk too in HDR (render3d::tree_wind, task 107's T4); --tree-flutter DEG,RATE how
-    // far a leaf turns in the room's mild wind and how fast (radians a second of the wind).
-    render3d::tree_wind = pick(argv, "--tree-wind", render3d::TREE_WINDS, 0) == 1;
+    // its stalk too in HDR (render3d::tree_wind, task 107's T4), on by default whenever the tree
+    // draws so tree and shadow move together; --tree-flutter DEG,RATE how far a leaf turns in
+    // the room's mild wind and how fast (radians a second of the wind).
+    let wind_default = if render3d::tree_draw != render3d::TREE_OFF { 1 } else { 0 };
+    render3d::tree_wind = pick(argv, "--tree-wind", render3d::TREE_WINDS, wind_default) == 1;
     let flutter = four(argv, "--tree-flutter", float4 { render3d::tree_flutter.x, render3d::tree_flutter.y, 0.0, 0.0 });
     render3d::tree_flutter = float2 { flutter.x, flutter.y };
-    // The maple's wood (task 117's step three), each off by default: --tree-bark off|on the
-    // bark's age layers grown at startup in place of the first tile, --tree-relief K their
-    // relief (1 true slopes); --tree-scatter W the light wrapped past the terminator as if
-    // scattered under the bark, --tree-rough S Oren-Nayar's roughness (0 each: off);
-    // --tree-junctions off|on the collars, swells, ridges, grain round the feet and caps,
-    // --tree-roots off|on the flare's roots; --tree-wood-tier high|standard|phone their mesh.
-    render3d::tree_bark = pick(argv, "--tree-bark", OFF_ON, 0) == 1;
+    // The maple's bark (task 132, on by default) and wood shape (task 117):
+    // --tree-relief K (1 true slopes), --tree-scatter W (shoots only, 0 default), --tree-rough S
+    // (0.82 default), --tree-moss K (0.65 default), --tree-detail/--tree-albedo/--tree-lichen K
+    // (1 default), --tree-spec K (0 matte default); --tree-junctions off|on; --tree-roots off|on;
+    // --tree-wood-tier high|standard|phone.
     render3d::tree_relief = number(argv, "--tree-relief", render3d::tree_relief);
     render3d::tree_scatter = number(argv, "--tree-scatter", render3d::tree_scatter);
     render3d::tree_rough = number(argv, "--tree-rough", render3d::tree_rough);
-    render3d::tree_wood.junctions = pick(argv, "--tree-junctions", OFF_ON, 0) == 1;
-    render3d::tree_wood.roots = pick(argv, "--tree-roots", OFF_ON, 0) == 1;
-    render3d::tree_wood.tier = pick(argv, "--tree-wood-tier", WOOD_TIERS, 0);
+    render3d::tree_moss = number(argv, "--tree-moss", render3d::tree_moss);
+    render3d::tree_detail = number(argv, "--tree-detail", render3d::tree_detail);
+    render3d::tree_albedo = number(argv, "--tree-albedo", render3d::tree_albedo);
+    render3d::tree_lichen = number(argv, "--tree-lichen", render3d::tree_lichen);
+    render3d::tree_spec = number(argv, "--tree-spec", render3d::tree_spec);
+    render3d::tree_wood.junctions = pick(argv, "--tree-junctions", OFF_ON, if render3d::tree_wood.junctions { 1 } else { 0 }) == 1;
+    render3d::tree_wood.roots = pick(argv, "--tree-roots", OFF_ON, if render3d::tree_wood.roots { 1 } else { 0 }) == 1;
+    render3d::tree_wood.tier = pick(argv, "--tree-wood-tier", WOOD_TIERS, render3d::tree_wood.tier);
     // --tree-card off|on|main: the tree's card (render3d::tree_card, T5), drawn once from the
     // geometry: on in the floor's mirror (and a phone's view), main in the main view too in
     // place of the geometry, to compare. It is drawn from the tree, so it grows it all.
@@ -2069,6 +2090,8 @@ fn tune<O>(r3d: O&) {
     var meter_b: u8[..96] = [];
     var frames = 0;
     var open = open_sections(argv);
+    var tree_preset = trees::growth_preset_of(render3d::tree_growth);
+    var shown_tree_draw = render3d::tree_draw;
     var drag_on_panel = false;
     var reset_orbit = false;
     // --shot-panel: the panel drawn in a shot too.
@@ -2219,7 +2242,6 @@ fn tune<O>(r3d: O&) {
             }
         } else {
             if gfx::key_pressed("W") { pattern = 1 - pattern; }
-            if gfx::key_pressed("T") { room.tree.x = (room.tree.x as i64 + 1) % 3; }
             if gfx::key_pressed("D") { dust_way = (dust_way + 1) % DUST_WAYS.len; }
             if gfx::key_pressed("V") { view = (view + 1) % VIEWS.len; }
             if gfx::key_pressed("U") { outside_on = !outside_on; }
@@ -2336,9 +2358,6 @@ fn tune<O>(r3d: O&) {
             }
             if section(c, open, SUN) {
                 choice(c, "Pattern (W)", pattern, ["off", "on"]);
-                var shade = clamp(room.tree.x as i64, 0, 2);
-                choice(c, "Leaves by (T)", shade, ["noise", "tree", "both"]);
-                room.tree.x = shade;
                 if section(c, open, SUN_ITSELF) {
                     slider(c, "Across the wall", room.window.y, -60.0, 60.0);
                     slider(c, "Height", room.key.y, 3.0, 70.0);
@@ -2346,37 +2365,6 @@ fn tune<O>(r3d: O&) {
                     slider(c, "Strength", room.key.z, 0.0, if physical { 40.0 } else { 12.0 });
                     if physical { slider(c, "Colour as at (deg)", sun_color_height, -1.0, 30.0); }
                     slider(c, "Shadow", room.key.w, 0.0, 1.0);
-                    ui::tree_state_pop(c);
-                }
-                if section(c, open, TREE) {
-                    choice(c, "Kind", room.species, trees::SPECIES_NAMES);
-                    var seed = room.tree.y as i64;
-                    count(c, "Seed", seed, 0, 99);
-                    room.tree.y = seed;
-                    slider(c, "Leafy", room.tree.w, 0.0, 2.0);
-                    slider(c, "Leaf long", room.foliage.x, 0.1, 4.0);
-                    slider(c, "Leaf wide", room.foliage.y, 0.2, 1.2);
-                    slider(c, "Leaf lets", room.foliage.z, 0.0, 1.0);
-                    slider(c, "Tree blur", room.tree_blur, 0.1, 3.0);
-                    slider(c, "Trunk along", room.crown.x, -100.0, 100.0);
-                    slider(c, "Trunk foot", room.crown.y, -400.0, 0.0);
-                    slider(c, "Trunk high", room.tree.z, 40.0, 600.0);
-                    slider(c, "Trunk away", room.foliage.w, 5.0, 300.0);
-                    slider(c, "Crooked", room.crown.z, 0.0, 1.5);
-                    slider(c, "Twigs hang", room.crown.w, 0.0, 1.0);
-                    if g.tree_ms > 0.0 { note(c, str("baked in ", floor(g.tree_ms + 0.5) as i64, " ms")); }
-                    ui::tree_state_pop(c);
-                }
-                if section(c, open, WIND) {
-                    choice(c, "Kind (K)", render3d::wind_kind, rooms::WIND_KINDS);
-                    slider(c, "Wind", room.wind.x, 0.0, 0.3);
-                    slider(c, "Wind speed", room.wind.y, 0.0, 4.0);
-                    slider(c, "Leaves sway", room.wind.z, 0.0, 8.0);
-                    slider(c, "Ruffle", room.wind.w, 0.0, 2.0);
-                    slider(c, "Gust strength", room.gust.x, 0.0, 2.0);
-                    slider(c, "Gust length", room.gust.y, 0.3, 8.0);
-                    slider(c, "Gust every", room.gust.z, 3.0, 60.0);
-                    slider(c, "Gust reach", room.gust.w, 0.0, 1.0);
                     ui::tree_state_pop(c);
                 }
                 if section(c, open, BOARD_WINDOW) {
@@ -2393,18 +2381,86 @@ fn tune<O>(r3d: O&) {
                     slider(c, "Panes up", room.opening.y, 1.0, 6.0);
                     ui::tree_state_pop(c);
                 }
-                if section(c, open, NOISE) {
-                    slider(c, "Leaves", room.leaves.x, 0.0, 1.0);
-                    slider(c, "Leaf size", room.leaves.y, 0.02, 1.0);
-                    slider(c, "Trees away", room.leaves.z, 0.0, 400.0);
-                    slider(c, "Leaf blur", room.leaves.w, 0.0, 2.0);
-                    slider(c, "Single leaves", room.twigs.x, 0.0, 12.0);
-                    slider(c, "Leaf gaps few", room.twigs.y, 0.2, 0.9);
-                    slider(c, "Fleck blur", room.twigs.z, 0.005, 0.3);
-                    slider(c, "In the open", room.twigs.w, 0.0, 1.0);
-                    slider(c, "Crown blur", room.crown_blur, 0.0, 6.0);
-                    slider(c, "Crown fill", room.crown_fill, 0.0, 10.0);
+                ui::tree_state_pop(c);
+            }
+            if section(c, open, TREE_TAB) {
+                choice(c, "Draw", render3d::tree_draw, render3d::TREE_DRAWS);
+                if render3d::tree_draw != shown_tree_draw {
+                    if render3d::tree_draw == render3d::TREE_OFF {
+                        room.tree.x = 0.0;
+                    } else if shown_tree_draw == render3d::TREE_OFF {
+                        room.tree.x = 1.0;
+                        render3d::tree_grown_whole = true;
+                        render3d::tree_wind = true;
+                    }
+                    shown_tree_draw = render3d::tree_draw;
+                }
+                var seed = room.tree.y as i64;
+                count(c, "Seed", seed, 0, 99);
+                room.tree.y = seed;
+                var next_preset = tree_preset;
+                choice(c, "Maple preset", next_preset, trees::MAPLE_PRESET_NAMES);
+                if next_preset != tree_preset && next_preset < trees::MAPLE_PRESET_CUSTOM {
+                    render3d::tree_growth = trees::growth_preset(next_preset);
+                }
+                note(c, "  Shadow:");
+                slider(c, "Shadow blur", room.tree_blur, 0.1, 3.0);
+                slider(c, "Leaf lets", room.foliage.z, 0.0, 1.0);
+                if g.tree_ms > 0.0 { note(c, str("shadow baked in ", floor(g.tree_ms + 0.5) as i64, " ms")); }
+                note(c, "  Skeleton:");
+                slider(c, "Gravity", render3d::tree_growth.gravity, 0.0, 2.0);
+                slider(c, "Shed light", render3d::tree_growth.shed.x, 0.0, 0.6);
+                slider(c, "Shed stubs", render3d::tree_growth.shed.y, 0.0, 1.0);
+                let prev_elbows = clamp(floor(render3d::tree_growth.elbows.y + 0.5) as i64, 0, 3);
+                var elbows_hi = prev_elbows;
+                count(c, "Elbows max", elbows_hi, 0, 3);
+                if elbows_hi != prev_elbows {
+                    render3d::tree_growth.elbows.x = if elbows_hi > 0 { 1.0 } else { 0.0 };
+                    render3d::tree_growth.elbows.y = elbows_hi;
+                }
+                note(c, "  Leaves:");
+                var plates_on = render3d::tree_growth.plates.x > 0.5;
+                switch(c, "Placement", plates_on, ["cards", "plates"]);
+                render3d::tree_growth.plates.x = if plates_on { 1.0 } else { 0.0 };
+                if plates_on {
+                    var spurs = clamp(floor(render3d::tree_growth.plates.y + 0.5) as i64, 0, 6);
+                    count(c, "Short shoots", spurs, 0, 6);
+                    render3d::tree_growth.plates.y = spurs;
+                    slider(c, "Nudge apart", render3d::tree_growth.plates.z, 0.0, 1.0);
+                    var tilt_on = render3d::tree_growth.tilt.x > 0.5;
+                    switch(c, "Measured tilt", tilt_on, ["off", "on"]);
+                    render3d::tree_growth.tilt.x = if tilt_on { 1.0 } else { 0.0 };
+                    if tilt_on { slider(c, "Tilt season", render3d::tree_growth.tilt.y, 0.0, 2.0); }
+                    slider(c, "Blade bend", render3d::tree_growth.bend.x, 0.0, 1.0);
+                    choice(c, "Leaf mesh", render3d::tree_leaf_mesh, render3d::TREE_LEAF_MESHES);
+                }
+                tree_preset = trees::growth_preset_of(render3d::tree_growth);
+                note(c, "  Wood and bark:");
+                switch(c, "Junctions", render3d::tree_wood.junctions, ["off", "on"]);
+                switch(c, "Roots", render3d::tree_wood.roots, ["off", "on"]);
+                choice(c, "Wood tier", render3d::tree_wood.tier, WOOD_TIERS);
+                slider(c, "Bark relief", render3d::tree_relief, 0.0, 2.0);
+                slider(c, "Bark rough", render3d::tree_rough, 0.0, 1.0);
+                slider(c, "Moss", render3d::tree_moss, 0.0, 1.5);
+                slider(c, "Bark detail", render3d::tree_detail, 0.0, 1.5);
+                slider(c, "Bark albedo", render3d::tree_albedo, 0.0, 1.5);
+                slider(c, "Lichen", render3d::tree_lichen, 0.0, 1.5);
+                slider(c, "Bark spec", render3d::tree_spec, 0.0, 1.0);
+                if section(c, open, WIND) {
+                    switch(c, "Tree wind", render3d::tree_wind, ["off", "on"]);
+                    choice(c, "Kind (K)", render3d::wind_kind, rooms::WIND_KINDS);
+                    slider(c, "Wind", room.wind.x, 0.0, 0.3);
+                    slider(c, "Wind speed", room.wind.y, 0.0, 4.0);
+                    slider(c, "Leaves sway", room.wind.z, 0.0, 8.0);
+                    slider(c, "Ruffle", room.wind.w, 0.0, 2.0);
+                    slider(c, "Gust strength", room.gust.x, 0.0, 2.0);
+                    slider(c, "Gust length", room.gust.y, 0.3, 8.0);
+                    slider(c, "Gust every", room.gust.z, 3.0, 60.0);
+                    slider(c, "Gust reach", room.gust.w, 0.0, 1.0);
                     ui::tree_state_pop(c);
+                }
+                if g.tree.ms > 0.0 {
+                    note(c, str("geometry ", floor(g.tree.ms + 0.5) as i64, " ms, ", g.tree.leaf_count, " leaves"));
                 }
                 ui::tree_state_pop(c);
             }
@@ -2672,6 +2728,7 @@ fn tune<O>(r3d: O&) {
         if room_take != shown_room {
             shown_room = room_take;
             room = rooms::get(room_take);
+            if render3d::tree_draw == render3d::TREE_OFF { room.tree.x = 0.0; }
             if physical {
                 room = physical_light(room, room, false, false);
                 sun_bright_log = log10(max(render3d::sun_look.disc.w, 1.0));
@@ -2688,6 +2745,7 @@ fn tune<O>(r3d: O&) {
                 room_take = rooms::for_season(season);
                 shown_room = room_take;
                 room = rooms::get(room_take);
+                if render3d::tree_draw == render3d::TREE_OFF { room.tree.x = 0.0; }
                 if physical {
                     room = physical_light(room, room, false, false);
                     sun_bright_log = log10(max(render3d::sun_look.disc.w, 1.0));
@@ -2794,6 +2852,22 @@ fn tune<O>(r3d: O&) {
             format(line, " --outside ", on_off(outside_on),
                    " --window ", on_off(pattern == 1), " --dust ", DUST_WAYS[dust_way], " --wind-kind ",
                    rooms::WIND_KINDS[render3d::wind_kind], " --view ", VIEWS[view]);
+            format(line, " --tree-draw ", render3d::TREE_DRAWS[render3d::tree_draw]);
+            if render3d::tree_draw != render3d::TREE_OFF {
+                let tp = trees::growth_preset_of(render3d::tree_growth);
+                if tp < trees::MAPLE_PRESET_CUSTOM {
+                    format(line, " --tree-preset ", trees::MAPLE_PRESET_FLAGS[tp]);
+                } else {
+                    flag_four(line, "--tree-elbows", render3d::tree_growth.elbows);
+                    flag_one(line, "--tree-gravity", render3d::tree_growth.gravity);
+                    flag_pair(line, "--tree-shed", render3d::tree_growth.shed);
+                    flag_four(line, "--tree-plates", render3d::tree_growth.plates);
+                    flag_four(line, "--tree-tilt", render3d::tree_growth.tilt);
+                    flag_pair(line, "--tree-bend", render3d::tree_growth.bend);
+                }
+                format(line, " --tree-wind ", on_off(render3d::tree_wind), " --tree-junctions ",
+                       on_off(render3d::tree_wood.junctions), " --tree-roots ", on_off(render3d::tree_wood.roots));
+            }
             format(line, " --wallpaper-tile ", paper_m);
             let tm = room_shell::LIBRARY.table;
             format(line, " --place ", PLACE_NAMES[place]);

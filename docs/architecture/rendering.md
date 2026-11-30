@@ -1174,8 +1174,8 @@ and a strength over its look's in `render3d::window_view` and `sun_veil`, 1 as m
   dust; `--lace-hang`, `--lace-sun`, `--lace-scatter`, `--sun-veil`, `--glass-film`,
   `--scratches` set each, 0 off, and `--view table-window` is the view from a chair behind
   the games table into the middle window.
-- **The maple as geometry** (the light tuner's `--tree-draw off|wood|all`, off by default
-  and in the app; `src/model3d/tree_mesh.goose`, `render3d::tree_geometry`,
+- **The maple as geometry** (the light tuner's `--tree-draw off|wood|all`, `all` by default
+  in the tuner with `--tree-wind on` and its whole-maple shadow, off in the app; `src/model3d/tree_mesh.goose`, `render3d::tree_geometry`,
   `shaders::TREE_*`): the old-leader maple grown whole, culled to what the windows show or
   cast through them, drawn in the board's pass after the room's opaque groups. Its trunk,
   limbs and branches are tubes with a bark tile made at startup; its branchlets and twigs
@@ -1191,15 +1191,24 @@ and a strength over its look's in `render3d::window_view` and `sun_veil`, 1 as m
   its light. Each limb's bark tile starts at a shift of its own. While it draws, the view
   out's near trees (the oak's picture, the park's cards, `tree_seen`) are left out of the
   main view; the far band and the sky stay, and the mirror keeps them all.
-- **The maple's bark, junctions and roots** (the light tuner's `--tree-bark`,
-  `--tree-relief`, `--tree-scatter`, `--tree-rough`, `--tree-junctions`, `--tree-roots`
-  and `--tree-wood-tier`, each off by default and in the app; `trees::bark_layers`,
-  `trees::shaped_tubes`, `TREE_WOOD_FRAG`). The bark tile is grown at startup as cracks
-  opening over time (about 35 ms on the CPU), kept at four ages in two textures, height
-  and cavity, and each pixel blends the ages by its wood's radius: twigs smooth, the trunk
-  deeply furrowed. The shader takes the normal from the height's slope, darkens the sky
-  in the cavities and shadows the sun in them; `--tree-scatter` wraps light past the
-  terminator, warm, and `--tree-rough` lights the wood as a rough surface (Oren-Nayar).
+- **The maple's bark, junctions and roots** (bark on by default via `trees::bark_maple` and
+  `TREE_WOOD_FRAG`, with light-tuner knobs `--tree-relief`, `--tree-scatter`, `--tree-rough`,
+  `--tree-detail`, `--tree-albedo`, `--tree-lichen`, `--tree-spec`, `--tree-moss`; junctions
+  and roots behind `--tree-junctions`, `--tree-roots`, `--tree-wood-tier`, off by default,
+  `trees::shaped_tubes`). The bark tile is grown once at startup as cracks opening over time
+  (about 67 ms for `bark_maple`), kept at four ages in two textures (height and cavity) plus
+  a third detail texture (fibrous/gritty cork micro-relief, secondary cracks, tonal drift,
+  and sparse crustose lichen), blended by the wood's radius so twigs stay smooth and the
+  trunk is deeply furrowed. `bark_maple` covers 250 × 1000 mm with narrow ~23 mm ridges, a
+  three-level furrow hierarchy, sloping flanks, and chipped crests; `TREE_WOOD_FRAG` applies
+  dual-layer world-space anti-tiling (a mirrored, 0.74× stretched second layer sampled with
+  `textureGrad`), macro tonal breakup, dark *Acer platanoides* linear albedos, age-scaled
+  Oren-Nayar roughness (default `0.82`), grain-coupled vertical-runoff moss (default `0.65`,
+  matte), matte specular (`0` default, optional horizon-masked dry GGX), and zero scattering
+  on mature bark. The shader takes
+  the normal from the height's slope (central slopes on high, forward on standard, screen
+  derivatives on phone), darkens the sky in the cavities, shadows the sun in them, and
+  supports `--tree-rough` (Oren-Nayar) and `--tree-scatter` (shoots only).
   With junctions on, the wood's tubes are rebuilt with collars, a swelling round each
   branch's foot on its parent, the foot welded under the parent's skin, and the parent's
   grain bent round it; with roots on, the trunk's lowest rings follow the trunk and its
@@ -1219,6 +1228,14 @@ and a strength over its look's in `render3d::window_view` and `sun_veil`, 1 as m
   stub. With gravity or shedding on, the tree is grown whole, shed, bent, and only then
   culled to what the windows show or cast; the culled tree is cut from the whole one. All
   three on, the whole tree grows in about 15 ms on the CPU instead of 7.
+  `--tree-elbow-plane` turns each broken leader's side shoot in the limb's upright plane,
+  down on a rising limb and up on a level one, and back most of the way a segment or two
+  on, so the limb steps as a zig-zag. `--tree-limb-angle ON,DOWN,DOWN_V` sets the limbs'
+  angle off the trunk by Sapling's down angle, `DOWN - DOWN_V × high²` with `high` the
+  share up the trunk's limbs. `--tree-hanging-twigs` makes branches leaving the underside
+  of near-level wood hang: each segment turns toward the ground by Weber and Penn's
+  AttractionUp times its declination, less in wood thicker than a centimetre.
+  (`tools/tree_dump`: `--elbow-plane`, `--limb-angle`, `--hanging-twigs`.)
 - **The maple's leaves in plates** (the light tuner's `--tree-plates`, `--tree-tilt`,
   `--tree-bend` and `--tree-leaf-mesh`, each off by default and in the app;
   `src/model3d/tree_leaves.goose`; `tools/tree_dump` takes `--plates`, `--tilt`, `--bend`).
@@ -1232,7 +1249,8 @@ and a strength over its look's in `render3d::window_view` and `sun_veil`, 1 as m
   before the cards in their storage buffer. The high tier draws each leaf as a 21-vertex
   fan hugging its outline, the standard tier as the card in four rows bent along its
   midrib, phones flat cards; the ngfx build draws flat cards. With gravity on, blades keep
-  their way while their twig bends. All on, the whole tree grows in about 34 ms on the CPU,
+  their way while their twig bends. All on, with the skeleton's switches and three short
+  shoots a twig, the whole tree grows in about 52 ms on the CPU, 28 ms of it the nudge,
   and the fan costs about 0.04 ms a frame on a desktop GPU.
 - **The maple in the wind** (the light tuner's `--tree-wind off|on`, off by default and in
   the app; `shaders::WIND_FN`, `TREE_WIND`, `TREE_FLUTTER`): the wind that moves the

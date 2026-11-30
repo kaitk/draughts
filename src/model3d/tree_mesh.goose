@@ -299,54 +299,6 @@ fn z_cell(g: Grid, p: float3) -> i64 { clamp(floor((p.z - g.low.z) / g.cell) as 
 // lie along (shear.x, shear.y, 1) (on_map).
 fn toward_sun(v: View&) -> float3 { normalize(float3 { v.shear.x, v.shear.y, 1.0 }) }
 
-// The bark's tile, RGBA8 with its mips (bark_bytes()): RG the surface's normal across and
-// along (0.5 flat), B its light and dark (the furrows dark), A where lichen grows. Shallow
-// narrow ridges along the stem that part and join again (a Norway maple's), from ridged
-// value noise drawn out three times along, wrapping both ways.
-fn bark_tile(out: u8[>..]&) {
-    out.clear();
-    out.resize(bark_bytes(), 0);
-    var height: f32[>..] = [];
-    height.resize(BARK_W * BARK_H, 0.0);
-    for j in BARK_H {
-        for i in BARK_W {
-            let u = (i + 0.5) / BARK_W;
-            let v = (j + 0.5) / BARK_H;
-            // The ridges' way wanders: a slow noise shifts them across.
-            let warp = 0.08 * (wrapped_noise(17, u, v, 3, 4) - 0.5);
-            let ridges = ridged(wrapped_noise(3, u + warp, v, 14, 6));
-            let fine = ridged(wrapped_noise(5, u + warp * 1.5, v, 28, 14));
-            height[j * BARK_W + i] = 0.7 * ridges + 0.3 * fine;
-        }
-    }
-    for j in BARK_H {
-        for i in BARK_W {
-            let h = height[j * BARK_W + i];
-            let dx = height[j * BARK_W + (i + 1) % BARK_W] - height[j * BARK_W + (i + BARK_W - 1) % BARK_W];
-            let dy = height[((j + 1) % BARK_H) * BARK_W + i] - height[((j + BARK_H - 1) % BARK_H) * BARK_W + i];
-            let u = (i + 0.5) / BARK_W;
-            let v = (j + 0.5) / BARK_H;
-            let blotch = wrapped_noise(23, u, v, 5, 4) * 0.7 + wrapped_noise(29, u, v, 16, 12) * 0.3;
-            let lichen = clamp((blotch - 0.62) / 0.12, 0.0, 1.0) * clamp(h * 1.6, 0.0, 1.0);
-            let o = (j * BARK_W + i) * 4;
-            out[o] = bark_byte(0.5 - dx * 2.2);
-            out[o + 1] = bark_byte(0.5 - dy * 2.2);
-            out[o + 2] = bark_byte(0.35 + 0.65 * h);
-            out[o + 3] = bark_byte(lichen);
-        }
-    }
-    var from = 0;
-    var w = BARK_W;
-    var h = BARK_H;
-    for level in 1..mips_of(BARK_W, BARK_H) {
-        let to = from + w * h * 4;
-        halve(out, from, to, w, h);
-        w /= 2;
-        h /= 2;
-        from = to;
-    }
-}
-
 fn bark_bytes() -> i64 { map_bytes(BARK_W, BARK_H) }
 
 fn bark_byte(x: f32) -> u8 { (clamp(x, 0.0, 1.0) * 255.0 + 0.5) as u8 }
@@ -355,24 +307,6 @@ fn bark_byte(x: f32) -> u8 { (clamp(x, 0.0, 1.0) * 255.0 + 0.5) as u8 }
 fn ridged(n: f32) -> f32 {
     let r = 1.0 - abs(2.0 * n - 1.0);
     return r * r;
-}
-
-// Value noise over the tile, `across` cells round and `along` along, wrapping both ways,
-// 0..1, eased between the lattice's values.
-fn wrapped_noise(seed: u64, u: f32, v: f32, across: i64, along: i64) -> f32 {
-    let x = u * across;
-    let y = v * along;
-    let i = floor(x) as i64;
-    let j = floor(y) as i64;
-    let fx = x - i;
-    let fy = y - j;
-    let sx = fx * fx * (3.0 - 2.0 * fx);
-    let sy = fy * fy * (3.0 - 2.0 * fy);
-    let a = lattice_value(seed, i % across, j % along);
-    let b = lattice_value(seed, (i + 1) % across, j % along);
-    let c = lattice_value(seed, i % across, (j + 1) % along);
-    let d = lattice_value(seed, (i + 1) % across, (j + 1) % along);
-    return (a + (b - a) * sx) + ((c + (d - c) * sx) - (a + (b - a) * sx)) * sy;
 }
 
 fn lattice_value(seed: u64, i: i64, j: i64) -> f32 {

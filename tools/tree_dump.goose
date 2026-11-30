@@ -5,13 +5,18 @@
 // and how long each step took. Build it (C at -O2) for the times:
 //
 //   goose build -o build/tree_dump tools/tree_dump.goose && build/tree_dump OUT_DIR
+//       [--species maple|oak] [--preset plates|grav-shed|baseline] [--seed N] [--skeleton-only]
 //       [--elbows FEWEST,MOST,TURN_LO,TURN_HI] [--gravity STRENGTH] [--shed LIGHT,STUBS]
 //       [--plates ON,SPURS,NUDGE] [--tilt ON,SEASON,SAG] [--bend SHARE,TWIST]
+//       [--elbow-plane ON] [--limb-angle ON,DOWN,DOWN_V] [--hanging-twigs ON,ATTRACTION,LEVEL,TWIGS]
+//       [--pipe EXP,DEFLECT,CODOM,LEN_POW] [--wander AMP,GNARL,FLAT,MAX_TURN]
+//       [--crown-profile BOOST,PEAK_H,BASE_FULL,TOP_EXP] [--hierarchy VIGOR,LEN_KIDS,FAN,LOW_BOOST]
+//       [--clear INWARD,GAP2,GAP3,TRUNK_GAP] [--climb LOW,HIGH,FROM,LVL2] [--droop SCALE,YOUNG,OLD,SAG]
 //       [--hangs N (the first N low limbs, 4)]
 //
 // The flags set the growth past the habit (trees::Growth, task 117; all off by default, as
-// the light tuner's --tree-elbows, --tree-gravity, --tree-shed, --tree-plates, --tree-tilt
-// and --tree-bend).
+// the light tuner's --tree-elbows, --tree-gravity, --tree-shed, --tree-plates, --tree-tilt,
+// --tree-bend, --tree-elbow-plane, --tree-limb-angle and --tree-hanging-twigs).
 //
 // One tree-NAME-whole.bin and -culled.bin for each low limb (rooms::WHOLE_HANGS), its shadow
 // shadow-NAME.grey and times in times.txt; the frame's eyes and windows for the default.
@@ -97,6 +102,13 @@ fn has_flag(args: u8[:][>..]&, name: const u8[:]) -> bool {
     return false;
 }
 
+fn flag_str(args: u8[:][>..]&, name: const u8[:], fallback: const u8[:]) -> const u8[:] {
+    for a, i in args {
+        if a == name && i + 1 < args.len { return args[i + 1]; }
+    }
+    return fallback;
+}
+
 fn line3(out: u8[>..]&, name: const u8[:], v: float3) { format(out, name, " ", v.x, " ", v.y, " ", v.z, "\n"); }
 
 fn main() {
@@ -109,7 +121,14 @@ fn main() {
     let v = rooms::shell_tree_view(r, s);
     let spec = rooms::tree_spec(rooms::shell_tree(r));
     let w = rooms::whole_tree(r, s);
+    let species = flag_str(args, "--species", "maple");
+    let preset = flag_str(args, "--preset", "");
+    let skeleton_only = has_flag(args, "--skeleton-only");
     var growth = trees::Growth { .. };
+    if preset == "plates" { growth = trees::GROWTH_MAPLE_PLATES; }
+    else if preset == "grav-shed" { growth = trees::GROWTH_GRAVITY_SHED; }
+    else if preset == "baseline" { growth = trees::GROWTH_BASELINE; }
+    else if preset.len > 0 { abort(str("unknown --preset: ", preset)); }
     growth.elbows = numbers(args, "--elbows", growth.elbows);
     growth.gravity = numbers(args, "--gravity", float4 { growth.gravity, 0.0, 0.0, 0.0 }).x;
     let shed = numbers(args, "--shed", float4 { growth.shed.x, growth.shed.y, 0.0, 0.0 });
@@ -118,21 +137,41 @@ fn main() {
     growth.tilt = numbers(args, "--tilt", growth.tilt);
     let bend = numbers(args, "--bend", float4 { growth.bend.x, growth.bend.y, 0.0, 0.0 });
     growth.bend = float2 { bend.x, bend.y };
-    let hangs = numbers(args, "--hangs", float4 { 4.0, 0.0, 0.0, 0.0 }).x as i64;
+    growth.elbow_plane = numbers(args, "--elbow-plane", float4 { growth.elbow_plane, 0.0, 0.0, 0.0 }).x;
+    growth.limb_angle = numbers(args, "--limb-angle", growth.limb_angle);
+    growth.hanging_twigs = numbers(args, "--hanging-twigs", growth.hanging_twigs);
+    growth.pipe = numbers(args, "--pipe", growth.pipe);
+    growth.wander = numbers(args, "--wander", growth.wander);
+    growth.crown_profile = numbers(args, "--crown-profile", growth.crown_profile);
+    growth.hierarchy = numbers(args, "--hierarchy", growth.hierarchy);
+    growth.clear = numbers(args, "--clear", growth.clear);
+    growth.climb = numbers(args, "--climb", growth.climb);
+    growth.droop = numbers(args, "--droop", growth.droop);
+    let has_seed = has_flag(args, "--seed");
+    let seed_override = numbers(args, "--seed", float4 { 11.0, 0.0, 0.0, 0.0 }).x;
+    let hangs = if skeleton_only || species == "oak" { 1 } else { numbers(args, "--hangs", float4 { 4.0, 0.0, 0.0, 0.0 }).x as i64 };
     var times: u8[>..] = [];
-    // old-leader, the user's pick, with each of its low limbs (rooms::WHOLE_HANGS).
+    // old-leader, the user's pick, with each of its low limbs (rooms::WHOLE_HANGS);
+    // or the open-grown oak (--species oak).
     for name, k in rooms::WHOLE_HANGS {
         guard k < hangs else { break; }
-        var wk = rooms::whole_tree(r, s, rooms::WHOLE_OLD_LEADER, k);
+        var wk = if species == "oak" { trees::oak_whole() }
+                 else if species == "maple" { rooms::whole_tree(r, s, rooms::WHOLE_OLD_LEADER, k) }
+                 else { abort(str("unknown --species: ", species)); rooms::whole_tree(r, s, rooms::WHOLE_OLD_LEADER, k) };
+        if has_seed { wk.seed = seed_override; }
         wk.growth = growth;
         var t = trees::Tree { .. };
         var t0 = clock();
         trees::grow_whole(t, wk, v, sight, false);
         let whole_ms = (clock() - t0) * 1000.0;
-        print(name, " whole: ", t.segments.len, " segments, ", t.limbs.len, " limbs (", trees::limbs_at(t, 0), " ",
+        print(species, " ", name, " whole: ", t.segments.len, " segments, ", t.limbs.len, " limbs (", trees::limbs_at(t, 0), " ",
               trees::limbs_at(t, 1), " ", trees::limbs_at(t, 2), " ", trees::limbs_at(t, 3), " ", trees::limbs_at(t, 4), "), ",
               t.cards.len, " leaves, ", whole_ms, " ms");
         write_tree(str(dir, "/tree-", name, "-whole.bin")[..], t);
+        if skeleton_only {
+            format(times, name, " ", whole_ms, "\n");
+            continue;
+        }
         var c = trees::Tree { .. };
         t0 = clock();
         trees::grow_whole(c, wk, v, sight, true);
@@ -159,6 +198,7 @@ fn main() {
         }
     }
     guard write_file(str(dir, "/times.txt")[..], times[..]) else { abort("could not write the times"); }
+    if skeleton_only { return; }
 
     // The bent leaves' meshes, as the leaves' vertex shader reads them.
     var shapes: float4[>..] = [];
@@ -272,17 +312,20 @@ fn main() {
         write_wood(str(dir, "/wood.bin")[..], verts, indices, m.tube_indices);
     }
 
-    // The bark's age layers (trees::bark_layers, task 117), level 0 of each texture.
+    // The maple bark's age layers (trees::bark_maple, task 132), level 0 of each texture.
     var heights:  u8[>..] = [];
     var cavities: u8[>..] = [];
-    var best_ms:  f64     = 1e9;
+    var details:  u8[>..] = [];
+    let bn = trees::BARK_W * trees::BARK_H * 4;
+    var maple_ms: f64 = 1e9;
     for k in 5 {
         t0 = clock();
-        trees::bark_layers(heights, cavities);
-        best_ms = min(best_ms, (clock() - t0) * 1000.0);
+        trees::bark_maple(heights, cavities, details);
+        maple_ms = min(maple_ms, (clock() - t0) * 1000.0);
     }
-    print("bark layers: ", trees::BARK_W, " x ", trees::BARK_H, ", ", trees::BARK_LAYERS, " ages, ", best_ms, " ms (best of 5)");
-    let bn = trees::BARK_W * trees::BARK_H * 4;
-    guard write_file(str(dir, "/bark-height.rgba")[..], heights[0..bn]) && write_file(str(dir, "/bark-cavity.rgba")[..], cavities[0..bn])
-        else { abort("could not write the bark"); }
+    print("bark maple: ", trees::BARK_W, " x ", trees::BARK_H, ", ", trees::BARK_LAYERS, " ages and the detail, ", maple_ms,
+          " ms (best of 5)");
+    guard write_file(str(dir, "/maple-height.rgba")[..], heights[0..bn]) && write_file(str(dir, "/maple-cavity.rgba")[..], cavities[0..bn])
+          && write_file(str(dir, "/maple-detail.rgba")[..], details[0..bn])
+        else { abort("could not write the maple bark"); }
 }

@@ -602,10 +602,10 @@ struct TreeGpu {
     tube_count:   i64,
     ribbon_first: i64,
     ribbon_count: i64,
-    bark:         Texture,
-    // The bark's age layers (trees::bark_layers, tree_bark): the height and the cavity.
+    // The maple bark's age layers (trees::bark_maple): height, cavity, and detail.
     bark_height: Texture,
     bark_cavity: Texture,
+    bark_detail: Texture,
     tube:        Pipeline,
     ribbon:      Pipeline,
     hdr_tube:    Pipeline,
@@ -625,7 +625,7 @@ struct TreeGpu {
     layers:   float4,
     made_for: float4[TREE_GEOMETRY_KEY],
     ms:       f64,
-    bark_ms:  f64,      // the age layers' growth (trees::bark_layers), once
+    bark_ms:  f64,      // the maple bark's growth (trees::bark_maple), once
     // The card (tree_card): its picture, RGBA16F with its mips; the pipelines drawing the
     // geometry into it and drawing it in the view out's place, 8-bit (the mirror's too) and
     // HDR; where it is in the tree's frame (tree_card_place: the eye and the plane's depth,
@@ -3533,8 +3533,10 @@ fn lace_or_stand_in(g: Gpu&) -> Texture { if g.lace_mask.id != 0 { g.lace_mask }
 fn tree_key(g: Gpu&) -> float4[11] {
     let r = tree_room(g);
     let v = tree_view_of(g);
-    return [r.tree, r.crown, r.foliage, r.leaves, r.window, r.panes, r.opening, r.key, float4 { r.tree_blur, 0.0, 0.0, 0.0 },
-            float4 { r.species, if tree_grown_whole { 1.0 } else { 0.0 }, 0.0, 0.0 }, float4 { v.size.x, v.size.y, v.middle.x, v.middle.y }];
+    let tree_v = if tree_grown_whole && g.room_on { float4 { r.tree.x, g.room.tree.y, r.tree.z, r.tree.w } } else { r.tree };
+    let gk = if tree_grown_whole { trees::growth_key(tree_growth) } else { float2_0 };
+    return [tree_v, r.crown, r.foliage, r.leaves, r.window, r.panes, r.opening, r.key, float4 { r.tree_blur, 0.0, 0.0, 0.0 },
+            float4 { r.species, if tree_grown_whole { 1.0 } else { 0.0 }, gk.x, gk.y }, float4 { v.size.x, v.size.y, v.middle.x, v.middle.y }];
 }
 
 // The tree grown and its shadow drawn on the CPU, then put on the GPU with its mips:
@@ -3577,10 +3579,10 @@ fn bake_tree<O>(o: O&, g: Gpu&) {
     g.tree_ms = (clock() - t0) * 1000.0;
 }
 
-// The maple's growth past its habit (trees::Growth, task 117: broken leaders, the gravity
-// layer, shedding), all off as in the app until checked: the light tuner's --tree-elbows,
-// --tree-gravity and --tree-shed.
-var tree_growth = trees::Growth { .. };
+// The maple's growth past its habit (trees::Growth, task 117 / 133): candidate 5 by default
+// (gravity 1, mild shedding 0.3, shoot-tip plates without nudge, October tilts, bent blades),
+// tunable live in light_tune's Tree section or via --tree-preset / --tree-*.
+var tree_growth = trees::GROWTH_MAPLE_PLATES;
 
 // The old maple as the shell grows it, with tree_growth.
 fn whole_tree_of(g: Gpu&) -> trees::Whole {
@@ -3632,18 +3634,18 @@ var tree_twig_px: f32 = 1.0;
 var tree_spread:  f32 = 0.15;
 var tree_tint = float4 { 0.2, 1.0, 1.0, 0.6 };
 
-// The maple's wood (task 117's step three), each part off as in the app until checked: the
-// bark from the age layers grown at startup (trees::bark_layers) in place of the first tile,
-// its relief's strength (1 true slopes); the light wrapped past the terminator as if
-// scattered under the bark (0 none) and Oren-Nayar's roughness (0 Lambert's); the junctions
-// (collars, the parent's swell and ridge, the grain round each foot, caps on the ends) and
-// the flare with its roots (trees::WoodShape). The light tuner's --tree-bark, --tree-relief,
-// --tree-scatter, --tree-rough, --tree-junctions and --tree-roots.
-var tree_bark = false;
+// The maple's bark (task 132) and wood shape (task 117): trees::bark_maple is always used,
+// with relief 1, Oren-Nayar roughness 0.82, moss 0.65, detail/albedo/lichen 1, specular 0,
+// and scatter 0 (shoots only) as the chosen defaults; light_tune keeps each knob tunable.
 var tree_relief:  f32 = 1.0;
 var tree_scatter: f32 = 0.0;
-var tree_rough:   f32 = 0.0;
-var tree_wood = trees::WoodShape { .. };
+var tree_rough:   f32 = 0.82;
+var tree_moss:    f32 = 0.65;
+var tree_detail:  f32 = 1.0;
+var tree_albedo:  f32 = 1.0;
+var tree_lichen:  f32 = 1.0;
+var tree_spec:    f32 = 0.0;
+var tree_wood = trees::WoodShape { junctions: true, roots: true, .. };
 
 // The wind on the tree's geometry (task 107's T4; shaders::TREE_WIND, TREE_FLUTTER): off
 // (still, the app's), or the shadow's field moving it, each leaf also turning about its stalk
@@ -3655,7 +3657,8 @@ var tree_wind = false;
 var tree_flutter = float2 { 6.0, 9.0 };
 
 // The tree's block (shaders::TREE_HEAD), for a pass of `samples` samples a pixel.
-struct TreeBlock { origin: float4, light: float4, look: float4, depth: float4, tint: float4, layers: float4, bark: float4, matte: float4 }
+struct TreeBlock { origin: float4, light: float4, look: float4, depth: float4, tint: float4, layers: float4, bark: float4, matte: float4,
+                   skin: float4 }
 fn tree_block(g: Gpu&, samples: i32) -> TreeBlock {
     let o = rooms::tree_origin(g.room);
     // The projection's depth as A - B / d (d the distance along the view), from the view's
@@ -3671,27 +3674,23 @@ fn tree_block(g: Gpu&, samples: i32) -> TreeBlock {
     let squeeze = (1.0 - keep - from) / max(a - from, 1e-6);
     return TreeBlock { model3d::f4(o, samples), tree_light, float4 { g.room.outside, tree_shade, tree_spread, tree_twig_px },
                        float4 { from, squeeze, radians(tree_flutter.x), tree_flutter.y }, tree_tint, g.tree.layers,
-                       float4 { if tree_bark { 1.0 } else { 0.0 }, tree_relief, trees::bark_age_scale(), trees::bark_age_from() },
-                       float4 { tree_scatter, tree_rough, 0.0, 0.0 } };
-}
-
-// The tubes' two bark textures (TREE_WOOD_FRAG's slots 0 and 1): the age layers' height and
-// cavity with tree_bark once made, else the first tile in both.
-fn tree_bark_textures(g: Gpu&) -> Texture, Texture {
-    if tree_bark && g.tree.bark_height.id != 0 { return g.tree.bark_height, g.tree.bark_cavity; }
-    return g.tree.bark, g.tree.bark;
+                       float4 { 1.0, tree_relief, trees::bark_age_scale(), trees::bark_age_from() },
+                       float4 { tree_scatter, tree_rough, tree_moss, 0.0 }, float4 { tree_detail, tree_albedo, tree_lichen, tree_spec } };
 }
 
 // Whether the tree's geometry is drawn: with the view out, once grown, where its card isn't
 // drawn in its place.
 fn tree_drawn(g: Gpu&) -> bool { tree_draw != TREE_OFF && outside_shown(g) && g.tree.wood_vb.id != 0 && !tree_card_in_view(g) }
 
-// What the tree's geometry is grown and lit from: the room's key and tree, the shell's table.
-let TREE_GEOMETRY_KEY = 5;
+// What the tree's geometry is grown and lit from: the room's key and tree, the shell's table,
+// and the tree's growth and wood shape settings.
+let TREE_GEOMETRY_KEY = 6;
 fn tree_geometry_key(g: Gpu&) -> float4[TREE_GEOMETRY_KEY] {
     let r = g.room;
     let t = room_shell::LIBRARY.table;
-    return [r.key, r.window, r.tree, r.foliage, float4 { t.x, t.y, tree_draw, trees::wood_shape_key(tree_wood) + (if tree_bark { 8.0 } else { 0.0 }) }];
+    let gk = trees::growth_key(tree_growth);
+    return [r.key, r.window, r.tree, r.foliage, float4 { t.x, t.y, tree_draw, trees::wood_shape_key(tree_wood) },
+            float4 { gk.x, gk.y, 0.0, 0.0 }];
 }
 
 // The tree grown whole and made into its meshes and leaf cards (all drawn), lit by its
@@ -3707,32 +3706,23 @@ fn tree_geometry<O>(o: O&, g: Gpu&) {
     for i in TREE_GEOMETRY_KEY { if !same4(key[i], g.tree.made_for[i]) { same = false; } }
     guard !same else { return; }
     let t0 = clock();
-    if g.tree.bark.id == 0 {
-        var px: u8[>..] = [];
-        trees::bark_tile(px);
-        let mips = trees::mips_of(trees::BARK_W, trees::BARK_H);
-        g.tree.bark = o.gpu_sampled(trees::BARK_W, trees::BARK_H, mips, RGBA8);
-        var at = 0;
-        for level in mips {
-            let n = (trees::BARK_W >> level) * (trees::BARK_H >> level) * 4;
-            o.gpu_upload(g.tree.bark, level, px[at..at + n]);
-            at += n;
-        }
-    }
-    if tree_bark && g.tree.bark_height.id == 0 {
+    if g.tree.bark_height.id == 0 {
         var heights:  u8[>..] = [];
         var cavities: u8[>..] = [];
+        var details:  u8[>..] = [];
         let b0 = clock();
-        trees::bark_layers(heights, cavities);
+        trees::bark_maple(heights, cavities, details);
         g.tree.bark_ms = (clock() - b0) * 1000.0;
         let mips = trees::mips_of(trees::BARK_W, trees::BARK_H);
         g.tree.bark_height = o.gpu_sampled(trees::BARK_W, trees::BARK_H, mips, RGBA8);
         g.tree.bark_cavity = o.gpu_sampled(trees::BARK_W, trees::BARK_H, mips, RGBA8);
+        g.tree.bark_detail = o.gpu_sampled(trees::BARK_W, trees::BARK_H, mips, RGBA8);
         var at = 0;
         for level in mips {
             let n = (trees::BARK_W >> level) * (trees::BARK_H >> level) * 4;
             o.gpu_upload(g.tree.bark_height, level, heights[at..at + n]);
             o.gpu_upload(g.tree.bark_cavity, level, cavities[at..at + n]);
+            o.gpu_upload(g.tree.bark_detail, level, details[at..at + n]);
             at += n;
         }
     }
@@ -3948,11 +3938,11 @@ fn tree_card_block(g: Gpu&) -> TreeCardBlock {
 }
 
 // What the card is drawn from: the tree as grown, its light and look, the sun's way.
-let TREE_CARD_KEY = 9;
+let TREE_CARD_KEY = 10;
 fn tree_card_key(g: Gpu&) -> float4[TREE_CARD_KEY] {
     let m = g.tree.made_for;
     let b = tree_block(g, 1);
-    return [m[0], m[1], m[2], m[3], m[4], b.light, b.look, b.tint, g.frame.light_dir];
+    return [m[0], m[1], m[2], m[3], m[4], m[5], b.light, b.look, b.tint, g.frame.light_dir];
 }
 
 // The card drawn again when what it is drawn from changed: before a draw, outside a pass,
