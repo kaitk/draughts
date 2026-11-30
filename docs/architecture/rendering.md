@@ -850,7 +850,8 @@ it) and a CPU tracer for points and probes (`tools/path_trace.goose`).
   what it stops on into the room and the rest back. In the bake each band of a panel throws
   that share into the room and the rest toward its window, from the sky its panel sees
   through the niche's outline and the sun that falls on it; a line along the wall at a slant
-  crosses its folds more than once. The props read nine-harmonic probes; the board reads the
+  crosses its folds more than once. The props read nine-harmonic probes, each probe's bands
+  narrowed just enough that its light goes below zero in no direction; the board reads the
   props' probes.
 - **The materials.** Varnish and wax are clear coats (Fresnel 0.04, the sun's lobe at the
   coat's roughness, the room's light along the reflection). The wallpaper's print is a metal
@@ -864,7 +865,10 @@ it) and a CPU tracer for points and probes (`tools/path_trace.goose`).
   map holds no view out: where a ray from the surface reaches a window's glass through its
   niche, the view's light is added there, and on the walls a ray into a niche that misses
   the glass meets its reveal, sill or head, and a ray past a lace panel sees the cloth and
-  what it lets through. The niche's lining is lit by the shares of its view the glass, the
+  what it lets through. On the walls each window, its glass and its lace count by the share
+  of the lobe's footprint they cover (the lobe's width at that distance, stretched along the
+  wall at a slant), the glass's share narrowed by the reveals, its view the outside's by
+  direction through both panes at the ray's incidence. The niche's lining is lit by the shares of its view the glass, the
   niche's mouth and the lining across fill (`niche_lining`): the window's light through
   both panes at the glass's angle and past the box window's cavity, the room's from the
   probe at the mouth, and the sun through both casements as the point sees it. On the coated floor the view's light

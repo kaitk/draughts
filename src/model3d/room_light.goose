@@ -1169,14 +1169,47 @@ fn props_band(g: Gathered&) -> float3[5] {
 // Probe (iz, x: the atlas's column) of the props' atlas from g, before its settle.
 fn put_props(props: f32[:], iz: i64, x: i64, g: Gathered&) {
     let band = props_band(g);
-    let all: float3[9] = [g.c, float3 { g.dr.x, g.dg.x, g.db.x }, float3 { g.dr.y, g.dg.y, g.db.y },
+    var all: float3[9] = [g.c, float3 { g.dr.x, g.dg.x, g.db.x }, float3 { g.dr.y, g.dg.y, g.db.y },
                           float3 { g.dr.z, g.dg.z, g.db.z }, band[0], band[1], band[2], band[3], band[4]];
+    narrow_ringing(all);
     for k in 9 {
         for ch in 3 {
             let f = 3 * k + ch;
             props[4 * ((f / 4 * NZ + iz) * ATLAS_W + x) + f % 4] = if ch == 0 { all[k].x } else if ch == 1 { all[k].y } else { all[k].z };
         }
     }
+}
+
+// Three bands ring: one light's clamped cosine through them is 0.04 of it below zero 122
+// degrees away, so a face turned from a bright window read that window's light below zero,
+// clamped per colour in the shader to a dark red band (the chairs' seat sides under the roll,
+// task 122, build/notes/chair-sides/). Each probe's first band is narrowed by 1 - s/2 and its
+// second by 1 - s with the least s that keeps its light at least zero toward each of
+// RING_DIRS directions; at s = 1 no light can go below zero. Probes that don't ring keep
+// their bands.
+let RING_DIRS = 64;
+fn narrow_ringing(all: float3[9]&) {
+    var s: f32 = 0.0;
+    for i in RING_DIRS {
+        // Spread evenly over the sphere (a Fibonacci spiral).
+        let y = 1.0 - (2 * i + 1) as f32 / RING_DIRS as f32;
+        let r = sqrt(max(1.0 - y * y, 0.0));
+        let a = i as f32 * 2.3999632;
+        let d = float3 { r * cos(a), y, r * sin(a) };
+        let first = all[1] * d.x + all[2] * d.y + all[3] * d.z;
+        let second = all[4] * (d.x * d.x - d.z * d.z) + all[5] * (d.y * d.y - d.z * d.z) + all[6] * (d.x * d.y) + all[7] * (d.x * d.z)
+                   + all[8] * (d.y * d.z);
+        // The light toward d is f - s (first / 2 + second), f the light as gathered.
+        let f = all[0] + first + second;
+        let drop = first * 0.5 + second;
+        if f.x < 0.0 && drop.x < 0.0 { s = max(s, f.x / drop.x); }
+        if f.y < 0.0 && drop.y < 0.0 { s = max(s, f.y / drop.y); }
+        if f.z < 0.0 && drop.z < 0.0 { s = max(s, f.z / drop.z); }
+    }
+    guard s > 0.0 else { return; }
+    s = min(s, 1.0);
+    for k in 1..4 { all[k] = all[k] * (1.0 - 0.5 * s); }
+    for k in 4..9 { all[k] = all[k] * (1.0 - s); }
 }
 
 // The direction turned along each near face's normal so that the constant and the

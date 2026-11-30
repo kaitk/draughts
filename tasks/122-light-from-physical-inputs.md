@@ -74,6 +74,29 @@ toward the windows 1.01, down 0.93, up 0.90, away from the window wall 0.77.
   ceiling's and the hall wall's cells). A second bounce (`--bounces 2`, about 20 ms) took
   away 0.79 → 0.84, up 0.90 → 0.99, down 0.94 → 0.98, toward the windows 1.01 → 1.07: a
   quarter of the gap, not made the default. The rest not found.
+- The chairs' seat sides (2026-11-29, `build/notes/chair-sides/`, views `--plan-eye
+  3.85,4.65,0.95 --plan-at 3.55,5.55,0.42 --fov 34` and `5.25,4.6,1.15` → `5.25,6.0,0.4`
+  `--fov 40`): the dark red band under the roll and the front corner's blot were the props'
+  L2 probes ringing below zero, fixed (`narrow_ringing`): the roll 0.85 → 0.99 and 0.52 → 0.88
+  of Cycles, the sides 0.97 → 1.32 and 0.57 → 0.71, the top 0.96 → 1.00 and 1.00 → 1.01. Left:
+  the near chair's faces toward the room and the table too light and too blue (side B/R 0.14
+  against Cycles' 0.09; the apron 2.2 times, the back's front pad 1.7 times, its G and B 2 to
+  3 times, R 1.1 to 1.7), the far chair's side 0.71; a longer reach for the props' own
+  occlusion (1 m) darkened all of it alike and left the colour.
+  Against the tracer at the near chair's faces (`build/notes/chair-sides/`, second section):
+  the side 0.96, the rail 0.97, the front pad 1.70 of its light, B/R 1.6 to 2.4 times its.
+  In free air, facing away from the windows, the narrowed L2 is 0.89 of the tracer at the
+  median (×1.46 error, ×8.1 before) but 1.58 times as blue: the windows' sky spread by three
+  bands. The pad faces the table, which hides the windows; the open part dims every direction alike.
+  The user's call (2026-11-29): `narrow_ringing` stays as it is for now. Open, two fixes:
+  - The blue on prop faces turned from the windows (B/R ×1.58 in free air): the windows' sky
+    out of the props' L2 and added per pixel, each window's glass an area light past the
+    props' occlusion (a few ALU and three rectangles a pixel in `TABLE_FRAG`, which reads 18
+    texels already; a decision change). Cheaper and partial: the narrowing driven by green
+    alone, B/R ×1.33 but those faces' light 0.77 of the tracer (×1.67 error).
+  - The front pad by the table 1.7 times the tracer's: occlusion by direction (a cone from
+    the props' bake, a direction and an angle a vertex, 4 more floats) in place of one open
+    part. Later.
 - The chairs' wood 0.56 to 0.70 of Cycles' light (up 0.31), the tracer against Cycles by
   task 120's measure, below its 0.8 to 1.6 in the props' shade; the table's top away from
   the window 0.57, its base 0.64 to 0.86.
@@ -101,7 +124,14 @@ toward the windows 1.01, down 0.93, up 0.90, away from the window wall 0.77.
   call; the sunlit table top paler than Cycles' (AgX's shoulder).
 - The blind review's regressions (2026-11-29), open for another session:
 - The grazing view under a window runs bright, 1.29 times overall: shutter paint 1.75, stone sill 1.66, chairs 1.86 to 2.00, niche plaster 5.7.
-- The ceiling by the windows overshoots: the menu view's top strip 3.23 times, the niche arch in the lace view 1.94.
+  Measured again on e13e850b (2026-11-29, `build/notes/grazing-window/`): 1.39 overall, the
+  sill 1.79, the shutters 1.75, the reveal behind the leaves 5.6 of Cycles; the tracer agrees
+  with Cycles there (0.68 to 0.92). The niche's lining reads the L1 probes 0.15 m out in the
+  open niche, two to four times the light the shaded surface gets (the reveal 0.020 against 0.59,
+  the sill 0.22 against 0.89, the leaf's front 0.14 against 0.67); no settle or `on_layer` in the
+  niches. Fix waiting on a call: the lining lit from `niche_lining` with the leaves' cover, or
+  faces settled in the niches. The chairs there (1.9 of the tracer) are the props' probes.
+- The ceiling by the windows overshoots: the menu view's top strip 3.23 times, the niche arch in the lace view 1.94. Its window patches and block edges were the walls' reflection of the window wall (task 131, fixed 2026-11-29: looking up at it from the room 1.05 → 0.98 of Cycles', its diffuse alone 0.93); the menu view's strip not measured again.
 - The paper and oak under the window in the menu view dark (0.65, 0.80); the paper bluer than Cycles' in the window-wall view (B/R 0.25 against 0.09).
 - The tie-back cord 3.03 times and grey-taupe instead of warm brown.
 - The table's top from afar 3.07 times.
@@ -112,7 +142,7 @@ toward the windows 1.01, down 0.93, up 0.90, away from the window wall 0.77.
 
 ## Handover
 
-1. The blind review's regressions (Open), in another session.
+1. The blind review's regressions (Open), the grazing view under a window first.
 2. The chairs' wood and the walls facing away from the window wall, against the tracer.
 3. The paper's print at the room and low views, then the wainscot's panel edges.
 4. The board's colours under the light grade, measured again before any change.

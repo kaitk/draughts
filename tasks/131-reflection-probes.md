@@ -62,7 +62,13 @@ this file's history (e591a1cb's file has them all). `--refl off` gives the box b
   shift by the reflection's gradients) cost 0.3 ms looking down at 1440p and moved the
   picture further from the per-pixel version, not nearer (the room view 61,240 pixels over 8,
   up to 72 levels, against the smooth sheen's 10,391; the corner 7,631 against 379), the
-  shift also moving the floor point and crossing the map's edges. Per pixel costs 4 ms.
+  shift also moving the floor point and crossing the map's edges. Per pixel costs 4 ms. With
+  Cycles' floor given the app's tilt (the export's film normal, each plank's tilt and cup) the
+  user compared, in the tuner, the smooth sheen and one scaled per pixel by the lobe toward the
+  view out's main direction with the tilted normal over the flat one (+0.07 ms looking down at
+  1440p, no spills; the room +0.75 ms, ±0.75), and picked the smooth one: no difference to see,
+  simpler, as Cycles (2026-11-29). Both kept only as patches in that session's scratch folder
+  (`scalepatch.py`, `cycles-tilt.patch`); page `build/notes/floor-speed/`.
 - The walls' pipeline spills 80 bytes from the window wall's reflection (`refl_seen`'s
   `refl_wall` and `refl_lace`; with `refl_look`'s box alone it spills nothing). The code is
   reachable, so no lean trim; the walls cost about 2.9 ms of the room view at 1440p. A cut
@@ -74,18 +80,58 @@ this file's history (e591a1cb's file has them all). `--refl off` gives the box b
 - The table's shader spills 272 bytes and the board's 400; the table's costs 2.45 ms in the
   table view at 1440p. Cutting it would split the table's draw into pipelines by material:
   parked, the user's choice.
+- Fixed (2026-11-29): an aliased, stepped dark shape stamped into the floor's sheen between
+  the rug and the windows (the user's screenshots `build/notes/floor-speed/img/found-2?.png`).
+  The view out cut each window's seen glass at the band the table's top or a seat hides,
+  keeping the larger part, and its share jumped where the part kept changed. Now each window's
+  light is scaled by the share of its seen glass the discs leave (`disc_hides`), continuous.
+  Floor glossy against Cycles: window 0.82 → 0.95 (tiles 0.88 → 0.76), low toward the glow
+  0.68 → 1.26 (0.75 → 0.68), the other five unchanged; cost within its spread (+0.58 ±0.48 ms
+  looking down at 1440p, timed with the user's tuner open), no new spills.
+- Fixed (2026-11-29): the wallpaper's gold print as mirror gold (three tall bands of reflected
+  windows on the stove wall, `build/notes/floor-speed/img/found-21.png`) and the ceiling by the
+  windows with three bright patches and hard-edged blocks (the user's screenshot, in
+  `build/notes/wallpaper-gold/img/`). Both from d359e472's `refl_wall`: the window wall's
+  outlines as soft as the lobe gave a window's whole light at half the lobe's width or more, the
+  view out's one mean colour through it, and the nearest window's outline and the middle ray's
+  face picked per pixel (the blocks). Cycles (`build/notes/wallpaper-gold/c/`, Glossy Direct is
+  the view out): the print a smooth glow toward the window side, its glossy 9.2 → 2.2 (×1000)
+  across the wall, Direct 0.2–1.2 of it; the ceiling's glossy 6% of its light, Direct 0. Now
+  each window, glass and lace by the share of the lobe's footprint (decision in
+  `docs/decisions/rendering.md`). The print over Cycles by strip from the window side (strips
+  1–9): before d359e472 0.35 0.57 0.74 0.82 0.95 1.02 1.08 1.16 1.17; at 01e97c77 0.60 0.53 0.71
+  0.70 0.32 0.34 0.37 0.41 0.43; now 0.73 0.54 0.46 0.37 0.37 0.38 0.39 0.41 0.43; The ceiling over Cycles: 0.79 before d359e472, 1.05 at 01e97c77 (blocks 0.90–1.22, a 1% step
+  between columns), now 0.98 (0.91–1.05, steps as Cycles'); the ceiling's diffuse alone 0.93,
+  its reflection 0.05 against Cycles' 0.06. The seven views' blocks against Cycles barely move
+  (lace view's pier 0.80 → 0.64 and 1.05 → 0.85, room 0.79 → 0.70 at its worst). Cost
+  (`mac_room_bench.py`, two rounds, 3840 × 2160): corner +0.8 ms, room +0.6, within the spread;
+  the first version, the lining looked up per window and side, cost +4.4 and +9.5. Left: the
+  print's reflection of the room 0.37–0.46 of Cycles' away from the windows and on the lace
+  view's pier, where Cycles' print sees the lit room near the wall (Glossy Indirect) brighter
+  than the map does; the brass's `refl_seen` takes the same footprint shares, not measured
+  against `build/notes/brass/` again. Page `build/notes/wallpaper-gold/`.
 - The bake's floor reads lighter and more orange than the room's.
 - The floor's diffuse light by the near window's wainscot is half Cycles' (task 122).
 - The blind review's regressions (2026-11-29), open for another session:
 - Brass from afar overshoots 2.4 times in the corner and room views (the door lever glints gold, Cycles' dim brown); the window hardware 2.6 times in the grazing view under a window.
+  Measured again with e13e850b (2026-11-29, the review's cameras and masks, `build/notes/brass-far/`): 2.37
+  and 2.40, unchanged. With the brass's environment off it is 0, so all of it is the map. Most of it is the
+  stove's warming-niche door (2.3 to 5.8 by tile; the curtain rods 1.0 to 2.6, the far door's lever 0.7).
+  Its reflection runs along the hall wall 9° down. Cycles meets the bookcase's end and plinth beside the
+  stove, in shade; the box-projected map meets the sunlit floor past it (panoramas from the door). Scaling
+  the map by the probes' light at the brass over at the map's middle: 2.40 → 2.19 only. Proposed, needs a
+  decision since the lookup is recorded as corrected to the room's box: the map's distance in its alpha
+  and the metals' lookup corrected against it in two or three steps.
 - Speckled brass hinges.
 
 
 ## Handover
 
-1. The brass's two points above, the view through the glass first.
-2. Step 4 for the other materials, removing each one's box code.
-3. Step 5.
+1. The print's reflection of the room away from the windows (Open, 0.4 of Cycles'), with
+   task 122's chair sides.
+2. The brass's two points above, the view through the glass first.
+3. Step 4 for the other materials, removing each one's box code.
+4. Step 5.
 
 ## Acceptance criteria
 

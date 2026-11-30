@@ -2492,6 +2492,16 @@ to be is in tasks 042, 059, 071, 081, and 086.
   low-end Android tier takes the props' light as a colour a vertex (task 120), so L2 costs
   it only at the bake. To revisit when optimizing: the props' 18 texel reads a pixel
   against L1's 6, and whether the walls need L2 after all. Rejected for now: L2 everywhere.
+- The props' probes narrowed where they ring (2026-11-29, task 122, `build/notes/chair-sides/`;
+  `room_light::narrow_ringing`): three bands of one light's clamped cosine go 0.04 of it below
+  zero 122° away, so a face turned from the windows read their light below zero, clamped per
+  colour to a dark red band under the chairs' seat rolls and a blot at a front corner. Each
+  probe's first band is scaled by 1 - s/2 and its second by 1 - s with the least s that keeps
+  its light at least zero toward 64 directions (half the probes need some, median s 0.15). The
+  seat's roll 0.52 → 0.88 and 0.85 → 0.99 of Cycles, its sides 0.57 → 0.71 and 0.97 → 1.32 in the
+  two chair views; the close, low and reference views' blocks move 1.000 at the median, 0.18
+  stops at most. Rejected: one window for every probe (it blurs the probes that don't ring),
+  and the bands left as gathered with the shader's clamp alone.
 - One camera under `--light physical`: AgX (a degree-8 fit to Blender's, within 1.5 levels
   of it on Cycles' pictures) at an exposure metered once at the bake, the room's surfaces'
   log-average to 0.18 (2026-11-26, task 122). Replaces the old toe and shoulder with their
@@ -2639,6 +2649,28 @@ to be is in tasks 042, 059, 071, 081, and 086.
   0.51–0.95 → 0.73–0.97; the floor's glossy toward the windows 4.8 → 3.6 (window), 6.3 → 4.3
   (low toward the glow), 3.6 → 2.0 (corner), 1.7 → 0.8 (low along the wall); about 1 to 2 ms a
   frame at 3840 × 2160 on the Mac.
+- The window wall in a rough reflection takes each window by the share of the lobe's footprint
+  it covers (2026-11-29, task 131; ROOM_FRAG's `refl_wall`, `refl_lace`, `lobe_spread`,
+  `niche_cover`): replaces the outlines as soft as the lobe, which gave a window's whole light at
+  half the lobe's width or more and kept it where the middle ray met the wall alone. The user saw
+  the wallpaper's print as mirror gold (three tall bands of reflected windows on the stove wall)
+  and three bright patches with hard-edged blocks on the ceiling by the windows; Cycles shows
+  neither (the print a smooth glow toward the window side, the ceiling's glossy 6% of its light,
+  none of it the view out). The footprint is alpha times the distance across, stretched along the
+  wall as slant as the ray meets it; each window's share is its overlap with the niche's outline
+  at the face and, at the glass, with the face's outline moved by the ray's slant, so the reveals
+  hide the glass; every window counts, not the nearest, and the niche and the lace count wherever
+  the ray meets the box, so nothing ends at a midpoint or a corner. The view out is the outside's
+  by direction through the glazing (`outside_map`, now also the walls'), through both panes'
+  Fresnel at the ray's incidence; the lining is looked up once, in the niche with the largest
+  share, at its sides' middles once the footprint is as wide as the niche (the light volume's
+  cells change sharply between and inside the niches), its sun's patch blurred by the footprint.
+  The stove wall's print from the window end (build/notes/wallpaper-gold/), over Cycles' by strip
+  from the window side: 0.60 0.53 0.71 0.70 0.32 0.34 0.37 0.41 0.43 → 0.73 0.54 0.46 0.37 0.37
+  0.38 0.39 0.41 0.43, the bands gone (largest strip over smallest 9.4 → 5.4, Cycles' 3.2); the
+  ceiling by the windows 1.05 (blocks 0.90–1.22) → 0.98 (0.91–1.05), its steps gone. Cost within
+  the batch's spread (corner +0.8, room +0.6 ms at 3840 × 2160). Left: the print's reflection of
+  the room 0.4 of Cycles' away from the windows (the map near a wall).
 - The chairs' seats in the bake (2026-11-29, task 122; `room_light::chair_seats`,
   `under_chairs`, under `--light physical`): each seat a disc of 0.21 m at 0.44 m, placed at
   each bake from `mesh::CHAIRS` through the room's frame, hides the sky, the cells and the
