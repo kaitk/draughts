@@ -558,8 +558,10 @@ struct Gpu {
     park_leaf:    Texture,
     park_nrm:     Texture,
     park_tile_ms: f64,
-    books_off:    bool,
-    book_fade:    f32,
+    // Near-ground 3D instanced grass tufts and curled autumn maple leaves (task 134, step 3).
+    near_ground: NearGroundGpu,
+    books_off:   bool,
+    book_fade:   f32,
     // The scene drawn under the screen's size (scene_size_of): its RGBA8 target at that
     // size, made again for another, and its pipelines up to the screen, bilinear and
     // Catmull-Rom (shaders::UPSCALE_FRAG), made the first time it is drawn so.
@@ -677,6 +679,18 @@ struct GroveGpu {
     species_bounds: float4[4],
     species_height: f32[4],
     bake_ms:        f64,
+}
+
+struct NearGroundGpu {
+    grass_buf:   Buffer,
+    leaf_buf:    Buffer,
+    grass_count: i64,
+    leaf_count:  i64,
+    grass:       Pipeline,
+    hdr_grass:   Pipeline,
+    leaf:        Pipeline,
+    hdr_leaf:    Pipeline,
+    table_for:   float2,
 }
 
 struct GroveBakeBlock {
@@ -2065,6 +2079,9 @@ fn room_surfaces<O>(o: O&, g: Gpu&) {
     if g.glass_tile.id == 0 { put_glass_tile(o, g); }
     if g.brass_tile.id == 0 && room_shell::box_window_on { put_brass_tile(o, g); }
     if g.park_grass.id == 0 && park_ground { put_park_ground(o, g); }
+    if park_ground && (g.near_ground.grass_buf.id == 0 || !same2(room_shell::LIBRARY.table, g.near_ground.table_for)) {
+        put_near_ground(o, g);
+    }
     bake_room_light(o, g);
     // The view out of the shell's windows, round its middle window: made once, and again
     // with the shell's mesh where the games table moved in the plan (the room's frame is the
@@ -2256,6 +2273,27 @@ fn put_park_ground<O>(o: O&, g: Gpu&) {
         at += n;
     }
     g.park_tile_ms = (clock() - t0) * 1000.0;
+}
+
+// Build and upload the near-ground 3D instanced grass tufts and autumn curled maple leaves
+// storage buffers once at room setup (zero per-frame allocation).
+fn put_near_ground<O>(o: O&, g: Gpu&) {
+    let ng .= g.near_ground;
+    if ng.grass_buf.id != 0 {
+        o.gpu_release_storage(ng.grass_buf);
+        if ng.leaf_buf.id != 0 { o.gpu_release_storage(ng.leaf_buf); }
+        ng.grass_buf = Buffer { 0 };
+        ng.leaf_buf = Buffer { 0 };
+    }
+    let centre = view_out::centre_of(room_shell::LIBRARY);
+    let phone = g.want_side > 0 && g.want_side <= model3d::PHONE_BAKE_SIDE;
+    var grass: float4[>..] = [];
+    ng.grass_count = view_out::near_grass_instances(centre, grass, phone);
+    if ng.grass_count > 0 { ng.grass_buf = o.gpu_storage(bytes_of(grass)); }
+    var leaves: float4[>..] = [];
+    ng.leaf_count = view_out::near_leaf_instances(centre, leaves, phone);
+    if ng.leaf_count > 0 { ng.leaf_buf = o.gpu_storage(bytes_of(leaves)); }
+    ng.table_for = room_shell::LIBRARY.table;
 }
 
 // The window hardware's brass tile made and put on the GPU with its mips.
@@ -4745,6 +4783,7 @@ var sun_veil: f32 = 1.0;
 // The light tuner's park on the ground (--park, model3d::view_out's lawn and cards, its own
 // shaders in TUNED_OUTSIDE and TUNED_OUTSIDE_HDR): the view out's mesh carries them.
 var park_ground = false;
+var park_leaves_on = true;
 
 fn room_views_on() -> bool { ssao_allowed && (ssao_view > 0 || sheen_look.w > 0.5 || planar_view == 1) }
 // The sun on the room's surfaces: x its saturation about its luminance there and in its

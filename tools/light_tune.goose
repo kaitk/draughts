@@ -1654,6 +1654,7 @@ fn tune<O>(r3d: O&) {
     let grove_flag = flag_value(argv, "--grove");
     let grove = if grove_flag > 0 { argv[grove_flag] != "off" } else { physical_early && season == looks::AUTUMN };
     render3d::grove_on = grove;
+    render3d::park_leaves_on = season == looks::AUTUMN && park != PARK_NO_LEAVES;
     if park > 0 {
         let part = if season != looks::AUTUMN && park == 1 { PARK_NO_LEAVES } else { park };
         render3d::park_ground = true;

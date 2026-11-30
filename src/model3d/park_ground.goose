@@ -346,3 +346,171 @@ fn ground_tiles(grass_out: u8[>..]&, leaf_out: u8[>..]&, nrm_out: u8[>..]&) {
     pack_albedo_mips(leaf, true, leaf_out);
     pack_normal_mips(nrm, ra, nrm_out);
 }
+
+// Near-ground 3D instanced grass tufts and curled Norway maple leaves (task 134, step 3):
+// built once at room setup into flat float4 arrays (zero per-frame allocation) for 2..12 m
+// outside the library windows, clustered around the hero maple's roots (-2.2, -7.6) and
+// along the house foundation so the close-by ground has real 3D silhouette and relief.
+let NEAR_HERO_X: f32 = -2.2;
+let NEAR_HERO_Z: f32 = -7.6;
+
+fn near_roll(seed: u64&) -> f32 {
+    seed = pg_mix(seed);
+    return ((seed >> 40) as f32) / 16777216.0;
+}
+
+// Smooth root-collar mound height (metres) around the hero maple trunk flare so 3D grass
+// tufts and fallen leaves wrap naturally over the trunk's base.
+fn near_mound_y(ax: f32, az: f32) -> f32 {
+    let dx = ax - NEAR_HERO_X;
+    let dz = az - NEAR_HERO_Z;
+    let d = sqrt(dx * dx + dz * dz);
+    return 0.11 * exp(-(d / 1.45) * (d / 1.45));
+}
+
+// Approximate sun visibility (0..1) on the near lawn: shaded under the hero maple crown
+// and close against the house wall.
+fn near_sun_vis(ax: f32, az: f32) -> f32 {
+    let dx = ax - NEAR_HERO_X;
+    let dz = az - NEAR_HERO_Z;
+    let d = sqrt(dx * dx + dz * dz);
+    let maple = 1.0 - 0.58 * exp(-(d / 5.5) * (d / 5.5));
+    let house = 0.55 + 0.45 * model3d::ease(1.5, 4.8, -az);
+    return clamp(maple * house, 0.25, 1.0);
+}
+
+// Build instanced 3D grass tufts (2 float4s each: pos+height_world, yaw+dryness+sun+phase).
+// Distributed uniformly across the near 1.6..12.5 m lawn (jittered grid + denser root collar
+// around the hero maple so the whole yard reads as continuous lawn). Returns tuft count.
+fn near_grass_instances(centre: float2, out: float4[>..]&, phone: bool = false) -> i64 {
+    out.resize(0, float4_0);
+    let metre = surfaces::METRE;
+    var seed: u64 = 31337;
+    var placed = 0;
+    // 1. Uniform jittered lawn grid across all three windows (x: -7.5..+7.5 m, out: 1.6..12.5 m).
+    let cols = if phone { 34 } else { 70 };
+    let rows = if phone { 22 } else { 48 };
+    let x0: f32 = -7.5;
+    let x1: f32 = 7.5;
+    let z0: f32 = 1.6;
+    let z1: f32 = 12.5;
+    let dx = (x1 - x0) / (cols as f32);
+    let dz = (z1 - z0) / (rows as f32);
+    for r in rows {
+        let rt = (r as f32 + 0.5) / (rows as f32);
+        for c in cols {
+            let ax = x0 + ((c as f32) + 0.1 + 0.8 * near_roll(seed)) * dx;
+            let out_m = z0 + ((r as f32) + 0.1 + 0.8 * near_roll(seed)) * dz;
+            let az = -out_m;
+            let hd = hypot(ax - NEAR_HERO_X, az - NEAR_HERO_Z);
+            if hd < 0.44 { continue; }
+            // Slightly taller near the house and maple roots, tapering gently toward 12.5 m.
+            let near_root = exp(-(hd / 2.6) * (hd / 2.6));
+            let near_wall = 1.0 - model3d::ease(1.6, 3.8, out_m);
+            let dist_fade = 1.0 - 0.35 * rt;
+            let h_m = (0.075 + 0.045 * near_roll(seed) + 0.065 * near_root + 0.045 * near_wall) * dist_fade;
+            let lift = near_mound_y(ax, az);
+            out.push(float4 { centre.x + ax * metre, LAWN_Y + lift * metre, centre.y + az * metre, h_m * metre });
+            out.push(float4 { near_roll(seed) * TAU, near_roll(seed), near_sun_vis(ax, az), near_roll(seed) });
+            placed++;
+        }
+    }
+    // 2. Extra root-collar tufts tightly wrapping the hero maple trunk flare (0.45..2.0 m).
+    let collar = if phone { 180 } else { 650 };
+    for i in collar {
+        let ang = near_roll(seed) * TAU;
+        let u = near_roll(seed);
+        let r = 0.45 + 1.55 * u * u;
+        let ax = NEAR_HERO_X + cos(ang) * r;
+        let az = NEAR_HERO_Z + sin(ang) * r;
+        if az > -1.55 { continue; }
+        let h_m = 0.11 + 0.11 * (1.0 - u) + 0.04 * near_roll(seed);
+        let lift = near_mound_y(ax, az);
+        out.push(float4 { centre.x + ax * metre, LAWN_Y + lift * metre, centre.y + az * metre, h_m * metre });
+        out.push(float4 { near_roll(seed) * TAU, near_roll(seed), near_sun_vis(ax, az), near_roll(seed) });
+        placed++;
+    }
+    return placed;
+}
+
+// Build instanced 3D curled autumn Norway maple leaves (3 float4s each:
+// pos+size_world, yaw+pitch+roll+curl, tint+sun+sky+kind_seed). Returns leaf count.
+fn near_leaf_instances(centre: float2, out: float4[>..]&, phone: bool = false) -> i64 {
+    out.resize(0, float4_0);
+    let metre = surfaces::METRE;
+    let count = if phone { 700 } else { 3200 };
+    var seed: u64 = 65537;
+    var placed = 0;
+    for i in count {
+        let bucket = near_roll(seed);
+        var ax:   f32 = 0.0;
+        var az:   f32 = 0.0;
+        var pile: f32 = 0.018;
+        if bucket < 0.48 {
+            // Thick natural drift under the hero maple and perched on top of its root grass.
+            let ang = near_roll(seed) * TAU;
+            let u = near_roll(seed);
+            let r = 0.42 + 4.6 * u * u;
+            ax = NEAR_HERO_X + cos(ang) * r;
+            az = NEAR_HERO_Z + sin(ang) * r;
+            let perched = near_roll(seed) < 0.35;
+            pile = if perched {
+                0.08 + 0.09 * (1.0 - u) * near_roll(seed)
+            } else {
+                0.022 + 0.055 * (1.0 - u) * near_roll(seed)
+            };
+        } else if bucket < 0.76 {
+            // Wind-blown drift against the manor wall (1.6..5.5 m out), some perched on grass.
+            ax = -7.5 + 14.5 * near_roll(seed);
+            let u = near_roll(seed);
+            az = -(1.6 + 3.9 * u * u);
+            let perched = near_roll(seed) < 0.30;
+            pile = if perched {
+                0.06 + 0.06 * (1.0 - u) * near_roll(seed)
+            } else {
+                0.018 + 0.038 * (1.0 - u) * near_roll(seed)
+            };
+        } else {
+            // Scattered near-lawn drifts (3.5..11.5 m out), some resting on top of grass tufts.
+            ax = -7.8 + 15.0 * near_roll(seed);
+            let u = near_roll(seed);
+            az = -(3.5 + 8.0 * u);
+            let perched = near_roll(seed) < 0.25;
+            pile = if perched { 0.05 + 0.04 * near_roll(seed) } else { 0.015 + 0.026 * near_roll(seed) };
+        }
+        let hd = hypot(ax - NEAR_HERO_X, az - NEAR_HERO_Z);
+        if hd < 0.40 || az > -1.55 { continue; }
+        let lift = near_mound_y(ax, az) + pile;
+        let px = centre.x + ax * metre;
+        let py = LAWN_Y + lift * metre;
+        let pz = centre.y + az * metre;
+        let size_m = 0.11 + 0.065 * near_roll(seed);
+        let yaw = near_roll(seed) * TAU;
+        // Natural resting angles: some leaves propped/tilted sideways on grass, some flatter,
+        // and signed curl (cupped up or arched dome with sides curled down into the grass).
+        let steep = near_roll(seed) < 0.38;
+        let tilt_range: f32 = if steep { 1.45 } else { 0.72 };
+        let pitch = (near_roll(seed) - 0.5) * tilt_range;
+        let roll = (near_roll(seed) - 0.5) * tilt_range;
+        let curl_sign: f32 = if near_roll(seed) < 0.45 { -1.0 } else { 1.0 };
+        let curl = curl_sign * (0.30 + 0.48 * near_roll(seed));
+        // Autumn Norway maple tint matching TREE_LEAF_FRAG's leaf_tint_color (gold -> orange -> red).
+        let tc = near_roll(seed);
+        let tint = if tc < 0.42 {
+            0.88 + 0.34 * near_roll(seed)
+        } else if tc < 0.80 {
+            1.22 + 0.38 * near_roll(seed)
+        } else {
+            1.58 + 0.35 * near_roll(seed)
+        };
+        let sun = near_sun_vis(ax, az);
+        let sky = clamp(0.65 + 0.35 * model3d::ease(0.5, 4.0, hd), 0.55, 1.0);
+        let kind = min((near_roll(seed) * (leaf_atlas::LEAVES as f32)) as i64, leaf_atlas::LEAVES - 1);
+        let lseed = 0.05 + 0.90 * near_roll(seed);
+        out.push(float4 { px, py, pz, size_m * metre });
+        out.push(float4 { yaw, pitch, roll, curl });
+        out.push(float4 { tint, sun, sky, (kind as f32) + lseed });
+        placed++;
+    }
+    return placed;
+}

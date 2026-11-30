@@ -811,3 +811,159 @@ let GROVE_LEAF_BAKE_FRAG = """
         out_nd = vec4(oct_enc(n), 0.51 + 0.49 * ao, clamp(v_depth, 0.01, 1.0));
     }
     """;
+
+// Near-ground 3D instanced grass tufts (task 134, step 3): 6 arching tapered blades per
+// tuft (54 vertices/instance) read from a fixed storage buffer built once at room setup,
+// swaying gently in the wind and clipped with tree_clip for exact depth against the hero maple.
+let NEAR_GRASS_VERT = """
+    layout(std430, set = 0, binding = 0) readonly buffer GroundGrass { vec4 ground_grass[]; };
+    layout(location = 0) out vec3 v_world;
+    layout(location = 1) out vec3 v_normal;
+    layout(location = 2) out vec4 v_grass;
+    layout(location = 3) out vec2 v_aa;
+    const vec2 GRASS_V[9] = vec2[9](
+        vec2(-1.0, 0.0), vec2(1.0, 0.0), vec2(1.0, 0.55),
+        vec2(-1.0, 0.0), vec2(1.0, 0.55), vec2(-1.0, 0.55),
+        vec2(-1.0, 0.55), vec2(1.0, 0.55), vec2(0.0, 1.0));
+    vec3 near_room_world(vec3 a) {
+        vec2 xz = room_axes.xy * a.x + room_axes.zw * a.z;
+        return vec3(xz.x, a.y, xz.y);
+    }
+    void main() {
+        int at = gl_InstanceIndex * 2;
+        vec4 ps = ground_grass[at];
+        vec4 rt = ground_grass[at + 1];
+        int blade = gl_VertexIndex / 9;
+        vec2 kv = GRASS_V[gl_VertexIndex % 9];
+        float s = kv.x;
+        float t = kv.y;
+        float fb = float(blade);
+        float ba = rt.x + fb * 1.0472 + 0.35 * sin(rt.w * 17.0 + fb * 2.3);
+        float bh = ps.w * (0.72 + 0.44 * fract(rt.w * 11.3 + fb * 0.37));
+        float bw = bh * 0.095 * (1.0 - t * 0.85);
+        float lean = bh * (0.34 + 0.28 * fract(rt.w * 7.1 + fb * 0.61));
+        vec2 dir = vec2(cos(ba), sin(ba));
+        vec2 side = vec2(-dir.y, dir.x);
+        float sway = sin(wind.z * 1.7 + rt.w * 6.2832 + ps.x * 0.08) * bh * 0.11 * t * t;
+        vec3 base_r = ps.xyz + vec3(dir.x * (bh * 0.14), 0.0, dir.y * (bh * 0.14));
+        vec3 center_r = base_r + vec3(dir.x * (lean * t * t) + sway,
+                                      bh * (t - 0.16 * t * t),
+                                      dir.y * (lean * t * t));
+        // Sub-pixel blade anti-aliasing (same principle as tree ribbons): clamp rendered
+        // half-width to >= 0.72 px in world space and attenuate coverage proportionally so
+        // blade tips never break into floating 1-pixel dots against dark bark.
+        vec3 center_w = near_room_world(center_r);
+        vec4 clip_c = tree_clip(center_w);
+        float px_w = 2.0 * clip_c.w / max(screen.y * abs(view_proj[1].y), 1.0);
+        float bw_draw = max(bw, 0.72 * px_w);
+        float cov = clamp(bw / bw_draw, 0.0, 1.0);
+        vec3 p_r = center_r + vec3(side.x * (s * bw_draw), 0.0, side.y * (s * bw_draw));
+        vec3 n_r = normalize(vec3(dir.x * (0.35 + 0.45 * t) + side.x * (s * 0.42),
+                                  0.9,
+                                  dir.y * (0.35 + 0.45 * t) + side.y * (s * 0.42)));
+        vec3 pos = near_room_world(p_r);
+        vec2 nxz = room_axes.xy * n_r.x + room_axes.zw * n_r.z;
+        v_world = pos;
+        v_normal = normalize(vec3(nxz.x, n_r.y, nxz.y));
+        v_grass = vec4(t, rt.y, rt.z, rt.w);
+        v_aa = vec2(s, cov);
+        gl_Position = tree_clip(pos);
+    }
+    """;
+
+let NEAR_GRASS_FRAG = """
+    layout(location = 0) in vec3 v_world;
+    layout(location = 1) in vec3 v_normal;
+    layout(location = 2) in vec4 v_grass;
+    layout(location = 3) in vec2 v_aa;
+    layout(location = 0) out vec4 result;
+    void main() {
+        float h = v_grass.x;
+        float dry = v_grass.y;
+        float sun_vis = v_grass.z;
+        float fw = max(fwidth(v_aa.x), 0.08);
+        float edge = 1.0 - smoothstep(1.0 - fw, 1.0, abs(v_aa.x));
+        float tip = 1.0 - smoothstep(0.72, 1.0, h);
+        float alpha = clamp(edge * v_aa.y * (0.18 + 0.82 * tip), 0.0, 1.0);
+        if (alpha < 0.01) discard;
+        vec3 base_c = mix(vec3(0.105, 0.145, 0.024), vec3(0.185, 0.172, 0.036), dry);
+        vec3 tip_c = mix(vec3(0.20, 0.22, 0.040), vec3(0.30, 0.27, 0.058), dry);
+        vec3 alb = mix(base_c, tip_c, h * h) * mix(0.64, 1.05, h);
+        vec3 l = normalize(light_dir.xyz);
+        vec3 v = normalize(eye.xyz - v_world);
+        vec3 n = normalize(v_normal);
+        vec3 nf = dot(n, v) < 0.0 ? -n : n;
+        float wrap = (max(dot(nf, l), 0.0) + 0.65) / 1.65;
+        float sun = pow(max(sun_vis, 1e-4), tree_look.y);
+        float sky = mix(0.68, 1.0, h);
+        vec3 sun_col = mix(vec3(1.0), vec3(1.0, 0.72, 0.42), (1.0 - sun) * tree_tint.w) * tree_light.x;
+        float back_l = pow(max(dot(-v, l), 0.0), 4.0) * h;
+        vec3 c = alb * tree_sky(nf) * (sky * tree_light.y)
+               + alb * sun_col * (wrap * sun * 1.1)
+               + tip_c * sun_col * (back_l * sun * 0.55);
+        vec4 out_c = tree_out(c);
+        result = vec4(out_c.rgb * alpha, alpha);
+    }
+    """;
+
+// Near-ground 3D curled autumn Norway maple leaves (task 134, step 3): 2x2 curled quad
+// grid (24 vertices/instance) read from a fixed storage buffer and paired directly with
+// TREE_LEAF_FRAG to reuse leaf_shape / leaf_marks, alpha-to-coverage, and physical lighting.
+let NEAR_LEAF_VERT = """
+    layout(std430, set = 0, binding = 0) readonly buffer GroundLeaves { vec4 ground_leaves[]; };
+    layout(location = 0) out vec3 v_world;
+    layout(location = 1) out vec3 v_normal;
+    layout(location = 2) out vec2 v_uv;
+    layout(location = 3) out vec4 v_leaf;
+    const vec2 LEAF_GRID[24] = vec2[24](
+        vec2(-1.0, 0.0), vec2(0.0, 0.0), vec2(0.0, 0.5),
+        vec2(-1.0, 0.0), vec2(0.0, 0.5), vec2(-1.0, 0.5),
+        vec2(0.0, 0.0), vec2(1.0, 0.0), vec2(1.0, 0.5),
+        vec2(0.0, 0.0), vec2(1.0, 0.5), vec2(0.0, 0.5),
+        vec2(-1.0, 0.5), vec2(0.0, 0.5), vec2(0.0, 1.0),
+        vec2(-1.0, 0.5), vec2(0.0, 1.0), vec2(-1.0, 1.0),
+        vec2(0.0, 0.5), vec2(1.0, 0.5), vec2(1.0, 1.0),
+        vec2(0.0, 0.5), vec2(1.0, 1.0), vec2(0.0, 1.0));
+    vec3 near_leaf_world(vec3 a) {
+        vec2 xz = room_axes.xy * a.x + room_axes.zw * a.z;
+        return vec3(xz.x, a.y, xz.y);
+    }
+    void main() {
+        int at = gl_InstanceIndex * 3;
+        vec4 ps = ground_leaves[at];
+        vec4 rc = ground_leaves[at + 1];
+        vec4 lk = ground_leaves[at + 2];
+        vec2 k = LEAF_GRID[gl_VertexIndex];
+        float lx = k.x * 0.853;
+        float ly = mix(-0.573, 1.133, k.y);
+        float curl = rc.w;
+        float u = k.x;
+        float v = k.y - 0.35;
+        // Local leaf in XZ plane with signed curl (upward cupped or downward arched dome)
+        // plus subtle asymmetric saddle twist so fallen leaves never look like flat cards.
+        float arch = curl * (0.52 * u * u + 0.40 * v * v + 0.22 * u * v);
+        // Lift arched-down leaves slightly so their centre sits over the grass while edges dip down.
+        float lift_c = max(-curl, 0.0) * 0.34;
+        vec3 q = vec3(lx, arch + lift_c, ly - 0.28);
+        vec3 qn = normalize(vec3(-curl * (1.04 * u + 0.22 * v), 1.0, -curl * (0.80 * v + 0.22 * u)));
+        // Apply roll (Z), pitch (X), yaw (Y).
+        float cr = cos(rc.z); float sr = sin(rc.z);
+        q = vec3(q.x * cr - q.y * sr, q.x * sr + q.y * cr, q.z);
+        qn = vec3(qn.x * cr - qn.y * sr, qn.x * sr + qn.y * cr, qn.z);
+        float cp = cos(rc.y); float sp = sin(rc.y);
+        q = vec3(q.x, q.y * cp - q.z * sp, q.y * sp + q.z * cp);
+        qn = vec3(qn.x, qn.y * cp - qn.z * sp, qn.y * sp + qn.z * cp);
+        float cy = cos(rc.x); float sy = sin(rc.x);
+        q = vec3(q.x * cy + q.z * sy, q.y, -q.x * sy + q.z * cy);
+        qn = vec3(qn.x * cy + qn.z * sy, qn.y, -qn.x * sy + qn.z * cy);
+        vec3 pos = near_leaf_world(ps.xyz + q * ps.w);
+        vec2 nxz = room_axes.xy * qn.x + room_axes.zw * qn.z;
+        int kind = int(floor(lk.w));
+        vec2 cell = vec2(float(kind % 4), float(kind / 4)) * 256.0;
+        v_uv = (cell + vec2(128.0 + lx * 150.0, 170.0 - ly * 150.0)) / vec2(1024.0, 512.0);
+        v_world = pos;
+        v_normal = normalize(vec3(nxz.x, qn.y, nxz.y));
+        v_leaf = vec4(lk.x, lk.y, lk.z, fract(lk.w));
+        gl_Position = tree_clip(pos);
+    }
+    """;
