@@ -36,6 +36,11 @@ let OUTSIDE_HEAD = """
     layout(set = 2, binding = 0) uniform sampler2D band;
     layout(set = 2, binding = 1) uniform sampler2D oak;
     layout(set = 2, binding = 2) uniform sampler2D tree_map;
+    #ifdef PARK
+    layout(set = 2, binding = 3) uniform sampler2D park_grass;
+    layout(set = 2, binding = 4) uniform sampler2D park_leaf;
+    layout(set = 2, binding = 5) uniform sampler2D park_nrm;
+    #endif
     """;
 
 // The view out, unlit, its own exposure (Outside.exposure.x, rooms::Room.outside) through
@@ -255,35 +260,20 @@ let PARK_FN = """
     // band, and how dense it is in a shaft.
     const float BAND_SHAFTS = 140.0;
     const float BAND_OPEN = 0.35;
-    // The leaves: their cover in the open, more under the crowns, near the house (blown
-    // against it, and the near tree's: most of the grass hidden out to LEAF_NEAR metres,
-    // thinning to the open's by LEAF_FAR, that distance itself varying by LEAF_WARP over
-    // some 25 m so the edge is no line) and toward the band's foot; drifts thicker and
-    // thinner by LEAF_DRIFT, long along the house (LEAF_DRIFT_M metres across and out); a
-    // leaf's cell (metres) and its oval's share of it, three layers of them; their colours
-    // (sRGB).
-    const float LEAF_BASE = 0.12;
-    const float LEAF_UNDER = 0.9;
-    const float LEAF_HOUSE = 0.9;
-    const float LEAF_NEAR = 8.0;
-    const float LEAF_FAR = 70.0;
-    const float LEAF_WARP = 0.45;
-    const float LEAF_DRIFT = 0.6;
-    const vec2 LEAF_DRIFT_M = vec2(16.0, 7.0);
-    const float LEAF_CELL = 0.07;
-    const float LEAF_SHARE = 0.42;
-    // The leaves' relief: their tilt (its slope at most), how much of the tilt's light
-    // shows, the rim's light in the glow, and the grass's shade beside them (how far off
-    // away from the sun, in cells, and how dark at most; it fades out with the leaves).
-    const float LEAF_TILT = 0.5;
-    const float LEAF_RELIEF = 0.6;
-    const float LEAF_RIM = 1.5;
-    const float LEAF_SHADE_OFF = 0.12;
-    const float LEAF_CONTACT = 0.3;
-    const vec3 LEAF_ORANGE = vec3(0.72, 0.45, 0.16);
-    const vec3 LEAF_YELLOW = vec3(0.78, 0.64, 0.26);
-    const vec3 LEAF_BROWN = vec3(0.46, 0.32, 0.16);
-    const vec3 LEAF_RED = vec3(0.56, 0.28, 0.13);
+    // Seamless baked ground tile size in metres (view_out::GROUND_TILE).
+    const float GROUND_TILE = 2.4;
+    // The leaves: their cover in the open, more under the crowns, near the house and
+    // hero maple (at (-1.5, -7.6) on the left pier side), and toward the band's foot.
+    const float LEAF_BASE = 0.08;
+    const float LEAF_UNDER = 0.88;
+    const float LEAF_HOUSE = 0.82;
+    const float LEAF_NEAR = 7.0;
+    const float LEAF_FAR = 38.0;
+    const float LEAF_WARP = 0.40;
+    const float LEAF_DRIFT = 0.55;
+    const vec2 LEAF_DRIFT_M = vec2(15.0, 6.5);
+    const vec2 HERO_MAPLE_AT = vec2(-2.2, -7.6);
+    const float LEAF_RIM = 1.1;
 
     vec3 to_park(vec3 w) { return vec3(dot(w.xz, room_axes.xy), w.y, dot(w.xz, room_axes.zw)); }
     vec2 park_toward(float deg) {
@@ -378,42 +368,15 @@ let PARK_FN = """
         return lit;
     }
 
-    // One layer of leaves at q (in cells): a leaf in a cell where its hash is under the
-    // field, an oval in it, its colour one of four, each tilted up to LEAF_TILT so the low
-    // sun s (the layer's frame) catches some and leaves others darker, its rim lit by the
-    // glow toward the sun; rgb the colour, a the cover.
-    vec4 park_leaf(vec2 q, float field, vec3 s, float glow) {
-        vec2 cell = floor(q);
-        vec2 f = fract(q);
-        float h1 = park_hash(cell);
-        float h2 = park_hash(cell + 19.1);
-        float h3 = park_hash(cell + 37.7);
-        vec2 at = vec2(h2, h3) * 0.1 + 0.45;
-        float a = h3 * 6.2832;
-        vec2 o = mat2(cos(a), sin(a), -sin(a), cos(a)) * (f - at);
-        float d = length(o * vec2(1.0, 1.5));
-        float oval = 1.0 - smoothstep(0.38, 0.45, d);
-        vec3 c = h2 < 0.25 ? LEAF_ORANGE : (h2 < 0.65 ? LEAF_YELLOW : (h2 < 0.88 ? LEAF_BROWN : LEAF_RED));
-        vec2 tilt = (vec2(park_hash(cell + 53.1), park_hash(cell + 71.3)) - 0.5) * 2.0 * LEAF_TILT;
-        float lit = clamp(dot(normalize(vec3(tilt.x, 1.0, tilt.y)), s) / max(s.y, 0.05), 0.3, 2.0);
-        float rim = smoothstep(0.26, 0.40, d) * glow * LEAF_RIM;
-        return vec4(decode(c) * (0.82 + 0.28 * fract(h1 * 7.0)) * mix(1.0, lit, LEAF_RELIEF) * (1.0 + rim),
-                    oval * step(h1, field));
-    }
-    // The faint shade a layer's leaves cast on the grass beside them, away from the sun
-    // (off, in cells).
-    float park_leaf_shade(vec2 q, float field, vec2 off) {
-        vec2 cell = floor(q);
-        float h1 = park_hash(cell);
-        float h2 = park_hash(cell + 19.1);
-        float h3 = park_hash(cell + 37.7);
-        vec2 at = vec2(h2, h3) * 0.1 + 0.45 + off;
-        float a = h3 * 6.2832;
-        vec2 o = mat2(cos(a), sin(a), -sin(a), cos(a)) * (fract(q) - at);
-        return (1.0 - smoothstep(0.36, 0.5, length(o * vec2(1.0, 1.5)))) * step(h1, field);
-    }
-
     vec4 park_ground(vec2 uv, vec3 dw, float dist_w, float fw, float mat) {
+        // Compute tile derivatives before any branch for clean 8x anisotropic filtering.
+        vec2 guv = uv / GROUND_TILE;
+        vec2 gddx = dFdx(guv);
+        vec2 gddy = dFdy(guv);
+        mat2 rot2 = mat2(0.8, 0.6, -0.6, 0.8);
+        vec2 guv2 = rot2 * guv * 0.57 + vec2(0.37, 0.61);
+        vec2 gddx2 = rot2 * gddx * 0.57;
+        vec2 gddy2 = rot2 * gddy * 0.57;
         float dist = dist_w / PARK_METRE;
         float haze = HAZE_MAX * (1.0 - exp(-dist / HAZE_M));
         vec3 haze_c = HAZE_SKY * sky(normalize(vec3(dw.x, 0.0, dw.z)));
@@ -442,18 +405,30 @@ let PARK_FN = """
             ring *= 1.0 - RING_K * exp(-pow(dk / (RING_R * c.z), 2.0));
     #endif
         }
+        // Ground the foreground 3D hero maple's roots and crown shade on the near lawn.
+        float hero_d = distance(at, HERO_MAPLE_AT);
+    #ifndef PARK_NO_GROUNDING
+        sky_kept *= 1.0 - 0.55 * exp(-pow(hero_d / 7.5, 2.0));
+        ring *= 1.0 - 0.65 * exp(-pow(hero_d / 1.8, 2.0));
+    #endif
         float sun = park_sun(p, s);
+        // Sample baked seamless grass, maple-leaf carpet, and normal/roughness/AO tiles.
+        vec4 grass_a = textureGrad(park_grass, guv, gddx, gddy);
+        vec4 grass_b = textureGrad(park_grass, guv2, gddx2, gddy2);
+        vec3 grass_tex = mix(grass_a.rgb * grass_a.rgb, grass_b.rgb * grass_b.rgb, 0.32);
+        float blade_tip = mix(grass_a.a, grass_b.a, 0.32);
+        vec4 leaf_s = textureGrad(park_leaf, guv, gddx, gddy);
+        vec4 nrm_s = textureGrad(park_nrm, guv, gddx, gddy);
         // The grass.
     #ifdef PARK_NO_SHADING
-        vec3 grass = decode(LAWN);
+        vec3 grass = grass_tex;
         float glow = 0.0;
         float wrap = max(s.y, 0.0);
     #else
-        // One plain colour, the band's lit lawn, its hue drifting a little toward green over
-        // HUE_M metres; never darker: patches seen at a few degrees read as shadows.
-        vec3 grass = mix(decode(LAWN_PLAIN), decode(LAWN_GREENER), HUE_DRIFT * park_noise(at / HUE_M));
+        vec3 hue_shift = mix(vec3(1.0), vec3(0.92, 1.03, 0.96), HUE_DRIFT * park_noise(at / HUE_M));
+        vec3 grass = grass_tex * hue_shift;
         float graze = pow(1.0 - abs(d.y), 3.0);
-        grass = mix(grass, decode(GRASS_TIPS), GRAZE_K * graze);
+        grass = mix(grass, decode(GRASS_TIPS), GRAZE_K * graze * (0.45 + 0.55 * blade_tip));
         float glow = GLOW_K * pow(max(dot(d, s), 0.0), GLOW_POW);
         float wrap = (max(s.y, 0.0) + WRAP) / (1.0 + WRAP);
     #endif
@@ -462,36 +437,87 @@ let PARK_FN = """
         vec3 sky_light = 0.5 * (sky(vec3(0.0, 1.0, 0.0)) + sky(normalize(vec3(l.x, 0.0, l.z)))) * SKY_K * sky_kept;
         vec3 sun_light = SUN_LIGHT * SUN_K * sun;
         vec3 c = grass * (sun_light * wrap + sky_light) + grass * sun_light * glow * GLOW_TINT;
-        // Autumn's leaves over it.
+
+    #ifdef PARK_GROVE
+        // Distant curving gravel park path across the sunlit lawn in front of the solitary oak.
+        float path_z = -47.0 - 6.0 * sin(at.x * 0.038 - 0.45);
+        float path_wob = 0.42 * (park_noise(at * 0.30 + 13.0) - 0.5);
+        float path_d = abs(at.y - path_z) + path_wob;
+        float path_mask = 1.0 - smoothstep(1.05, 1.95, path_d);
+        float path_grit = 0.88 + 0.24 * park_octave(at, 2.0, fw, 77.0);
+        vec3 gravel_alb = decode(vec3(0.60, 0.54, 0.44)) * path_grit;
+        vec3 gravel_c = gravel_alb * (sun_light * (0.35 + 0.65 * max(s.y, 0.0)) + sky_light * 1.05);
+        c = mix(c, gravel_c, path_mask);
+    #endif
+
+        // Autumn's maple-leaf carpet blended smoothly via anisotropic mipmapped tiles
+        // (no procedural ovals, no flat-mean soup cutoff).
     #ifndef PARK_NO_LEAVES
         float r = length(at);
-        float field = LEAF_BASE + LEAF_UNDER * under + 0.35 * smoothstep(80.0, 108.0, r) * (1.0 - smoothstep(112.0, 130.0, r)) + LEAF_HOUSE * (1.0 - smoothstep(LEAF_NEAR, LEAF_FAR, r * (1.0 + LEAF_WARP * (2.0 * park_noise(at / 25.0 + 5.0) - 1.0))))
-                    + LEAF_DRIFT * (park_noise(at / LEAF_DRIFT_M + 61.0) - 0.5)
-                    + 0.5 * (park_octave(at, 0.25, fw, 41.0) - 0.5) + 0.3 * (park_octave(at, 1.1, fw, 53.0) - 0.5);
-        field = clamp(field, 0.0, 1.0);
-        mat2 turn = mat2(0.8, 0.6, -0.6, 0.8);
-        vec3 s3 = vec3(turn * s.xz, s.y).xzy;
-        vec4 l1 = park_leaf(at / LEAF_CELL, field, s, glow);
-        vec4 l2 = park_leaf(at / LEAF_CELL + vec2(0.5, 0.5) + 71.0, field, s, glow);
-        vec4 l3 = park_leaf(turn * at / LEAF_CELL + 137.0, field, s3, glow);
-        vec2 off = -normalize(s.xz + 1e-4) * LEAF_SHADE_OFF;
-        float shade = max(max(park_leaf_shade(at / LEAF_CELL, field, off),
-                              park_leaf_shade(at / LEAF_CELL + vec2(0.5, 0.5) + 71.0, field, off)),
-                          park_leaf_shade(turn * at / LEAF_CELL + 137.0, field, turn * off));
-        vec3 one = mix(mix(l3.rgb, l2.rgb, l2.a), l1.rgb, l1.a);
-        float here = 1.0 - (1.0 - l1.a) * (1.0 - l2.a) * (1.0 - l3.a);
-        vec3 mean = 0.25 * decode(LEAF_ORANGE) + 0.4 * decode(LEAF_YELLOW) + 0.23 * decode(LEAF_BROWN) + 0.12 * decode(LEAF_RED);
-        // Single leaves give way to their mean where a pixel covers a cell, the change
-        // spread and broken by a noise so it draws no line across the lawn.
-        float far = smoothstep(0.2 * LEAF_CELL, LEAF_CELL, fw * (0.65 + 0.7 * park_noise(at / 5.0 + 23.0)));
-        float open = 1.0 - LEAF_SHARE * field;
-        float cover = mix(here, 1.0 - open * open * open, far);
-        c *= 1.0 - LEAF_CONTACT * shade * (1.0 - far);
-        vec3 leaf = mix(one, mean, far);
-        vec3 lc = leaf * (sun_light * (0.5 + 0.5 * max(s.y, 0.0)) * 0.8 + sky_light);
+        float hero_under = 0.92 * exp(-pow(hero_d / 9.5, 2.0));
+        float house_drift = LEAF_HOUSE * (1.0 - smoothstep(LEAF_NEAR, LEAF_FAR, r * (1.0 + LEAF_WARP * (2.0 * park_noise(at / 24.0 + 5.0) - 1.0))));
+        float band_edge = 0.35 * smoothstep(80.0, 108.0, r) * (1.0 - smoothstep(112.0, 130.0, r));
+        float macro_drift = LEAF_DRIFT * (park_noise(at / LEAF_DRIFT_M + 61.0) - 0.5)
+                          + 0.42 * (park_octave(at, 0.22, fw, 41.0) - 0.5)
+                          + 0.26 * (park_octave(at, 0.85, fw, 53.0) - 0.5);
+        float field = clamp(LEAF_BASE + max(LEAF_UNDER * under, hero_under) + house_drift + band_edge + macro_drift, 0.0, 1.0);
+    #ifdef PARK_GROVE
+        // Keep the centre of the gravel path mostly swept clear, with leaves along its verges.
+        field *= 1.0 - 0.72 * (1.0 - smoothstep(0.6, 1.45, path_d));
+    #endif
+        float cover = clamp(leaf_s.a * smoothstep(0.06, 0.82, field), 0.0, 1.0);
+        vec2 n_xz = nrm_s.rg * 2.0 - 1.0;
+        vec3 leaf_n = normalize(vec3(n_xz.x, sqrt(max(1.0 - dot(n_xz, n_xz), 0.08)), n_xz.y));
+        float leaf_rough = nrm_s.b;
+        float leaf_ao = nrm_s.a;
+        vec3 leaf_alb = leaf_s.rgb * leaf_s.rgb;
+        float nl_leaf = clamp(dot(leaf_n, s) / max(s.y, 0.08), 0.25, 1.9);
+        vec3 hv = normalize(s - d);
+        float spec_exp = mix(42.0, 6.0, leaf_rough * leaf_rough);
+        float leaf_spec = pow(max(dot(leaf_n, hv), 0.0), spec_exp) * (1.0 - leaf_rough) * 0.28;
+        float leaf_rim = glow * LEAF_RIM * (1.0 - leaf_rough * 0.5);
+        vec3 lc = leaf_alb * (sun_light * (0.35 + 0.65 * max(s.y, 0.0)) * nl_leaf * (0.85 + leaf_rim) + sky_light * leaf_ao)
+                + sun_light * leaf_spec;
+        c *= mix(1.0, 0.82 + 0.18 * leaf_ao, smoothstep(0.0, 0.35, field));
         c = mix(c, lc, cover);
     #endif
+
         c *= ring;
+
+    #ifdef PARK_GROVE
+        // Calm manor-park lake behind the solitary oak (78..108 m across the open vista),
+        // with muted autumn-sky & far-shore treeline reflection and a subtle low-sun glint.
+        float out_m = -at.y;
+        float az_deg = degrees(atan(at.x, max(out_m, 1.0)));
+        float shore_m = 79.0 + 7.0 * sin(at.x * 0.045 + 0.7) + 2.5 * cos(at.x * 0.11);
+        float lake_az = 1.0 - smoothstep(16.0, 27.0, abs(az_deg - 1.5));
+        float lake_edge = smoothstep(shore_m, shore_m + 3.0, out_m) * lake_az;
+        float bank_dark = smoothstep(shore_m - 2.8, shore_m + 0.5, out_m) * (1.0 - smoothstep(shore_m + 0.5, shore_m + 2.5, out_m)) * lake_az;
+        c *= 1.0 - 0.36 * bank_dark;
+        if (lake_edge > 0.001) {
+            float rip_fade = 1.0 / (1.0 + fw * 1.5);
+            float w1 = park_noise(at * vec2(0.45, 2.2) + vec2(3.1, 7.4)) - 0.5;
+            float w2 = park_noise(at * vec2(1.2, 4.8) + vec2(19.2, 11.8)) - 0.5;
+            vec3 wn_p = normalize(vec3((w1 * 0.06 + w2 * 0.04) * rip_fade, 1.0, (w1 * 0.13 + w2 * 0.08) * rip_fade));
+            vec3 wn_w = normalize(vec3(room_axes.x * wn_p.x + room_axes.z * wn_p.z, wn_p.y, room_axes.y * wn_p.x + room_axes.w * wn_p.z));
+            vec3 refl_w = reflect(dw, wn_w);
+            refl_w.y = abs(refl_w.y) + 0.04;
+            // Calm autumn sky reflection in the lawn's own luminance scale (no blown-out bar),
+            // darkening near the far treeline where the opposite shore's trees reflect.
+            vec3 sky_refl = sky(normalize(refl_w)) * vec3(0.42, 0.47, 0.52);
+            float far_trees = smoothstep(94.0, 108.0, out_m);
+            vec3 tree_refl = decode(vec3(0.28, 0.24, 0.13)) * (0.4 + 0.6 * sun);
+            vec3 env_refl = mix(sky_refl, tree_refl, 0.62 * far_trees);
+            float ndv = max(dot(wn_p, -d), 0.0);
+            float fres = 0.06 + 0.68 * pow(1.0 - ndv, 4.0);
+            vec3 water_deep = vec3(0.018, 0.026, 0.030) * (0.4 + 0.6 * sky_kept);
+            vec3 hw = normalize(s - d);
+            float glint = pow(max(dot(wn_p, hw), 0.0), 110.0) * 1.35 * sun;
+            vec3 water_c = mix(water_deep, env_refl, fres) + SUN_LIGHT * glint;
+            c = mix(c, water_c, lake_edge);
+        }
+    #endif
+
         return vec4(mix(c, haze_c, haze), 1.0);
     }
     """;

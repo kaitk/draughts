@@ -551,8 +551,15 @@ struct Gpu {
     // shell first shows, and the time it took.
     glass_tile:    Texture,
     glass_tile_ms: f64,
-    books_off:     bool,
-    book_fade:     f32,
+    // The manor park's seamless ground tiles (view_out::ground_tiles), RGBA8 with mips,
+    // made once when park_ground is on: grass/thatch albedo, Norway maple leaf carpet
+    // albedo+coverage, and tangent-space normal/roughness/AO.
+    park_grass:   Texture,
+    park_leaf:    Texture,
+    park_nrm:     Texture,
+    park_tile_ms: f64,
+    books_off:    bool,
+    book_fade:    f32,
     // The scene drawn under the screen's size (scene_size_of): its RGBA8 target at that
     // size, made again for another, and its pipelines up to the screen, bilinear and
     // Catmull-Rom (shaders::UPSCALE_FRAG), made the first time it is drawn so.
@@ -2057,6 +2064,7 @@ fn room_surfaces<O>(o: O&, g: Gpu&) {
     if g.stone_tile.id == 0 { put_stone(o, g); }
     if g.glass_tile.id == 0 { put_glass_tile(o, g); }
     if g.brass_tile.id == 0 && room_shell::box_window_on { put_brass_tile(o, g); }
+    if g.park_grass.id == 0 && park_ground { put_park_ground(o, g); }
     bake_room_light(o, g);
     // The view out of the shell's windows, round its middle window: made once, and again
     // with the shell's mesh where the games table moved in the plan (the room's frame is the
@@ -2223,6 +2231,31 @@ fn put_stone<O>(o: O&, g: Gpu&) {
         at += 4 * w * w;
     }
     g.stone_tile_ms = (clock() - t0) * 1000.0;
+}
+
+// The manor park's seamless grass, maple-leaf carpet, and normal/roughness/AO tiles
+// (view_out::ground_tiles) baked once and uploaded with full linear-light mip chains.
+fn put_park_ground<O>(o: O&, g: Gpu&) {
+    let t0 = clock();
+    var grass: u8[>..] = [];
+    var leaf:  u8[>..] = [];
+    var nrm:   u8[>..] = [];
+    view_out::ground_tiles(grass, leaf, nrm);
+    let side = view_out::GROUND_SIDE;
+    let mips = view_out::GROUND_MIPS;
+    g.park_grass = o.gpu_sampled(side, side, mips, RGBA8);
+    g.park_leaf = o.gpu_sampled(side, side, mips, RGBA8);
+    g.park_nrm = o.gpu_sampled(side, side, mips, RGBA8);
+    var at = 0;
+    for level in mips {
+        let w = side >> level;
+        let n = 4 * w * w;
+        o.gpu_upload(g.park_grass, level, grass[at..at + n]);
+        o.gpu_upload(g.park_leaf, level, leaf[at..at + n]);
+        o.gpu_upload(g.park_nrm, level, nrm[at..at + n]);
+        at += n;
+    }
+    g.park_tile_ms = (clock() - t0) * 1000.0;
 }
 
 // The window hardware's brass tile made and put on the GPU with its mips.

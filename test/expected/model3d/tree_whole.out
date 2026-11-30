@@ -1,34 +1,34 @@
 sight: 40 eyes, 3 windows; the map's holes 3
 oval:
-whole: 52545 segments, 15180 limbs (1 16 192 1901 13070), 44993 leaves, 1664 casting, 0 left out
+whole: 52545 segments, 15180 limbs (1 16 192 1901 13070), 44993 leaves, 3031 casting, 0 left out
 tall 20.0 m, across 14.1 m, deep 13.5 m; the trunk 0.7 m thick a little up, 1.0 m at its foot
 the limbs reach down to 3.6 m over the ground
 a blade 12 cm, its stalk 11 cm; 0 leaves in the core; nothing nearer the house than the gap
 tints by half: 1509 13476 22111 7839 58
-culled: 37263 segments, 10549 limbs, 26788 leaves, 1664 casting
-the shadow's leaves the same, its segments the same (1702)
+culled: 37263 segments, 10549 limbs, 26913 leaves, 3031 casting
+the shadow's leaves the same, its segments the same (3419)
 dome:
-whole: 45395 segments, 13108 limbs (1 14 167 1646 11280), 46044 leaves, 4064 casting, 0 left out
+whole: 45395 segments, 13108 limbs (1 14 167 1646 11280), 46044 leaves, 4658 casting, 0 left out
 tall 19.0 m, across 17.8 m, deep 14.9 m; the trunk 0.8 m thick a little up, 1.1 m at its foot
 the limbs reach down to 3.2 m over the ground
 a blade 12 cm, its stalk 11 cm; 0 leaves in the core; nothing nearer the house than the gap
 tints by half: 58 4326 20214 19513 1933
-culled: 37553 segments, 10710 limbs, 33900 leaves, 4064 casting
-the shadow's leaves the same, its segments the same (3262)
+culled: 37553 segments, 10710 limbs, 33890 leaves, 4658 casting
+the shadow's leaves the same, its segments the same (4332)
 old:
-whole: 29349 segments, 8470 limbs (1 7 111 1073 7278), 43670 leaves, 2050 casting, 0 left out
+whole: 29349 segments, 8470 limbs (1 7 111 1073 7278), 43670 leaves, 4987 casting, 0 left out
 tall 21.1 m, across 20.1 m, deep 15.5 m; the trunk 1.1 m thick a little up, 1.3 m at its foot
 the limbs reach down to 4.0 m over the ground
 a blade 12 cm, its stalk 11 cm; 0 leaves in the core; nothing nearer the house than the gap
 tints by half: 331 8904 22627 11442 366
-culled: 23598 segments, 6721 limbs, 31617 leaves, 2050 casting
-the shadow's leaves the same, its segments the same (1225)
+culled: 23598 segments, 6721 limbs, 31448 leaves, 4987 casting
+the shadow's leaves the same, its segments the same (3057)
 old-leader:
-whole: 39020 segments, 11254 limbs (1 12 144 1427 9670), 53704 leaves, 2296 casting, 0 left out
+whole: 39020 segments, 11254 limbs (1 12 144 1427 9670), 53704 leaves, 3353 casting, 0 left out
 tall 20.5 m, across 20.8 m, deep 15.7 m; the trunk 1.0 m thick a little up, 1.3 m at its foot
 the limbs reach down to 3.7 m over the ground
 a blade 12 cm, its stalk 11 cm; 0 leaves in the core; nothing nearer the house than the gap
 tints by half: 301 10628 26278 15925 572
-culled: 27767 segments, 7840 limbs, 33880 leaves, 2296 casting
-the shadow's leaves the same, its segments the same (1450)
-its shadow: passing 56% 92 77 81 96
+culled: 27767 segments, 7840 limbs, 33671 leaves, 3353 casting
+the shadow's leaves the same, its segments the same (2328)
+its shadow: passing 42% 82 82 63 90

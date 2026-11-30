@@ -394,7 +394,7 @@ fn tree_origin(r: Room) -> float3 {
 // window wall's outer face at WHOLE_ALONG on the plan's x, its crown about 20 m across,
 // reaching a little toward the sun, its near side kept off the house. The garden lies
 // WHOLE_PLINTH under the library's floor.
-let WHOLE_ALONG:  f32 = 3.0;
+let WHOLE_ALONG:  f32 = 6.7;
 let WHOLE_OUT:    f32 = 6.8;
 let WHOLE_PLINTH: f32 = 0.9;
 

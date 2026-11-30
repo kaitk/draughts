@@ -1410,6 +1410,11 @@ fn draw_outside(own: Own&, g: render3d::Gpu&, in_mirror: bool = false) {
     gfx::bind_texture(gfx::FRAGMENT, 0, g.outside_band, g.linear);
     gfx::bind_texture(gfx::FRAGMENT, 1, if render3d::grove_drawn(g) { g.grove.alb } else { g.outside_oak }, g.linear);
     gfx::bind_texture(gfx::FRAGMENT, 2, render3d::tree_or_stand_in(g), g.linear);
+    if render3d::park_ground && g.park_grass.id != 0 {
+        gfx::bind_texture(gfx::FRAGMENT, 3, g.park_grass, g.aniso);
+        gfx::bind_texture(gfx::FRAGMENT, 4, g.park_leaf, g.aniso);
+        gfx::bind_texture(gfx::FRAGMENT, 5, g.park_nrm, g.aniso);
+    }
     gfx::uniforms(gfx::VERTEX, 0, g.frame);
     gfx::uniforms(gfx::FRAGMENT, 0, g.frame);
     gfx::uniforms(gfx::FRAGMENT, 1, render3d::outside_block(g, in_mirror));
@@ -2472,7 +2477,7 @@ fn release(own: Own&, g: render3d::Gpu&) {
     release_hdr(own, g);
     for p in [g.depth_room, g.depth_table, g.depth_lace, g.depth_show, g.lit_shell, g.fading_shell, g.window_map_bake] { if p.id != 0 { gfx::release(p); } }
     if g.window_map.id != 0 { gfx::release(g.window_map); }
-    for t in [g.hdr_image, g.scene_depth] { if t.id != 0 { gfx::release(t); } }
+    for t in [g.hdr_image, g.scene_depth, g.park_grass, g.park_leaf, g.park_nrm] { if t.id != 0 { gfx::release(t); } }
     for t in g.glow_levels { if t.id != 0 { gfx::release(t); } }
     for t in g.adapt_levels { if t.id != 0 { gfx::release(t); } }
     for b in [g.tree.wood_vb, g.tree.wood_ib, g.tree.leaves] { if b.id != 0 { gfx::release(b); } }
