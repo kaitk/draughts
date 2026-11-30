@@ -47,6 +47,51 @@ room's angles, no baked blur) and task 111's lens depth of field, extending it w
    window close-up; confirm the default non-physical look is unchanged; record bake time,
    VRAM, and frame cost per tier.
 
+## Progress (branch `room-light`, through `546abb10`)
+
+- Done: Step 1 (hero Norway maple reframed to left pier), Step 2 initial multi-view grove
+  impostors + ray-march polish (`6db45b4e`), Step 3 (instanced 3D curled autumn maple leaves
+  + full-lawn dense anti-aliased 3D grass tufts, `546abb10`), Step 4 (anisotropic mipmapped
+  grass/leaf-carpet ground tile, curving gravel road, and autumn lake glint).
+- Findings (2026-11-30):
+  - Current `512×512` 1-spp impostors look too soft/blocky at 58 m because they lack MSAA,
+    bark texture, and twig ribbons, are magnified ~2× on Retina window zooms, and blend 4
+    views `14°×11°` apart (mushing leafy crowns).
+  - The local source panoramas and oak in `design/manor/outside/` are already sharp; all
+    blur in `outside_band.png` / `outside_oak.png` comes from `BAND_BLUR` / `OAK_BLUR` in
+    `tools/materials/outside.py` and `OAK_SOFT` in `view_out.goose`.
+
+## Next steps (updated 2026-11-30)
+
+1. **Solitary hero oak as real 3D geometry (~55–60 m).** Replace the solitary oak impostor
+   with a real 3D LOD tree grown from the oak-splat habit (`tree_whole.goose`, ~5–8k wood
+   tris + instanced leaf cards) so the closest midground focal point stays crisp at any
+   zoom, casts live shadows, sways in wind, and works bare in winter.
+2. **Upgraded impostors behind the road (~65–100 m, in front of the lake).** Move the
+   closest impostor rows behind the gravel road where they are minified rather than
+   magnified, and upgrade `make_grove` / `GROVE_FRAG`:
+   - Bake albedo+coverage with MSAA / supersampling, bark detail, and twig ribbons.
+   - Tighten the view sector to actual room parallax at 65–100 m (narrow horizontal strip
+     `±4°` / 2-view blend instead of `14°×11°` 4-view blending) to eliminate foliage mush.
+3. **Far horizon behind the lake (>100 m) & blur timing.** Keep the treeline behind the
+   lake as the far background cylinder. Do not rush removing `BAND_BLUR` / `OAK_SOFT`
+   until task 111's lens DoF is active on these views (re-baking sharp textures from
+   `design/manor/outside/` is straightforward once DoF is ready).
+4. **Multi-season support across all outside layers.** Ensure ground, lake, trees, and far
+   horizon work cleanly across spring, summer, autumn, and winter:
+   - Ground & lake (`PARK_FN`): greener turf / no fallen leaves in spring–summer, maple
+     carpet in autumn, snow-covered lawn + **frozen lake** (frosted ice roughness + snow
+     drifts instead of water ripples) in winter.
+   - 3D hero trees & midground impostors: live-lit seasonal foliage and bare/snow-dusted
+     winter branches from `tree_whole.goose`.
+   - Far treeline behind the lake: per-season panorama strips or a live-lit procedural
+     horizon strip baked at room setup so winter/summer match the rest of the park.
+5. **Verify & measure (Step 6).** Check across reference room view, table view,
+   `--view table-window`, and window close-up; confirm the non-physical default look is
+   unchanged; record bake times, VRAM, and outside-pass frame cost per tier here; update
+   `docs/decisions/rendering.md` and `docs/architecture/rendering.md` when baked blur is
+   removed.
+
 ## Acceptance criteria
 
 - [ ] Midground park (12–65 m) shows 12–18 multi-view lit impostors from 4–6 distinct
