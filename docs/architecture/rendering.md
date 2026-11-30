@@ -854,8 +854,9 @@ it) and a CPU tracer for points and probes (`tools/path_trace.goose`).
   narrowed just enough that its light goes below zero in no direction; the board reads the
   props' probes.
 - **The materials.** Varnish and wax are clear coats (Fresnel 0.04, the sun's lobe at the
-  coat's roughness, the room's light along the reflection). The wallpaper's print is a metal
-  over a matt ground. The brass keeps a metal's light with multiscatter GGX, and the
+  coat's roughness, the room's light along the reflection). The wallpaper's print is a matte
+  ochre binder dusted with rough bronze powder (metallic 0.25, roughness 0.60) over a matt
+  ground. The brass keeps a metal's light with multiscatter GGX, and the
   windows' hardware is occluded by its mesh alone, as the brass. The curtains' brass and
   the stove's door read the room's map; the windows' hardware uses a unified antique brass
   patina with coloured conductor multiscatter and a room-anchored niche reflection

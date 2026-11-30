@@ -2671,6 +2671,22 @@ to be is in tasks 042, 059, 071, 081, and 086.
   ceiling by the windows 1.05 (blocks 0.90–1.22) → 0.98 (0.91–1.05), its steps gone. Cost within
   the batch's spread (corner +0.8, room +0.6 ms at 3840 × 2160). Left: the print's reflection of
   the room 0.4 of Cycles' away from the windows (the map near a wall).
+- The wallpaper's print under `--light physical` is a matte ochre binder dusted with rough
+  bronze powder (`Metallic 0.25`, `Roughness 0.60`, print sRGB `0.63, 0.54, 0.38`) over a matt
+  ground (`Specular IOR Level 0` on ground and binder), in both `ROOM_FRAG` (`render3d::paper_metallic`,
+  packed into `SurfacesBlock.tile.w`) and Cycles (`tools/blender/scene.py`, `--paper-metallic`)
+  (2026-11-30). Replaces the 2026-11-26 100% metal print (`Metallic 1.0`, `Roughness 0.42`, sRGB
+  `0.686, 0.612, 0.43`), which looked warm and calm only while walls read the blurry L1 probes
+  (`room_wide`); once walls read the directional reflection map (`d359e472`, `e13e850b`), a pure
+  conductor read as bright gold paint toward the windows (glare-to-wall p95 ratio 1.98× in the
+  app, 1.55× in Cycles) and went dark away from them (0.37–0.43 of Cycles'). With 75% diffuse
+  ochre and 25% rough bronze dust, the glare-to-wall p95 ratio drops to 1.06× (Cycles 0.92×),
+  and the stove wall's print strips 1–9 match Cycles at 0.76–0.92 (overall 0.81, max/min 1.37
+  against Cycles' 1.38). Also keeps corner AO and SSAO on wallpaper print texels where `m > 0.9`
+  (previously skipped by the `metal > 0.9` brass guard). Default non-physical app look unchanged
+  (0 pixel difference). Rejected: 100% metal at higher roughness 0.65 (still 1.68× glare and dark
+  away from windows), and pure matte ochre (`Metallic 0`, no subtle lustre when walking). Page
+  `build/notes/wallpaper-ochre/index.html`.
 - The chairs' seats in the bake (2026-11-29, task 122; `room_light::chair_seats`,
   `under_chairs`, under `--light physical`): each seat a disc of 0.21 m at 0.44 m, placed at
   each bake from `mesh::CHAIRS` through the room's frame, hides the sky, the cells and the

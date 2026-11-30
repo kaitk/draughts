@@ -109,9 +109,10 @@
 //       render3d::lace_probed, or the old harmonics and even bounce; probes)] [--stove-glaze K (--light physical:
 //       the stove's glaze's albedo over its own, render3d::stove_glaze; PHYSICAL_STOVE_GLAZE, 1 as made)]
 //       [--coat on|off (--light physical: the varnish and the wax as clear coats on the walls and floor,
-//       render3d::physical_coat; on)] [--paper-metal on|off (with the coat: the wallpaper's print a metal over a
-//       matt ground; on)] [--paper-ground R,G,B,ROUGH] [--paper-gold R,G,B,ROUGH (the wallpaper's ground and print,
-//       sRGB; with --paper-metal the print's colour at normal incidence)] [--paper-detail LINES,POWDER,GRAIN,RELIEF
+//       render3d::physical_coat; on)] [--paper-metal on|off (with the coat: physical ochre-binder plus
+//       bronze-dust wallpaper over a matt ground; on)] [--paper-metallic K (with --paper-metal: the
+//       print's bronze-dust metallic share, 0 pure matte ochre to 1 pure metal)] [--paper-ground R,G,B,ROUGH]
+//       [--paper-gold R,G,B,ROUGH (the wallpaper's ground and print, sRGB and roughness)] [--paper-detail LINES,POWDER,GRAIN,RELIEF
 //       (with --paper-metal the wallpaper close up, render3d::paper_detail: the print's sharp outline and lines, the powder's
 //       tone and flecks, the paper's grain, the relief, each 1 as made, 0 off; 0,0,0,0 the flat print)]
 //       [--paper-mask today|engraved (the wallpaper's mask: the app's, or with veins drawn in its leaves and petals,
@@ -395,12 +396,13 @@ fn physical_sun(made: rooms::Room, height: f32) -> float4 {
 // --light physical's sun's broad sheen (render3d::sheen_look): none, as no lobe of the kind is
 // in the references (Cycles' paper and paint have their gloss alone).
 let PHYSICAL_SHEEN = float4 { 0.0, 0.8, 1.0, 0.0 };
-// --light physical's wallpaper (render3d::paper_ground, paper_gold, paper_metal): the print as
-// bronze powder, a metal of a pale dulled gold, over a matt ground (sRGB, roughness). Both fitted
-// through the light and autumn's grade to the autumn reference's print and ground in shade
-// (task 122): the ground's albedo bluish, as the warm light and the grade's white take its blue.
+// --light physical's wallpaper (render3d::paper_ground, paper_gold, paper_metal, paper_metallic):
+// matte distemper ground with a warm ochre-binder print dusted with rough bronze powder (sRGB,
+// roughness, and metallic share). Fitted through the light and autumn's grade to the autumn
+// reference and Cycles (task 122).
 let PHYSICAL_PAPER_GROUND = float4 { 0.226, 0.207, 0.261, 0.66 };
-let PHYSICAL_PAPER_GOLD = float4 { 0.686, 0.612, 0.43, 0.42 };
+let PHYSICAL_PAPER_GOLD = float4 { 0.63, 0.54, 0.38, 0.60 };
+let PHYSICAL_PAPER_METALLIC: f32 = 0.25;
 // --light physical's wallpaper close up (render3d::paper_detail): each part as made.
 let PHYSICAL_PAPER_DETAIL = float4 { 1.0, 1.0, 1.0, 1.0 };
 
@@ -1774,6 +1776,7 @@ fn tune<O>(r3d: O&) {
     room_light::lace_described = render3d::lace_probed && !(flag_value(argv, "--lace-light") > 0 && argv[flag_value(argv, "--lace-light")] == "old");
     render3d::stove_glaze = if physical { number(argv, "--stove-glaze", PHYSICAL_STOVE_GLAZE) } else { 0.0 };
     render3d::paper_metal = render3d::physical_coat && !(flag_value(argv, "--paper-metal") > 0 && argv[flag_value(argv, "--paper-metal")] == "off");
+    render3d::paper_metallic = if render3d::paper_metal { number(argv, "--paper-metallic", PHYSICAL_PAPER_METALLIC) } else { 0.0 };
     render3d::paper_ground = four(argv, "--paper-ground", if render3d::paper_metal { PHYSICAL_PAPER_GROUND } else { render3d::paper_ground });
     render3d::paper_gold = four(argv, "--paper-gold", if render3d::paper_metal { PHYSICAL_PAPER_GOLD } else { render3d::paper_gold });
     render3d::paper_detail = if render3d::paper_metal { four(argv, "--paper-detail", PHYSICAL_PAPER_DETAIL) } else { float4_0 };
@@ -2479,6 +2482,7 @@ fn tune<O>(r3d: O&) {
                     color_sliders(c, "Gold", render3d::paper_gold);
                     slider(c, "Gold's roughness", render3d::paper_gold.w, 0.0, 1.0);
                     if render3d::paper_metal {
+                        slider(c, "Print's metallic", render3d::paper_metallic, 0.0, 1.0);
                         slider(c, "Close: lines", render3d::paper_detail.x, 0.0, 2.0);
                         slider(c, "Close: powder", render3d::paper_detail.y, 0.0, 2.0);
                         slider(c, "Close: grain", render3d::paper_detail.z, 0.0, 2.0);
@@ -2913,7 +2917,10 @@ fn tune<O>(r3d: O&) {
                 if !render3d::paper_metal { format(line, " --paper-metal off"); }
                 flag_four(line, "--paper-ground", render3d::paper_ground);
                 flag_four(line, "--paper-gold", render3d::paper_gold);
-                if render3d::paper_metal { flag_four(line, "--paper-detail", render3d::paper_detail); }
+                if render3d::paper_metal {
+                    flag_one(line, "--paper-metallic", render3d::paper_metallic);
+                    flag_four(line, "--paper-detail", render3d::paper_detail);
+                }
                 flag_four(line, "--table-wood", g.table_spec.wood);
                 flag_four(line, "--table-coat", g.table_spec.coat);
                 format(line, " --woods ", WOOD_WAYS[wood_ways[render3d::WOOD_OAK]], ",", WOOD_WAYS[wood_ways[render3d::WOOD_TABLE]], ",",

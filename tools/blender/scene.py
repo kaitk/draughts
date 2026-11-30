@@ -6,7 +6,7 @@
 #       [--view close] [--out build/blender/close] [--size 960x540] [--samples 512]
 #       [--exposure 0] [--textures on|off] [--save-blend] [--wood ours|picks|SPEC.json]
 #       [--paper physical|look] [--paper-mask engraved|today] [--paper-ground R,G,B,ROUGH]
-#       [--paper-gold R,G,B,ROUGH] [--paper-detail L,P,G,R] [--eye X,Y,Z --at X,Y,Z --fov DEG]
+#       [--paper-gold R,G,B,ROUGH] [--paper-metallic K] [--paper-detail L,P,G,R] [--eye X,Y,Z --at X,Y,Z --fov DEG]
 #       [--oak-pieces on|off (with --wood: the panelling's pieces' own tone, thresholds and grime kept after
 #       the stain, as the app's ours; on)]
 #       [--vertex-colour written|decoded (the panelling's occlusion and tone encoded back as the export wrote
@@ -45,7 +45,7 @@ def flags():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     f = {"scene": "build/blender", "view": "close", "out": None, "size": "960x540", "samples": "512",
          "exposure": "0", "textures": "on", "save-blend": None, "device": "gpu", "wood": None, "vertex-colour": "written", "oak-pieces": "on",
-         "paper": "physical", "paper-mask": "engraved", "paper-ground": None, "paper-gold": None, "paper-detail": None,
+         "paper": "physical", "paper-mask": "engraved", "paper-ground": None, "paper-gold": None, "paper-metallic": None, "paper-detail": None,
          "eye": None, "at": None, "fov": None,
          "window-metal": None, "lace": "described", "lace-seen": "as-made", "pano": None,
          "sky": None, "sun-seen": "off", "sun-take": "0.25", "view-out": "off", "leaf": "0.3", "tree-through": "0.35", "lawn": "0.08,0.10,0.035"}
@@ -546,13 +546,16 @@ def wallpaper(name):
 
 # --paper physical (the default; look the paper before task 122's): the wallpaper as the app
 # draws it under --light physical (ROOM_FRAG's paper under PHYSICAL_COAT and paper_close; the
-# light tuner's PHYSICAL_PAPER_GROUND, _GOLD and _DETAIL): the print a metal, bronze powder, its
-# colour f0, over a matt ground that reflects nothing. Its mask the engraved one, as the app's
-# under --light physical (--paper-mask today the plain one). --paper-ground and --paper-gold: sRGB and roughness; --paper-detail LINES,POWDER,
-# GRAIN,RELIEF as the tuner's (0,0,0,0 the flat print). Cycles needs no fade with distance:
-# its samples average the detail over a pixel.
+# light tuner's PHYSICAL_PAPER_GROUND, _GOLD, _METALLIC and _DETAIL): a matte distemper ground
+# that reflects nothing, and a warm ochre-binder print dusted with rough bronze powder (metallic
+# share PAPER_METALLIC). Its mask the engraved one, as the app's under --light physical
+# (--paper-mask today the plain one). --paper-ground and --paper-gold: sRGB and roughness;
+# --paper-metallic K (0 pure matte ochre to 1 pure metal); --paper-detail LINES,POWDER,GRAIN,RELIEF
+# as the tuner's (0,0,0,0 the flat print). Cycles needs no fade with distance: its samples average
+# the detail over a pixel.
 PAPER_GROUND = [0.226, 0.207, 0.261, 0.66]
-PAPER_GOLD = [0.686, 0.612, 0.43, 0.42]
+PAPER_GOLD = [0.63, 0.54, 0.38, 0.60]
+PAPER_METALLIC = 0.25
 PAPER_TARNISH = [0.8, 0.68, 0.5]
 PAPER_FINE = 6.0
 PRINT_RELIEF, GRAIN_RELIEF = 40e-6, 20e-6
@@ -661,8 +664,8 @@ def wallpaper_physical(name):
     k.link(k.mix("RGBA", ink, gr, pr), b.inputs["Base Color"])
     pr_rough = k.math("ADD", gold[3], k.math("MULTIPLY", dy, k.math("ADD", k.math("SUBTRACT", k.math("MULTIPLY", tarnish, 0.15), k.math("MULTIPLY", burnish, 0.08)), clamp(k.math("MULTIPLY", fine, -0.3), -0.05, 0.15))))
     k.link(k.mix("FLOAT", ink, ground[3], pr_rough), b.inputs["Roughness"])
-    k.link(ink, b.inputs["Metallic"])
-    b.inputs["Specular IOR Level"].default_value = 0.0   # the ground reflects nothing
+    k.link(k.math("MULTIPLY", ink, PAPER_METALLIC_SET), b.inputs["Metallic"])
+    b.inputs["Specular IOR Level"].default_value = 0.0   # the ground and binder reflect nothing
     # The relief in metres: the print on the paper, the grain under both.
     if dw > 0.0 or dz > 0.0:
         h = k.math("ADD", k.math("MULTIPLY", m, dw * PRINT_RELIEF), k.math("MULTIPLY", fine, dz * GRAIN_RELIEF * 2.0))
@@ -676,6 +679,7 @@ def wallpaper_physical(name):
 nums = lambda v, d: [float(x) for x in v.split(",")] if v else d
 PAPER_GROUND_SET = nums(F["paper-ground"], PAPER_GROUND)
 PAPER_GOLD_SET = nums(F["paper-gold"], PAPER_GOLD)
+PAPER_METALLIC_SET = float(F["paper-metallic"]) if F["paper-metallic"] else PAPER_METALLIC
 PAPER_DETAIL_SET = nums(F["paper-detail"], [1.0, 1.0, 1.0, 1.0])
 A = S["albedo"]
 G = S["gloss"]

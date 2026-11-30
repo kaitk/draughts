@@ -1852,7 +1852,7 @@ let ROOM_FRAG = """
     // The print's relief and the paper's at relief 1 (metres).
     const float PRINT_RELIEF = 40e-6;
     const float GRAIN_RELIEF = 20e-6;
-    void paper_close(vec3 p, vec3 ng, vec2 uv, float m, inout vec3 albedo, inout float rough, inout float metal,
+    void paper_close(vec3 p, vec3 ng, vec2 uv, float m, float pm, inout vec3 albedo, inout float rough, inout float metal,
                      inout float gloss, inout vec3 n) {
         vec2 tx = dFdx(uv) * 1024.0;
         vec2 ty = dFdy(uv) * 1024.0;
@@ -1884,8 +1884,8 @@ let ROOM_FRAG = """
         vec3 ground = srgb(paper.rgb) * (1.0 + d.z * (0.35 * fine + 0.45 * coarse) + 0.5 * fleck);
         albedo = mix(ground, print, ink);
         rough = mix(paper.a, gold.a + d.y * (0.15 * tarnish - 0.08 * burnish + clamp(-0.3 * fine, -0.05, 0.15)), ink);
-        metal = ink;
-        gloss = ink;
+        metal = ink * pm;
+        gloss = metal;
         // The relief: the print stands on the paper (by the mask as it is, whose soft edge
         // turns the normal smoothly), the paper's grain under both.
         float h = (d.w * PRINT_RELIEF * m + d.z * GRAIN_RELIEF * 2.0 * fine) * shell.w;
@@ -2035,6 +2035,7 @@ let ROOM_FRAG = """
         // How much of the surface's dielectric reflection is kept: 0 on a matt one, whose
         // light is all diffuse (the wallpaper's ground under PHYSICAL_COAT).
         float gloss = 1.0;
+        bool paper_matt = false;
     #ifdef PHYSICAL_COAT
         // The wood's own clear coat over its base's lobe (render3d::Wood's finish): its weight,
         // 0 none, and roughness.
@@ -2320,12 +2321,14 @@ let ROOM_FRAG = """
             albedo = mix(srgb(paper.rgb), srgb(gold.rgb), m);
             rough = mix(paper.a, gold.a, m);
         #ifdef PHYSICAL_COAT
-            // The print as bronze powder on the paper (tile.w): a metal, gold.rgb its colour
-            // at normal incidence, over a matt ground that reflects nothing.
+            // Physical wallpaper (tile.w > 0.5): matte distemper ground (gloss 0), print a mix
+            // of matte ochre binder and rough bronze dust (metallic share tile.w - 1.0).
             if (tile.w > 0.5) {
-                metal = m;
-                gloss = m;
-                if (dot(abs(paper_detail), vec4(1.0)) > 0.0) paper_close(p, ng, vec2(v_uv.x, -v_uv.y) / tile.x, m, albedo, rough, metal, gloss, n);
+                float pm = clamp(tile.w - 1.0, 0.0, 1.0);
+                metal = m * pm;
+                gloss = metal;
+                paper_matt = true;
+                if (dot(abs(paper_detail), vec4(1.0)) > 0.0) paper_close(p, ng, vec2(v_uv.x, -v_uv.y) / tile.x, m, pm, albedo, rough, metal, gloss, n);
             }
         #endif
         } else if (kind < 8.5) {
@@ -2712,7 +2715,7 @@ let ROOM_FRAG = """
         // beside it, and only on its tarnish and deposits, which lit them against its bare metal.
         ao = metal > 0.9 || window_hw ? ao : fine * min(ao * corner, ssao_kept(screen_ao));
     #else
-        ao = metal > 0.9 ? ao : fine * min(ao * corner, ssao_kept(screen_ao));
+        ao = metal > 0.9 && !paper_matt ? ao : fine * min(ao * corner, ssao_kept(screen_ao));
     #endif
     #endif
         // The table's top is solid: its shadow keeps all the key out, unlike the board's
@@ -2763,7 +2766,7 @@ let ROOM_FRAG = """
             vec2 hi = vec2(mod(v_box.y, 4096.0), floor(v_box.y / 4096.0)) + 0.5;
             corner = texture(corner_map, clamp(v_corner * size, lo, hi) / size).r;
         }
-        ao = metal > 0.9 ? ao : fine * min(ao * corner, ssao_kept(screen_ao));
+        ao = metal > 0.9 && !paper_matt ? ao : fine * min(ao * corner, ssao_kept(screen_ao));
     #endif
         float fill = room_baked.x > 0.5 ? room_baked.y : 1.0;
         float vis = (room.y > 0.0 ? open + fill * (1.0 - room.y) * (1.0 - open) * ao : 1.0) * kept;
@@ -2814,7 +2817,7 @@ let ROOM_FRAG = """
     #else
         ar = sqrt(clamp(ar * ar + min(2.0 * variance, 0.3), 0.0, 1.0));
     #endif
-        vec3 f0 = mix(vec3(0.04), albedo, metal);
+        vec3 f0 = paper_matt ? albedo : mix(vec3(0.04), albedo, metal);
     #ifdef PHYSICAL_COAT
         // The sun's disc, 0.53 degrees across, widens the lobe by half its angular radius
         // (Karis's widening for a disc light).
@@ -2965,7 +2968,7 @@ let ROOM_FRAG = """
     #endif
         spec *= gloss;
         fc *= gloss;
-        vec3 color = (base * (1.0 - fc) + spec + env * fc * spec_ao) * params.x * shade.w;
+        vec3 color = (base * (paper_matt ? vec3(1.0) : 1.0 - fc) + spec + env * fc * spec_ao) * params.x * shade.w;
     #ifdef PHYSICAL_COAT
         if (coat_w > 0.0) {
             // The wood's own finish (render3d::Wood), as Cycles' Principled takes it with the

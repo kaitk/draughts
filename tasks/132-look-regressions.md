@@ -51,13 +51,12 @@ The user picks the order.
 3. The paper and oak under the window: the grazing view 0.69 and 1.54 of Cycles; the menu view
    0.65 and 0.80; in the window-wall view the paper bluer than Cycles' (B/R 0.25 against 0.09).
    The niche fix (2) may move them.
-4. The print's reflection of the room, about 0.4 of Cycles' away from the windows (0.37 to
-   0.46), where Cycles' print sees the lit room near the wall (Glossy Indirect) brighter than
-   the map does. The paper in the corner and room views 0.67; the paper's print reflection at
-   the room and low views 0.78 and 0.73 of Cycles' glossy (the rest 0.83 to 0.97). The lace
-   view's pier went darker with e13e850b: 0.80 → 0.64 and 1.05 → 0.85 (the room 0.79 → 0.70 at
-   its worst). The brass's `refl_seen` takes the same footprint shares, not measured against
-   `build/notes/brass/` again. Page `build/notes/wallpaper-gold/index.html`.
+4. The print's reflection of the room, previously about 0.4 of Cycles' away from the windows
+   (0.37 to 0.46) when the print was 100% metal (`build/notes/wallpaper-gold/index.html`). With
+   the ochre-binder plus bronze-dust print (`Metallic 0.25, Roughness 0.60`, 2026-11-30,
+   `build/notes/wallpaper-ochre/index.html`), the stove wall's print strips 1–9 read 0.76 to
+   0.92 of Cycles' (overall 0.81, max/min 1.37 against Cycles' 1.38). Still left to re-check:
+   the lace view's pier and brass `refl_seen` against `build/notes/brass/`.
 5. The tie-back cord: 3.03 times and grey-taupe instead of warm brown.
 6. The table's top from afar: 3.07 times.
 7. Pale rings round the tree crowns against the sky (the glow plus local adaptation).

@@ -365,28 +365,28 @@ struct Gpu {
     mesh_ms:       f64,             // the mesh's making (measuring)
     // The shell's corners' shade (model3d::corner_map), baked with its mesh: the atlas, R8,
     // the room's corners it was baked for, and the bake's time (measuring).
-    corner_map:   Texture,
-    corner_for:   float4,
-    corner_ms:    f64,
-    plaster_tone: Texture,          // the plaster's tone, R8 as the wallpaper's
-    lace_mask:    Texture,          // the curtains' lace, R8 with its mips (surfaces::LACE_TEXELS)
-    lace_way:     i64,              // which lace (the light tuner's LACE_WAYS), and the one on the GPU
-    lace_put:     i64,
-    window_vb:    Buffer,            // the shell's glass and lace, drawn blended after the rest
-    window_ib:    Buffer,
-    window_count: i64,
-    lace_first:   i64,
-    lace_back:    i64,               // the lace's columns the other way along its grids, after window_count
-    lace_grids:   LaceGrid[LACE_GRIDS],
+    corner_map:      Texture,
+    corner_for:      float4,
+    corner_ms:       f64,
+    plaster_tone:    Texture,       // the plaster's tone, R8 as the wallpaper's
+    lace_mask:       Texture,       // the curtains' lace, R8 with its mips (surfaces::LACE_TEXELS)
+    lace_way:        i64,           // which lace (the light tuner's LACE_WAYS), and the one on the GPU
+    lace_put:        i64,
+    window_vb:       Buffer,         // the shell's glass and lace, drawn blended after the rest
+    window_ib:       Buffer,
+    window_count:    i64,
+    lace_first:      i64,
+    lace_back:       i64,            // the lace's columns the other way along its grids, after window_count
+    lace_grids:      LaceGrid[LACE_GRIDS],
     lace_grid_count: i64,
-    room_glass:   Pipeline,
-    room_lace:    Pipeline,
-    room_vb:      Buffer,
-    room_ib:      Buffer,
-    room_count:   i64,
-    room_from:    i64[ROOM_GROUPS], // where each material group's indices start (by_group)
-    cheap_from:   i64,              // the cheap mirror world's indices, after the groups' (mirror_cheap)
-    cheap_count:  i64,
+    room_glass:      Pipeline,
+    room_lace:       Pipeline,
+    room_vb:         Buffer,
+    room_ib:         Buffer,
+    room_count:      i64,
+    room_from:       i64[ROOM_GROUPS], // where each material group's indices start (by_group)
+    cheap_from:      i64,              // the cheap mirror world's indices, after the groups' (mirror_cheap)
+    cheap_count:     i64,
     // The floor's four corners as the room's mesh has them (by_group), which its pieces
     // (sun_derived) take their attributes from; and the sun-derived block.
     floor_corners: corner_map::RoomVertex[4],
@@ -516,7 +516,7 @@ struct Gpu {
     // RGBA16F, made again for another size.
     floor_view:      Texture,
     floor_view_size: int2,
-    refl_for:    float4[REFL_KEY],
+    refl_for:        float4[REFL_KEY],
     // A tuner's: the panelling oak's and the ceiling's tint (x, z their lightness, y, w their
     // saturation, as factors, 0 untouched), and the tree's and the shell's light kept as
     // they are, not baked again, while a slider is held, so a drag bakes once on release.
@@ -661,19 +661,19 @@ struct HdrPipelines {
     planar_kinds: Pipeline[2],
     // The coated floor on the baked reflection alone (floor_refl_only), by kind: the floor's
     // pieces' two and the full one.
-    floor_refl:   Pipeline[FLOOR_KINDS],
-    floor_view:   Pipeline,     // the coated floor's view out into its map (floor_view_pass)
-    walls:        Pipeline,
-    paint:        Pipeline,
-    sill:         Pipeline,
-    metals:       Pipeline,
+    floor_refl: Pipeline[FLOOR_KINDS],
+    floor_view: Pipeline,       // the coated floor's view out into its map (floor_view_pass)
+    walls:      Pipeline,
+    paint:      Pipeline,
+    sill:       Pipeline,
+    metals:     Pipeline,
     // The metals under the physical light (shaders::METAL_PHYSICAL).
     metals_physical: Pipeline,
-    glass:        Pipeline,
-    lace:         Pipeline,
-    outside:      Pipeline,
-    motes:        Pipeline,
-    tone:         Pipeline,
+    glass:           Pipeline,
+    lace:            Pipeline,
+    outside:         Pipeline,
+    motes:           Pipeline,
+    tone:            Pipeline,
     // The glow's (glow_pass): its first pick, a level halved, a level widened back up.
     glow_first: Pipeline,
     glow_down:  Pipeline,
@@ -1320,7 +1320,7 @@ fn refl_key(g: Gpu&) -> float4[REFL_KEY] {
     }
     k[BOX_MAP_KEY + 10] = b.paper;
     k[BOX_MAP_KEY + 11] = b.paper_detail;
-    k[BOX_MAP_KEY + 12] = float4 { g.room_vb.id, g.table_vb.id, if table_shown(g) { 1.0 } else { 0.0 }, 0.0 };
+    k[BOX_MAP_KEY + 12] = float4 { g.room_vb.id, g.table_vb.id, if table_shown(g) { 1.0 } else { 0.0 }, b.tile.w };
     return k;
 }
 fn refl_map<O>(o: O&, g: Gpu&) {
@@ -1632,7 +1632,7 @@ fn group_end(g: Gpu&, k: i64) -> i64 { if k + 1 < ROOM_GROUPS { g.room_from[k + 
 // the fold shade moved into the corner.
 fn window_indices_by_group(g: Gpu&, verts: corner_map::RoomVertex[>..]&, indices: u32[>..]&) {
     var sorted: u32[>..] = [];
-    var lace: u32[>..] = [];
+    var lace:   u32[>..] = [];
     var i = 0;
     while i < indices.len {
         let mat = verts[indices[i] as i64].mat;
@@ -1742,7 +1742,7 @@ struct LaceRanges { first: i64[LACE_GRIDS * 2], count: i64[LACE_GRIDS * 2], n: i
 fn lace_ranges(g: Gpu&, eye: float3) -> LaceRanges {
     var r = default<LaceRanges>();
     var order: i64[LACE_GRIDS] = [0; LACE_GRIDS];
-    var far: f32[LACE_GRIDS] = [0.0; LACE_GRIDS];
+    var far:   f32[LACE_GRIDS] = [0.0; LACE_GRIDS];
     let panels = g.lace_grid_count / 2;
     for p in panels {
         let d = length(g.lace_grids[2 * p].middle - eye);
@@ -2631,10 +2631,11 @@ fn room_block(g: Gpu&) -> SurfacesBlock {
     let planks = if floor_shape.y >= 0.0 { float4 { k.planks.x, k.planks.y, floor_shape.y, k.planks.w } } else { k.planks };
     // The lace as room_light describes it (task 124), lit by the bake's light.
     let described = lace_lit(g);
+    let paper_w = if paper_metal { 1.0 + clamp(paper_metallic, 0.0, 1.0) } else { 0.0 };
     SurfacesBlock { plank, planks, k.worn, paper_ground, paper_gold, float4 { f.along.x, f.along.y, f.into.x, f.into.y },
                     float4 { window_v, away, surfaces::FLOOR_FIELD, surfaces::WALL_FIELD },
                     model3d::f4(rooms::color_of(g.room.bounce) * g.room.bounce.w, g.room.room_exposure),
-                    float4 { tile, surfaces::PLASTER_TILE, surfaces::LACE_TILE, if paper_metal { 1.0 } else { 0.0 } }, k.plaster_shade, k.plaster_light,
+                    float4 { tile, surfaces::PLASTER_TILE, surfaces::LACE_TILE, paper_w }, k.plaster_shade, k.plaster_light,
                     k.ceiling_shade, k.ceiling_light, k.paint,
                     k.lace_thread, float4_0, float4_0, float4_0, float4_0, k.stone, float4_0, k.brass,
                     model3d::f4(rooms::color_of(k.lace_light) * g.room.outside, k.lace_light.w),
@@ -2772,7 +2773,7 @@ var tree_small_h: i64 = 0;
 // the lower sash's rows (half 0) or the upper lights' over the transom (1).
 fn members_share(low: f32, dh: f32, transom: f32, half: i64, v: float3) -> f32 {
     var share: f32 = 0.0;
-    var n: f32 = 0.0;
+    var n:     f32 = 0.0;
     for b in room_light::SKY_Y {
         guard (low + (b as f32 + 0.5) * dh < transom) == (half == 0) else { continue; }
         for a in room_light::SKY_X { share += room_light::lets_at(room_light::sky_lets[..], a, b, v); }
@@ -4581,11 +4582,13 @@ fn pre_place_or_stand_in(g: Gpu&) -> Texture { if g.pre_place.id != 0 { g.pre_pl
 // highlights alone, ×4). The tuner's --sheen.
 var sheen_look = float4 { 2.0, 0.8, 1.0, 0.0 };
 // The wallpaper's ground and print (sRGB and roughness, surfaces::Look's paper and gold), and
-// with physical_coat whether the print is a metal (gold its colour at normal incidence) over
-// a matt ground. The light tuner's --paper-ground, --paper-gold and --paper-metal.
+// with physical_coat whether the print uses the physical ochre-binder plus bronze-dust model
+// (paper_metallic the bronze share, 0 pure matte ochre to 1 pure metal) over a matt ground.
+// The light tuner's --paper-ground, --paper-gold, --paper-metal and --paper-metallic.
 var paper_ground = surfaces::LOOK.paper;
 var paper_gold = surfaces::LOOK.gold;
 var paper_metal = false;
+var paper_metallic: f32 = 0.25;
 // The wallpaper close up with physical_coat and paper_metal (ROOM_FRAG's paper_close), each 0
 // off: x the print's sharp outline and lines, y the powder's tone and flecks, z the
 // paper's grain, w its relief; all 0 keeps the mask flat, and the mask without its grain
@@ -4676,7 +4679,7 @@ struct LocalAdapt {
     cap:   f32 = 9.0,
     // The glow picked from the adapted light (true) or from the light as it is (false: the
     // bright panes and the sun bloom over the frames and sills as without the adaptation).
-    glow:  bool = true,
+    glow: bool = true,
 }
 var local_adapt = LocalAdapt {};
 let ADAPT_LEVELS = 4;
