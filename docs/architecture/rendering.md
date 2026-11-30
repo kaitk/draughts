@@ -855,10 +855,13 @@ it) and a CPU tracer for points and probes (`tools/path_trace.goose`).
   props' probes.
 - **The materials.** Varnish and wax are clear coats (Fresnel 0.04, the sun's lobe at the
   coat's roughness, the room's light along the reflection). The wallpaper's print is a metal
-  over a matt ground. The brass keeps a metal's light as Cycles' multiscatter GGX does, and
-  the windows' hardware is occluded by its mesh alone, as the brass. The brass reads the
-  room's map; the windows' hardware sees its niche's lining, the lace's window side and the
-  room past them, its rays toward the window turned back into the niche. The floor's wax, the
+  over a matt ground. The brass keeps a metal's light with multiscatter GGX, and the
+  windows' hardware is occluded by its mesh alone, as the brass. The curtains' brass and
+  the stove's door read the room's map; the windows' hardware uses a unified antique brass
+  patina with coloured conductor multiscatter and a room-anchored niche reflection
+  (`hardware_seen`) that blends room-facing niche surround, sunlit reveal and lace bounce,
+  room reflections by material roughness, and pane glints on smooth rubbed brass. The
+  floor's wax, the
   panelling's coat and the wallpaper's print read the room's reflection baked into a map
   from the room's middle (one level per roughness, corrected to the room's box, the level
   narrowed by how much nearer the surface is to what it sees than the map's middle is). The

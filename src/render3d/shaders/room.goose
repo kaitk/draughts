@@ -1165,16 +1165,19 @@ let ROOM_FRAG = """
     }
     vec3 refl_seen(vec3 p, vec3 r, float alpha) { return refl_look(p, r, alpha, true); }
     #if defined(METAL_PHYSICAL) && defined(SHELL_WINDOWS)
-    // What the windows' hardware sees along r from p in its niche, past the window wall's face
-    // (refl_seen's niche step from inside it): a ray toward the window meets the casement and
-    // the glass right behind, which give the niche and the room back, so it is turned back; a
-    // ray into the room meets a reveal, the sill or the head (their limewash in the room's
-    // light and the sun, as refl_wall's) or leaves the niche through the face, past the lace
-    // (refl_lace's, the cloth seen from its window side) to the room's box. Outside a niche
-    // (the doors' hinges) refl_seen.
-    vec3 hardware_seen(vec3 p, vec3 r, float alpha) {
+    // What the windows' hardware sees along its rough GGX lobe from p: anchored to the
+    // room-facing irradiance at p (never looking out into the sky probe, so side faces don't
+    // blow up 8x), with the sunlit-vs-shaded reveal and lace bounce from light_dir, sculpted
+    // room reflections on smooth rubbed metal, warm niche surround in rough metal's wide GGX
+    // skirt, and gleaming window-pane highlights on curved rubbed brass. mat_rough (before
+    // curvature AA widens eff_rough) drives the room/niche skirt so thin rods viewed from
+    // across the room keep their darker room reflections instead of glowing uniformly.
+    vec3 hardware_seen(vec3 p, vec3 lp, vec3 n, vec3 r, float mat_rough, float eff_rough, float alpha, vec3 irr, out vec3 niche_ref) {
+        float dom_k = clamp(1.0 - 0.45 * mat_rough * mat_rough, 0.62, 1.0);
+        vec3 dom = normalize(mix(n, r, dom_k));
         float metre = shell.w;
         vec2 nw = -axes.zw;
+        vec3 in_room = vec3(-nw.x, 0.0, -nw.y);
         float along = dot(p.xz, axes.xy);
         float mid = shell_mids[0];
         for (int i = 1; i < 3; i++) {
@@ -1182,63 +1185,61 @@ let ROOM_FRAG = """
         }
         float half_w = shell_niche.x;
         float deep = dot(p.xz, nw) - shell.y;
-        float toward = dot(r.xz, nw);
-        if (toward > 0.0) {
-            r.xz -= 2.0 * toward * nw;
-            toward = -toward;
+        niche_ref = max(room_irradiance(lp, in_room), lace_back.rgb * 0.25);
+        if (shell.x < 0.5 || deep <= 0.0 || abs(along - mid) >= half_w * metre) {
+            niche_ref = irr;
+            vec3 room_c = refl_seen(p, dom, max(alpha, 0.10));
+            return mix(room_c, irr, clamp(mat_rough * mat_rough * 0.65, 0.0, 0.55));
         }
-        if (shell.x < 0.5 || deep <= 0.0 || abs(along - mid) >= half_w * metre) return refl_seen(p, r, alpha);
-        float rise = shell_niche.w;
-        float radius = (half_w * half_w + rise * rise) / (2.0 * rise);
-        float arch_mid = shell_niche.y + shell_niche.z + rise - radius;
-        // Where it leaves the niche through the face, and how far inside the opening.
-        float t_face = deep / max(-toward, 1e-4);
-        vec3 e = p + r * t_face;
-        vec2 w = vec2(dot(e.xz, axes.xy) - mid, e.y - shell.z) / metre;
-        float head = arch_mid + sqrt(max(radius * radius - w.x * w.x, 0.0));
-        float soft = 0.01 + alpha * t_face / metre;
-        float inside = smoothstep(-soft, soft, min(half_w - abs(w.x), min(w.y - shell_niche.y, head - w.y)));
-        vec3 seen = vec3(0.0);
-        if (inside > 0.001) {
-            seen = refl_look(p, r, alpha, false);
-            float t = (deep + shell_glass.z) / max(-toward, 1e-4);
-            vec3 c = p + r * t;
-            vec2 wc = vec2(dot(c.xz, axes.xy) - mid, c.y - shell.z) / metre;
-            vec2 edges = lace_edges(wc.y);
-            float soft_c = 0.01 + alpha * t / metre;
-            float on = smoothstep(-soft_c, soft_c, min(min(abs(wc.x) - edges.x, edges.y - abs(wc.x)), min(wc.y - 0.05, 3.7 - wc.y)));
-            if (on > 0.001) {
-                // The cloth's window side: its thread's albedo scattering the window's light on
-                // it as the bake has it (lace_back) and the sun through the casements back, and
-                // lace_shade.w of the room's on through.
-                vec3 out_w = vec3(nw.x, 0.0, nw.y);
-                vec3 lc = vec3(dot(c.xz, axes.xy), c.y, dot(c.xz, axes.zw));
-                vec3 sun_w = room_sun_color(room_sun.x) * (light_dir.w * shell_sun.y * max(dot(out_w, light_dir.xyz), 0.0) / PI * niche_sun(c, 0.0));
-                vec3 cloth = srgb(lace_thread.rgb) * mix(lace_back.rgb + sun_w, room_irradiance(lc, -out_w), lace_shade.w);
-                seen = mix(seen, cloth + seen * LACE_OPEN, on);
-            }
-            seen *= inside;
-        }
-        if (inside < 0.999) {
-            // The first of the niche's sides the ray meets: a reveal, the sill, or the head
-            // taken flat at its height over p.
-            float ra = dot(r.xz, axes.xy);
-            float big = 1e6;
-            float s = big;
-            vec3 n = vec3(0.0);
-            if (abs(ra) > 1e-5) {
-                s = ((mid + sign(ra) * half_w * metre) - along) / ra;
-                n = -sign(ra) * vec3(axes.x, 0.0, axes.y);
-            }
-            float hp = arch_mid + sqrt(max(radius * radius - (along - mid) * (along - mid) / (metre * metre), 0.0));
-            float sy = r.y < -1e-5 ? (shell.z + shell_niche.y * metre - p.y) / r.y : (r.y > 1e-5 ? (shell.z + hp * metre - p.y) / r.y : big);
-            if (sy < s) {
-                s = sy;
-                n = vec3(0.0, r.y > 0.0 ? -1.0 : 1.0, 0.0);
-            }
-            seen += niche_lining(p + r * min(s, t_face), n, 0.0) * (1.0 - inside);
-        }
-        return seen;
+        float d_out = dot(dom.xz, nw);
+        float d_along = dot(dom.xz, axes.xy);
+        float d_up = dom.y;
+        float scale = max(params.x * shade.w, 1e-3);
+
+        // Which reveal and lace panel are sunlit vs shaded: sun from +along lights the -along
+        // reveal and lace. A ray heading toward -sign(sun_along) reflects that warm sunlit bounce.
+        float sun_along = dot(light_dir.xz, axes.xy);
+        float sun_on = smoothstep(0.02, 0.25, dot(light_dir.xz, nw)) * smoothstep(0.0, 0.15, max(light_dir.y, 0.0));
+        float sunlit_dir = -sign(sun_along) * d_along * clamp(abs(sun_along) * 3.5, 0.0, 1.0) * sun_on;
+        float side_lit = mix(0.72, 1.32, 0.5 + 0.5 * sunlit_dir);
+        vec3 sun_warm = room_sun_color(room_sun.x) * (light_dir.w * shell_sun.y * 0.007 * sun_on);
+        vec3 base_niche = niche_ref * side_lit + sun_warm * smoothstep(-0.10, 0.70, sunlit_dir);
+
+        // 1) Into the room (d_out < 0): real room reflection map gives sculpted dark-bronze
+        // reflections on curved rubbed brass, while rougher brass's wide GGX skirt integrates
+        // the warm niche surround and sunlit lace framing the niche mouth.
+        vec3 dom_room = dom;
+        if (d_out > 0.0) dom_room.xz -= 2.0 * d_out * nw;
+        vec3 room_c = max(refl_look(p, dom_room, max(alpha, 0.08), false), niche_ref * 0.20);
+        float skirt = smoothstep(0.18, 0.46, mat_rough);
+        vec3 back_c = mix(room_c, base_niche * 1.12, mix(0.20, 0.76, skirt));
+
+        // 2) Sideways (reveals, sill, soffit, shutters): smooth warm bounce, brighter toward
+        // the sunlit reveal and lit sill below.
+        float side_w = clamp(1.0 - abs(d_out), 0.0, 1.0);
+        side_w = side_w * side_w;
+        vec3 lining_c = base_niche * mix(0.88, 1.16, smoothstep(-0.3, 0.5, -d_up));
+
+        // 3) Toward the window (d_out > 0): warm painted meeting stile straight behind, opening
+        // into bright window panes either side. Crisp golden glints belong to smooth rubbed
+        // brass (eff_rough < 0.35), keeping flat housing sides calm and distant rods glint-free.
+        float sharp = 1.0 - smoothstep(0.19, 0.35, eff_rough);
+        float horizon = smoothstep(-0.20 - 0.35 * eff_rough, 0.20 + 0.35 * eff_rough, d_up);
+        vec3 pane_c = min(lace_light.rgb / scale, niche_ref * 6.0)
+                    * mix(vec3(0.46, 0.42, 0.30), vec3(1.06, 0.96, 0.82), horizon);
+        float in_pane = smoothstep(0.16, 0.36 + 0.28 * eff_rough, abs(d_along) + 0.35 * max(d_up, 0.0))
+                      * smoothstep(-0.08, 0.30 + 0.22 * eff_rough, d_out + 0.28 * max(d_up, 0.0))
+                      * window_metal.w;
+        vec3 front_c = mix(base_niche * 0.88, pane_c, in_pane * mix(0.05, 0.85, sharp));
+
+        float to_win = smoothstep(-0.22 - 0.18 * mat_rough, 0.30 + 0.18 * mat_rough, d_out);
+        vec3 env = mix(back_c, front_c, to_win);
+        env = mix(env, lining_c, side_w * 0.34);
+        // Tight upper-sky / pane rim glint on smooth rubbed bevels and finials.
+        float bevel_glint = smoothstep(0.42, 0.85, max(abs(d_along), d_up))
+                          * smoothstep(-0.35, 0.15, d_out) * sharp * window_metal.w;
+        env += pane_c * (bevel_glint * 0.22 * (1.0 - to_win));
+        return env;
     }
     #endif
     #endif
@@ -2592,17 +2593,64 @@ let ROOM_FRAG = """
             rough = dark ? WINDOW_BRASS.a : brass.a;
             metal = 1.0;
             if (dark && window_metal.x >= 1.0) {
-                // Task 127's hardware in task 129's antique brass (BRASS_*): the tile laid by the
-                // world position from three sides, blended by the normal; the rank sunk, and
-                // lifted by the vertex's wear (its fraction about a half, room_shell::WEAR_SPAN)
-                // on the grip's rubbed parts. Under a millimetre to four a pixel the mottling
-                // fades to the level's far mean, which the phone's tier takes alone.
                 vec4 cover;
                 vec3 tint;
                 vec3 mean;
                 vec3 far;
                 vec2 surface;
                 brass_level(window_metal.x, window_metal.y, cover, tint, mean, far, surface);
+    #ifdef METAL_PHYSICAL
+                // Antique brass under the physical light: one cohesive aged yellow-olive brass
+                // metal whose patina modulates albedo, roughness and a tight metallic range
+                // softly. Darker levels darken honestly toward muted bronze without orange
+                // drift, and distant hardware fades to the quieter patina mean so thin rods sit
+                // naturally inside the window frame from across the room.
+                float gain_body = pow(cover.z, 0.85);
+                float gain_bare = pow(cover.z, 0.60);
+                float mute = clamp((window_metal.x - 1.0) * 0.10, 0.0, 0.35);
+                vec3 col_patina = vec3(0.36, 0.24, 0.095) * gain_body;
+                vec3 col_body = vec3(0.68, 0.50, 0.215) * gain_body;
+                vec3 col_bare = vec3(0.90, 0.77, 0.42) * gain_bare;
+                // Slightly desaturate darker levels toward muted antique bronze.
+                float lp_lum = dot(col_patina, vec3(0.2126, 0.7152, 0.0722));
+                float lb_lum = dot(col_body, vec3(0.2126, 0.7152, 0.0722));
+                col_patina = mix(col_patina, vec3(lp_lum), mute);
+                col_body = mix(col_body, vec3(lb_lum), mute);
+                vec3 col_far = mix(col_patina, col_body, 0.62);
+                albedo = col_far;
+                rough = 0.41;
+                metal = 0.78;
+    #ifndef NO_SSAO
+                float wear = clamp((own - 0.5) / 0.2, -1.0, 1.0);
+                vec3 q = p / (0.064 * shell.w);
+                vec3 w3 = ng * ng;
+                w3 *= w3;
+                w3 /= w3.x + w3.y + w3.z;
+                float fp = length(fwidth(p)) / shell.w;
+                float tile_lod = max(log2(max(fp * 16000.0, 1.0)) + 0.55, 0.55);
+                vec2 t = textureLod(brass_tile, q.yz, tile_lod).rg * w3.x
+                       + textureLod(brass_tile, q.xz, tile_lod).rg * w3.y
+                       + textureLod(brass_tile, q.xy, tile_lod).rg * w3.z;
+                float rub = max(wear, 0.0);
+                float dev = (t.x - 0.5) * (1.35 * window_metal.y);
+                float p_val = clamp(0.46 + 0.38 * rub * rub + 0.14 * min(wear, 0.0)
+                                    + dev * (1.0 - 0.22 * rub) - 0.14 * t.y, 0.05, 0.98);
+                vec3 c = p_val < 0.5 ? mix(col_patina, col_body, 2.0 * p_val)
+                                     : mix(col_body, col_bare, 2.0 * p_val - 1.0);
+                float near = 1.0 - smoothstep(0.001, 0.004, fp);
+                albedo = mix(col_far, c, near);
+                float r_local = (p_val < 0.5 ? mix(0.50, 0.40, 2.0 * p_val) : mix(0.40, 0.17, 2.0 * p_val - 1.0)) + 0.09 * t.y;
+                rough = mix(0.41, r_local, near);
+                float m_local = p_val < 0.5 ? mix(0.64, 0.78, 2.0 * p_val) : mix(0.78, 0.95, 2.0 * p_val - 1.0);
+                metal = mix(0.78, m_local, near);
+    #endif
+                rough = clamp(rough + window_metal.z, 0.08, 0.95);
+    #else
+                // Task 127's hardware in task 129's antique brass (BRASS_*): the tile laid by the
+                // world position from three sides, blended by the normal; the rank sunk, and
+                // lifted by the vertex's wear (its fraction about a half, room_shell::WEAR_SPAN)
+                // on the grip's rubbed parts. Under a millimetre to four a pixel the mottling
+                // fades to the level's far mean, which the phone's tier takes alone.
                 albedo = far;
                 rough = surface.x;
                 metal = surface.y;
@@ -2628,6 +2676,7 @@ let ROOM_FRAG = """
                 metal = mix(metal, dot(states, BRASS_METAL), near);
     #endif
                 rough = clamp(rough + window_metal.z, 0.05, 1.0);
+    #endif
             }
         }
     #endif
@@ -2858,8 +2907,17 @@ let ROOM_FRAG = """
     #ifdef METAL_PHYSICAL
         // The brass under the physical light (the curtains' and the windows' hardware): the
         // room as baked along its reflection, the radiance Cycles' metal reflects.
-        if (kind > 11.5 && kind < 12.5 && room_baked.x > 0.5 && refl.w > 0.5) env = window_hw ? hardware_seen(p, rv, ar) : refl_seen(p, rv, ar);
-        else
+        if (kind > 11.5 && kind < 12.5 && room_baked.x > 0.5 && refl.w > 0.5) {
+            if (window_hw) {
+                vec3 niche_ref;
+                env = hardware_seen(p, v_local, ns, rv, clamp(rough, 0.08, 0.95), sqrt(ar), ar, irr, niche_ref);
+                // Keep the hardware's diffuse bounce bounded by the room-facing niche anchor
+                // so side faces don't take the niche probe's 8x sky-direction spike.
+                base = albedo * (1.0 - metal) * (diff / PI * light * vis + min(irr, niche_ref * 1.45));
+            } else {
+                env = refl_seen(p, rv, ar);
+            }
+        } else
     #endif
         env = room_baked.x > 0.5 ? (window_hw ? niche_seen(p, v_local, rv, ar, spread) : (matt_floor ? floor_reflection(p, v_local, rv, ar_env, nov, px) : room_reflection(p, v_local, rv, ar_env, nov, px)))
                                  : sh_eval(rv) * params.z;
@@ -2872,14 +2930,30 @@ let ROOM_FRAG = """
         vec3 fc = env_brdf(f0, sqrt(ar), nov);
     #endif
     #ifdef METAL_PHYSICAL
-        // The brass's reflectance over its lobe's at f0 1, as Cycles' multiscatter GGX keeps a
-        // metal's light: env_brdf's fit reads 15 to 20% under GGX's own lobe at the brass's
-        // roughness; this is within 2% of the lobe's integral at 0.28 and 11% over at 0.58. Its
-        // sun's lobe takes the light single scattering loses back (Fdez-Agüera's).
+        // Energy-conserving coloured multiscatter GGX for brass (Fdez-Agüera): multiple
+        // microfacet bounces multiply by f_avg (enriching gold chroma instead of boosting white
+        // grazing Fresnel). On window hardware, conductor grazing tint keeps edges warm gold.
         if (kind > 11.5 && kind < 12.5) {
-            float kept = max(env_brdf(vec3(1.0), sqrt(ar), nov).x, 0.1);
-            fc /= kept;
-            spec *= 1.0 + f0 * (1.0 / kept - 1.0);
+            if (window_hw) {
+                float r_eff = sqrt(ar);
+                vec4 c0 = vec4(-1.0, -0.0275, -0.572, 0.022);
+                vec4 c1 = vec4(1.0, 0.0425, 1.04, -0.04);
+                vec4 rr = r_eff * c0 + c1;
+                float a004 = min(rr.x * rr.x, exp2(-9.28 * nov)) * rr.x + rr.y;
+                vec2 ab = vec2(-1.04, 1.04) * a004 + rr.zw;
+                vec3 edge_tint = mix(vec3(1.0), mix(f0, sqrt(max(f0, vec3(1e-4))), 0.5), metal);
+                vec3 f_ss = f0 * ab.x + edge_tint * ab.y;
+                float e_ss = clamp(ab.x + ab.y, 0.1, 1.0);
+                float e_ms = 1.0 - e_ss;
+                vec3 f_avg = f0 + (edge_tint - f0) / 21.0;
+                vec3 f_ms = f_ss * f_avg * e_ms / max(vec3(1.0) - f_avg * e_ms, vec3(0.05));
+                fc = f_ss + f_ms;
+                spec *= 1.0 + f_avg * (1.0 / e_ss - 1.0);
+            } else {
+                float kept = max(env_brdf(vec3(1.0), sqrt(ar), nov).x, 0.1);
+                fc /= kept;
+                spec *= 1.0 + f0 * (1.0 / kept - 1.0);
+            }
         }
     #endif
     #ifdef ROOM_METALS

@@ -2696,6 +2696,23 @@ to be is in tasks 042, 059, 071, 081, and 086.
   behind it (2026-11-29, task 124; `shell_mesh::wallpaper`, `PAPER_UNDER`). Cut on 16
   chords against the band's 12, it left slits up to 2.8 mm wide that showed the view out
   as a bright line over the lace.
+- The windows' hardware under the physical light uses a unified antique brass patina,
+  coloured conductor multiscatter GGX (Fdez-Agüera) and a room-anchored `hardware_seen`
+  reflection (2026-11-30; `shaders::METAL_PHYSICAL`, `ROOM_FRAG`, default
+  `WINDOW_METAL_PHYSICAL` level 1.5). Replaces the 2026-11-29 decision for the windows'
+  hardware (keeping Cycles' 0.1–0.9 deposit-over-metal split, scalar `fc /= kept`, and
+  turning window-facing rays back into `niche_lining` and `niche_sun`); the curtains'
+  brass, the stove's door and the non-physical path stay unchanged. The 0.1–0.9 metalness
+  jump turned any diffuse/reflection imbalance into high-contrast camouflage, scalar
+  `fc /= kept` boosted white grazing Fresnel, and turning rays back into unblurred
+  `niche_lining` spiked side faces 5–8×. The patina keeps metalness in 0.64–0.95 and
+  roughness in 0.17–0.50 over a mip-biased tile (`+0.55`), fades to the patina-darkened
+  mean at distance, and deepens with slight bronze desaturation at higher `--window-metal`
+  levels. `hardware_seen` anchors niche light to the room-facing irradiance at `p`
+  (`room_irradiance(lp, -out_w)`), bounds the diffuse bounce to `1.45×` that anchor, adds
+  sunlit-vs-shaded reveal and lace bounce from `light_dir`, and splits material roughness
+  (for the room/niche skirt) from curvature-AA roughness (for suppressing sub-pixel pane
+  glints) so thin 8 mm rods at 3–4 m keep their darker room reflections instead of glowing.
 - Open: at rest the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3 (task 042).
 
