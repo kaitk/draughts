@@ -201,11 +201,19 @@ let PARK_FN = """
     const float OAK_ASPECT = 1.49;
     const float OAK_SINK = 0.03;
     // The trees' cards (view_out::PARK_TREES, kept equal): x degrees right of straight
-    // out, y metres out, z tall in metres, w its tint in CARD_TINT.
+    // out, y metres out, z tall in metres, w its tint in CARD_TINT (or species under PARK_GROVE).
+    #ifdef PARK_GROVE
+    const int CARDS = 9;
+    const vec4 CARD[9] = vec4[9](
+        vec4(6.0, 58.0, 23.0, 1.0), vec4(24.0, 56.0, 21.0, 2.0), vec4(34.0, 44.0, 20.0, 0.0), vec4(44.0, 38.0, 19.0, 1.0),
+        vec4(54.0, 34.0, 18.0, 0.0), vec4(-20.0, 56.0, 20.0, 0.0), vec4(-30.0, 44.0, 19.0, 3.0), vec4(-42.0, 38.0, 20.0, 2.0),
+        vec4(-54.0, 34.0, 19.0, 1.0));
+    #else
     const int CARDS = 7;
     const vec4 CARD[7] = vec4[7](vec4(6.0, 100.0, 16.0, 2.0), vec4(-18.0, 88.0, 18.0, 1.0), vec4(22.0, 70.0, 20.0, 0.0),
                                  vec4(40.0, 48.0, 16.0, 3.0), vec4(-6.0, 50.0, 12.0, 4.0), vec4(30.0, 30.0, 10.0, 5.0),
                                  vec4(-40.0, 18.0, 13.0, 6.0));
+    #endif
     const vec3 CARD_TINT[7] = vec3[7](vec3(1.0, 1.0, 1.0), vec3(0.78, 0.86, 0.66), vec3(0.95, 0.78, 0.60),
                                       vec3(1.04, 0.96, 0.72), vec3(0.86, 0.90, 0.70), vec3(0.98, 0.84, 0.62),
                                       vec3(0.90, 0.88, 0.76));
@@ -327,6 +335,18 @@ let PARK_FN = """
             float along = dot(n * c.y - p.xz, n) / sn;
             if (along <= 0.0) continue;
             vec3 q = p + s * along;
+    #ifdef PARK_GROVE
+            float w = c.z * 1.15;
+            vec2 uv = vec2(dot(q.xz - n * c.y, side) / w + 0.5, 1.0 - q.y / (c.z * 1.1));
+            if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) continue;
+            int sp = int(c.w + 0.5);
+            vec2 tile = vec2(float((sp & 1) * 3 + 1), float((sp >> 1) * 2 + 1));
+            vec2 tuv = (tile + clamp(uv, 0.02, 0.98)) / vec2(6.0, 4.0);
+            vec2 r = along * PENUMBRA / vec2(w * 6.0, c.z * 4.0);
+            float a = 0.25 * (textureLod(oak, tuv + r * vec2(0.7, 0.3), 0.0).a + textureLod(oak, tuv - r * vec2(0.7, 0.3), 0.0).a
+                            + textureLod(oak, tuv + r * vec2(-0.3, 0.7), 0.0).a + textureLod(oak, tuv - r * vec2(-0.3, 0.7), 0.0).a);
+            lit *= 1.0 - CROWN_DENSITY * a;
+    #else
             float w = c.z * OAK_ASPECT;
             vec2 uv = vec2(dot(q.xz - n * c.y, side) / w + 0.5, 1.0 - q.y / c.z - OAK_SINK);
             if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) continue;
@@ -334,6 +354,7 @@ let PARK_FN = """
             float a = 0.25 * (textureLod(oak, uv + r * vec2(0.7, 0.3), 0.0).a + textureLod(oak, uv - r * vec2(0.7, 0.3), 0.0).a
                             + textureLod(oak, uv + r * vec2(-0.3, 0.7), 0.0).a + textureLod(oak, uv - r * vec2(-0.3, 0.7), 0.0).a);
             lit *= 1.0 - CROWN_DENSITY * a;
+    #endif
         }
         float hh = max(dot(s.xz, s.xz), 1e-6);
         float b = dot(p.xz, s.xz);
@@ -481,3 +502,202 @@ let PARK_NO_SHADING = "#define PARK 1\n#define PARK_NO_SHADING 1\n";
 let PARK_NO_LEAVES = "#define PARK 1\n#define PARK_NO_LEAVES 1\n";
 let PARK_NO_GROUNDING = "#define PARK 1\n#define PARK_NO_GROUNDING 1\n";
 let PARK_NO_SHADOWS = "#define PARK 1\n#define PARK_NO_SHADOWS 1\n";
+let PARK_GROVE = "#define PARK 1\n#define PARK_GROVE 1\n";
+
+// Midground grove multi-view impostors (task 113 / 134): each tree drawn as the back faces
+// of its bounding cube in true world space (pinned at clip z = 0.9999*w behind the room and
+// foreground maple for Early-Z culling), ray-marching the 4 nearest views of its 4x3 baked
+// sector (yaw ±25°, pitch -30°..+5°) and lighting live with sun, sky, leaf backlighting,
+// and distance haze.
+let GROVE_HEAD = """
+    layout(set = FRAME_SET, binding = 1) uniform GroveDraw {
+        vec4 grove_center_r; // xyz world bounding-sphere centre, w world radius R
+        vec4 grove_right_s;  // xyz local +x axis in world (signed by mirror), w unused
+        vec4 grove_fwd_sp;   // xyz local +z axis in world (toward middle window), w species (0..3)
+        vec4 grove_light;    // x sun, y sky, z leaf transmittance, w HG forward-lobe share
+        vec4 grove_look;     // x exposure, y tint shift (-0.25..0.25), z mirror exposure, w distance (m)
+        vec4 grove_haze;     // rgb horizon haze colour (linear), w haze strength
+    };
+    """;
+
+let GROVE_VERT = """
+    layout(location = 0) in vec3 a_pos;
+    layout(location = 0) out vec3 v_world;
+    void main() {
+        vec3 w = grove_center_r.xyz + (grove_right_s.xyz * a_pos.x + vec3(0.0, 1.0, 0.0) * a_pos.y + grove_fwd_sp.xyz * a_pos.z) * grove_center_r.w;
+        v_world = w;
+        vec4 clip = view_proj * vec4(eye.xyz + (w - eye.xyz) * 0.125, 1.0);
+        clip.z = clip.w * 0.9999;
+        gl_Position = clip;
+    }
+    """;
+
+let GROVE_FRAG = """
+    layout(set = 2, binding = 0) uniform sampler2D grove_alb;
+    layout(set = 2, binding = 1) uniform sampler2D grove_nd;
+    layout(location = 0) in vec3 v_world;
+    layout(location = 0) out vec4 result;
+    const vec3 GROVE_SKY = vec3(0.526, 0.601, 0.716);
+    const vec3 GROVE_GROUND = vec3(0.17, 0.12, 0.02);
+    const vec2 GROVE_GRID = vec2(3.0, 2.0);
+    const vec2 GROVE_ATLAS = vec2(6.0, 4.0);
+    const vec4 GROVE_SEC = vec4(-14.0, 14.0, -16.0, 2.0);
+    const int GROVE_STEPS = 12;
+    const float GROVE_THICK = 0.14;
+    vec3 oct_dec(vec2 e) {
+        vec2 p = e * 2.0 - 1.0;
+        vec3 n = vec3(p.x, 1.0 - abs(p.x) - abs(p.y), p.y);
+        if (n.y < 0.0) {
+            vec2 q = (1.0 - abs(n.zx)) * vec2(n.x >= 0.0 ? 1.0 : -1.0, n.z >= 0.0 ? 1.0 : -1.0);
+            n.x = q.x;
+            n.z = q.y;
+        }
+        return normalize(n);
+    }
+    vec3 grove_encode(vec3 c) {
+        c = clamp(c, 0.0, 1.0);
+        return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+    }
+    // Thin-shell ray-march through a single 512x512 baked view tile: uses unfiltered depth
+    // (grove_nd) for exact 3D surface alignment (no ghosted double trunks) and smooth
+    // textureGrad(grove_alb, tuv, ddx, ddy) with plane derivatives (no mip-level blocks!).
+    float grove_gap(vec2 sp_ofs, vec2 idx, vec3 d, vec3 x, vec3 y, vec3 C, vec3 rd, float den, float h, out vec2 tuv, out vec4 nd) {
+        vec3 Q = C + rd * ((h - dot(C, d)) / den);
+        vec2 uv = vec2(dot(Q, x) * 0.5 + 0.5, 0.5 - dot(Q, y) * 0.5);
+        if (uv.x <= 0.004 || uv.y <= 0.004 || uv.x >= 0.996 || uv.y >= 0.996) return 1e3;
+        tuv = (sp_ofs + idx + uv) / GROVE_ATLAS;
+        nd = textureLod(grove_nd, tuv, 0.0);
+        if (nd.a < 0.005) return 1e3;
+        return h - (1.0 - nd.a * 2.0);
+    }
+    bool grove_trace(vec2 sp_ofs, vec2 idx, vec3 d, vec3 C, vec3 rd, vec2 ddx, vec2 ddy, out vec4 alb, out vec4 nd) {
+        float den = dot(rd, d);
+        if (abs(den) < 1e-4) return false;
+        vec3 x = normalize(cross(vec3(0.0, 1.0, 0.0), d));
+        vec3 y = cross(d, x);
+        float dh = 2.0 / float(GROVE_STEPS);
+        float hPrev = 1.0;
+        float gPrev = 1e3;
+        vec2 tuv = vec2(0.0);
+        for (int s = 1; s <= GROVE_STEPS; s++) {
+            float h = 1.0 - float(s) * dh;
+            float g = grove_gap(sp_ofs, idx, d, x, y, C, rd, den, h, tuv, nd);
+            if (gPrev > 0.0 && g <= 0.0) {
+                float hi = hPrev;
+                float lo = h;
+                vec2 t2 = tuv;
+                vec4 n2 = nd;
+                float gm = g;
+                for (int b = 0; b < 4; b++) {
+                    float m = 0.5 * (hi + lo);
+                    float gmid = grove_gap(sp_ofs, idx, d, x, y, C, rd, den, m, t2, n2);
+                    if (gmid > 0.0) hi = m;
+                    else { lo = m; tuv = t2; nd = n2; gm = gmid; }
+                }
+                if (abs(gm) < GROVE_THICK) {
+                    alb = textureGrad(grove_alb, tuv, ddx, ddy);
+                    if (alb.a > 0.05) return true;
+                }
+            }
+            hPrev = h;
+            gPrev = g;
+        }
+        return false;
+    }
+    void main() {
+        vec3 rx = grove_right_s.xyz;
+        vec3 ry = vec3(0.0, 1.0, 0.0);
+        vec3 rz = grove_fwd_sp.xyz;
+        vec3 rel = (eye.xyz - grove_center_r.xyz) / grove_center_r.w;
+        vec3 C = vec3(dot(rel, rx), dot(rel, ry), dot(rel, rz));
+        vec3 rd_w = normalize(v_world - eye.xyz);
+        vec3 rd = normalize(vec3(dot(rd_w, rx), dot(rd_w, ry), dot(rd_w, rz)));
+        vec3 vc = normalize(C);
+        // Smooth plane UV derivatives computed ONCE outside the loop so textureGrad
+        // selects the exact right mip without exploding at depth discontinuities.
+        vec3 px_ax = normalize(cross(vec3(0.0, 1.0, 0.0), vc));
+        vec3 py_ax = cross(vc, px_ax);
+        vec3 Qp = C + rd * (-dot(C, vc) / min(dot(rd, vc), -1e-4));
+        vec2 uv_p = vec2(dot(Qp, px_ax) * 0.5, -dot(Qp, py_ax) * 0.5) / GROVE_ATLAS;
+        vec2 ddx = dFdx(uv_p);
+        vec2 ddy = dFdy(uv_p);
+        float yaw = degrees(atan(vc.x, vc.z));
+        float pit = degrees(asin(clamp(vc.y, -1.0, 1.0)));
+        vec2 g = clamp(vec2((yaw - GROVE_SEC.x) / (GROVE_SEC.y - GROVE_SEC.x),
+                            (pit - GROVE_SEC.z) / (GROVE_SEC.w - GROVE_SEC.z)), 0.0, 1.0) * (GROVE_GRID - 1.0);
+        vec2 i0 = min(floor(g), GROVE_GRID - 2.0);
+        vec2 f = g - i0;
+        int sp = int(grove_fwd_sp.w + 0.5);
+        vec2 sp_ofs = vec2(float((sp & 1) * 3), float((sp >> 1) * 2));
+        vec3 accC = vec3(0.0);
+        vec3 accN = vec3(0.0);
+        float accLeaf = 0.0;
+        float accAO = 0.0;
+        float accA = 0.0;
+        for (int k = 0; k < 4; k++) {
+            vec2 o = vec2(float(k & 1), float(k >> 1));
+            float w = (o.x > 0.5 ? f.x : 1.0 - f.x) * (o.y > 0.5 ? f.y : 1.0 - f.y);
+            if (w < 0.02) continue;
+            vec2 idx = i0 + o;
+            vec2 ang = radians(vec2(mix(GROVE_SEC.x, GROVE_SEC.y, idx.x / (GROVE_GRID.x - 1.0)),
+                                    mix(GROVE_SEC.z, GROVE_SEC.w, idx.y / (GROVE_GRID.y - 1.0))));
+            vec3 d = vec3(sin(ang.x) * cos(ang.y), sin(ang.y), cos(ang.x) * cos(ang.y));
+            vec4 a;
+            vec4 nd;
+            if (grove_trace(sp_ofs, idx, d, C, rd, ddx, ddy, a, nd)) {
+                float wa = w * a.a;
+                accC += w * a.rgb;
+                accN += wa * oct_dec(nd.rg);
+                bool is_leaf = nd.b >= 0.5;
+                float ao = is_leaf ? (nd.b - 0.5) * 2.0 : nd.b * 2.0;
+                accLeaf += wa * (is_leaf ? 1.0 : 0.0);
+                accAO += wa * ao;
+                accA += wa;
+            }
+        }
+        float alpha = smoothstep(0.15, 0.70, accA);
+        if (alpha < 0.005) discard;
+        vec3 alb = accC / max(accA, 1e-4);
+        float is_leaf = accLeaf / max(accA, 1e-4);
+        float ao = clamp(accAO / max(accA, 1e-4), 0.05, 1.0);
+        vec3 warm_shift = vec3(1.0 + grove_look.y * 0.45, 1.0 - grove_look.y * 0.25, 1.0 - grove_look.y * 0.4);
+        alb = mix(alb, alb * warm_shift, is_leaf);
+        vec3 nl_local = normalize(accN + vec3(0.0, 1e-4, 0.0));
+        vec3 n = normalize(rx * nl_local.x + ry * nl_local.y + rz * nl_local.z);
+        vec3 l = normalize(light_dir.xyz);
+        vec3 v = -rd_w;
+        vec3 nf = dot(n, v) < 0.0 ? -n : n;
+        float nl = dot(nf, l);
+        vec3 sky_c = mix(GROVE_GROUND, GROVE_SKY, 0.5 + 0.5 * nf.y);
+        float sun_ao = mix(0.25, 1.0, ao);
+        float sky_ao = mix(0.35, 1.0, ao);
+        vec3 sun_col = mix(vec3(1.0), vec3(1.0, 0.72, 0.42), (1.0 - sun_ao) * 0.65) * grove_light.x;
+        vec3 c = alb * sky_c * (sky_ao * grove_light.y);
+        if (nl >= 0.0) {
+            c += alb * sun_col * (nl * sun_ao);
+        } else if (is_leaf > 0.25) {
+            float g_hg = 0.3;
+            float hg = (1.0 - g_hg * g_hg) / pow(1.0 + g_hg * g_hg - 2.0 * g_hg * dot(-l, v), 1.5);
+            vec3 back = pow(max(alb, vec3(1e-4)), vec3(1.3)) * 2.4;
+            c += back * sun_col * (-nl * sun_ao * grove_light.z * mix(1.0, hg, grove_light.w) * is_leaf);
+        }
+        if (is_leaf > 0.25) {
+            float fwd = pow(max(dot(-l, v), 0.0), 3.0);
+            vec3 back = pow(max(alb, vec3(1e-4)), vec3(1.3)) * 1.4;
+            c += back * sun_col * (fwd * sun_ao * grove_light.z * 0.35 * is_leaf);
+        }
+        float haze = grove_haze.w * (1.0 - exp(-grove_look.w / 400.0));
+        c = mix(c * grove_look.x, grove_haze.rgb * grove_look.x, haze);
+        if (grove_look.z > 0.0) {
+            result = vec4(mirror_light(c * grove_look.z) * alpha, alpha);
+            return;
+        }
+    #ifdef HDR_OUT
+        result = vec4(room_toe(c) * alpha, alpha);
+    #else
+        c = tonemap(c) * vec3(1.02, 1.0, 0.97);
+        float d = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+        result = vec4((grove_encode(c) + d / 255.0) * alpha * (1.0 - screen.z), alpha);
+    #endif
+    }
+    """;

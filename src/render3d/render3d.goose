@@ -589,6 +589,8 @@ struct Gpu {
     depth_show:  Pipeline,
     // The tree outside drawn as geometry (tree_geometry; the light tuner's --tree-draw).
     tree: TreeGpu,
+    // The midground park grove impostors (task 113 / 134; grove_on).
+    grove: GroveGpu,
 }
 
 // The tree outside as geometry (task 107's T2 and T3; model3d's tree_mesh.goose), after the
@@ -642,6 +644,98 @@ struct TreeGpu {
     card_range:    float2,
     card_for:      float4[TREE_CARD_KEY],
     card_ms:       f64,
+}
+
+// The midground grove impostors (task 113 / 134): 4 park species baked once on the GPU
+// into 3x2 views each (512x512 per view, 3072x2048 total) over the room's actual viewing
+// angles (yaw ±14°, pitch -16°..+2°) in two RGBA8 atlases (`alb` linear albedo + coverage
+// with mips, `nd` octahedral normal + leaf/bark AO + depth).
+let GROVE_TILE = 512;
+let GROVE_COLS = 3;
+let GROVE_ROWS = 2;
+let GROVE_W = GROVE_TILE * GROVE_COLS * 2;
+let GROVE_H = GROVE_TILE * GROVE_ROWS * 2;
+
+struct GroveGpu {
+    alb:       Texture,
+    nd:        Texture,
+    nearest:   Sampler,
+    bake_wood: Pipeline,
+    bake_leaf: Pipeline,
+    draw:      Pipeline,
+    hdr_draw:  Pipeline,
+    box_vb:    Buffer,
+    box_ib:    Buffer,
+    // Each species' local bounding sphere (xyz centre, w radius) and grown height (world units).
+    species_bounds: float4[4],
+    species_height: f32[4],
+    bake_ms:        f64,
+}
+
+struct GroveBakeBlock {
+    center_r: float4,
+    d:        float4,
+    x:        float4,
+    y:        float4,
+}
+
+struct GroveDrawBlock {
+    center_r: float4,
+    right_s:  float4,
+    fwd_sp:   float4,
+    light:    float4,
+    look:     float4,
+    haze:     float4,
+}
+
+var grove_on = false;
+
+fn grove_wanted(g: Gpu&) -> bool { grove_on && outside_shown(g) && g.tree.leaf_shape.id != 0 }
+fn grove_drawn(g: Gpu&) -> bool { grove_on && outside_shown(g) && g.grove.alb.id != 0 }
+
+fn room_turned(g: Gpu&, a: float3) -> float3 {
+    let ax = g.frame.room_axes;
+    return float3 { ax.x * a.x + ax.z * a.z, a.y, ax.y * a.x + ax.w * a.z };
+}
+
+// A grove tree's world-space uniform block for draw_grove.
+fn grove_draw_block(g: Gpu&, idx: i64, in_mirror: bool = false) -> GroveDrawBlock {
+    let t = view_out::GROVE_TREES[idx];
+    let sp = t.species as i64;
+    let centre = view_out::centre_of(room_shell::LIBRARY);
+    let foot_r = view_out::grove_foot(centre, t);
+    let win_r = float3 { centre.x, view_out::LAWN_Y, centre.y };
+    let foot_w = room_turned(g, foot_r);
+    let win_w = room_turned(g, win_r);
+    let fwd = normalize(float3 { win_w.x - foot_w.x, 0.0, win_w.z - foot_w.z });
+    let mirror: f32 = if sin(t.yaw * 3.0) < 0.0 { -1.0 } else { 1.0 };
+    let right = normalize(cross(float3 { 0.0, 1.0, 0.0 }, fwd)) * mirror;
+    let b = g.grove.species_bounds[sp];
+    let sp_h = max(g.grove.species_height[sp], 1.0);
+    let scale = (t.height * surfaces::METRE) / sp_h;
+    let center_w = foot_w + right * (b.x * scale) + float3 { 0.0, b.y * scale, 0.0 } + fwd * (b.z * scale);
+    let r_world = b.w * scale;
+    let tb = tree_block(g, 1);
+    let ob = outside_block(g, in_mirror);
+    // Horizon haze colour matching PARK_FN's warm autumn horizon sky.
+    let haze_c = float3 { 0.42, 0.38, 0.30 } * ob.sky.x;
+    return GroveDrawBlock {
+        center_r: float4 { center_w.x, center_w.y, center_w.z, r_world },
+        right_s:  float4 { right.x, right.y, right.z, 0.0 },
+        fwd_sp:   float4 { fwd.x, fwd.y, fwd.z, t.species },
+        light:    tb.light,
+        look:     float4 { ob.exposure.x, t.tint, ob.exposure.z, t.dist },
+        haze:     float4 { haze_c.x, haze_c.y, haze_c.z, 0.35 },
+    };
+}
+
+// A grove tree's squared distance from the camera eye (for back-to-front sorting).
+fn grove_dist2(g: Gpu&, idx: i64) -> f32 {
+    let t = view_out::GROVE_TREES[idx];
+    let centre = view_out::centre_of(room_shell::LIBRARY);
+    let foot_w = room_turned(g, view_out::grove_foot(centre, t));
+    let d = foot_w - float3 { g.frame.eye.x, g.frame.eye.y, g.frame.eye.z };
+    return dot(d, d);
 }
 
 // The pipelines of the scenic views' HDR target (shaders::HDR_OUT): the board's and a fading
@@ -4204,6 +4298,7 @@ fn draw<O>(o: O&, g: Gpu&, view_proj: Mat, eye: float3, out: Texture, screen: in
     room_surfaces(o, g);
     tree_geometry(o, g);
     make_tree_card(o, g);
+    if grove_wanted(g) { o.make_grove(g); }
     table_map(o, g);
     sun_derived(o, g);
     window_map(o, g);

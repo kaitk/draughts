@@ -197,3 +197,30 @@ fn card(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, theta: f3
     }
     grid(indices, first, 2, 2);
 }
+
+// The midground park grove (task 113 / 134): Image 2's V-shaped manor park — two angled
+// woodland flanks closer on the sides (34-54 m) opening onto a wide sunlit lawn, with a
+// grand solitary open-grown oak in the centre distance (58 m) and the lake opening behind.
+struct GroveTree { az: f32, dist: f32, height: f32, yaw: f32, species: i32, tint: f32 }
+
+let GROVE_COUNT = 9;
+let GROVE_TREES: GroveTree[GROVE_COUNT] = [
+    // Hero solitary oak across the open sunlit lawn (centre focal point, lake behind it)
+    GroveTree { 6.0, 58.0, 23.0, 0.5, 1, 0.08 },
+    // Right woodland flank angling inward from closer on the right (34 m -> 56 m)
+    GroveTree { 24.0, 56.0, 21.0, 1.7, 2, -0.04 },
+    GroveTree { 34.0, 44.0, 20.0, 0.2, 0, 0.06 },
+    GroveTree { 44.0, 38.0, 19.0, 2.3, 1, 0.10 },
+    GroveTree { 54.0, 34.0, 18.0, 1.1, 0, 0.04 },
+    // Left woodland flank angling inward from closer on the left (34 m -> 56 m)
+    GroveTree { -20.0, 56.0, 20.0, 1.4, 0, -0.06 },
+    GroveTree { -30.0, 44.0, 19.0, 2.6, 3, 0.02 },
+    GroveTree { -42.0, 38.0, 20.0, 0.8, 2, 0.04 },
+    GroveTree { -54.0, 34.0, 19.0, 1.9, 1, 0.08 },
+];
+
+// A grove tree's trunk foot in the room's frame (u, y, v).
+fn grove_foot(centre: float2, t: GroveTree) -> float3 {
+    let foot = centre + toward(t.az) * (t.dist * surfaces::METRE);
+    return float3 { foot.x, LAWN_Y, foot.y };
+}

@@ -303,6 +303,135 @@ fn oak_whole(seed: f32 = 11.0, height_m: f32 = 15.0) -> Whole {
     };
 }
 
+// Park impostor species (task 113 / 134): four distinct autumn silhouettes grown free of
+// any wall, with slightly larger leaves so they hold coverage cleanly in 256×256 baked
+// views at 12-65 m.
+let PARK_SPECIES = 4;
+let PARK_MAPLE = 0;
+let PARK_OAK = 1;
+let PARK_LIME = 2;
+let PARK_BIRCH = 3;
+
+let LIME_HABIT = Habit {
+    segments: [10, 10, 8, 5, 3],
+    children: [14, 10, 7, 5, 0],
+    start:    [0.0, 0.14, 0.12, 0.12, 0.0],
+    angle:    [42.0, 46.0, 48.0, 46.0, 0.0],
+    ratio:    [1.0, 0.62, 0.48, 0.44, 0.0],
+    share:    [0.22, 0.2, 0.18, 0.2, 0.0],
+    crook:    [0.03, 0.08, 0.12, 0.14, 0.12],
+    wave:     [0.0, 0.08, 0.12, 0.14, 0.08],
+    rise:     [0.0, 0.28, 0.22, 0.14, 0.06],
+    sag:      [0.0, 0.12, 0.16, 0.12, 0.04],
+    paired:   [false, false, false, false, false],
+};
+
+let BIRCH_HABIT = Habit {
+    segments: [10, 9, 7, 5, 3],
+    children: [16, 9, 6, 4, 0],
+    start:    [0.0, 0.16, 0.14, 0.14, 0.0],
+    angle:    [34.0, 40.0, 46.0, 50.0, 0.0],
+    ratio:    [1.0, 0.52, 0.48, 0.48, 0.0],
+    share:    [0.18, 0.18, 0.16, 0.18, 0.0],
+    crook:    [0.04, 0.1, 0.14, 0.18, 0.16],
+    wave:     [0.02, 0.1, 0.16, 0.2, 0.12],
+    rise:     [0.0, 0.24, 0.08, 0.0, 0.0],
+    sag:      [0.0, 0.18, 0.36, 0.48, 0.28],
+    paired:   [false, false, false, false, false],
+};
+
+fn park_whole(kind: i64, seed: f32) -> Whole {
+    let metre = surfaces::METRE;
+    if kind == PARK_OAK {
+        var w = oak_whole(seed, 18.0);
+        w.leaf = 0.22 * metre;
+        w.leafy = 0.72;
+        w.autumn = 1.6;
+        w.habit.children[0] = 16;
+        w.habit.children[1] = 12;
+        return w;
+    }
+    if kind == PARK_LIME {
+        let height = 20.0 * metre;
+        return Whole {
+            seed:       seed,
+            foot:       float3_0,
+            height:     height,
+            girth:      0.42 * metre,
+            fork:       2.6 * metre,
+            leader:     0.80,
+            limbs:      float2 { 56.0, 26.0 },
+            crown:      float4 { 7.4 * metre, 9.2 * metre, 7.4 * metre, 7.4 * metre },
+            middle:     float3 { 0.0, 11.4 * metre, 0.0 },
+            house:      -1e6,
+            leaf:       0.20 * metre,
+            leafy:      0.78,
+            autumn:     0.95,
+            shell:      2.8 * metre,
+            hang_at:    0.0,
+            hang_dir:   float3 { 0.0, 0.0, 1.0 },
+            hang:       0.0,
+            hang_thick: 0.0,
+            hang_sag:   0.0,
+            habit:      LIME_HABIT,
+        };
+    }
+    if kind == PARK_BIRCH {
+        let height = 18.0 * metre;
+        return Whole {
+            seed:       seed,
+            foot:       float3_0,
+            height:     height,
+            girth:      0.26 * metre,
+            fork:       2.8 * metre,
+            leader:     0.90,
+            limbs:      float2 { 46.0, 24.0 },
+            crown:      float4 { 4.8 * metre, 7.8 * metre, 4.8 * metre, 4.8 * metre },
+            middle:     float3 { 0.0, 10.6 * metre, 0.0 },
+            house:      -1e6,
+            leaf:       0.17 * metre,
+            leafy:      0.68,
+            autumn:     0.65,
+            shell:      2.4 * metre,
+            hang_at:    0.0,
+            hang_dir:   float3 { 0.0, 0.0, 1.0 },
+            hang:       0.0,
+            hang_thick: 0.0,
+            hang_sag:   0.0,
+            habit:      BIRCH_HABIT,
+        };
+    }
+    // PARK_MAPLE: broad golden-orange dome.
+    let height = 19.0 * metre;
+    var h = MAPLE_HABIT;
+    h.children[0] = 11;
+    h.children[1] = 10;
+    h.children[2] = 7;
+    h.children[3] = 5;
+    return Whole {
+        seed:       seed,
+        foot:       float3_0,
+        height:     height,
+        girth:      0.46 * metre,
+        fork:       2.5 * metre,
+        leader:     0.65,
+        limbs:      float2 { 64.0, 30.0 },
+        crown:      float4 { 8.8 * metre, 8.2 * metre, 8.8 * metre, 8.8 * metre },
+        middle:     float3 { 0.0, 10.8 * metre, 0.0 },
+        house:      -1e6,
+        leaf:       0.21 * metre,
+        leafy:      0.75,
+        autumn:     1.3,
+        shell:      2.8 * metre,
+        hang_at:    0.0,
+        hang_dir:   float3 { 0.0, 0.0, 1.0 },
+        hang:       0.0,
+        hang_thick: 0.0,
+        hang_sag:   0.0,
+        habit:      h,
+    };
+}
+
 // Where the tree may be seen from: eyes in the room and the openings they look through,
 // rectangles x0, x1, y0, y1 at depth `plane`, all in the tree's frame.
 struct Sight {
@@ -800,24 +929,24 @@ recursive fn grow_part(t: Tree&, w: Whole&, v: View&, sight: Sight&, cull: bool,
         let ang_jit: f32 = if level == 0 && (hier.x > 0.0 || codom >= 2) { 8.0 } else { 10.0 };
         let spread_deg = if leader { roll_between(d, 6.0, 14.0) }
                          else if is_codom {
-                             // Tight ascending V-crotches: inner crown stems steep (12-24 deg)
-                             // and outer ring stems (30-46 deg) arching into a full rounded dome.
-                             let ci = c - lower_cnt;
-                             let inner_cnt = if codom >= 6 { 2 } else { 1 };
-                             if ci >= codom - inner_cnt { roll_between(d, 12.0, 24.0) }
-                             else { roll_between(d, 30.0, 46.0) }
-                         }
+            // Tight ascending V-crotches: inner crown stems steep (12-24 deg)
+            // and outer ring stems (30-46 deg) arching into a full rounded dome.
+            let ci = c - lower_cnt;
+            let inner_cnt = if codom >= 6 { 2 } else { 1 };
+            if ci >= codom - inner_cnt { roll_between(d, 12.0, 24.0) }
+            else { roll_between(d, 30.0, 46.0) }
+        }
                          else if is_yfork { roll_between(d, 32.0, 48.0) }
                          else if level == 0 { limb_angle(w, high) + roll_between(d, -ang_jit, ang_jit) }
                          else { h.angle[level] + roll_between(d, -14.0, 14.0) };
         let tilt = radians(spread_deg);
         let turn = if is_codom {
-                       let ci = c - lower_cnt;
-                       let inner_cnt = if codom >= 6 { 2 } else { 1 };
-                       let outer_cnt = max(codom - inner_cnt, 1);
-                       if ci >= outer_cnt { (ci - outer_cnt) * PI + PI * 0.35 }
-                       else { ci * (TAU / outer_cnt) }
-                   }
+            let ci = c - lower_cnt;
+            let inner_cnt = if codom >= 6 { 2 } else { 1 };
+            let outer_cnt = max(codom - inner_cnt, 1);
+            if ci >= outer_cnt { (ci - outer_cnt) * PI + PI * 0.35 }
+            else { ci * (TAU / outer_cnt) }
+        }
                    else if paired { slot * (PI * 0.5) + (c % 2) * PI }
                    else { c * 2.39996 };
         let az_jit: f32 = if level == 0 && (hier.x > 0.0 || codom >= 2) { 0.18 } else { 0.35 };

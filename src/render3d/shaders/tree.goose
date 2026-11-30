@@ -661,3 +661,153 @@ let TREE_LEAF_FRAG = """
     #endif
     }
     """;
+
+// Midground grove impostor bake (task 113 / 134): renders each park species from 4x3 ortho
+// views into two RGBA8 atlases: location 0 = linear albedo + coverage, location 1 =
+// octahedral normal (rg) + bark/leaf flag & crown occlusion (b: 0..0.5 bark, 0.5..1 leaf)
+// + linear depth (a: 0 front at +R, 1 back at -R).
+let GROVE_BAKE_HEAD = """
+    layout(set = FRAME_SET, binding = 0) uniform GroveBake {
+        vec4 bake_center_r; // xyz local sphere centre, w radius R
+        vec4 bake_d;        // xyz view direction (toward camera), w species index
+        vec4 bake_x;        // xyz right axis
+        vec4 bake_y;        // xyz up axis
+    };
+    """;
+
+let GROVE_WOOD_BAKE_VERT = """
+    layout(location = 0) in vec3 a_pos;
+    layout(location = 1) in vec3 a_normal;
+    layout(location = 2) in vec3 a_along;
+    layout(location = 3) in vec2 a_uv;
+    layout(location = 4) in vec4 a_light;
+    layout(location = 0) out vec3 v_normal;
+    layout(location = 1) out float v_depth;
+    layout(location = 2) out float v_ao;
+    layout(location = 3) out vec2 v_uv;
+    void main() {
+        vec3 q = a_pos - bake_center_r.xyz;
+        float R = bake_center_r.w;
+        float u = dot(q, bake_x.xyz) / R;
+        float v = dot(q, bake_y.xyz) / R;
+        float h = dot(q, bake_d.xyz);
+        float d01 = clamp((R - h) / (2.0 * R), 0.0, 1.0);
+        v_normal = normalize(a_normal);
+        v_depth = d01;
+        v_ao = clamp(a_light.y * 0.5 + a_light.z * 0.5, 0.0, 1.0);
+        v_uv = a_uv;
+        gl_Position = vec4(u, v, d01, 1.0);
+    }
+    """;
+
+let GROVE_WOOD_BAKE_FRAG = """
+    layout(location = 0) in vec3 v_normal;
+    layout(location = 1) in float v_depth;
+    layout(location = 2) in float v_ao;
+    layout(location = 3) in vec2 v_uv;
+    layout(location = 0) out vec4 out_alb;
+    layout(location = 1) out vec4 out_nd;
+    vec2 oct_enc(vec3 n) {
+        n /= (abs(n.x) + abs(n.y) + abs(n.z) + 1e-6);
+        vec2 p = n.xz;
+        if (n.y < 0.0) p = (1.0 - abs(p.yx)) * vec2(p.x >= 0.0 ? 1.0 : -1.0, p.y >= 0.0 ? 1.0 : -1.0);
+        return p * 0.5 + 0.5;
+    }
+    void main() {
+        vec3 alb = vec3(0.055, 0.045, 0.036);
+        if (bake_d.w > 2.5) {
+            // Silver birch: pale papery bark with dark horizontal lenticel bands and dark base.
+            float band = smoothstep(0.65, 0.92, sin(v_uv.y * 18.0 + sin(v_uv.x * 9.0) * 1.4) * 0.5 + 0.5);
+            alb = mix(vec3(0.42, 0.39, 0.34), vec3(0.06, 0.05, 0.04), band * 0.65);
+        } else if (bake_d.w > 0.5 && bake_d.w < 1.5) {
+            // Oak: slightly darker furrowed grey-brown bark.
+            alb = vec3(0.045, 0.038, 0.030);
+        }
+        out_alb = vec4(alb, 1.0);
+        out_nd = vec4(oct_enc(normalize(v_normal)), 0.49 * clamp(v_ao, 0.0, 1.0), clamp(v_depth, 0.01, 1.0));
+    }
+    """;
+
+let GROVE_LEAF_BAKE_VERT = """
+    layout(std430, set = 0, binding = 0) readonly buffer TreeCards { vec4 tree_cards[]; };
+    layout(location = 0) out vec3 v_normal;
+    layout(location = 1) out vec2 v_uv;
+    layout(location = 2) out vec4 v_leaf;
+    layout(location = 3) out float v_depth;
+    const int TREE_SHAPE_VEC4S = 7776;
+    const vec2 LEAF_CORNERS[6] = vec2[6](vec2(-1.0, 0.0), vec2(1.0, 0.0), vec2(1.0, 1.0),
+                                         vec2(-1.0, 0.0), vec2(1.0, 1.0), vec2(-1.0, 1.0));
+    void main() {
+        int at = TREE_SHAPE_VEC4S + gl_InstanceIndex * 4;
+        vec4 base = tree_cards[at];
+        vec4 along = tree_cards[at + 1];
+        vec4 face = tree_cards[at + 2];
+        vec4 light = tree_cards[at + 3];
+        int code = int(face.w + 0.5);
+        int kind = code & 7;
+        vec2 k = LEAF_CORNERS[gl_VertexIndex];
+        float lx = k.x * 0.853;
+        float ly = mix(-0.573, 1.133, k.y);
+        vec3 n = face.xyz;
+        vec3 across = cross(n, along.xyz);
+        vec3 p = base.xyz + across * (lx * along.w) + along.xyz * (ly * base.w);
+        vec3 q = p - bake_center_r.xyz;
+        float R = bake_center_r.w;
+        float u = dot(q, bake_x.xyz) / R;
+        float v = dot(q, bake_y.xyz) / R;
+        float h = dot(q, bake_d.xyz);
+        float d01 = clamp((R - h) / (2.0 * R), 0.0, 1.0);
+        vec2 cell = vec2(float(kind % 4), float(kind / 4)) * 256.0;
+        v_uv = (cell + vec2(128.0 + lx * 150.0, 170.0 - ly * 150.0)) / vec2(1024.0, 512.0);
+        v_normal = normalize(n);
+        v_leaf = light;
+        v_depth = d01;
+        gl_Position = vec4(u, v, d01, 1.0);
+    }
+    """;
+
+let GROVE_LEAF_BAKE_FRAG = """
+    layout(set = 2, binding = 0) uniform sampler2D leaf_shape;
+    layout(set = 2, binding = 1) uniform sampler2D leaf_marks;
+    layout(location = 0) in vec3 v_normal;
+    layout(location = 1) in vec2 v_uv;
+    layout(location = 2) in vec4 v_leaf;
+    layout(location = 3) in float v_depth;
+    layout(location = 0) out vec4 out_alb;
+    layout(location = 1) out vec4 out_nd;
+    const vec3 STALK = vec3(0.2, 0.035, 0.015);
+    const vec3 TAR = vec3(0.012, 0.01, 0.008);
+    vec3 leaf_tint_color(float t) {
+        vec3 green = vec3(0.045, 0.11, 0.012);
+        vec3 lime = vec3(0.3, 0.33, 0.02);
+        vec3 gold = vec3(0.62, 0.34, 0.01);
+        vec3 orange = vec3(0.6, 0.14, 0.008);
+        vec3 red = vec3(0.42, 0.045, 0.006);
+        if (t < 0.7) { return mix(green, lime, t / 0.7); }
+        if (t < 1.0) { return mix(lime, gold, (t - 0.7) / 0.3); }
+        if (t < 1.5) { return mix(gold, orange, (t - 1.0) / 0.5); }
+        return mix(orange, red, clamp((t - 1.5) / 0.5, 0.0, 1.0));
+    }
+    vec2 oct_enc(vec3 n) {
+        n /= (abs(n.x) + abs(n.y) + abs(n.z) + 1e-6);
+        vec2 p = n.xz;
+        if (n.y < 0.0) p = (1.0 - abs(p.yx)) * vec2(p.x >= 0.0 ? 1.0 : -1.0, p.y >= 0.0 ? 1.0 : -1.0);
+        return p * 0.5 + 0.5;
+    }
+    void main() {
+        vec4 s = texture(leaf_shape, v_uv);
+        if (s.a < 0.42) { discard; }
+        vec4 m = texture(leaf_marks, v_uv);
+        float tint = clamp(v_leaf.x + (v_leaf.w - 0.5) * 0.35, 0.0, 2.0);
+        float t = clamp(tint + (s.g - 0.5) * 0.6 - m.a * 0.5, 0.0, 2.0);
+        vec3 c0 = leaf_tint_color(t) * s.r;
+        vec3 front = mix(c0, c0 * 1.2 + vec3(0.02, 0.02, 0.008), s.b * 0.5);
+        front = mix(mix(front, STALK, m.b), TAR, m.g);
+        float ao = clamp(v_leaf.y * 0.55 + v_leaf.z * 0.45, 0.0, 1.0);
+        // Flip normal to face the bake camera so blended multi-view normals never cancel out.
+        vec3 n = normalize(v_normal);
+        if (dot(n, bake_d.xyz) < 0.0) n = -n;
+        out_alb = vec4(front, 1.0);
+        out_nd = vec4(oct_enc(n), 0.51 + 0.49 * ao, clamp(v_depth, 0.01, 1.0));
+    }
+    """;

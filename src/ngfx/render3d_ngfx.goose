@@ -1035,6 +1035,8 @@ fn draw_tree(own: Own&, g: Gpu&, f: u64) {
 
 // The tree's card (render3d::tree_card), as gfx's tree_card_pass: the pipelines the first
 // time, then the geometry, still, into 4× multisampled transient targets resolved into the
+fn make_grove(own: Own&, g: Gpu&) {}
+
 // card, and its mips (mip_chain). r3d_tree_card_tube.slang's header: Frame, Tree, the wood's
 // vertices, the bark.
 fn tree_card_pass(own: Own&, g: Gpu&, f: render3d::Frame, b: render3d::TreeBlock) {
