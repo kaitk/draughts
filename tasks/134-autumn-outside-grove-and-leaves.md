@@ -451,6 +451,19 @@ reference's does, and the woods' front trunks keep a strip of floor before the r
 the road. From the window the oak reads larger, nearer the reference's (`img/f1-*-ref.jpg`).
 Outside 62.2 → 62.9 ms, chair 44.2 → 43.8 ms (one run each).
 
+Follow-up 2, the birch's bark (2026-12-01, the Mac): the grove bake's birch (species 3 in
+`GROVE_WOOD_BAKE_FRAG`) no longer draws sine bands. The vertex stage passes the height over
+the foot and the branch's radius (`v_hr`, metres); the bark is a pale paper (0.44, 0.42,
+0.38, warm and cool by a soft noise), lenticels as short dark dashes across the stem in one
+cell of four (25 × 12 cm cells, each dash its own length and place), a few dark patches
+from a thresholded noise, the foot black and cracked below some 0.3-3 m with pale islands
+left, and wood under 3-7 cm across grey-brown. In the atlas the trunk is only about four
+texels wide, so the dashes show as sparse flecks; from the window the birch reads pale with
+a dark foot instead of a striped pole (`img/f2-birch-ref-crop.jpg`, before left; sheet
+`img/f2-birch-sheet.jpg`, the trunk at 3× `img/f2-birch-trunk.jpg`). A first try with 6 cm
+cells was too clean: the marks fell under a texel. Outside 61.1 → 61.1 ms, chair 43.4 →
+43.1 ms (one run each).
+
 ## Acceptance criteria
 
 - [ ] Midground park (12–65 m) shows 12–18 multi-view lit impostors from 4–6 distinct

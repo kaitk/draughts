@@ -689,6 +689,7 @@ let GROVE_WOOD_BAKE_VERT = """
     layout(location = 1) out float v_depth;
     layout(location = 2) out float v_ao;
     layout(location = 3) out vec2 v_uv;
+    layout(location = 4) out vec2 v_hr;
     void main() {
         float R = bake_center_r.w;
     #ifdef GROVE_RIBBON
@@ -711,6 +712,8 @@ let GROVE_WOOD_BAKE_VERT = """
         float d01 = clamp((R - h) / (2.0 * R), 0.0, 1.0);
         v_depth = d01;
         v_uv = a_uv;
+        // Height over the foot and the branch's radius, metres (the birch's bark).
+        v_hr = vec2(a_pos.y, a_light.z) / 30.48;
         gl_Position = vec4(u, v, d01, 1.0);
     }
     """;
@@ -720,6 +723,7 @@ let GROVE_WOOD_BAKE_FRAG = """
     layout(location = 1) in float v_depth;
     layout(location = 2) in float v_ao;
     layout(location = 3) in vec2 v_uv;
+    layout(location = 4) in vec2 v_hr;
     layout(location = 0) out vec4 out_alb;
     layout(location = 1) out vec4 out_nd;
     vec2 oct_enc(vec3 n) {
@@ -753,9 +757,28 @@ let GROVE_WOOD_BAKE_FRAG = """
         if (sp == 5) { ridge = vec3(0.09, 0.064, 0.045); furrow = vec3(0.04, 0.027, 0.019); } // spruce: red-brown scales
         vec3 alb = mix(furrow, ridge, ridges);
         if (sp == 3) {
-            // Silver birch: pale papery bark with dark horizontal lenticel bands and dark base.
-            float band = smoothstep(0.65, 0.92, sin(v_uv.y * 18.0 + sin(v_uv.x * 9.0) * 1.4) * 0.5 + 0.5);
-            alb = mix(vec3(0.42, 0.39, 0.34), vec3(0.06, 0.05, 0.04), band * 0.65);
+            // Silver birch: pale papery bark, warm and cool by turns; sparse dark lenticels,
+            // short dashes across the stem in no order (cells of 25 x 12 cm, one in four with
+            // a dash of its own length and place); a few dark patches; toward the foot black
+            // cracked bark taking over with pale islands left; thin wood grey-brown.
+            vec2 m = vec2(v_uv.x * 0.25, v_uv.y * 0.5);                // metres round and along
+            float paper = bark_noise(m * vec2(3.0, 1.2)) * 0.6 + bark_noise(m * vec2(9.0, 3.0)) * 0.4;
+            alb = vec3(0.44, 0.42, 0.38) * (0.88 + 0.24 * paper);
+            vec2 g = m / vec2(0.25, 0.12);
+            vec2 c = floor(g);
+            vec2 f = fract(g);
+            float h1 = bark_hash(c + 17.0);
+            float h2 = bark_hash(c + 41.0);
+            float h3 = bark_hash(c + 73.0);
+            float len = 0.2 + 0.5 * h2;
+            float dash = step(h1, 0.25) * (1.0 - smoothstep(len * 0.4, len * 0.5, abs(f.x - 0.25 - 0.5 * h3)))
+                       * (1.0 - smoothstep(0.12, 0.3, abs(f.y - 0.5)));
+            float patch = smoothstep(0.62, 0.74, bark_noise(m * vec2(2.2, 1.1) + 5.0) * 0.7 + bark_noise(m * vec2(6.0, 4.0)) * 0.3);
+            float foot = 1.0 - smoothstep(0.3, 3.0, v_hr.x + 0.8 * (bark_noise(m * vec2(4.0, 1.0) + 9.0) - 0.5));
+            float cracks = smoothstep(0.42, 0.55, bark_noise(m * vec2(5.0, 1.4) + 3.0) * 0.6 + bark_noise(m * vec2(14.0, 3.0)) * 0.4);
+            float dark = max(max(dash * 0.8, patch * 0.65), foot * mix(0.55, 1.0, cracks));
+            alb = mix(alb, vec3(0.05, 0.045, 0.04), dark);
+            alb = mix(alb, vec3(0.11, 0.09, 0.08), 1.0 - smoothstep(0.03, 0.07, v_hr.y));
         }
     #ifdef GROVE_RIBBON
         alb = vec3(0.07, 0.06, 0.05);
