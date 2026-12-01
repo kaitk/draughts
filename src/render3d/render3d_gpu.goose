@@ -1943,6 +1943,7 @@ fn draw_grove(own: Own&, g: render3d::Gpu&, in_mirror: bool = false) {
     gfx::bind_vertex_buffer(gr.box_vb);
     gfx::bind_index_buffer(gr.box_ib, 4);
     for i in view_out::GROVE_COUNT {
+        guard view_out::grove_impostor(view_out::GROVE_TREES[order[i]]) else { continue; }
         let blk = render3d::grove_draw_block(g, order[i], in_mirror);
         gfx::uniforms(gfx::VERTEX, 1, blk);
         gfx::uniforms(gfx::FRAGMENT, 1, blk);

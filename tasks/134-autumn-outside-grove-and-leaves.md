@@ -232,6 +232,23 @@ out even in the room (the camera is metered for autumn), and the lawn keeps autu
 both for the multi-season work in "Next steps" 4. Shots with `--camera-ev -7`:
 `build/b134/s6/seasons.png` (local).
 
+Step 7, the Mac's part (2026-12-01): the park is timed on screen, as headless shots never
+draw it (`build/b134/onscreen_bench.sh`, `quick_bench.sh`, local; median ms a frame under
+the quiet lock, the user's 5K screen, `--light physical --season autumn --woods ours`):
+
+| View | before task 134 (90567986) | steps 1-6 | grove off | after step 7 |
+|---|---|---|---|---|
+| outside (`--plan-eye 4.5,7.4,1.6 --plan-at 4.5,40,2.6 --fov 70`) | 39 | 119 | 9 | 59 |
+| chair (`--view table-window`) | 35 | 49 | 19 | 42 |
+
+The impostors' march was most of it: 24 steps cost three times as much over 45 trees. Now
+10 steps, with the coarsest mip read first along the chord to skip the sky round a crown
+(`grove_any`; 77 → 68), and the 17 trees past 95 m are the forest's cards instead of
+impostors (`view_out::GROVE_CARD_M`; 68 → 59), keeping their shadows and reflections.
+Blending the two views only halfway between them saved nothing (61) and was left out.
+The tablet wasn't attached: its numbers (`tools/perf/tablet_room_bench.py`, the chair's
+view and the walk's look out) are still to take.
+
 ## Acceptance criteria
 
 - [ ] Midground park (12–65 m) shows 12–18 multi-view lit impostors from 4–6 distinct

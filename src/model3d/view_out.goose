@@ -315,7 +315,8 @@ fn forest_cards(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, f
             }
         }
     }
-    // The far shore's forest: four rows behind the curve, each tree some 6 m along it.
+    // The far shore's forest: four rows behind the curve, each tree some 6 m along it, then
+    // the woods' back rows (GROVE_TREES past GROVE_CARD_M), nearest of all.
     for row in 4 {
         let back = 6.0 * (3 - row);
         var az: f32 = -BAND_AZ;
@@ -329,6 +330,10 @@ fn forest_cards(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, f
             az += degrees(6.0 / reach) * (0.7 + 0.6 * dice(k, 59.0 + row));
             k += 1.0;
         }
+    }
+    for t in GROVE_TREES {
+        guard t.dist > GROVE_CARD_M else { continue; }
+        forest_card(verts, indices, centre, f, t.az, t.dist, t.height, t.species as i64, fract(t.yaw * 0.37));
     }
 }
 
@@ -391,6 +396,13 @@ let GROVE_TREES: GroveTree[GROVE_COUNT] = [
     GroveTree { -6.0, 79.0, 18.0, 2.83, 2, -0.01 },
     GroveTree { -16.9, 77.4, 27.4, 1.45, 7, 0.02 },
 ];
+
+// The woods' trees past GROVE_CARD_M metres, their back rows behind the front rows or the
+// shore, are cards of the view out's forest (forest_cards) rather than impostors: 17 of the
+// 45, which took the outside view from 68 to 59 ms on the Mac (task 134 step 7). They keep
+// their shadows and reflections (PARK_FN's CARD).
+let GROVE_CARD_M: f32 = 95.0;
+fn grove_impostor(t: GroveTree) -> bool { t.dist <= GROVE_CARD_M }
 
 // A grove tree's trunk foot in the room's frame (u, y, v).
 fn grove_foot(centre: float2, t: GroveTree) -> float3 {

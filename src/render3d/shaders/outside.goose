@@ -773,7 +773,11 @@ let GROVE_FRAG = """
     const vec2 GROVE_ATLAS = vec2(4.0, 8.0);
     const float GROVE_YAW = 6.0;
     const float GROVE_PITCH = -7.0;
-    const int GROVE_STEPS = 24;
+    // The march's steps through a tree's sphere: few, as the views lie within a few degrees
+    // of the eye's way (task 134: 24 cost three times as much over 45 trees); the coarsest
+    // mip, read first to skip the empty sky round a crown.
+    const int GROVE_STEPS = 10;
+    const float GROVE_COARSE = 4.0;
     const float GROVE_THICK = 0.16;
     vec3 oct_dec(vec2 e) {
         vec2 p = e * 2.0 - 1.0;
@@ -852,6 +856,17 @@ let GROVE_FRAG = """
         alb = textureGrad(grove_alb, tuv, ddx, ddy);
         return alb.a > 0.02;
     }
+    // The view's coverage along the ray's chord, at the atlas's coarsest mip: 0 where the ray
+    // passes only empty texels (the sky round a crown), so the march is skipped.
+    float grove_any(vec2 sp_ofs, vec2 idx, vec3 x, vec3 y, vec3 C, vec3 rd, float t0, float t1) {
+        float a = 0.0;
+        for (int i = 0; i < 3; i++) {
+            vec3 Q = C + rd * mix(t0, t1, float(i) * 0.5);
+            vec2 uv = clamp(vec2(dot(Q, x) * 0.5 + 0.5, 0.5 - dot(Q, y) * 0.5), 0.0, 1.0);
+            a += textureLod(grove_alb, (sp_ofs + idx + uv) / GROVE_ATLAS, GROVE_COARSE).a;
+        }
+        return a;
+    }
     bool grove_trace(vec2 sp_ofs, vec2 idx, vec3 d, vec3 C, vec3 rd, vec2 ddx, vec2 ddy, vec2 inv_sz, out vec4 alb, out vec4 nd) {
         float den = dot(rd, d);
         if (abs(den) < 1e-4) return false;
@@ -866,6 +881,7 @@ let GROVE_FRAG = """
         float h1 = dot(C + rd * t1, d);
         vec3 x = normalize(cross(vec3(0.0, 1.0, 0.0), d));
         vec3 y = cross(d, x);
+        if (grove_any(sp_ofs, idx, x, y, C, rd, t0, t1) < 0.004) return false;
         float dh = (h0 - h1) / float(GROVE_STEPS);
         float hPrev = h0;
         vec2 tuvPrev = vec2(0.0);
