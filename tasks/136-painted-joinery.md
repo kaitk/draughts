@@ -61,10 +61,41 @@ alias into dashed bright lines at slight camera angles and in motion.
       the game and Cycles (`paint_tile.ppm`), without shimmering from afar
 - [x] Door panels, mouldings, meeting gap and proportions match the door concept and spec
       and align cleanly with `door_handle`
-- [x] Window hinges sit physically on the outer sash-to-frame seam proud of the frame, with
-      stepped glazing beads, rail-to-stile mortise seams, tight contact AO, and upgraded
-      shutter reveal panels
+- [ ] Window geometry rebuilt as a true inward-opening Baltic box window (sash rebated and
+      protruding roomward proud of the outer frame, hinges on the outer frame jamb engaging
+      the protruding sash stile, bottom sash rail overhanging the lower frame rail, plus
+      shutter reveal panels and optional painted wooden sill)
 - [x] Before/after and concept/game comparison page under `--light physical` in
       `build/notes/painted-joinery/index.html`
 - [x] `scripts/test.sh ui` passes and `ngfx` shader translation builds cleanly
 - [ ] User visual review on Mac (and optional Step 5 painted timber window sill decision)
+
+## Handoff notes for next session (window geometry)
+
+Steps 1–3 on branch `painted-joinery` (in `.claude/worktrees/painted-joinery`) are solid:
+trim antialiasing (`b90d1a0f`), painted-wood relief/dust/tone + Cycles parity (`911cc898`),
+and door panel mouldings/proportions (`20a56826`).
+
+Step 4 (`d4f23923`, `918f804f`) exposed a fundamental geometry mistake inherited from
+`src/model3d/box_window.goose`:
+
+- **Sash vs outer frame depth is inverted**: `box_window.goose` places the outer frame
+  (`FRAME_ROOM_Z`) *roomward* of the casement sash (`SASH_Z`, recessed 12 mm behind the
+  frame). A real inward-opening Baltic/European casement (and double-glazed *kastaken* box
+  window) is the opposite: the **casement sash sits proud (protruding roomward)** in front
+  of the outer frame (`leng`), overlapping it with a stepped rebate (*valts*).
+- **Hinge placement**: Because the sash protrudes roomward, the hinge barrel sits on the
+  room side of the seam, with the frame leaf on the recessed outer frame jamb and the sash
+  side engaging the protruding sash stile — not tucked deeper inside the frame.
+- **Lower window detail**: Because the sash is proud of the frame, the bottom sash rail
+  overhangs the lower outer frame rail with a crisp horizontal shadow step above the sill.
+- **Cremone bolt compatibility**: The existing surface-mounted cremone bolt (espagnolett)
+  on the room-facing meeting stile is **not** a blocker — real Baltic inward-opening box
+  windows use that exact full-height surface-mounted cremone bolt on the protruding inner
+  casements (with a second sash deeper in the box and a painted wooden sill with a rounded
+  overhanging bullnose).
+- **Recommended first step**: Sketch the true cross-section (horizontal jamb/sash/meeting
+  stile and vertical sill/bottom rail/transom) of a c. 1900 Baltic inward-opening box
+  window and verify it with the user before editing `box_window.goose`. Note `books.out`
+  is at 79,846 / 81,920 shell triangles (`corner_map::MAX_TRIANGLES`), so bump the cap if
+  adding more window/sill geometry.
