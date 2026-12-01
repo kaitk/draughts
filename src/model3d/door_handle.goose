@@ -22,17 +22,19 @@ let PLATE_L:   f32 = 125.0;
 let ARCH_R:    f32 = 14.0;
 let ARCH_SIDE: f32 = 6.0;
 let NOTCH_R:   f32 = 5.0;
-let NOTCH_SEGS = 4;
-let ARCH_SEGS = 6;
+let NOTCH_SEGS = 6;
+let ARCH_SEGS = 10;
 // The rim's profile from the outline inward (inset, height over the door's face): the edge
-// rounded over to the raised outer rim, a cove down to the field at its height. The field runs
-// in under the cove from FIELD_IN, so the two meet with no crack.
-let PLATE_RIM: float2[6] = [float2 { 0.0, 0.0 }, float2 { 0.0, 1.8 }, float2 { 0.55, 2.6 }, float2 { 1.3, 2.6 },
-                            float2 { 1.9, 2.1 }, float2 { 2.2, 2.0 }];
-// Each rim point's wear (room_shell::WEAR_SPAN's -1 to 1): the rim's top rubbed, the cove dark.
-let RIM_WEAR: f32[6] = [0.0, 0.0, 0.35, 0.45, -0.6, -0.4];
+// rising into a half-round bead, its crest 0.85 over the field, a cove down to the field. The
+// field runs in under the cove from FIELD_IN, so the two meet with no crack.
+let PLATE_RIM: float2[9] = [float2 { 0.0, 0.0 }, float2 { 0.0, 1.3 }, float2 { 0.2, 2.15 }, float2 { 0.6, 2.65 },
+                            float2 { 1.1, 2.85 }, float2 { 1.6, 2.65 }, float2 { 1.95, 2.25 }, float2 { 2.15, 2.05 },
+                            float2 { 2.5, 2.0 }];
+// Each rim point's wear (room_shell::WEAR_SPAN's -1 to 1): the bead's crest rubbed bright, the
+// cove dark.
+let RIM_WEAR: f32[9] = [0.0, 0.0, 0.2, 0.55, 0.8, 0.55, -0.2, -0.6, -0.4];
 let FIELD_Z:  f32    = 2.0;
-let FIELD_IN: f32    = 2.0;
+let FIELD_IN: f32    = 2.3;
 // The spindle and the keyhole's middle up the escutcheon (78 mm apart, the specification's).
 let SPINDLE_Y: f32 = 30.0;
 let KEYHOLE_Y: f32 = -48.0;
@@ -40,34 +42,37 @@ let KEYHOLE_Y: f32 = -48.0;
 // the field); the keyhole: its round's radius and middle over the oval's, the slot below it
 // from its top to its foot and its half widths there.
 let OVAL = float2 { 11.0, 17.5 };
-let OVAL_SEGS = 36;
+let OVAL_SEGS = 48;
 let OVAL_RIM: float2[4] = [float2 { 0.0, 0.0 }, float2 { 0.0, 0.35 }, float2 { 0.5, 0.95 }, float2 { 1.4, 1.0 }];
 let KEY_ROUND = float2 { 3.8, 5.2 };
 let KEY_SLOT = float4 { 3.0, -9.0, 1.6, 2.6 };
 // The screws: the end ones' places and heads (radius), the surround's.
 let END_SCREW_Y:  f32 = 114.0;
-let END_SCREW_R:  f32 = 3.0;
+let END_SCREW_R:  f32 = 3.5;
 let OVAL_SCREW_X: f32 = 7.6;
-let OVAL_SCREW_R: f32 = 1.6;
-// The boss (radius, height over the field), stepped: a wide ring rounded over, a narrower one
-// on it, a cove up to the neck.
-let BOSS: float2[12] = [float2 { 15.5, 0.0 }, float2 { 15.5, 1.0 }, float2 { 14.8, 2.2 }, float2 { 13.6, 2.6 },
-                        float2 { 12.6, 2.9 }, float2 { 12.2, 3.6 }, float2 { 12.0, 4.8 }, float2 { 11.4, 5.8 },
-                        float2 { 10.2, 6.3 }, float2 { 9.2, 7.0 }, float2 { 8.2, 8.2 }, float2 { 6.9, 10.0 }];
+let OVAL_SCREW_R: f32 = 2.0;
+// The boss (radius, height over the field), 34 across in three clear steps: a wide ring
+// rounded over, a riser to a second ring, another to a third, a cove up to the neck.
+let BOSS: float2[17] = [float2 { 17.0, 0.0 }, float2 { 17.0, 1.2 }, float2 { 16.6, 2.0 }, float2 { 15.6, 2.4 },
+                        float2 { 14.6, 2.5 }, float2 { 14.3, 2.9 }, float2 { 14.3, 4.4 }, float2 { 13.9, 5.1 },
+                        float2 { 12.8, 5.4 }, float2 { 11.9, 5.5 }, float2 { 11.6, 5.9 }, float2 { 11.6, 7.0 },
+                        float2 { 11.1, 7.6 }, float2 { 10.0, 7.9 }, float2 { 8.9, 8.4 }, float2 { 7.8, 9.6 },
+                        float2 { 6.9, 11.0 }];
 // The lever: its axis LEVER_OUT before the door's face, its neck turned to it on a bend of
 // LEVER_BEND; then (x from the spindle, radius) to the finial's tip: two collars, the grip
 // swelling to 22 mm, a bead, the finial. The grip's section is LEVER_OVAL as deep as high.
 let LEVER_OUT:  f32 = 50.0;
 let LEVER_BEND: f32 = 22.0;
 let LEVER_OVAL: f32 = 0.88;
-let LEVER: float2[25] = [float2 { 22.0, 6.6 }, float2 { 25.4, 6.6 }, float2 { 26.3, 7.9 }, float2 { 28.4, 7.9 },
-                         float2 { 29.4, 6.5 }, float2 { 30.2, 6.5 }, float2 { 31.2, 7.9 }, float2 { 33.3, 7.9 },
-                         float2 { 34.3, 6.5 }, float2 { 38.0, 6.3 }, float2 { 50.0, 7.0 }, float2 { 64.0, 8.5 },
+let LEVER: float2[33] = [float2 { 22.0, 6.6 }, float2 { 25.4, 6.6 }, float2 { 26.0, 7.3 }, float2 { 26.6, 7.85 },
+                         float2 { 27.4, 8.0 }, float2 { 28.2, 7.85 }, float2 { 28.8, 7.3 }, float2 { 29.5, 6.5 },
+                         float2 { 30.2, 6.5 }, float2 { 30.9, 7.3 }, float2 { 31.5, 7.85 }, float2 { 32.3, 8.0 },
+                         float2 { 33.1, 7.85 }, float2 { 33.7, 7.3 }, float2 { 34.4, 6.5 }, float2 { 38.0, 6.3 }, float2 { 50.0, 7.0 }, float2 { 64.0, 8.5 },
                          float2 { 78.0, 10.5 }, float2 { 90.0, 11.9 }, float2 { 99.0, 11.8 }, float2 { 106.0, 10.2 },
                          float2 { 111.0, 6.4 }, float2 { 112.8, 5.2 }, float2 { 113.8, 6.1 }, float2 { 115.2, 6.3 },
-                         float2 { 116.6, 6.0 }, float2 { 117.4, 4.6 }, float2 { 119.6, 4.0 }, float2 { 120.8, 2.4 },
-                         float2 { 121.3, 0.0 }];
-let LEVER_SIDES = 10;
+                         float2 { 116.6, 6.0 }, float2 { 117.4, 4.6 }, float2 { 118.5, 4.15 }, float2 { 119.6, 3.9 },
+                         float2 { 120.5, 3.0 }, float2 { 121.0, 1.8 }, float2 { 121.3, 0.0 }];
+let LEVER_SIDES = 14;
 
 // The relief map in the stove's atlas (stove_relief.goose): the rows after the stove's, two
 // blocks of HANDLE_COLS by HANDLE_ROWS side by side, the upper half's (y from HANDLE_TOP down)
@@ -276,7 +281,7 @@ fn keyhole_reach(d: float2) -> f32 {
 // `sides` round, each point's wear; on the relief map or not.
 fn handle_turn(verts: mesh::Vertex[>..]&, indices: u32[>..]&, f: HandleFrame, c: float3, prof: const float2[:], sides: i64,
                wears: const f32[:], mapped: bool) {
-    var flat: float3[..16] = [float3_0];
+    var flat: float3[..24] = [float3_0];
     for i in 1..prof.len {
         let t = prof[i] - prof[i - 1];
         flat.push(if length(t) > 0.000001 { normalize(float3 { t.y, -t.x, 0.0 }) } else { float3_0 });
@@ -307,9 +312,10 @@ fn handle_turn(verts: mesh::Vertex[>..]&, indices: u32[>..]&, f: HandleFrame, c:
 
 // A domed screw's head of radius r on a face at c.
 fn handle_screw(verts: mesh::Vertex[>..]&, indices: u32[>..]&, f: HandleFrame, c: float3, r: f32) {
-    let prof:  float2[4] = [float2 { r, -0.2 }, float2 { r, 0.12 * r }, float2 { 0.72 * r, 0.42 * r }, float2 { 0.0, 0.55 * r }];
-    let wears: f32[4]    = [0.0, 0.4, 0.6, 0.5];
-    handle_turn(verts, indices, f, c, prof[..], if r > 2.0 { 10 } else { 8 }, wears[..], true);
+    let prof: float2[6] = [float2 { r, -0.2 }, float2 { r, 0.1 * r }, float2 { 0.9 * r, 0.38 * r }, float2 { 0.7 * r, 0.58 * r },
+                           float2 { 0.38 * r, 0.7 * r }, float2 { 0.0, 0.74 * r }];
+    let wears: f32[6] = [0.0, 0.3, 0.5, 0.7, 0.8, 0.8];
+    handle_turn(verts, indices, f, c, prof[..], if r > 2.5 { 14 } else { 10 }, wears[..], true);
 }
 
 // The keyhole's surround: the oval's rim up from the field, its top round the keyhole, the
@@ -346,8 +352,8 @@ fn keyhole(verts: mesh::Vertex[>..]&, indices: u32[>..]&, f: HandleFrame) {
     let top = FIELD_Z + OVAL_RIM[OVAL_RIM.len - 1].y;
     let lip: f32 = 0.35;
     let inset = OVAL_RIM[OVAL_RIM.len - 1].x;
-    var hole:   float2[..48] = [];
-    var hole_n: float2[..48] = [];
+    var hole:   float2[..64] = [];
+    var hole_n: float2[..64] = [];
     for k in n + 1 {
         let a: f32 = -0.5 * PI + TAU * k / n;
         let d = normalize(float2 { (OVAL.x - inset) * cos(a), (OVAL.y - inset) * sin(a) });
@@ -475,7 +481,7 @@ fn door_handle(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Build
     plate(verts, indices, f);
     keyhole(verts, indices, f);
     for sy in SIDES { handle_screw(verts, indices, f, float3 { 0.0, sy * END_SCREW_Y, FIELD_Z }, END_SCREW_R); }
-    var wears: f32[..16] = [];
+    var wears: f32[..24] = [];
     for i in BOSS.len {
         let bulge = if i > 0 && i + 1 < BOSS.len { BOSS[i].x - 0.5 * (BOSS[i - 1].x + BOSS[i + 1].x) } else { 0.0 };
         wears.push(0.15 + 1.5 * bulge);
@@ -488,43 +494,79 @@ fn door_handle(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Build
 
 fn handle_ease(a: f32, b: f32, x: f32) -> f32 { smoothstep(a, b, x) }
 
-// A rounded rib's height (0 to 1) at q of its half width.
-fn handle_rib(q: f32) -> f32 { max(1.0 - q * q, 0.0) }
+// A cast swelling's height (0 to 1) at q of its half width: round on top, meeting the face
+// with no slope, so the relief reads cast rather than drawn round.
+fn handle_swell(q: f32) -> f32 {
+    let s = max(1.0 - q * q, 0.0);
+    return s * s;
+}
 
-// The palmette at an end: seven tapered lobes fanned from its foot (x across, y from the foot
-// toward the end), the middle one longest; a small round boss at the foot and a drop under it.
+// How far p is from a leaf curving from a over c to b (a quadratic curve, mm), and where along
+// it (0 to 1) the nearest point is.
+fn handle_leaf_at(p: float2, a: float2, c: float2, b: float2) -> f32, f32 {
+    var best: f32 = 1000.0;
+    var at:   f32 = 0.0;
+    var prev = a;
+    for i in 1..17 {
+        let t: f32 = i / 16.0;
+        let q = a * ((1.0 - t) * (1.0 - t)) + c * (2.0 * t * (1.0 - t)) + b * (t * t);
+        let ab = q - prev;
+        let s = clamp(dot(p - prev, ab) / max(dot(ab, ab), 1e-9), 0.0, 1.0);
+        let d = length(p - (prev + ab * s));
+        if d < best {
+            best = d;
+            at = (i - 1 + s) / 16.0;
+        }
+        prev = q;
+    }
+    return best, at;
+}
+
+// The anthemion at an end (x across, y from its foot toward the end): a central spear; either
+// side two leaves sweeping out from the foot, each ending in a scroll curled down and out; a
+// collar across the foot, and under it a small drop with two curls, as a fleur-de-lis.
 fn handle_palmette(x: f32, y: f32) -> f32 {
     var h: f32 = 0.0;
     let p = float2 { x, y };
-    for k in 7 {
-        let i = k - 3;
-        let a: f32 = (90.0 + 23.0 * i) * PI / 180.0;
-        let reach = 12.0 - 1.1 * abs(i);
-        let d = float2 { cos(a), sin(a) };
-        let t = dot(p, d) - 1.8;
-        guard t > 0.0 && t < reach else { continue; }
-        // A petal: narrow at its root, widest two thirds out, round at its tip (the middle one
-        // drawn to a point), its neighbours meeting it toward their tips.
-        let u = t / reach;
-        let tip = if u > 0.62 { sqrt(max(1.0 - (u - 0.62) * (u - 0.62) / (0.38 * 0.38), 0.0)) } else { 0.4 + 0.6 * u / 0.62 };
-        let half = (2.3 - 0.12 * abs(i)) * tip * (if i == 0 { 1.0 - 0.45 * handle_ease(0.7, 1.0, u) } else { 1.0 });
-        guard half > 0.05 else { continue; }
-        let across = p.x * d.y - p.y * d.x;
-        h = max(h, sqrt(handle_rib(across / half)) * (0.55 + 0.45 * u));
+    // The spear: widest a third up, drawn to a point.
+    if y > 1.2 && y < 15.0 {
+        let u = (y - 1.2) / 13.8;
+        let half = if u < 0.33 { 2.1 * sqrt(u / 0.33) } else { 2.1 * (1.0 - (u - 0.33) / 0.67) };
+        if half > 0.05 { h = max(h, (0.75 + 0.25 * (1.0 - u)) * handle_swell(x / half)); }
     }
-    // The scrolls either side of the foot, curled down and out, open toward the petals.
     for side in SIDES {
-        let q = p - float2 { side * 4.4, 1.3 };
-        let r = length(q);
-        let open = handle_ease(0.2, -0.4, (q.y * 0.8 - q.x * side * 0.6) / max(r, 0.01));
-        h = max(h, 0.75 * handle_rib((r - 1.7) / 0.5) * (1.0 - open));
-        h = max(h, 0.6 * handle_rib(r / 0.75));
+        let s = float2 { side, 1.0 };
+        // The leaves: from the foot (a) over c to the scroll's start (b), the scroll a ring of
+        // radius r about o turning down and out from b.
+        let leaves: float4[4] = [float4 { 0.9, 2.2, 3.2, 7.4 }, float4 { 6.0, 10.8, 0.0, 0.0 },
+                                 float4 { 1.2, 1.6, 5.4, 3.4 }, float4 { 9.0, 6.4, 0.0, 0.0 }];
+        for k in 2 {
+            let a = float2 { leaves[2 * k].x, leaves[2 * k].y } * s;
+            let c = float2 { leaves[2 * k].z, leaves[2 * k].w } * s;
+            let b = float2 { leaves[2 * k + 1].x, leaves[2 * k + 1].y } * s;
+            let d, t = handle_leaf_at(p, a, c, b);
+            let half = 1.9 * sin(PI * min(0.15 + 0.85 * t, 1.0)) + 0.6;
+            h = max(h, 0.7 * handle_swell(d / half));
+            // The scroll: a ring curling from b outward and down, open toward the spear.
+            let r: f32 = if k == 0 { 1.35 } else { 1.2 };
+            let o = b + float2 { 0.55 * side, -1.1 } * r;
+            let q = p - o;
+            let ring = length(q);
+            let inward = (q.x * -side + q.y * 0.4) / max(ring, 0.01);
+            let open = handle_ease(0.55, 0.95, inward);
+            h = max(h, 0.75 * handle_swell((ring - r) / 0.55) * (1.0 - open));
+            h = max(h, 0.7 * handle_swell(ring / 0.6));
+        }
     }
-    // The collar the petals rise from, and a drop under it.
-    h = max(h, 0.85 * handle_rib(length(float2 { x / 3.2, (y - 0.9) / 1.1 })));
-    let drop = float2 { x / 1.0, (y + 1.9) / 1.9 };
-    h = max(h, 0.65 * handle_rib(length(drop)));
-    return 0.9 * h;
+    // The collar across the foot.
+    h = max(h, 0.8 * handle_swell(length(float2 { x / 3.0, (y - 0.6) / 0.85 })));
+    // The drop under it, and its two curls.
+    h = max(h, 0.7 * handle_swell(length(float2 { x / 1.0, (y + 2.2) / 2.0 })));
+    for side in SIDES {
+        let q = p - float2 { side * 1.9, -1.4 };
+        h = max(h, 0.55 * handle_swell((length(q) - 0.9) / 0.4) * (1.0 - handle_ease(0.2, 0.8, q.y * 0.5 - q.x * side)));
+    }
+    return 0.95 * h;
 }
 
 // A slot across a screw's head at c, of radius r, turned by a (radians): its depth.
@@ -557,14 +599,14 @@ fn handle_height(p: float2, outline: const float2[:]) -> f32 {
     // The rim's inner bead, the second line of the border, where the field is.
     if abs(p.x) > PLATE_W - 6.0 || abs(p.y) > PLATE_L - ARCH_R - ARCH_SIDE - NOTCH_R - 4.0 {
         let d = handle_inset(p, outline);
-        h = max(h, 0.32 * handle_rib((d - 3.3) / 0.55));
+        h = max(h, 0.42 * handle_swell((d - 3.3) / 0.7));
     }
     let foot = PLATE_L - ARCH_R - ARCH_SIDE - NOTCH_R - 9.0;
     if abs(p.y) > foot - 6.0 { h = max(h, handle_palmette(p.x, abs(p.y) - foot)); }
     // The surround's bead, a little in from its edge.
     let o = p - float2 { 0.0, KEYHOLE_Y };
     let rho = length(float2 { o.x / OVAL.x, o.y / OVAL.y });
-    if rho < 1.0 { h = max(h, 0.22 * handle_rib(((1.0 - rho) * OVAL.x - 2.3) / 0.45)); }
+    if rho < 1.0 { h = max(h, 0.3 * handle_swell(((1.0 - rho) * OVAL.x - 2.4) / 0.55)); }
     h += handle_slot(p, float2 { 0.0, END_SCREW_Y }, END_SCREW_R, 0.6);
     h += handle_slot(p, float2 { 0.0, -END_SCREW_Y }, END_SCREW_R, -0.45);
     h += handle_slot(p, float2 { -OVAL_SCREW_X, KEYHOLE_Y }, OVAL_SCREW_R, 1.1);
