@@ -419,28 +419,37 @@ fn park_whole(kind: i64, seed: f32) -> Whole {
         return w;
     }
     if kind == PARK_LIME {
+        // After Maxtree's V100 (task 134): a dense ovoid cone, widest low, a soft point.
         let height = 20.0 * metre;
+        var g = Growth { .. };
+        g.crown_profile = float4 { 1.0, 0.32, 0.9, -0.55 };
+        var hb = LIME_HABIT;
+        hb.children[0] = 18;
+        hb.children[1] = 12;
+        hb.children[2] = 9;
+        hb.children[3] = 7;
         return Whole {
             seed:       seed,
             foot:       float3_0,
             height:     height,
-            girth:      0.42 * metre,
-            fork:       2.6 * metre,
-            leader:     0.80,
-            limbs:      float2 { 56.0, 26.0 },
-            crown:      float4 { 7.4 * metre, 9.2 * metre, 7.4 * metre, 7.4 * metre },
-            middle:     float3 { 0.0, 11.4 * metre, 0.0 },
+            girth:      0.44 * metre,
+            fork:       3.0 * metre,
+            leader:     0.74,
+            limbs:      float2 { 64.0, 34.0 },
+            crown:      float4 { 7.8 * metre, 9.2 * metre, 7.8 * metre, 7.8 * metre },
+            middle:     float3 { 0.0, 11.0 * metre, 0.0 },
             house:      -1e6,
-            leaf:       0.20 * metre,
-            leafy:      0.78,
+            leaf:       0.16 * metre,
+            leafy:      0.92,
             autumn:     0.8,
-            shell:      2.8 * metre,
+            shell:      3.2 * metre,
             hang_at:    0.0,
             hang_dir:   float3 { 0.0, 0.0, 1.0 },
             hang:       0.0,
             hang_thick: 0.0,
             hang_sag:   0.0,
-            habit:      LIME_HABIT,
+            habit:      hb,
+            growth:     g,
         };
     }
     if kind == PARK_ASH {

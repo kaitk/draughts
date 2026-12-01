@@ -386,6 +386,14 @@ was 0.55). Sheet: `img/s1-birch-after.jpg`. Still differs: the trunk straight wh
 leans and wanders, and its foot not dark. Bake 533 → 553 ms; outside 63.4 → 61.4 ms, chair
 44.0 → 45.7 ms (one run each, within the noise).
 
+Step 1, the lime (2026-12-01, the Mac): with `Growth.crown_profile` (1, 0.32, 0.9, -0.55),
+an ovoid cone widest at a third of the height, full at its foot and narrowing to a soft
+point; 15.6 m across (was 14.8), the leader to 0.74 of the height (was 0.8); eighteen limbs
+from 3 m (64° low to 34° high) and denser twigs (children 18, 12, 9, 7, its own copy of
+LIME_HABIT), leaves 0.16 m in a 3.2 m shell, leafy 0.92. Sheet: `img/s1-lime-after.jpg`.
+Bake 553 → 661 ms (the four species so far have added 270 ms to it, all leaves);
+outside 60.2 → 60.2 ms, chair 47.4 → 45.5 ms (one run each).
+
 ## Acceptance criteria
 
 - [ ] Midground park (12–65 m) shows 12–18 multi-view lit impostors from 4–6 distinct
