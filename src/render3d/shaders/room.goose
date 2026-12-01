@@ -1573,14 +1573,17 @@ let ROOM_FRAG = """
     #endif
         return floor_reflection(q, lq, d, env_pano[1].w, 1.0, 0.0);
     }
+    #endif
 
-    // What the windows' hardware sees along r from p, in the niche outside the room's box: the
-    // window's glass where r meets it (the view out's light, the casement's members as the
-    // light map has them, blurred as the lobe widens and by the pixel's spread of reflected
-    // directions `spread` (radians; over the distance to the glass, not over the slant, which
-    // drew a bright ring where the rays turn parallel to it), so a pane's thin rim doesn't
-    // go under about a pixel and crawl as the eye moves), the room's wide light elsewhere.
-    // Cycles' highlights on the metal are the bright panes beside it.
+    #if defined(SHELL_WINDOWS) && (defined(SHARP_BOX) || defined(ROOM_PAINT))
+    // What the windows' hardware (and the horizontal painted timber sill top) sees along r
+    // from p, in the niche outside the room's box: the window's glass where r meets it (the
+    // view out's light, the casement's members as the light map has them, blurred as the lobe
+    // widens and by the pixel's spread of reflected directions `spread` (radians; over the
+    // distance to the glass, not over the slant, which drew a bright ring where the rays turn
+    // parallel to it), so a pane's thin rim doesn't go under about a pixel and crawl as the
+    // eye moves), the room's wide light elsewhere.
+    // Cycles' highlights on the metal and sill are the bright panes beside them.
     vec3 niche_seen(vec3 p, vec3 lp, vec3 r, float alpha, float spread) {
         vec2 nw = -axes.zw;
         float toward = dot(r.xz, nw);
@@ -1604,7 +1607,17 @@ let ROOM_FRAG = """
             through *= casement(w, (0.003 * metre + t * (0.01 + 1.2 * alpha + spread)) / metre, slope);
         }
         vec3 view = lace_light.rgb / max(params.x * shade.w, 1e-3);
+    #ifdef ROOM_PAINT
+        // On a horizontal satin-painted sill, the window's shaded sash/stiles reflect dark
+        // against the bright exterior panes/sky (3–4x the lace's diffuse average), so
+        // horizontal brush/grain grooves and hand-planed waviness visibly break up the sheen.
+        float sky_lift = mix(0.85, 1.35, smoothstep(0.05, 0.55, r.y));
+        vec3 sash_c = wide * 0.30;
+        vec3 pane_c = view * (3.6 * sky_lift);
+        return mix(wide, mix(sash_c, pane_c, through), window_metal.w * smoothstep(0.02, 0.22, toward));
+    #else
         return mix(wide, view, window_metal.w * through);
+    #endif
     }
     #endif
 
@@ -2444,8 +2457,11 @@ let ROOM_FRAG = """
         vec4 broad = texture(paint_tile, tile_uv * 0.29 + vec2(0.17, 0.43));
         float sill_top = (1.0 - on_window) * smoothstep(0.70, 0.95, ng.y);
         float sill_arris = (1.0 - on_window) * smoothstep(0.20, 0.70, ng.y) * smoothstep(0.20, 0.70, abs(dot(ng.xz, axes.zw)));
-        float strength = abs(paint_quiet.w) * (1.0 - 0.15 * on_window) * (1.0 + 0.35 * max(no_screen, sill_top));
+        float strength = abs(paint_quiet.w) * (1.0 - 0.15 * on_window) * (1.0 + 0.35 * no_screen + 0.55 * sill_top);
         vec2 slope = (relief.xy * 255.0 - 128.0) / 127.0 * RELIEF_SLOPE * strength;
+        // Subtle hand-planed board waviness on the horizontal timber sill top so satin window
+        // reflections undulate gently across the painted board as well as the brush grooves.
+        slope += (broad.xy * 255.0 - 128.0) / 127.0 * (RELIEF_SLOPE * 0.42 * sill_top * strength);
         // Subtle normal step along rail/stile joints so seams catch grazing light instead
         // of reading only as flat painted lines.
         vec3 j_dx = dFdx(p);
@@ -2481,10 +2497,10 @@ let ROOM_FRAG = """
         albedo *= 1.0 - 0.68 * dirt * (vec3(1.0) - vec3(0.68, 0.62, 0.52));
         albedo *= 1.0 - 0.48 * joint;
         // Satin timber sill top (level_face, !on_window) reflects the bright window softly
-        // (rough ~0.27 ± 0.08 across brush bands and local polish), matching the sill spec.
-        rough = mix(paint_quiet.x, paint_quiet.y, on_window) - 0.09 * sill_top - 0.03 * sill_arris
+        // (rough ~0.23 ± 0.12 across brush bands and local polish), matching the sill spec.
+        rough = mix(paint_quiet.x, paint_quiet.y, on_window) - 0.13 * sill_top - 0.03 * sill_arris
               + 0.18 * dirt + 0.12 * joint + 0.24 * micro_wear;
-        rough += (0.08 + 0.045 * sill_top) * strength * ((relief.z * 2.0 - 1.0) * 0.55 + (broad.z * 2.0 - 1.0) * 0.45);
+        rough += (0.08 + 0.055 * sill_top) * strength * ((relief.z * 2.0 - 1.0) * 0.55 + (broad.z * 2.0 - 1.0) * 0.45);
         rough = sqrt(rough * rough + 2.0 * spread * spread);
     #endif
     #ifdef ROOM_SILL
@@ -3025,16 +3041,17 @@ let ROOM_FRAG = """
     #endif
     #elif defined(REFL_MAP)
         vec3 env = room_baked.x > 0.5 ? (refl.w > 0.5 ? refl_seen(p, rv, ar_env) : room_wide(v_local, rv)) : sh_eval(rv) * params.z;
-    #ifdef ROOM_PAINT
-        // On the horizontal painted timber sill top, grazing reflections toward the window
-        // catch the bright exterior sky broken up by horizontal brush/grain normal tilts.
-        if (sill_top > 0.01 && room_baked.x > 0.5) {
-            float toward_win = smoothstep(0.05, 0.65, dot(rv.xz, -axes.zw)) * smoothstep(-0.05, 0.45, rv.y);
-            env = mix(env, room_wide(v_local, rv) * (1.0 + 1.2 * toward_win), sill_top * toward_win * 0.65);
-        }
-    #endif
     #else
         vec3 env = room_baked.x > 0.5 ? room_wide(v_local, rv) : sh_eval(rv) * params.z;
+    #endif
+    #if defined(ROOM_PAINT) && defined(SHELL_WINDOWS)
+        // On the horizontal painted timber sill top, grazing reflections toward the window
+        // catch the actual bright window panes and dark sash rails, broken up across the
+        // horizontal brush/grain grooves and subtle hand-planed board waviness.
+        if (sill_top > 0.01 && room_baked.x > 0.5) {
+            float sill_spread = min(length(fwidth(rv)), 0.08);
+            env = mix(env, niche_seen(p, v_local, rv, ar_env, sill_spread), sill_top);
+        }
     #endif
         vec3 fc = env_brdf(f0, sqrt(ar), nov);
     #endif
