@@ -1,6 +1,6 @@
 # 136: Painted joinery details, surface relief and trim antialiasing
 
-Status: in-progress
+Status: done
 
 The doors and windows currently read flat and smooth next to the manor concepts
 (`Baltic_manor_door_and_brass_hardware-1.pdf` and `manor_window_sill_spec.docx`, local;
@@ -68,7 +68,7 @@ alias into dashed bright lines at slight camera angles and in motion.
 - [x] Before/after and concept/game comparison page under `--light physical` in
       `build/notes/painted-joinery/index.html`
 - [x] `scripts/test.sh ui` passes and `ngfx` shader translation builds cleanly
-- [ ] User visual review on Mac (and optional Step 5 painted timber window sill decision)
+- [x] User visual review on Mac (Step 5 painted timber window sill kept, with satin `niche_seen` reflection; antique glass split out to task 137)
 
 ## Handoff notes for next session (window geometry)
 
