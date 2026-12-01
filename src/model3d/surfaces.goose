@@ -159,11 +159,9 @@ let LOOK = Look {
     ceiling_shade: float4 { 0.6684, 0.6177, 0.5262, 0.92 },
     ceiling_light: float4 { 0.7284, 0.6867, 0.6027, 0.86 },
     paint:         float4 { 0.776, 0.745, 0.682, 0.38 },
-    // Eggshell to satin, doors 0.36 and the window joinery a little duller (build/notes/
-    // paint-research/), the dirt in a 3 mm band, the relief twice the research's quiet
-    // heights (its brush 5 µm, its lived variant's): at those alone it reads as nothing even
-    // close up in the room's light.
-    paint_quiet: float4 { 0.36, 0.42, 0.003, 2.0 },
+    // Eggshell to satin, doors 0.36 and the window joinery a little duller, organic
+    // dust/grime in a 7 mm crevice band, physical brush/grain/waviness relief at 1.0.
+    paint_quiet: float4 { 0.36, 0.42, 0.007, 1.0 },
     lace_thread: float4 { 0.867, 0.827, 0.749, 0.9 },
     stone:       float4 { 0.714, 0.698, 0.659, 0.55 },
     // A Vasalemma-type limestone (build/notes/paint-research/), honed: the arris eased to

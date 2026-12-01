@@ -48,15 +48,21 @@ fn tilt_of(seed: i64) -> float2 {
 // n turned by the small tilt t.
 fn tilted(n: float3, t: float2) -> float3 { normalize(n + cross(float3 { t.x, t.y, 0.0 }, n)) }
 
-// A quad of corners p (metres in b's frame) with a normal each (b's frame).
-fn paint_quad(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, p: float3[4], n: float3[4],
-              uv: float2[4], ao: f32, mat: f32) {
+// A quad of corners p (metres in b's frame) with a normal and occlusion each (b's frame).
+fn paint_quad_ao(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, p: float3[4], n: float3[4],
+                 uv: float2[4], ao: f32[4], mat: f32) {
     let k = m();
     let base = verts.len as u32;
     for i in 4 {
-        verts.push(mesh::Vertex { surfaces::world(b, p[i].x * k, p[i].y * k, p[i].z * k), surfaces::world_normal(b, n[i]), uv[i], ao, mat });
+        verts.push(mesh::Vertex { surfaces::world(b, p[i].x * k, p[i].y * k, p[i].z * k), surfaces::world_normal(b, n[i]), uv[i], ao[i], mat });
     }
     indices.append([base, base + 1, base + 2, base, base + 2, base + 3]);
+}
+
+// A quad of corners p (metres in b's frame) with a normal each (b's frame).
+fn paint_quad(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, p: float3[4], n: float3[4],
+              uv: float2[4], ao: f32, mat: f32) {
+    paint_quad_ao(verts, indices, b, p, n, uv, [ao, ao, ao, ao], mat);
 }
 
 // The edges and faces of a box: its front face's left, right, bottom and top (b's -s, +s,
@@ -265,50 +271,43 @@ fn side_halves(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Build
     side_face(verts, indices, b, [mf, q[1], q[2], mb], n, recess, foot, ao, mat);
 }
 
-// The quiet panel's ring (world units): the stuck
-// moulding, the quirk 40 % shallower than before (filled by the coats), the bevel (a point
-// 8 mm up from its foot and 8 mm short of its top, so the dirt's distance stays exact over
-// it), the riser, and the field's arris rounded in three steps; the quirk and the riser's
-// foot gather dirt.
-let QUIRK_Z:  f32 = 0.26;
-let BEVEL_IN: f32 = 0.0262;     // 8 mm
-
+// A panel's moulding ring (world units): inset from the opening, z height, contact AO,
+// and whether the point gathers crevice dirt.
 struct Ring { at: float2[..16], ao: f32[..16], dirt: f32[..16] }
 
 fn quiet_ring(window: bool) -> Ring {
     var g = Ring { [], [], [] };
-    let r = fillet(window) * surfaces::METRE;
-    let ins: f32[5] = [0.0, 0.1, 0.22, 0.32, 0.34];
-    let zs:  f32[5] = [0.75, 0.71, 0.56, 0.32, QUIRK_Z];
-    let aos: f32[5] = [1.0, 0.97, 0.85, 0.62, 0.55];
-    for i in 5 {
-        g.at.push(float2 { ins[i], zs[i] });
+    let mm = 0.001 * surfaces::METRE;
+    let fz = surfaces::FRAME_Z;
+    // Crisp shutter-reveal panel moulding (task 136): proud 2.0 mm ovolo, cove, bevel down
+    // to a 6.0 mm recessed field, with dirt fading cleanly before the flat panel center.
+    let ins:  f32[11] = [0.0, 2.0, 4.0, 6.0, 8.0, 10.5, 13.0, 15.0, 24.5, 36.0, 38.0];
+    let zs:   f32[11] = [0.0, 1.6, 2.0, 1.3, 0.0, -1.3, -2.0, -2.8, -6.0, -6.0, -6.0];
+    let aos:  f32[11] = [0.82, 0.94, 1.0, 0.92, 0.72, 0.68, 0.78, 0.72, 0.80, 0.96, 0.98];
+    let dirt: f32[11] = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0];
+    for i in 11 {
+        g.at.push(float2 { ins[i] * mm, fz + zs[i] * mm });
         g.ao.push(aos[i]);
-        g.dirt.push(0.0);
+        g.dirt.push(dirt[i]);
     }
-    g.dirt[4] = 1.0;
-    // The bevel to the riser's foot.
-    let foot = float2 { 1.5, 0.48 };
-    let start = g.at[4];
-    let len = length(foot - start);
-    g.at.push(lerp(start, foot, BEVEL_IN / len));
-    g.ao.push(0.93);
-    g.dirt.push(0.0);
-    g.at.push(lerp(start, foot, 1.0 - BEVEL_IN / len));
-    g.ao.push(0.93);
-    g.dirt.push(0.0);
-    g.at.push(foot);
-    g.ao.push(0.93);
-    g.dirt.push(1.0);
-    // The riser and the field's arris.
-    let c = float2 { 1.5, 0.56 };
-    let a = float2 { 1.5, 0.56 - r };
-    let e = float2 { 1.5 + r, 0.56 };
-    for j in 4 {
-        let t: f32 = j / 3.0;
-        g.at.push(a * ((1.0 - t) * (1.0 - t)) + c * (2.0 * t * (1.0 - t)) + e * (t * t));
-        g.ao.push(0.97 + 0.01 * j);
-        g.dirt.push(0.0);
+    return g;
+}
+
+// The door panel's moulded perimeter (task 136, Baltic manor door spec section 04): proud
+// outer fillet and convex ovolo (+3.2 mm), concave cove, inner fillet, and sloping bevel
+// down to a panel field recessed 8.5 mm behind the stile face, with dirt in the seams.
+fn door_ring() -> Ring {
+    var g = Ring { [], [], [] };
+    let mm = 0.001 * surfaces::METRE;
+    let fz = surfaces::FRAME_Z;
+    let ins:  f32[12] = [0.0, 2.5, 4.5, 7.0, 9.5, 11.5, 14.0, 16.5, 19.0, 21.0, 33.5, 48.0];
+    let zs:   f32[12] = [0.0, 2.4, 3.0, 3.1, 1.9, 0.2, -1.5, -2.5, -2.5, -3.6, -8.5, -8.5];
+    let aos:  f32[12] = [0.86, 0.96, 1.0, 1.0, 0.92, 0.74, 0.70, 0.78, 0.82, 0.74, 0.82, 0.96];
+    let dirt: f32[12] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0];
+    for i in 12 {
+        g.at.push(float2 { ins[i] * mm, fz + zs[i] * mm });
+        g.ao.push(aos[i]);
+        g.dirt.push(dirt[i]);
     }
     return g;
 }
@@ -333,7 +332,7 @@ fn dirt_distances(g: Ring&) -> f32[..16] {
 // (surfaces::panel_ao_scale), tilted, its field cupped across its width.
 fn paint_panel(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, x0: f32, x1: f32, y0: f32, y1: f32,
                window: bool, screen_ao: bool, seed: i64) {
-    var g = quiet_ring(window);
+    var g = if window { quiet_ring(true) } else { door_ring() };
     let dirt = dirt_distances(g);
     let t = tilt_of(seed);
     let tone = surfaces::hash(seed, 25);
@@ -371,16 +370,42 @@ fn paint_panel(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Build
             let na = tilted(if k > 0 { surfaces::smooth_normal(n, flat[k - 1][i], surfaces::panel_crease) } else { n }, t);
             let nc = tilted(surfaces::smooth_normal(n, next, surfaces::panel_crease), t);
             // The moulding belongs to the rails above and below, their grain along the wall.
-            let mat = if k < 4 && (i == 0 || i == 2) { across } else { up };
-            let base = verts.len as u32;
+            let mould_end = if window { 8 } else { 9 };
+            let mat = if k < mould_end && (i == 0 || i == 2) { across } else { up };
             let ns: float3[4] = [na, na, nc, nc];
             let ao: f32[4]    = [oa, oa, oc, oc];
             let dd: f32[4]    = [dirt[k], dirt[k], dirt[k + 1], dirt[k + 1]];
-            for j in 4 {
-                verts.push(mesh::Vertex { surfaces::world(b, q[j].x, q[j].y, q[j].z), surfaces::world_normal(b, ns[j]),
-                                          float2 { NO_LINE, dd[j] }, ao[j], mat });
+            if k < mould_end {
+                // Split moulding bands in half so uv.x hits 0 at the 45° corner mitres
+                // (crisp painted mitre hairlines & normal steps around door and shutter cavities).
+                let m01 = lerp(q[0], q[1], 0.5);
+                let m32 = lerp(q[3], q[2], 0.5);
+                let h0 = 0.5 * length(q[1] - q[0]) * k_m;
+                let h1 = 0.5 * length(q[2] - q[3]) * k_m;
+                let hq0: float3[4] = [q[0], m01, m32, q[3]];
+                let hq1: float3[4] = [m01, q[1], q[2], m32];
+                let u0:  f32[4]    = [0.0, h0, h1, 0.0];
+                let u1:  f32[4]    = [h0, 0.0, 0.0, h1];
+                let b0 = verts.len as u32;
+                for j in 4 {
+                    verts.push(mesh::Vertex { surfaces::world(b, hq0[j].x, hq0[j].y, hq0[j].z), surfaces::world_normal(b, ns[j]),
+                                              float2 { u0[j], dd[j] }, ao[j], mat });
+                }
+                indices.append([b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3]);
+                let b1 = verts.len as u32;
+                for j in 4 {
+                    verts.push(mesh::Vertex { surfaces::world(b, hq1[j].x, hq1[j].y, hq1[j].z), surfaces::world_normal(b, ns[j]),
+                                              float2 { u1[j], dd[j] }, ao[j], mat });
+                }
+                indices.append([b1, b1 + 1, b1 + 2, b1, b1 + 2, b1 + 3]);
+            } else {
+                let base = verts.len as u32;
+                for j in 4 {
+                    verts.push(mesh::Vertex { surfaces::world(b, q[j].x, q[j].y, q[j].z), surfaces::world_normal(b, ns[j]),
+                                              float2 { NO_LINE, dd[j] }, ao[j], mat });
+                }
+                indices.append([base, base + 1, base + 2, base, base + 2, base + 3]);
             }
-            indices.append([base, base + 1, base + 2, base, base + 2, base + 3]);
         }
     }
     // The field, cupped: its normals at the sides turned in toward the middle (or out, as
@@ -645,8 +670,8 @@ fn casement_quiet(verts: mesh::Vertex[>..]&, indices: u32[>..]&, glass: mesh::Ve
 fn casement_members(o: Opening) -> Member[..MEMBERS] {
     var out: Member[..MEMBERS] = [];
     if box_window_on {
-        box_members(box_casement(o, o.glass.x), out);
-        box_members(box_casement(o, o.glass.y), out);
+        box_members(box_casement(o, o.glass.x, true), out);
+        box_members(box_casement(o, o.glass.y, false), out);
         out.push(member(float3 { -0.5 * o.width, o.sill + o.height, -(o.glass.z + 0.01) },
                         float3 { 0.5 * o.width, o.sill + o.height + 2.0, -o.glass.z }, PART_WALL, -1));
         return out;

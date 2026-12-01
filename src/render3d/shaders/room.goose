@@ -1585,14 +1585,17 @@ let ROOM_FRAG = """
     #endif
         return floor_reflection(q, lq, d, env_pano[1].w, 1.0, 0.0);
     }
+    #endif
 
-    // What the windows' hardware sees along r from p, in the niche outside the room's box: the
-    // window's glass where r meets it (the view out's light, the casement's members as the
-    // light map has them, blurred as the lobe widens and by the pixel's spread of reflected
-    // directions `spread` (radians; over the distance to the glass, not over the slant, which
-    // drew a bright ring where the rays turn parallel to it), so a pane's thin rim doesn't
-    // go under about a pixel and crawl as the eye moves), the room's wide light elsewhere.
-    // Cycles' highlights on the metal are the bright panes beside it.
+    #if defined(SHELL_WINDOWS) && (defined(SHARP_BOX) || defined(ROOM_PAINT))
+    // What the windows' hardware (and the horizontal painted timber sill top) sees along r
+    // from p, in the niche outside the room's box: the window's glass where r meets it (the
+    // view out's light, the casement's members as the light map has them, blurred as the lobe
+    // widens and by the pixel's spread of reflected directions `spread` (radians; over the
+    // distance to the glass, not over the slant, which drew a bright ring where the rays turn
+    // parallel to it), so a pane's thin rim doesn't go under about a pixel and crawl as the
+    // eye moves), the room's wide light elsewhere.
+    // Cycles' highlights on the metal and sill are the bright panes beside them.
     vec3 niche_seen(vec3 p, vec3 lp, vec3 r, float alpha, float spread) {
         vec2 nw = -axes.zw;
         float toward = dot(r.xz, nw);
@@ -1616,7 +1619,17 @@ let ROOM_FRAG = """
             through *= casement(w, (0.003 * metre + t * (0.01 + 1.2 * alpha + spread)) / metre, slope);
         }
         vec3 view = lace_light.rgb / max(params.x * shade.w, 1e-3);
+    #ifdef ROOM_PAINT
+        // On a horizontal satin-painted sill, the window's shaded sash/stiles reflect dark
+        // against the bright exterior panes/sky (3–4x the lace's diffuse average), so
+        // horizontal brush/grain grooves and hand-planed waviness visibly break up the sheen.
+        float sky_lift = mix(0.85, 1.35, smoothstep(0.05, 0.55, r.y));
+        vec3 sash_c = wide * 0.30;
+        vec3 pane_c = view * (3.6 * sky_lift);
+        return mix(wide, mix(sash_c, pane_c, through), window_metal.w * smoothstep(0.02, 0.22, toward));
+    #else
         return mix(wide, view, window_metal.w * through);
+    #endif
     }
     #endif
 
@@ -2405,20 +2418,21 @@ let ROOM_FRAG = """
         flat_n = dot(flat_n, ng) < 0.0 ? -flat_n : flat_n;
         float held = dot(ng, flat_n);
         if (held < 0.7) n = normalize(flat_n * 0.7 + normalize(ng - flat_n * held) * 0.714);
-        // Under a pixel or two (the mesh's normal turning most of a fillet's 90°, 1.41, within
-        // a pixel) the strip is a few of the pixel's samples, each shaded at the pixel's middle:
-        // lit, it dashes and crawls along the edge as the eye moves. There it takes the normal
-        // of the face of the two that faces the eye more, the same all along the edge, so the
-        // edge resolves as a sharp one does; over three pixels or more it is shaded as it is.
+        // Under a few pixels (the mesh's normal turning sharply within a pixel, e.g. a
+        // 0.9 mm window fillet or a narrow bevel) the strip is only a fraction of a pixel
+        // wide: lit, it dashes and crawls along the edge as the eye moves. Blend both n
+        // and ng toward the face of the two that faces the eye more so both diffuse probe
+        // lookup and specular resolve as a clean edge; up close it stays curved.
         vec3 nx = dFdx(v_normal);
         vec3 ny = dFdy(v_normal);
-        float under = smoothstep(0.8, 2.2, length(nx) + length(ny));
+        float under = smoothstep(0.35, 1.1, length(nx) + length(ny));
         if (under > 0.0) {
             vec3 dn = dot(nx, nx) > dot(ny, ny) ? nx : ny;
             vec3 across = normalize(dn - flat_n * dot(dn, flat_n));
             vec3 eye_dir = normalize(eye.xyz - p);
             vec3 face_n = normalize(flat_n + (dot(across, eye_dir) > 0.0 ? across : -across));
             n = normalize(mix(n, face_n, under));
+            ng = normalize(mix(ng, face_n, under));
         }
         // The shutters' fronts (own's half, joinery::paint_mat) keep the screen's occlusion off.
         float no_screen = step(0.495, own);
@@ -2426,8 +2440,9 @@ let ROOM_FRAG = """
         float piece = own - 0.5 * no_screen - 0.2 * on_window;
         float along = step(0.095, piece);
         float tone = (piece - 0.1 * along) / 0.099;
-        float dirt = 1.0 - smoothstep(0.3 * paint_quiet.z - 0.5 * fwidth(v_uv.y), paint_quiet.z + 0.5 * fwidth(v_uv.y), v_uv.y);
-        float joint = line_cover(v_uv.x, 0.00015, fwidth(v_uv.x));
+        float fw_u = fwidth(v_uv.x);
+        float fw_v = fwidth(v_uv.y);
+        float joint = line_cover(v_uv.x, 0.00018, fw_u);
         // The doors' panels and architraves step by a few mm, under the screen's occlusion's
         // half-size texel, so its lines crawl along them as the eye moves: off within 2 cm of
         // a recess (all of a panel's ring), back by 4.5; the ring's own occlusion and the dirt
@@ -2436,8 +2451,8 @@ let ROOM_FRAG = """
         screen_ao = mix(1.0, screen_ao, (1.0 - no_screen) * max(on_window, smoothstep(0.02, 0.045, v_uv.y)));
         // The relief tile, laid on the face's plane in the room's frame with its grain the
         // piece's (up, or along the wall), a place of its own a piece: its slopes tilt the
-        // normal (half as much on a window), its spread widens the sheen, its B makes the
-        // sheen uneven over tens of centimetres.
+        // normal, its spread widens the sheen, its B channel plus a slower second tap drive
+        // broad tone/roughness mottling and organic crevice dust breakup.
         vec3 ln = abs(vec3(dot(ng.xz, axes.xy), ng.y, dot(ng.xz, axes.zw)));
         bool level_face = ln.y > max(ln.x, ln.z);
         bool on_x = ln.x > ln.z;
@@ -2446,20 +2461,58 @@ let ROOM_FRAG = """
         vec3 t_v = level_face ? v_dir : vec3(0.0, 1.0, 0.0);
         // room_shell::RELIEF_TILE and RELIEF_SLOPE.
         const float RELIEF_TILE = 0.256;
-        const float RELIEF_SLOPE = 0.02;
+        const float RELIEF_SLOPE = 0.16;
         vec2 tile_uv = (along > 0.5 ? pl.yx : pl) / (RELIEF_TILE * shell.w) + tone * vec2(0.37, 0.61);
         vec3 t_across = along > 0.5 ? t_v : t_h;
         vec3 t_along = along > 0.5 ? t_h : t_v;
         vec4 relief = texture(paint_tile, tile_uv);
-        float strength = abs(paint_quiet.w) * (1.0 - 0.5 * on_window);
+        vec4 broad = texture(paint_tile, tile_uv * 0.29 + vec2(0.17, 0.43));
+        float sill_top = (1.0 - on_window) * smoothstep(0.70, 0.95, ng.y);
+        float sill_arris = (1.0 - on_window) * smoothstep(0.20, 0.70, ng.y) * smoothstep(0.20, 0.70, abs(dot(ng.xz, axes.zw)));
+        float strength = abs(paint_quiet.w) * (1.0 - 0.15 * on_window) * (1.0 + 0.35 * no_screen + 0.55 * sill_top);
         vec2 slope = (relief.xy * 255.0 - 128.0) / 127.0 * RELIEF_SLOPE * strength;
-        n = normalize(n - t_across * slope.x - t_along * slope.y);
+        // Subtle hand-planed board waviness on the horizontal timber sill top so satin window
+        // reflections undulate gently across the painted board as well as the brush grooves.
+        slope += (broad.xy * 255.0 - 128.0) / 127.0 * (RELIEF_SLOPE * 0.42 * sill_top * strength);
+        // Subtle normal step along rail/stile joints so seams catch grazing light instead
+        // of reading only as flat painted lines.
+        vec3 j_dx = dFdx(p);
+        vec3 j_dy = dFdy(p);
+        float j_gx = dFdx(v_uv.x);
+        float j_gy = dFdy(v_uv.x);
+        vec3 j_grad = (cross(j_dy, ng) * j_gx + cross(ng, j_dx) * j_gy) * sign(dot(ng, cross(j_dx, j_dy)));
+        float j_len = length(j_grad);
+        vec3 j_tilt = (j_len > 1e-7 && joint > 0.01) ? (j_grad / j_len) * (0.35 * joint) : vec3(0.0);
+        // Very sparse, sharp-edged micro-wear/chips along moulding quirks, mitres, window trim
+        // edges and the sill's front rounded arris (< 1% area), with a slight paint-edge tilt.
+        float near_edge = max(max(1.0 - smoothstep(0.0, 0.0028 + fw_v, v_uv.y), 1.0 - smoothstep(0.0, 0.0025 + fw_u, v_uv.x)), sill_arris);
+        float wear_noise = relief.z * relief.z * (0.35 + 0.65 * broad.z);
+        float wear_vis = 1.0 - smoothstep(0.0022, 0.008, max(fw_u, fw_v));
+        float micro_wear = smoothstep(0.52, 0.58, wear_noise) * near_edge * wear_vis * 0.72;
+        vec2 chip_tilt = (relief.xy - 0.5) * (0.55 * micro_wear);
+        n = normalize(n - t_across * (slope.x + chip_tilt.x) - t_along * (slope.y + chip_tilt.y) + j_tilt);
         float spread = relief.w * RELIEF_SLOPE * strength;
-        albedo = srgb(paint.rgb) * (1.0 + 0.02 * (tone - 0.5));
-        albedo *= 1.0 - 0.45 * dirt * (vec3(1.0) - vec3(0.80, 0.76, 0.68));
-        albedo *= 1.0 - 0.5 * joint;
-        rough = mix(paint_quiet.x, paint_quiet.y, on_window) + 0.1 * dirt + 0.1 * joint;
-        rough += 0.04 * strength * (relief.z * 2.0 - 1.0);
+        // Organic dust and grime in quirks, corners and upward-facing ledges, broken up
+        // by multi-scale noise rather than a uniform mathematical band.
+        float dust_patch = 0.40 + 1.05 * (0.65 * broad.z + 0.35 * relief.z);
+        float ledge = 1.0 + 0.85 * max(ng.y, 0.0);
+        float dirt_reach = paint_quiet.z * dust_patch * ledge;
+        float dirt = (1.0 - smoothstep(0.15 * dirt_reach - 0.5 * fw_v, dirt_reach + 0.5 * fw_v, v_uv.y))
+                   * (0.45 + 0.55 * broad.z);
+        // Subtle close-up brush/grain micro-shading (fades cleanly via Toksvig mip spread
+        // at room distance) plus broad spatial tone mottling (2–4% linear reflectance).
+        float fine_vis = (1.0 - smoothstep(0.18, 0.68, relief.w)) * strength;
+        float brush_tone = ((relief.x - 0.5) * 0.078 - 0.048 * length(slope) / RELIEF_SLOPE) * fine_vis;
+        float tone_mottle = (broad.z - 0.5) * 0.115 + (relief.z - 0.5) * 0.052 + brush_tone;
+        albedo = srgb(paint.rgb) * (1.0 + 0.025 * (tone - 0.5) + tone_mottle);
+        albedo = mix(albedo, albedo * vec3(0.68, 0.56, 0.42), micro_wear);
+        albedo *= 1.0 - 0.68 * dirt * (vec3(1.0) - vec3(0.68, 0.62, 0.52));
+        albedo *= 1.0 - 0.48 * joint;
+        // Satin timber sill top (level_face, !on_window) reflects the bright window softly
+        // (rough ~0.23 ± 0.12 across brush bands and local polish), matching the sill spec.
+        rough = mix(paint_quiet.x, paint_quiet.y, on_window) - 0.13 * sill_top - 0.03 * sill_arris
+              + 0.18 * dirt + 0.12 * joint + 0.24 * micro_wear;
+        rough += (0.08 + 0.055 * sill_top) * strength * ((relief.z * 2.0 - 1.0) * 0.55 + (broad.z * 2.0 - 1.0) * 0.45);
         rough = sqrt(rough * rough + 2.0 * spread * spread);
     #endif
     #ifdef ROOM_SILL
@@ -2823,6 +2876,19 @@ let ROOM_FRAG = """
             float sun_in = open * kept;
             vis = sun_in + fill * (1.0 - room.y) * (1.0 - sun_in) * ao;
         }
+    #ifdef ROOM_PAINT
+        // Narrow window trim sides/rebates seen at a grazing angle (< ~27°) are 1–2 px
+        // wide yet catch unshadowed direct sun and the niche probe's 8x sky spike,
+        // causing bright dashed lines in motion; ease both toward the room-facing view.
+        float win_graze = (1.0 - smoothstep(0.05, 0.45, max(dot(ng, v), 0.0))) * on_window;
+        vec3 n_irr = win_graze > 0.0 ? normalize(mix(n, v, 0.95 * win_graze)) : n;
+        diff *= 1.0 - 0.92 * win_graze;
+    #ifdef PHYSICAL_COAT
+        vec3 irr = room_irradiance(v_local, n_irr, n_irr) * ao;
+    #else
+        vec3 irr = room_irradiance(v_local, n_irr) * ao;
+    #endif
+    #else
     #ifdef PHYSICAL_COAT
     #ifndef ROOM_FLOOR
         vec3 irr = room_irradiance(v_local, n, ng) * ao;
@@ -2831,6 +2897,7 @@ let ROOM_FRAG = """
     #endif
     #else
         vec3 irr = room_irradiance(v_local, n) * ao;
+    #endif
     #endif
         vec3 base = albedo * (1.0 - metal) * (diff / PI * light * vis + irr);
 
@@ -2862,7 +2929,14 @@ let ROOM_FRAG = """
         // antique brass's tarnish and deposits too.
         ar = sqrt(clamp(ar * ar + (metal > 0.9 || window_hw ? min(dot(du, du) + dot(dv, dv), 0.5) : min(2.0 * variance, 0.3)), 0.0, 1.0));
     #else
+    #ifdef ROOM_PAINT
+        // Painted fillets, mouldings and pane bevels turn sharply across 1–2 px strips:
+        // use geometric-normal variance (dFdx/dFdy of v_normal) so curved fillets stay
+        // shimmer-free without double-counting paint_tile's Toksvig relief on flat sills/shutters.
+        ar = sqrt(clamp(ar * ar + min(0.6 * (dot(nx, nx) + dot(ny, ny)), 0.45), 0.0, 1.0));
+    #else
         ar = sqrt(clamp(ar * ar + min(2.0 * variance, 0.3), 0.0, 1.0));
+    #endif
     #endif
         vec3 f0 = paper_matt ? albedo : mix(vec3(0.04), albedo, metal);
     #ifdef PHYSICAL_COAT
@@ -2904,6 +2978,11 @@ let ROOM_FRAG = """
         }
     #endif
         float spec_ao = clamp(pow(nov + ao, exp2(-16.0 * ar - 1.0)) - 1.0 + ao, 0.0, 1.0);
+    #ifdef ROOM_PAINT
+        // Narrow window trim rebates and lip sides seen at a grazing angle would otherwise
+        // reflect unoccluded sky through Fresnel and alias into 1 px bright lines.
+        spec_ao *= mix(1.0, smoothstep(0.06, 0.38, nov), on_window);
+    #endif
     #ifdef PLANAR_FLOOR
         // The floor sees the mirror, through the wax's film over the oak, smoother than the
         // oak's own sheen (planar_look.y of its roughness), blurred by the film's lobe, not by
@@ -2976,6 +3055,15 @@ let ROOM_FRAG = """
         vec3 env = room_baked.x > 0.5 ? (refl.w > 0.5 ? refl_seen(p, rv, ar_env) : room_wide(v_local, rv)) : sh_eval(rv) * params.z;
     #else
         vec3 env = room_baked.x > 0.5 ? room_wide(v_local, rv) : sh_eval(rv) * params.z;
+    #endif
+    #if defined(ROOM_PAINT) && defined(SHELL_WINDOWS)
+        // On the horizontal painted timber sill top, grazing reflections toward the window
+        // catch the actual bright window panes and dark sash rails, broken up across the
+        // horizontal brush/grain grooves and subtle hand-planed board waviness.
+        if (sill_top > 0.01 && room_baked.x > 0.5) {
+            float sill_spread = min(length(fwidth(rv)), 0.08);
+            env = mix(env, niche_seen(p, v_local, rv, ar_env, sill_spread), sill_top);
+        }
     #endif
         vec3 fc = env_brdf(f0, sqrt(ar), nov);
     #endif

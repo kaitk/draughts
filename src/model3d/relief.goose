@@ -15,7 +15,7 @@ import math;
 let RELIEF_SIDE = 512;
 let RELIEF_MIPS = 10;
 let RELIEF_TILE:  f32 = 0.256;         // metres a tile covers
-let RELIEF_SLOPE: f32 = 0.02;          // the slope (radians) at 255 or 1, 128 flat
+let RELIEF_SLOPE: f32 = 0.16;          // the slope (radians) at 255 or 1, 128 flat
 let RELIEF_TEXEL: f32 = 500.0;         // micrometres a texel
 
 // A hash of a lattice point, 0 to 1, its cells wrapped every px across and py along.
@@ -43,11 +43,14 @@ fn tile_noise(x: f32, y: f32, cx: i64, cy: i64, seed: i64, side: i64 = RELIEF_SI
     return lerp(lerp(a, b, ux), lerp(c, d, ux), uy);
 }
 
-// The relief's height (micrometres) at texel (x across, y along).
+// The relief's height (micrometres) at texel (x across, y along): physical oil-paint brush
+// ridges (10–40 µm), pine latewood grain telegraphing (5–25 µm), fine paint stipple, and
+// gentle broad surface waviness so flat joinery breaks up grazing light softly.
 let BRUSH_BAND = 128;                  // 64 mm
-let BRUSH_UM: f32 = 2.5;
-let GRAIN_UM: f32 = 1.5;
-let PEEL_UM:  f32 = 1.5;
+let BRUSH_UM: f32 = 48.0;
+let GRAIN_UM: f32 = 28.0;
+let PEEL_UM:  f32 = 12.0;
+let WAVE_UM:  f32 = 36.0;
 fn relief_height(x: i64, y: i64) -> f32 {
     let fx: f32 = x;
     let fy: f32 = y;
@@ -55,7 +58,7 @@ fn relief_height(x: i64, y: i64) -> f32 {
     // stroke, wandering a little across.
     let wander = 3.6 * (tile_noise(0.0, fy, 1, 64, 3) - 0.5);
     let ax = fx + wander;
-    let ridges = 0.6 * (2.0 * tile_noise(ax, fy, 2, 32, 5) - 1.0) + 0.4 * (2.0 * tile_noise(ax, fy, 4, 64, 7) - 1.0);
+    let ridges = 0.55 * (2.0 * tile_noise(ax, fy, 2, 32, 5) - 1.0) + 0.45 * (2.0 * tile_noise(ax, fy, 4, 64, 7) - 1.0);
     let band = x / BRUSH_BAND;
     let across = (x % BRUSH_BAND) as f32 / BRUSH_BAND;
     // Each band's stroke from its lap, loaded there and thinning along it.
@@ -70,15 +73,16 @@ fn relief_height(x: i64, y: i64) -> f32 {
     let bead = exp(-(edge / 3.0) * (edge / 3.0));
     let lap_d = min(along, 1.0 - along) * RELIEF_SIDE;
     let lap_bump = exp(-(lap_d / 8.0) * (lap_d / 8.0));
-    let brush = BRUSH_UM * (unload * (1.0 - 0.7 * level) * ridges + 0.6 * bead + 0.5 * lap_bump);
-    // The pine's latewood, a band every 4 mm, wavering along the grain.
+    let brush = BRUSH_UM * (unload * (1.0 - 0.65 * level) * ridges + 0.5 * bead + 0.4 * lap_bump);
+    // The pine's latewood, a band every ~4 mm, wavering along the grain.
     let wob = 10.0 * (tile_noise(0.0, fy, 1, 128, 19) - 0.5) + 1.2 * (tile_noise(fx, fy, 8, 32, 23) - 0.5);
     var ring = (fx + wob) / 8.0;
     ring -= floor(ring);
-    let late = exp(-((ring - 0.5) / 0.11) * ((ring - 0.5) / 0.11));
-    // The orange peel, even each way.
+    let late = exp(-((ring - 0.5) / 0.14) * ((ring - 0.5) / 0.14));
+    // Fine paint stipple and broad hand-painted waviness.
     let peel = 2.0 * tile_noise(fx, fy, 2, 2, 29) - 1.0;
-    return brush + GRAIN_UM * late + PEEL_UM * peel;
+    let wave = 0.6 * (2.0 * tile_noise(fx, fy, 64, 128, 41) - 1.0) + 0.4 * (2.0 * tile_noise(fx, fy, 32, 64, 43) - 1.0);
+    return brush + GRAIN_UM * late + PEEL_UM * peel + WAVE_UM * wave;
 }
 
 // The tile and its mips, level by level from the top, into out (RGBA8, relief_bytes()).
@@ -106,7 +110,10 @@ fn relief_tile(out: u8[>..]&) {
             let dy = (h[((y + 1) % n) * n + x] - h[((y + n - 1) % n) * n + x]) / (2.0 * RELIEF_TEXEL);
             let fx: f32 = x;
             let fy: f32 = y;
-            let sheen = 0.6 * (2.0 * tile_noise(fx, fy, 64, 64, 31) - 1.0) + 0.4 * (2.0 * tile_noise(fx, fy, 128, 128, 37) - 1.0);
+            let sheen_raw = 0.55 * (2.0 * tile_noise(fx, fy, 64, 64, 31) - 1.0)
+                          + 0.30 * (2.0 * tile_noise(fx, fy, 128, 128, 37) - 1.0)
+                          + 0.15 * (2.0 * tile_noise(fx, fy, 8, 64, 47) - 1.0);
+            let sheen = clamp(sheen_raw * 1.9, -1.0, 1.0);
             s[y * n + x] = float4 { dx, dy, dx * dx + dy * dy, sheen };
         }
     }

@@ -122,8 +122,8 @@ var LIBRARY = Shell {
 // it, 2026-11-21): 1.2 m with its cap on every wall and pier, and under the windows to the
 // sill board's foot.
 let WAINSCOT_TOP = 1.2;
-let SILL_BOARD = 0.05;     // the stone sill's thickness, its top the opening's sill
-let SILL_NOSE = 0.08;      // how far it stands out of the wall
+let SILL_BOARD = 0.038;    // the painted timber sill's thickness, its top the opening's sill
+let SILL_NOSE = 0.065;     // how far it stands out of the wall
 let BAND = 0.08;           // the plaster band round the niche, on the wall's face
 let BAND_PROUD = 0.015;
 // The door's architrave (door 1 of build/notes/windows/doors.html) and its plinth block.

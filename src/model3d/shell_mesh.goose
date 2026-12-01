@@ -420,8 +420,8 @@ fn wainscot_run(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Buil
         let rows: float2[1] = [float2 { 28.0, 98.0 }];
         panelling(verts, indices, b, s0, s1, 19.0, 100.5 + CAP_LIFT, rows[..], bay, seed);
     } else {
-        let rows: float2[1] = [float2 { 28.0, 64.0 }];
-        panelling(verts, indices, b, s0, s1, 19.0, 75.0, rows[..], bay, seed);
+        let rows: float2[1] = [float2 { 28.0, 65.0 }];
+        panelling(verts, indices, b, s0, s1, 19.0, 76.2, rows[..], bay, seed);
     }
     guard kind != RUN_SILL else { return; }
     let lift = CAP_LIFT;
@@ -512,41 +512,67 @@ fn band_outer(o: Opening, x: f32) -> f32 {
 let ARCH_SEGMENTS = 12;
 let PAPER_UNDER: f32 = 0.01;   // the wallpaper behind the band's arch (metres)
 
-// The sill (window's): a pale limestone slab SILL_BOARD thick, its nose SILL_NOSE out in the
-// room and 5 cm past the niche each side, over the niche's floor to its back, depth into
-// the wall. Its uv carries the profile ROOM_FRAG's stone reads: x metres along the wall, y
-// the distance from the nose's top arris (metres), back over the top and down the nose and
-// under it below 0; its ends SILL_END.
+// The sill (window's): a painted solid timber window board SILL_BOARD (38 mm) thick,
+// projecting SILL_NOSE (65 mm) into the room and 5 cm past the niche each side, with a
+// smooth 6 mm rounded bullnose front arris (swept with smooth normals) and horizontal grain.
 let SILL_END: f32 = 9.0;
 fn sill_slab(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, o: Opening, w: f32, depth: f32) {
-    let k = m();
     let x0 = -w - 0.05;
     let x1 = w + 0.05;
     let y0 = o.sill - SILL_BOARD;
     let y1 = o.sill;
     let z1 = SILL_NOSE;
-    let under = -SILL_BOARD - SILL_NOSE;
-    let faces: float3[4][6] = [
-        [float3 { x0, y0, z1 }, float3 { x1, y0, z1 }, float3 { x1, y1, z1 }, float3 { x0, y1, z1 }],
-        [float3 { x0, y0, 0.0 }, float3 { x0, y0, z1 }, float3 { x0, y1, z1 }, float3 { x0, y1, 0.0 }],
-        [float3 { x1, y0, 0.0 }, float3 { x1, y0, z1 }, float3 { x1, y1, z1 }, float3 { x1, y1, 0.0 }],
-        [float3 { x0, y1, 0.0 }, float3 { x1, y1, 0.0 }, float3 { x1, y1, z1 }, float3 { x0, y1, z1 }],
-        [float3 { x0, y0, 0.0 }, float3 { x1, y0, 0.0 }, float3 { x1, y0, z1 }, float3 { x0, y0, z1 }],
-        [float3 { -w, y1, -depth }, float3 { w, y1, -depth }, float3 { w, y1, 0.0 }, float3 { -w, y1, 0.0 }],
+    let r: f32 = 0.006;
+    let mat = paint_mat(0.52, true, false, true);
+    let end_mat = paint_mat(0.50, false, false, true);
+    let up = float3 { 0.0, 1.0, 0.0 };
+    let dn = float3 { 0.0, -1.0, 0.0 };
+    let fr = float3 { 0.0, 0.0, 1.0 };
+    let lf = float3 { -1.0, 0.0, 0.0 };
+    let rt = float3 { 1.0, 0.0, 0.0 };
+    // Smooth 6 mm rounded bullnose front profile (9 points from top flat round the nose to underside).
+    let prof_z: f32[9] = [0.0, z1 - r, z1 - r * 0.293, z1, z1, z1, z1 - r * 0.293, z1 - r, 0.0];
+    let prof_y: f32[9] = [y1, y1, y1 - r * 0.293, y1 - r, y0 + r, y0 + r * 0.293, y0, y0, y0];
+    let prof_n: float3[9] = [
+        up, up, normalize(float3 { 0.0, 1.0, 1.0 }), fr, fr,
+        normalize(float3 { 0.0, -1.0, 1.0 }), dn, dn, dn,
     ];
-    let sides: float3[6] = [float3 { 0.0, 0.0, 1.0 }, float3 { -1.0, 0.0, 0.0 }, float3 { 1.0, 0.0, 0.0 }, float3 { 0.0, 1.0, 0.0 },
-                            float3 { 0.0, -1.0, 0.0 }, float3 { 0.0, 1.0, 0.0 }];
-    for f, i in faces {
-        var q:  float3[4] = [float3_0; 4];
-        var uv: float2[4] = [float2_0; 4];
-        for j in 4 {
-            let p = f[j];
-            q[j] = p * k;
-            let t = if i == 0 { p.y - y1 } else if i == 1 || i == 2 { SILL_END } else if i == 4 { under + p.z } else { z1 - p.z };
-            uv[j] = float2 { o.mid + p.x, t };
-        }
-        surfaces::quad(verts, indices, b, q, uv, [1.0, 1.0, 1.0, 1.0], surfaces::MAT_STONE, sides[i]);
+    let prof_ao: f32[9] = [0.96, 1.0, 1.0, 0.98, 0.94, 0.86, 0.78, 0.72, 0.58];
+    let prof_dd: f32[9] = [0.004, NO_LINE, NO_LINE, NO_LINE, NO_LINE, NO_LINE, NO_LINE, NO_LINE, 0.0];
+    for i in 8 {
+        let p0 = float3 { x0, prof_y[i], prof_z[i] };
+        let p1 = float3 { x1, prof_y[i], prof_z[i] };
+        let p2 = float3 { x1, prof_y[i + 1], prof_z[i + 1] };
+        let p3 = float3 { x0, prof_y[i + 1], prof_z[i + 1] };
+        paint_quad_ao(verts, indices, b, [p0, p1, p2, p3], [prof_n[i], prof_n[i], prof_n[i + 1], prof_n[i + 1]],
+                      [float2 { NO_LINE, prof_dd[i] }, float2 { NO_LINE, prof_dd[i] },
+                       float2 { NO_LINE, prof_dd[i + 1] }, float2 { NO_LINE, prof_dd[i + 1] }],
+                      [prof_ao[i], prof_ao[i], prof_ao[i + 1], prof_ao[i + 1]], mat);
     }
+    // End caps of the projecting sill nose (left and right).
+    let ec0: f32[4] = [0.76, 0.92, 0.96, 0.88];
+    let ec1: f32[4] = [0.92, 0.76, 0.88, 0.96];
+    paint_quad_ao(verts, indices, b,
+                  [float3 { x0, y0, 0.0 }, float3 { x0, y0, z1 - r * 0.5 }, float3 { x0, y1, z1 - r * 0.5 }, float3 { x0, y1, 0.0 }],
+                  [lf, lf, lf, lf], [float2 { NO_LINE, NO_LINE }; 4], ec0, end_mat);
+    paint_quad_ao(verts, indices, b,
+                  [float3 { x1, y0, z1 - r * 0.5 }, float3 { x1, y0, 0.0 }, float3 { x1, y1, 0.0 }, float3 { x1, y1, z1 - r * 0.5 }],
+                  [rt, rt, rt, rt], [float2 { NO_LINE, NO_LINE }; 4], ec1, end_mat);
+    // Main sill top board inside the reveal (split at inner frame face z = -0.365 m so tight
+    // crevice dust & contact AO sit cleanly right along the recessed lower frame rail).
+    let z_frame: f32 = -(o.glass.x - BOX_FRAME_FACE);
+    let top_ao: f32[4] = [0.64, 0.64, 0.96, 0.96];
+    let cav_ao: f32[4] = [0.72, 0.72, 0.68, 0.68];
+    paint_quad_ao(verts, indices, b,
+                  [float3 { -w, y1, z_frame }, float3 { w, y1, z_frame }, float3 { w, y1, 0.0 }, float3 { -w, y1, 0.0 }],
+                  [up, up, up, up],
+                  [float2 { NO_LINE, 0.0 }, float2 { NO_LINE, 0.0 }, float2 { NO_LINE, 0.025 }, float2 { NO_LINE, 0.025 }],
+                  top_ao, mat);
+    paint_quad_ao(verts, indices, b,
+                  [float3 { -w, y1, -depth }, float3 { w, y1, -depth }, float3 { w, y1, z_frame }, float3 { -w, y1, z_frame }],
+                  [up, up, up, up],
+                  [float2 { NO_LINE, 0.0 }, float2 { NO_LINE, 0.0 }, float2 { NO_LINE, 0.0 }, float2 { NO_LINE, 0.0 }],
+                  cav_ao, mat);
 }
 
 // A window in wall b (metres, b's s at its middle): the band round the niche, the
@@ -609,8 +635,8 @@ fn window(verts: mesh::Vertex[>..]&, indices: u32[>..]&, glass: mesh::Vertex[>..
     // Their pieces' seeds apart from the shell's, which the curtains and books go on with.
     var own = 7919 * seed + 17;
     if box_window_on {
-        box_casement_mesh(verts, indices, glass, glass_indices, b, box_casement(o, o.glass.x), true, own);
-        box_casement_mesh(verts, indices, glass, glass_indices, b, box_casement(o, o.glass.y), false, own);
+        box_casement_mesh(verts, indices, glass, glass_indices, b, box_casement(o, o.glass.x, true), true, own);
+        box_casement_mesh(verts, indices, glass, glass_indices, b, box_casement(o, o.glass.y, false), false, own);
     } else {
         casement_quiet(verts, indices, glass, glass_indices, b, o, o.glass.x, own);
         casement_quiet(verts, indices, glass, glass_indices, b, o, o.glass.y, own);
@@ -646,10 +672,10 @@ fn shutters(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder,
             seed: i64&) {
     let k = m();
     let w = 0.5 * o.width;
-    let paint = paint_mat(0.5, false, true, true);
+    let paint = paint_mat(0.5, false, false, true);
     // The faces toward the room (the panelled face and the front edges) without the screen's
     // occlusion, which crawls on them as the eye moves; the back and the head keep it.
-    let front = paint_mat(0.5, false, true, false);
+    let front = paint_mat(0.5, false, false, false);
     let stack = SHUTTER_FRONT + SHUTTER_BACK;
     let y0 = o.sill + 0.005;
     let y1 = o.sill + o.height - CASE_HEAD;
@@ -682,7 +708,7 @@ fn shutters(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder,
     // The front leaf's face: its stiles' and rails' face at the stack's, the panels sunk in it.
     let face = moved(l, 0.0, (stack * k) - surfaces::FRAME_Z);
     let rows: float2[3] = [float2 { 0.9, 1.62 }, float2 { 1.72, 2.62 }, float2 { 2.72, 3.16 }];
-    painted_quiet(verts, indices, face, 0.0, leaf * k, y0, y1, 0.06, rows[..], SHUTTER_FRONT - j, RIGHT | TOP | BOTTOM, RIGHT, true,
+    painted_quiet(verts, indices, face, 0.0, leaf * k, y0, y1, 0.06, rows[..], SHUTTER_FRONT - j, RIGHT | TOP | BOTTOM, RIGHT, false,
                   1.0, false, seed);
     // The hinges: on the lining at the front leaf's back edge, and between the leaves.
     let mid = 0.5 * (y0 + y1);
@@ -784,17 +810,16 @@ fn lathe(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, c:
 // ROOM_FRAG shades paler and smoother.
 let THRESHOLD_OWN: f32 = 0.95;
 
-// The doors' leaves (part 2 of build/notes/shutters/, 2026-11-21): their face DOOR_FACE
-// behind the wall's, in the frame's rebate on the room's side they open to, DOOR_LEAF
-// thick, a DOOR_JOINT round each and between the pair; the right leaf's meeting bead
-// (DOOR_BEAD, across and proud); three brass knuckle hinges a leaf on the outer jambs at
-// DOOR_HINGES, their barrels DOOR_KNUCKLE round and twice DOOR_KNUCKLE_HALF long, the axis
-// 7 mm before the face; the right leaf's lever furniture (door_handle.goose), its spindle
-// DOOR_LEVER from the meeting at the lock rail's height.
-let DOOR_FACE:  f32 = 0.015;
-let DOOR_LEAF:  f32 = 0.04;
-let DOOR_JOINT: f32 = 0.003;
-let DOOR_BEAD = float2 { 0.028, 0.008 };
+// The doors' leaves (part 2 of build/notes/shutters/, 2026-11-21; rebuilt for task 136):
+// their face DOOR_FACE behind the wall's, in the frame's rebate on the room's side they
+// open to, DOOR_LEAF thick, a crisp DOOR_JOINT round each and between the pair; three
+// brass knuckle hinges a leaf on the outer jambs at DOOR_HINGES, their barrels
+// DOOR_KNUCKLE round and twice DOOR_KNUCKLE_HALF long, the axis 7 mm before the face; the
+// right leaf's lever furniture (door_handle.goose), its spindle DOOR_LEVER from the
+// meeting at the lock rail's height.
+let DOOR_FACE:         f32    = 0.015;
+let DOOR_LEAF:         f32    = 0.04;
+let DOOR_JOINT:        f32    = 0.003;
 let DOOR_HINGES:       f32[3] = [0.30, 1.35, 2.40];
 let DOOR_KNUCKLE:      f32    = 0.007;
 let DOOR_KNUCKLE_HALF: f32    = 0.06;
@@ -832,7 +857,9 @@ fn door(verts: mesh::Vertex[>..]&, indices: u32[>..]&, wb: surfaces::Builder, o:
     let k = m();
     let j = DOOR_JOINT;
     let lb = moved(b, 0.0, -DOOR_FACE * k - surfaces::FRAME_Z);
-    let rows: float2[3] = [float2 { 0.22, 0.98 }, float2 { 1.16, 2.08 }, float2 { 2.2, 2.58 }];
+    // Panel proportions (Baltic manor door spec section 04): short top, tall middle,
+    // moderately short bottom; lock rail aligns with the lever/keyhole on the meeting stile.
+    let rows: float2[3] = [float2 { 0.25, 0.85 }, float2 { 0.99, 2.07 }, float2 { 2.18, 2.58 }];
     let y0 = 0.02 + j;
     let y1 = h - j;
     let spans: float2[2] = [float2 { -w + j, -0.5 * j }, float2 { 0.5 * j, w - j }];
@@ -840,13 +867,6 @@ fn door(verts: mesh::Vertex[>..]&, indices: u32[>..]&, wb: surfaces::Builder, o:
         painted_quiet(verts, indices, lb, x.x * k, x.y * k, y0, y1, 0.12, rows[..], DOOR_LEAF, EDGES, LEFT | RIGHT | TOP, false,
                       0.6, true, seed);
     }
-    // The meeting bead on the right leaf, a flattened half round over the joint.
-    var bead: float2[7] = [float2_0; 7];
-    for i in 7 {
-        let t: f32 = PI * i / 6.0;
-        bead[i] = float2 { -0.5 * DOOR_BEAD.x * cos(t), DOOR_BEAD.y * sin(t) };
-    }
-    upright_sweep(verts, indices, b, bead[..], 0.0, -DOOR_FACE, y0, y1, paint);
     // The hinges on the outer jambs, the lever and its escutcheon on the right leaf.
     for sx in SIDES {
         for y in DOOR_HINGES {
