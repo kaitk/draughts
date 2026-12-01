@@ -114,12 +114,15 @@ The habit-grown 3D oak (`7ab4b170`) read as a maple: 9,423 maple-atlas leaves of
 the maple's orange, on the habit task 133 parked as unlike the splat. The light tuner's
 `--oak splat[,LEAVES[,LEAF_M[,YAW_DEG]]]` grows the solitary oak from the local splat
 instead (`tools/oak_splat.py` writes `build/notes/tree/oak-splat/oak.txt`; the splat has no
-license, so its data stays local and the app keeps the habit's oak):
+license, so its data stays local). It is on by default since 2026-12-01 (`--oak habit` turns
+it off); where the file isn't, as on the tablet and in a release, the habit's oak stays:
 
 - Wood: the skeleton's 10,673 nodes as chains of one order (tubes for orders 0-2, ribbons
   past them), radii by the pipe model at exponent 2 fitted to the measured trunk, chain
   ends tapered to 0.35, three smoothing passes along the chains, and the trunk stood
-  straight below 0.03 H (the skeleton follows a root flare there). Yaw 90° puts the
+  straight below 0.10 H (the skeleton jogs a trunk's radius sideways between 0.03 and
+  0.07 H along a root, an S-turn the user flagged) and flared 1.6 times at the ground,
+  easing out by 0.06 H. Yaw 90° puts the
   splat's front, as `splats-front.png` shows it, toward the house.
 - Leaves: 53,380 rosettes, one per 0.011 H cell of the leaf splats, each a short shoot's
   tip carrying up to 14 separate leaves turned out by the golden angle; 380,000 leaves of

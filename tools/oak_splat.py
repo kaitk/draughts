@@ -25,10 +25,12 @@ from collections import Counter
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OAK_DIR = os.path.join(ROOT, "build", "notes", "tree", "oak-splat")
 PIPE = 2.0           # the pipe model's exponent: area kept at a fork (Leonardo's rule)
-BASE_H = 0.03        # below this share of H the skeleton follows the root flare
+BASE_H = 0.10        # below this share of H the skeleton jogs sideways along the root flare
 SMOOTH = 3           # passes of smoothing along the chains
 TIP_TAPER = 0.35     # a chain's last node's radius against the pipe model's
 LEAF_ABOVE = 0.08    # leaf splats below this share of H are the lawn's
+FLARE = 0.6          # the trunk's widening at the ground, against its girth
+FLARE_H = 0.06       # the share of H the flare rises
 
 
 def main():
@@ -99,6 +101,11 @@ def main():
             radius[i] = max(radius[i], R[i] / H)
         if not [c for c in kids[i] if O[c] == O[i]]:
             radius[i] *= TIP_TAPER
+    # The root flare: the trunk widens into the ground, straight as the skeleton isn't.
+    for i in range(n):
+        y = (P[i][1] - ground) / H
+        if O[i] == 0 and y < FLARE_H:
+            radius[i] *= 1.0 + FLARE * (1.0 - y / FLARE_H) ** 2
 
     # The leaf splats on a grid of cell_h H: each cell a rosette.
     cells = {}

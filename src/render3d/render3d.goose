@@ -729,7 +729,7 @@ struct GroveDrawBlock {
 var grove_on = false;
 // The solitary oak grown from the local oak splat (trees::grow_splat_oak, task 134), when
 // its file is there; the light tuner's --oak splat.
-var oak_splat_on = false;
+var oak_splat_on = true; // the splat oak where its local file is (tools/oak_splat.py), else the habit's
 var oak_splat_leaves: i64 = 380000;
 var oak_splat_leaf:   f32 = 0.13;
 var oak_splat_yaw:    f32 = 90.0; // degrees about the trunk: the splat's front toward the house
