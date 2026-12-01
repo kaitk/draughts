@@ -249,6 +249,32 @@ Blending the two views only halfway between them saved nothing (61) and was left
 The tablet wasn't attached: its numbers (`tools/perf/tablet_room_bench.py`, the chair's
 view and the walk's look out) are still to take.
 
+## After step 6: the order (2026-12-01)
+
+The look comes first on laptops and desktops; the tablet waits for later sweeping passes of
+optimizing, simplifying or cutting for it (step 7's tablet numbers wait with them). The
+results so far: `build/notes/task134/index.html` (local).
+
+1. **Each species against sample trees.** Rebuild the spruce as a Norway spruce: a cone
+   about 0.35 of its height across, a sharp leader, limbs in tiers that run level, sag and
+   turn up at the tips, branchlets hanging under them (the northern comb habit), needle
+   sprays instead of leaf clumps, a lighter blue-grey green. Then lime, ash, tall lime, birch
+   and maple the same way. The samples are 3D Shaker's renders on Superhive (Picea pair;
+   the Blender Trees collection for the broadleaves), local in `build/notes/spruce-ref/`,
+   a look target only, never used as data (their licence forbids redistribution).
+2. **The fine-tuning the brief left for after the steps.** Bark lighter, impostors darker,
+   the lawn rising round the solitary oak's roots; the woods' trunks reading pale grey (sky
+   AO near 1); streaks in the impostors' march close up; the road barely showing from the
+   window.
+3. **The light against the reference.** The reference is backlit and gold under a clearer
+   sky; ours is overcast and grey. This colours the lake's mirror too.
+4. **The house's side of the road** (left out of the layout steps).
+5. **Seasons** ("Next steps" 4): spring and summer blow out under `--light physical`, and
+   the lawn keeps autumn's leaves in every season; winter's snow and ice.
+6. **The hero oak as real geometry** ("Next steps" 1) and the near ground's 3D leaves and
+   the leaf carpet (the acceptance criteria).
+7. **The baked blur** (`BAND_BLUR`, `OAK_SOFT`) out once task 111's lens blur works.
+
 ## Acceptance criteria
 
 - [ ] Midground park (12–65 m) shows 12–18 multi-view lit impostors from 4–6 distinct
