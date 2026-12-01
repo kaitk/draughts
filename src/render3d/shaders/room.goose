@@ -2842,23 +2842,28 @@ let ROOM_FRAG = """
             float sun_in = open * kept;
             vis = sun_in + fill * (1.0 - room.y) * (1.0 - sun_in) * ao;
         }
+    #ifdef ROOM_PAINT
+        // Narrow window trim sides/rebates seen at a grazing angle (< ~27°) are 1–2 px
+        // wide yet catch unshadowed direct sun and the niche probe's 8x sky spike,
+        // causing bright dashed lines in motion; ease both toward the room-facing view.
+        float win_graze = (1.0 - smoothstep(0.05, 0.45, max(dot(ng, v), 0.0))) * on_window;
+        vec3 n_irr = win_graze > 0.0 ? normalize(mix(n, v, 0.95 * win_graze)) : n;
+        diff *= 1.0 - 0.92 * win_graze;
+    #ifdef PHYSICAL_COAT
+        vec3 irr = room_irradiance(v_local, n_irr, n_irr) * ao;
+    #else
+        vec3 irr = room_irradiance(v_local, n_irr) * ao;
+    #endif
+    #else
     #ifdef PHYSICAL_COAT
     #ifndef ROOM_FLOOR
-    #ifdef ROOM_PAINT
-        // Narrow window trim sides/rebates seen nearly edge-on (< ~18°) are sub-pixel
-        // wide yet jump 3x in niche-probe brightness, causing dashed bright lines in
-        // motion; ease their probe normal toward the view as they approach edge-on.
-        float win_graze = (1.0 - smoothstep(0.05, 0.34, max(dot(ng, v), 0.0))) * on_window;
-        vec3 n_irr = win_graze > 0.0 ? normalize(mix(n, v, 0.85 * win_graze)) : n;
-        vec3 irr = room_irradiance(v_local, n_irr, ng) * ao;
-    #else
         vec3 irr = room_irradiance(v_local, n, ng) * ao;
-    #endif
     #else
         vec3 irr = room_irradiance(v_local, n) * ao;
     #endif
     #else
         vec3 irr = room_irradiance(v_local, n) * ao;
+    #endif
     #endif
         vec3 base = albedo * (1.0 - metal) * (diff / PI * light * vis + irr);
 

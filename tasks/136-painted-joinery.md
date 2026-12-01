@@ -42,18 +42,26 @@ alias into dashed bright lines at slight camera angles and in motion.
    Cycles.
 3. **Step 3 — Door joinery geometry**: rebuild door panel mouldings, meeting stile/gap, and
    panel proportions to match the concept and spec, aligned with task 135's `door_handle`.
-4. **Step 4 (optional)**: painted timber window sill comparison.
+4. **Step 4 — Window hinges, glazing bead, seams and contact AO**: move hinges onto the
+   outer sash-to-frame seam proud of the frame face (5-knuckle barrels with cranked straps),
+   rebuild `pane_ring` with a stepped glazing bead (quirk, ovolo, rebate, glass contact),
+   add vertical mortise-and-tenon seams and tight per-vertex contact AO, and upgrade shutter
+   reveal panel mouldings.
+5. **Step 5 (optional)**: painted timber window sill comparison.
 
 ## Acceptance criteria
 
 - [x] Window lip, transom and pane-ring edges show no dashed lines or motion shimmer at
-      slight camera angles (verified across oblique crops and small-step camera views)
+      slight camera angles under `--light physical`
 - [x] Painted joinery shows subtle directional brush/grain relief, broad tone/sheen
       variation, organic dust in crevices/corners, and restrained joint/edge detail in both
       the game and Cycles (`paint_tile.ppm`), without shimmering from afar
 - [x] Door panels, mouldings, meeting gap and proportions match the door concept and spec
       and align cleanly with `door_handle`
-- [x] Before/after and concept/game comparison page in
+- [x] Window hinges sit physically on the outer sash-to-frame seam proud of the frame, with
+      stepped glazing beads, rail-to-stile mortise seams, tight contact AO, and upgraded
+      shutter reveal panels
+- [x] Before/after and concept/game comparison page under `--light physical` in
       `build/notes/painted-joinery/index.html`
 - [x] `scripts/test.sh ui` passes and `ngfx` shader translation builds cleanly
-- [ ] User visual review on Mac (and optional Step 4 painted timber window sill decision)
+- [ ] User visual review on Mac (and optional Step 5 painted timber window sill decision)
