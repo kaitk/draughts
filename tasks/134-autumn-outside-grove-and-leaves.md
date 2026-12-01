@@ -172,6 +172,17 @@ clipped the far shore and the lake past it: OUTSIDE_VERT keeps the far layers ju
 it, as the mesh orders them, not the depth. From the window the road barely shows at its
 grazing angle; the water shows across the middle until step 2's trees close it.
 
+Step 2 done (2026-12-01): `view_out::GROVE_TREES` holds the layout's 45 trees (all but the
+alleys' limes), written by `build/notes/park-plan/trees.py` farthest first; PARK_FN's
+`CARD` the solitary oak and the same 45 in the same order (46 shadows). Heights: the
+layout's crowns of 16, 20 and 24 m as trees of 24, 26 and 28 m (±1.5), the spruces 27 m,
+the tall trees 31 m, the near shore's lone tree 18 m, smaller in the reference. Broadleaves
+are limes and maples most, an oak or a birch among them by a hash; the spruces and tall
+trees are limes until step 3 bakes their own. All 45 are impostors for now; the back rows
+can become cheaper copies if step 7's numbers ask for it. The water shows from the left
+wood (-17°) to the right wood (18°) beside the oak; the reference's small hazy trees at
+10-18° past the oak aren't in the layout.
+
 ## Acceptance criteria
 
 - [ ] Midground park (12–65 m) shows 12–18 multi-view lit impostors from 4–6 distinct

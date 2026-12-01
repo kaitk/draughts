@@ -1882,7 +1882,7 @@ fn make_grove(own: Own&, g: render3d::Gpu&) {
     print("the park grove baked in ", gr.bake_ms, " ms (4 species, ", w, "x", h, ")");
 }
 
-// Draws the 16 midground grove impostors sorted back-to-front by distance from eye.
+// Draws the midground grove impostors sorted back-to-front by distance from eye.
 fn draw_grove(own: Own&, g: render3d::Gpu&, in_mirror: bool = false) {
     let gr = g.grove;
     var order: i64[view_out::GROVE_COUNT] = [0; view_out::GROVE_COUNT];

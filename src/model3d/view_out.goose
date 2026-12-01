@@ -215,31 +215,64 @@ fn card(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, theta: f3
     grid(indices, first, 2, 2);
 }
 
-// The midground park grove (task 113 / 134), laid out after the reference *Golden Autumn
-// Oak Lawn* (2026-12-01): the solitary oak just in front of the gravel road's furthest
-// bend (58 m), both woodland flanks behind the road too (64-68 m straight out, so `dist`
-// grows with the angle), and one smaller tree on the lake's near shore left of the oak (76 m), framing
-// the water. PARK_FN's CARD keeps the same trees in the same order for their shadows.
+// The midground park grove (task 113 / 134), every tree of task 134's agreed layout
+// (build/notes/park-plan/layout.json, written here by its trees.py; 2026-12-01) but the
+// alleys' limes: the two woods, full near the lake and thinning toward the fields, the
+// near shore's lone tree at -6°, the two Norway spruces and two tall trees on the right.
+// Farthest first. PARK_FN's CARD keeps the solitary oak and the same trees in the same
+// order for their shadows.
 struct GroveTree { az: f32, dist: f32, height: f32, yaw: f32, species: i32, tint: f32 }
 
 // Hero solitary oak across the open sunlit lawn (closest midground focal point, lake behind).
 let SOLITARY_OAK = GroveTree { 6.0, 58.0, 22.0, 0.5, 1, 0.08 };
 
-let GROVE_COUNT = 10;
+let GROVE_COUNT = 45;
 let GROVE_TREES: GroveTree[GROVE_COUNT] = [
-    // Right flank behind the road (64-67 m out)
-    GroveTree { 14.0, 69.1, 23.0, 1.7, 2, -0.04 },
-    GroveTree { 21.0, 70.7, 21.0, 0.2, 0, 0.06 },
-    GroveTree { 29.0, 73.2, 22.0, 2.3, 1, 0.10 },
-    GroveTree { 38.0, 81.2, 20.0, 1.1, 0, 0.04 },
-    GroveTree { 50.0, 102.7, 20.0, 2.9, 2, 0.02 },
-    // Left flank behind the road (64-68 m out)
-    GroveTree { -15.0, 70.4, 22.0, 1.4, 0, -0.06 },
-    GroveTree { -23.0, 71.7, 21.0, 2.6, 3, 0.02 },
-    GroveTree { -32.0, 75.5, 22.0, 0.8, 2, 0.04 },
-    GroveTree { -44.0, 90.4, 20.0, 1.9, 1, 0.08 },
-    // On the lake's near shore, left of the oak
-    GroveTree { -7.0, 76.6, 17.0, 0.6, 3, 0.00 },
+    GroveTree { 47.0, 118.7, 25.0, 0.97, 2, 0.04 },
+    GroveTree { 41.9, 109.7, 27.5, 0.33, 0, 0.07 },
+    GroveTree { 49.8, 108.8, 27.4, 0.87, 2, -0.07 },
+    GroveTree { -45.8, 105.8, 24.3, 0.03, 2, 0.06 },
+    GroveTree { 34.2, 105.7, 26.0, 0.04, 2, -0.05 },
+    GroveTree { -40.1, 103.9, 23.8, 1.21, 3, -0.02 },
+    GroveTree { 29.1, 100.7, 23.3, 1.01, 2, -0.03 },
+    GroveTree { -38.0, 100.3, 23.9, 1.93, 2, -0.05 },
+    GroveTree { -40.1, 100.2, 22.9, 0.56, 0, -0.02 },
+    GroveTree { 36.9, 100.1, 25.5, 0.91, 0, 0.08 },
+    GroveTree { 42.6, 98.8, 24.9, 2.16, 0, 0.04 },
+    GroveTree { 31.5, 97.9, 24.8, 2.00, 2, 0.04 },
+    GroveTree { -36.1, 97.2, 24.6, 0.48, 0, -0.07 },
+    GroveTree { -45.6, 97.2, 24.6, 1.24, 0, 0.03 },
+    GroveTree { 29.9, 96.9, 25.0, 2.19, 0, 0.06 },
+    GroveTree { -34.3, 96.4, 22.6, 0.72, 0, 0.05 },
+    GroveTree { 28.1, 96.3, 23.1, 1.20, 2, -0.03 },
+    GroveTree { -39.6, 95.0, 24.6, 2.14, 2, 0.05 },
+    GroveTree { 26.1, 94.9, 22.7, 0.09, 2, 0.05 },
+    GroveTree { 27.6, 94.0, 23.6, 2.87, 2, 0.06 },
+    GroveTree { -35.0, 92.1, 24.7, 0.29, 2, -0.07 },
+    GroveTree { 45.6, 92.1, 31.0, 1.62, 2, 0.08 },
+    GroveTree { 26.1, 91.7, 24.8, 0.39, 2, -0.00 },
+    GroveTree { 39.3, 91.2, 31.0, 1.40, 2, 0.03 },
+    GroveTree { 24.9, 91.0, 24.7, 2.07, 0, 0.02 },
+    GroveTree { -30.9, 88.9, 24.6, 2.85, 2, -0.00 },
+    GroveTree { -40.5, 88.5, 26.0, 0.32, 2, -0.01 },
+    GroveTree { 25.6, 87.6, 23.1, 2.43, 2, -0.01 },
+    GroveTree { -44.7, 87.3, 26.7, 0.47, 1, 0.03 },
+    GroveTree { 24.0, 87.2, 23.3, 0.27, 2, -0.04 },
+    GroveTree { -27.7, 85.7, 27.4, 2.91, 3, 0.00 },
+    GroveTree { 22.4, 84.5, 23.6, 1.10, 0, -0.01 },
+    GroveTree { 20.9, 84.4, 22.8, 1.13, 3, 0.05 },
+    GroveTree { -33.0, 84.1, 25.7, 2.04, 2, 0.07 },
+    GroveTree { 42.3, 83.9, 27.0, 0.37, 2, 0.07 },
+    GroveTree { 18.0, 82.8, 24.0, 2.22, 2, -0.01 },
+    GroveTree { 20.1, 82.2, 23.4, 2.02, 1, 0.04 },
+    GroveTree { 37.3, 81.4, 27.0, 1.60, 2, 0.08 },
+    GroveTree { 30.4, 80.9, 28.8, 1.35, 0, -0.03 },
+    GroveTree { -38.6, 80.6, 28.7, 1.54, 3, -0.04 },
+    GroveTree { -22.0, 79.6, 26.1, 1.40, 0, -0.00 },
+    GroveTree { -30.5, 79.5, 26.1, 2.45, 2, -0.06 },
+    GroveTree { -26.9, 79.2, 24.9, 2.51, 0, 0.04 },
+    GroveTree { -6.0, 79.0, 18.0, 2.83, 2, -0.01 },
+    GroveTree { -16.9, 77.4, 27.4, 1.45, 1, 0.02 },
 ];
 
 // A grove tree's trunk foot in the room's frame (u, y, v).
