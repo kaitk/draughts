@@ -334,6 +334,31 @@ tiers, the leader and the bare foot read; its top third is still thinner and its
 tips less pale than theirs, partly the overcast light (step 3). Bake 410 ms as before;
 outside 52.8 ms, chair 41.7 ms (one run each, the same as after step 0).
 
+Step 1, the broadleaves against Maxtree's renders (the user's picks, 2026-12-01; saved local
+in `build/notes/species-ref/`, look references only, never data; our species cut from the
+grove's atlas beside them in `build/notes/task134/img/s1-*-compare.jpg`). What differs,
+before changing anything (the renders are summer; our autumn colours stay):
+
+- All: our leaf clumps are too big for the bake, so crowns read as blobs of confetti with sky
+  and trunk showing through; theirs are full shells with a fine bumpy texture and dark
+  interiors. Our trunks show up through the crowns (a leader to the top); theirs vanish in.
+- Ash (V146 the user's favourite): ours a narrow vase on a long bare trunk, its crown only in
+  the top half; theirs broad and rounded, about as wide as tall, the trunk forking at a
+  quarter to a third into a few stout limbs climbing and spreading, the crown from about
+  0.25 of the height, airy clumps of pinnate leaves with sky between, a paler grey bark.
+- Lime (V100): ours roughly ovate but sparse; theirs a dense ovoid to cone, widest in its
+  lower third, a soft point on top, the crown down to about 0.2, the lowest limbs arching out
+  and drooping, little sky through.
+- Tall lime (V87): ours a narrow column bare to 0.35 and widening upward; theirs a tall dense
+  ovoid-cone, widest low (about 0.45 of the height across at a third up), the crown from
+  about 0.15, its outline layered in bumps.
+- Birch (V146): ours a compact dense ovoid blob; theirs tall and slender (0.3-0.4 of the
+  height across), sparse and airy, the white trunk seen to the top, limbs climbing then their
+  fine twigs hanging in long curtains, small leaves in a fine stipple, the trunk's foot dark.
+- Norway maple (V87, V26): ours round with holes and its leader showing; theirs a broad dome,
+  old ones wider than tall, a short trunk forking into several stout limbs, the crown from
+  about 0.25 and reaching low at the sides, a dense outer shell of clumps with few gaps.
+
 ## Acceptance criteria
 
 - [ ] Midground park (12–65 m) shows 12–18 multi-view lit impostors from 4–6 distinct
