@@ -442,6 +442,16 @@ pieces; the design boards still set the layout, glass, and controls.
   (2026-11-22). Shots `build/b32-park/batch.sh TAG` (each view with every part off), `crops.sh`;
   a tuner built elsewhere than `build/<name>` (`scripts/mac.py ... -o`) keeps other
   agents' binaries.
+- The park under `--light physical` in autumn (task 134): shoot it on screen with
+  `--shot-frame 30`. Headless shots (`GOOSE_GFX_HEADLESS=1`) never draw the park, the oak or
+  the grove on the Mac, and on-screen shots at the default frame 6 sometimes miss them
+  (2026-12-01). Its reference is `~/Downloads/Golden Autumn Oak Lawn(1).png` (local): the
+  solitary oak behind a gravel road bent away to its furthest point behind the oak, a lake
+  between two wedge-shaped woods (about 20 broadleaves left, about 8 right with two Norway
+  spruces), the far tree line behind. The to-scale plan to mark up is
+  `build/notes/park-plan/park-base.png` (`park_base.py` draws it from the code's numbers). The
+  splat oak's data comes from the artifact claude.ai/artifact/7LeXrJLEyS8SBWmA9gfh8T, read into
+  `build/notes/tree/oak-splat/source/`, then `python3 -I tools/oak_splat.py`; never in git.
 - The tuners are built with `scripts/mac.py tools/NAME.goose`, run from `tools/`,
   and shoot headless with `GOOSE_GFX_HEADLESS=1` and `--shot out.png`.
 

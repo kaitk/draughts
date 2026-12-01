@@ -92,6 +92,29 @@ room's angles, no baked blur) and task 111's lens depth of field, extending it w
    `docs/decisions/rendering.md` and `docs/architecture/rendering.md` when baked blur is
    removed.
 
+## Layout after the reference (2026-12-01, the Mac)
+
+The reference is *Golden Autumn Oak Lawn* (`agents/design.md`). Done: the gravel road bent
+away from the house to its furthest point (62 m out) just behind the oak (58 m), about 54 m
+at the windows' sides and 4 m wide; the ten grove impostors all behind the road, 64-68 m
+straight out (`dist` was radial, so the outer ones had stood in front of it), one on the
+lake's near shore at 76 m; the lake from 78 m, centred at -2°; with the park, the far tree
+line an ellipse 110 m out and 250 m across (`view_out::band_reach`), about 82 m out at ±64°,
+never reaching the road. The light tuner's `--shot-frame N`.
+
+Read off the reference (a 70° lens and the horizon at row 500 assumed, so ±20% in metres):
+the left wood about 20 broadleaves, a front row of 12 at 57-67 m and a back row of 8 at
+75-90 m, from -33° to -17°; the right wood about 8, nearest at the view's edge (a broadleaf
+at +34° about 35 m, two Norway spruces at +23° and +27° about 46-52 m) and going back to
+85-95 m toward the lake; about 4 trees at +7° to +13°, 90 m, closing the water on the right.
+The water shows only from about -17° to -2°.
+
+Next: the user marks the woods, the shoreline and the trees on
+`build/notes/park-plan/park-base.png`; then the layout from it, with cheap instanced copies
+for the back rows, a Norway spruce among the baked species, impostors that look like the
+reference's trees, and the far tree line and the woods behind the impostors as billboards
+re-rendered per season.
+
 ## Acceptance criteria
 
 - [ ] Midground park (12–65 m) shows 12–18 multi-view lit impostors from 4–6 distinct

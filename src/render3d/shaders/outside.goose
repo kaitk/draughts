@@ -208,11 +208,11 @@ let PARK_FN = """
     // The trees' cards (view_out::PARK_TREES, kept equal): x degrees right of straight
     // out, y metres out, z tall in metres, w its tint in CARD_TINT (or species under PARK_GROVE).
     #ifdef PARK_GROVE
-    const int CARDS = 9;
-    const vec4 CARD[9] = vec4[9](
-        vec4(6.0, 58.0, 22.0, 1.0), vec4(25.0, 76.0, 22.0, 2.0), vec4(35.0, 70.0, 21.0, 0.0), vec4(45.0, 65.0, 20.0, 1.0),
-        vec4(55.0, 62.0, 20.0, 0.0), vec4(-22.0, 76.0, 21.0, 0.0), vec4(-32.0, 70.0, 20.0, 3.0), vec4(-43.0, 65.0, 21.0, 2.0),
-        vec4(-54.0, 62.0, 20.0, 1.0));
+    const int CARDS = 11;
+    const vec4 CARD[11] = vec4[11](
+        vec4(6.0, 58.0, 22.0, 1.0), vec4(14.0, 69.1, 23.0, 2.0), vec4(21.0, 70.7, 21.0, 0.0), vec4(29.0, 73.2, 22.0, 1.0),
+        vec4(38.0, 81.2, 20.0, 0.0), vec4(50.0, 102.7, 20.0, 2.0), vec4(-15.0, 70.4, 22.0, 0.0), vec4(-23.0, 71.7, 21.0, 3.0),
+        vec4(-32.0, 75.5, 22.0, 2.0), vec4(-44.0, 90.4, 20.0, 1.0), vec4(-7.0, 76.6, 17.0, 3.0));
     #else
     const int CARDS = 7;
     const vec4 CARD[7] = vec4[7](vec4(6.0, 100.0, 16.0, 2.0), vec4(-18.0, 88.0, 18.0, 1.0), vec4(22.0, 70.0, 20.0, 0.0),
@@ -439,11 +439,14 @@ let PARK_FN = """
         vec3 c = grass * (sun_light * wrap + sky_light) + grass * sun_light * glow * GLOW_TINT;
 
     #ifdef PARK_GROVE
-        // Distant curving gravel park path across the sunlit lawn in front of the solitary oak.
-        float path_z = -47.0 - 6.0 * sin(at.x * 0.038 - 0.45);
+        // The gravel road across the lawn, bent softly away from the house to its furthest
+        // point just behind the solitary oak (62 m out there, 54 m at the window's sides,
+        // about 4 m wide), as the reference's road is.
+        float path_bend = length(vec2(at.x - 6.0, 15.0)) - 15.0;
+        float path_z = -62.0 + 0.16 * path_bend - 0.8 * sin(at.x * 0.03 - 0.45);
         float path_wob = 0.42 * (park_noise(at * 0.30 + 13.0) - 0.5);
         float path_d = abs(at.y - path_z) + path_wob;
-        float path_mask = 1.0 - smoothstep(1.05, 1.95, path_d);
+        float path_mask = 1.0 - smoothstep(1.6, 2.5, path_d);
         float path_grit = 0.88 + 0.24 * park_octave(at, 2.0, fw, 77.0);
         vec3 gravel_alb = decode(vec3(0.60, 0.54, 0.44)) * path_grit;
         vec3 gravel_c = gravel_alb * (sun_light * (0.35 + 0.65 * max(s.y, 0.0)) + sky_light * 1.05);
@@ -463,7 +466,7 @@ let PARK_FN = """
         float field = clamp(LEAF_BASE + max(LEAF_UNDER * under, hero_under) + house_drift + band_edge + macro_drift, 0.0, 1.0);
     #ifdef PARK_GROVE
         // Keep the centre of the gravel path mostly swept clear, with leaves along its verges.
-        field *= 1.0 - 0.72 * (1.0 - smoothstep(0.6, 1.45, path_d));
+        field *= 1.0 - 0.72 * (1.0 - smoothstep(1.0, 2.1, path_d));
     #endif
         float cover = clamp(leaf_s.a * smoothstep(0.06, 0.82, field), 0.0, 1.0);
         vec2 n_xz = nrm_s.rg * 2.0 - 1.0;
@@ -485,12 +488,13 @@ let PARK_FN = """
         c *= ring;
 
     #ifdef PARK_GROVE
-        // Calm manor-park lake behind the solitary oak (78..108 m across the open vista),
+        // Calm manor-park lake behind the solitary oak (from 78 m out, centred just left of
+        // it, framed by the flanks),
         // with muted autumn-sky & far-shore treeline reflection and a subtle low-sun glint.
         float out_m = -at.y;
         float az_deg = degrees(atan(at.x, max(out_m, 1.0)));
-        float shore_m = 79.0 + 7.0 * sin(at.x * 0.045 + 0.7) + 2.5 * cos(at.x * 0.11);
-        float lake_az = 1.0 - smoothstep(16.0, 27.0, abs(az_deg - 1.5));
+        float shore_m = 78.0 + 4.0 * sin(at.x * 0.045 + 0.7) + 1.5 * cos(at.x * 0.11);
+        float lake_az = 1.0 - smoothstep(12.0, 22.0, abs(az_deg + 2.0));
         float lake_edge = smoothstep(shore_m, shore_m + 3.0, out_m) * lake_az;
         float bank_dark = smoothstep(shore_m - 2.8, shore_m + 0.5, out_m) * (1.0 - smoothstep(shore_m + 0.5, shore_m + 2.5, out_m)) * lake_az;
         c *= 1.0 - 0.36 * bank_dark;

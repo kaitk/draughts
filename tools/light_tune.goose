@@ -172,6 +172,7 @@
 //       [--aperture PCT (a disc's radius at infinity, % of the width)] [--dof-caps NEAR,FAR (%)]
 //       [--lens-view off|depth|coc (the depth of field's depth over the picture, or the lens's disc; 1)]
 //       [--size 1600x1000] [--distance K] [--height DEG] [--yaw DEG] [--shot out.png]
+//       [--shot-frame N (the frame the shot saves, 6; more lets the outside's oak and grove be made first)]
 //       [--gpu-capture ABSOLUTE.gputrace (one Metal frame; set MTL_CAPTURE_ENABLED=1)]
 //       [--fps on|off] [--fps-wait (wait for the GPU each frame, G)]
 //       [--no-vsync (present without waiting for the display, to measure frames uncapped)]
@@ -2138,7 +2139,7 @@ fn tune<O>(r3d: O&) {
     let walk_path = pick(argv, "--walk-path", WALK_PATHS, 0);
     let walk_count = whole(argv, "--walk-count", 60);
     let walk_turn = whole(argv, "--walk-turn", 1);
-    let shot_frame = if walk_test > 0 { walk_test } else if walk_frames > 0 { WALK_PATH_START + walk_count + 2 } else { 6 };
+    let shot_frame = if walk_test > 0 { walk_test } else if walk_frames > 0 { WALK_PATH_START + walk_count + 2 } else { whole(argv, "--shot-frame", 6) };
     var bakes_walking = 0;
     var last_tree_ms = 0.0;
     var last_light_ms = 0.0;

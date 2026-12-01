@@ -24,14 +24,27 @@ let LAWN_Y: f32 = surfaces::FLOOR_Y - surfaces::METRE;
 let SKY_COLUMNS = 32;
 let SKY_ROWS = 12;
 
-// The tree line: a cylinder BAND_M round the middle window over ±BAND_AZ degrees, its
-// picture's rows linear in height from BAND_LOW to BAND_TOP metres over the lawn (the
-// baker's outside.txt).
+// The tree line: a cylinder BAND_M round the middle window over ±BAND_AZ degrees (flatter
+// with the park, band_reach), its picture's rows linear in height from BAND_LOW to
+// BAND_TOP metres over the lawn (the baker's outside.txt).
 let BAND_M:  f32 = 110.0;
 let BAND_AZ: f32 = 64.0;
 let BAND_SEGMENTS = 64;
 let BAND_LOW: f32 = -14.05;
 let BAND_TOP: f32 = 26.26;
+// With the park on the ground the tree line is flatter, never reaching the gravel road
+// (the user, 2026-12-01): an ellipse BAND_M out and BAND_ACROSS either side, about 82 m
+// out at ±BAND_AZ. Its picture's height grows with its distance, so from the window it
+// stands as tall as on the cylinder.
+let BAND_ACROSS: f32 = 250.0;
+
+// How far the tree line stands at `az` degrees, metres.
+fn band_reach(az: f32, park: bool) -> f32 {
+    guard park else { return BAND_M; }
+    let s = sin(radians(az)) / BAND_ACROSS;
+    let c = cos(radians(az)) / BAND_M;
+    return 1.0 / sqrt(s * s + c * c);
+}
 
 // The oak: OAK_M out at OAK_AZ degrees right of straight out, OAK_W wide and OAK_H tall.
 let OAK_M:  f32 = 70.0;
@@ -122,12 +135,15 @@ fn build(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, park: bo
     if park { lawn(verts, indices, centre); }
     // The tree line, its picture's top row first.
     first = verts.len;
-    let r = BAND_M * metre;
     for j in 2 {
-        let y = LAWN_Y + (if j == 0 { BAND_TOP } else { BAND_LOW }) * metre;
+        let h = if j == 0 { BAND_TOP } else { BAND_LOW };
         for i in BAND_SEGMENTS + 1 {
             let k = i as f32 / BAND_SEGMENTS;
-            let d = toward(-BAND_AZ + 2.0 * BAND_AZ * k);
+            let az = -BAND_AZ + 2.0 * BAND_AZ * k;
+            let reach = band_reach(az, park);
+            let r = reach * metre;
+            let y = LAWN_Y + h * reach / BAND_M * metre;
+            let d = toward(az);
             put(verts, float3 { centre.x + d.x * r, y, centre.y + d.y * r }, float2 { k, j }, MAT_BAND);
         }
     }
@@ -198,27 +214,31 @@ fn card(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, theta: f3
     grid(indices, first, 2, 2);
 }
 
-// The midground park grove (task 113 / 134): Image 2's V-shaped manor park — the grand
-// solitary open-grown oak as the closest focal point on the sunlit lawn (58 m, drawn as
-// real 3D LOD geometry), with the two woodland flanks pushed further back (62-76 m)
-// opening toward the lake behind.
+// The midground park grove (task 113 / 134), laid out after the reference *Golden Autumn
+// Oak Lawn* (2026-12-01): the solitary oak just in front of the gravel road's furthest
+// bend (58 m), both woodland flanks behind the road too (64-68 m straight out, so `dist`
+// grows with the angle), and one smaller tree on the lake's near shore left of the oak (76 m), framing
+// the water. PARK_FN's CARD keeps the same trees in the same order for their shadows.
 struct GroveTree { az: f32, dist: f32, height: f32, yaw: f32, species: i32, tint: f32 }
 
 // Hero solitary oak across the open sunlit lawn (closest midground focal point, lake behind).
 let SOLITARY_OAK = GroveTree { 6.0, 58.0, 22.0, 0.5, 1, 0.08 };
 
-let GROVE_COUNT = 8;
+let GROVE_COUNT = 10;
 let GROVE_TREES: GroveTree[GROVE_COUNT] = [
-    // Right woodland flank behind the oak (62 m -> 76 m)
-    GroveTree { 25.0, 76.0, 22.0, 1.7, 2, -0.04 },
-    GroveTree { 35.0, 70.0, 21.0, 0.2, 0, 0.06 },
-    GroveTree { 45.0, 65.0, 20.0, 2.3, 1, 0.10 },
-    GroveTree { 55.0, 62.0, 20.0, 1.1, 0, 0.04 },
-    // Left woodland flank behind the oak (62 m -> 76 m)
-    GroveTree { -22.0, 76.0, 21.0, 1.4, 0, -0.06 },
-    GroveTree { -32.0, 70.0, 20.0, 2.6, 3, 0.02 },
-    GroveTree { -43.0, 65.0, 21.0, 0.8, 2, 0.04 },
-    GroveTree { -54.0, 62.0, 20.0, 1.9, 1, 0.08 },
+    // Right flank behind the road (64-67 m out)
+    GroveTree { 14.0, 69.1, 23.0, 1.7, 2, -0.04 },
+    GroveTree { 21.0, 70.7, 21.0, 0.2, 0, 0.06 },
+    GroveTree { 29.0, 73.2, 22.0, 2.3, 1, 0.10 },
+    GroveTree { 38.0, 81.2, 20.0, 1.1, 0, 0.04 },
+    GroveTree { 50.0, 102.7, 20.0, 2.9, 2, 0.02 },
+    // Left flank behind the road (64-68 m out)
+    GroveTree { -15.0, 70.4, 22.0, 1.4, 0, -0.06 },
+    GroveTree { -23.0, 71.7, 21.0, 2.6, 3, 0.02 },
+    GroveTree { -32.0, 75.5, 22.0, 0.8, 2, 0.04 },
+    GroveTree { -44.0, 90.4, 20.0, 1.9, 1, 0.08 },
+    // On the lake's near shore, left of the oak
+    GroveTree { -7.0, 76.6, 17.0, 0.6, 3, 0.00 },
 ];
 
 // A grove tree's trunk foot in the room's frame (u, y, v).
