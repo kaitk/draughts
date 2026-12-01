@@ -2415,8 +2415,9 @@ let ROOM_FRAG = """
         float piece = own - 0.5 * no_screen - 0.2 * on_window;
         float along = step(0.095, piece);
         float tone = (piece - 0.1 * along) / 0.099;
-        float dirt = 1.0 - smoothstep(0.3 * paint_quiet.z - 0.5 * fwidth(v_uv.y), paint_quiet.z + 0.5 * fwidth(v_uv.y), v_uv.y);
-        float joint = line_cover(v_uv.x, 0.00015, fwidth(v_uv.x));
+        float fw_u = fwidth(v_uv.x);
+        float fw_v = fwidth(v_uv.y);
+        float joint = line_cover(v_uv.x, 0.00018, fw_u);
         // The doors' panels and architraves step by a few mm, under the screen's occlusion's
         // half-size texel, so its lines crawl along them as the eye moves: off within 2 cm of
         // a recess (all of a panel's ring), back by 4.5; the ring's own occlusion and the dirt
@@ -2425,8 +2426,8 @@ let ROOM_FRAG = """
         screen_ao = mix(1.0, screen_ao, (1.0 - no_screen) * max(on_window, smoothstep(0.02, 0.045, v_uv.y)));
         // The relief tile, laid on the face's plane in the room's frame with its grain the
         // piece's (up, or along the wall), a place of its own a piece: its slopes tilt the
-        // normal (half as much on a window), its spread widens the sheen, its B makes the
-        // sheen uneven over tens of centimetres.
+        // normal, its spread widens the sheen, its B channel plus a slower second tap drive
+        // broad tone/roughness mottling and organic crevice dust breakup.
         vec3 ln = abs(vec3(dot(ng.xz, axes.xy), ng.y, dot(ng.xz, axes.zw)));
         bool level_face = ln.y > max(ln.x, ln.z);
         bool on_x = ln.x > ln.z;
@@ -2435,20 +2436,49 @@ let ROOM_FRAG = """
         vec3 t_v = level_face ? v_dir : vec3(0.0, 1.0, 0.0);
         // room_shell::RELIEF_TILE and RELIEF_SLOPE.
         const float RELIEF_TILE = 0.256;
-        const float RELIEF_SLOPE = 0.02;
+        const float RELIEF_SLOPE = 0.16;
         vec2 tile_uv = (along > 0.5 ? pl.yx : pl) / (RELIEF_TILE * shell.w) + tone * vec2(0.37, 0.61);
         vec3 t_across = along > 0.5 ? t_v : t_h;
         vec3 t_along = along > 0.5 ? t_h : t_v;
         vec4 relief = texture(paint_tile, tile_uv);
-        float strength = abs(paint_quiet.w) * (1.0 - 0.5 * on_window);
+        vec4 broad = texture(paint_tile, tile_uv * 0.29 + vec2(0.17, 0.43));
+        float strength = abs(paint_quiet.w) * (1.0 - 0.15 * on_window);
         vec2 slope = (relief.xy * 255.0 - 128.0) / 127.0 * RELIEF_SLOPE * strength;
-        n = normalize(n - t_across * slope.x - t_along * slope.y);
+        // Subtle normal step along rail/stile joints so seams catch grazing light instead
+        // of reading only as flat painted lines.
+        vec3 j_dx = dFdx(p);
+        vec3 j_dy = dFdy(p);
+        float j_gx = dFdx(v_uv.x);
+        float j_gy = dFdy(v_uv.x);
+        vec3 j_grad = (cross(j_dy, ng) * j_gx + cross(ng, j_dx) * j_gy) * sign(dot(ng, cross(j_dx, j_dy)));
+        float j_len = length(j_grad);
+        vec3 j_tilt = (j_len > 1e-7 && joint > 0.01) ? (j_grad / j_len) * (0.35 * joint) : vec3(0.0);
+        n = normalize(n - t_across * slope.x - t_along * slope.y + j_tilt);
         float spread = relief.w * RELIEF_SLOPE * strength;
-        albedo = srgb(paint.rgb) * (1.0 + 0.02 * (tone - 0.5));
-        albedo *= 1.0 - 0.45 * dirt * (vec3(1.0) - vec3(0.80, 0.76, 0.68));
-        albedo *= 1.0 - 0.5 * joint;
-        rough = mix(paint_quiet.x, paint_quiet.y, on_window) + 0.1 * dirt + 0.1 * joint;
-        rough += 0.04 * strength * (relief.z * 2.0 - 1.0);
+        // Organic dust and grime in quirks, corners and upward-facing ledges, broken up
+        // by multi-scale noise rather than a uniform mathematical band.
+        float dust_patch = 0.40 + 1.05 * (0.65 * broad.z + 0.35 * relief.z);
+        float ledge = 1.0 + 0.85 * max(ng.y, 0.0);
+        float dirt_reach = paint_quiet.z * dust_patch * ledge;
+        float dirt = (1.0 - smoothstep(0.15 * dirt_reach - 0.5 * fw_v, dirt_reach + 0.5 * fw_v, v_uv.y))
+                   * (0.45 + 0.55 * broad.z);
+        // Very sparse micro-wear along moulding quirks and joints (< 1% area, faded cleanly
+        // when smaller than a pixel): a hint of warmer muted primer/undercoat.
+        float near_edge = max(1.0 - smoothstep(0.0, 0.0055 + fw_v, v_uv.y), 1.0 - smoothstep(0.0, 0.004 + fw_u, v_uv.x));
+        float wear_noise = relief.z * broad.z;
+        float wear_vis = 1.0 - smoothstep(0.0014, 0.004, max(fw_u, fw_v));
+        float micro_wear = smoothstep(0.58, 0.78, wear_noise) * near_edge * wear_vis * 0.55;
+        // Subtle close-up brush/grain micro-shading (fades cleanly via Toksvig mip spread
+        // at room distance) plus broad spatial tone mottling (2–4% linear reflectance).
+        float fine_vis = (1.0 - smoothstep(0.15, 0.55, relief.w)) * strength;
+        float brush_tone = ((relief.x - 0.5) * 0.045 - 0.032 * length(slope) / RELIEF_SLOPE) * fine_vis;
+        float tone_mottle = (broad.z - 0.5) * 0.085 + (relief.z - 0.5) * 0.035 + brush_tone;
+        albedo = srgb(paint.rgb) * (1.0 + 0.025 * (tone - 0.5) + tone_mottle);
+        albedo = mix(albedo, albedo * vec3(0.80, 0.71, 0.58), micro_wear);
+        albedo *= 1.0 - 0.68 * dirt * (vec3(1.0) - vec3(0.68, 0.62, 0.52));
+        albedo *= 1.0 - 0.48 * joint;
+        rough = mix(paint_quiet.x, paint_quiet.y, on_window) + 0.18 * dirt + 0.12 * joint + 0.14 * micro_wear;
+        rough += 0.065 * strength * ((relief.z * 2.0 - 1.0) * 0.55 + (broad.z * 2.0 - 1.0) * 0.45);
         rough = sqrt(rough * rough + 2.0 * spread * spread);
     #endif
     #ifdef ROOM_SILL

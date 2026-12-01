@@ -846,7 +846,65 @@ def map_percentiles(path):
     return float(np.percentile(y, 5)), float(np.percentile(y, 95))
 
 
+def painted_wood(name, colour, rough, tile_path, relief):
+    # Painted joinery (task 136): box-projected paint_tile.ppm (R/G slopes, B broad tone/sheen),
+    # driving subtle albedo variation, satin roughness variation, and brush/grain normal relief.
+    m, b = diffuse(name, colour, rough=rough)
+    N, L = m.node_tree.nodes, m.node_tree.links
+    tile_m, slope_rad, strength = relief
+    tc = N.new("ShaderNodeTexCoord")
+    mp = N.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (1.0 / tile_m, 1.0 / tile_m, 1.0 / tile_m)
+    L.new(tc.outputs["Object"], mp.inputs["Vector"])
+    tex = N.new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.load(tile_path, check_existing=True)
+    tex.image.colorspace_settings.name = "Non-Color"
+    tex.projection = "BOX"
+    tex.projection_blend = 0.15
+    L.new(mp.outputs["Vector"], tex.inputs["Vector"])
+    sep = N.new("ShaderNodeSeparateColor")
+    L.new(tex.outputs["Color"], sep.inputs["Color"])
+    # Broad tone variation (±3% linear reflectance from B channel)
+    sub = N.new("ShaderNodeMath"); sub.operation = "SUBTRACT"; sub.inputs[1].default_value = 0.5
+    L.new(sep.outputs["Blue"], sub.inputs[0])
+    mul_c = N.new("ShaderNodeMath"); mul_c.operation = "MULTIPLY"; mul_c.inputs[1].default_value = 0.06
+    L.new(sub.outputs["Value"], mul_c.inputs[0])
+    add_c = N.new("ShaderNodeMath"); add_c.operation = "ADD"; add_c.inputs[1].default_value = 1.0
+    L.new(mul_c.outputs["Value"], add_c.inputs[0])
+    mix_c = N.new("ShaderNodeMix"); mix_c.data_type = "RGBA"; mix_c.blend_type = "MULTIPLY"
+    mix_c.inputs["Factor"].default_value = 1.0
+    mix_c.inputs["A"].default_value = (*colour, 1.0)
+    comb_c = N.new("ShaderNodeCombineColor")
+    L.new(add_c.outputs["Value"], comb_c.inputs["Red"])
+    L.new(add_c.outputs["Value"], comb_c.inputs["Green"])
+    L.new(add_c.outputs["Value"], comb_c.inputs["Blue"])
+    L.new(comb_c.outputs["Color"], mix_c.inputs["B"])
+    L.new(mix_c.outputs["Result"], b.inputs["Base Color"])
+    # Roughness variation (±0.055 from B channel)
+    mul_r = N.new("ShaderNodeMath"); mul_r.operation = "MULTIPLY"; mul_r.inputs[1].default_value = 0.11 * strength
+    L.new(sub.outputs["Value"], mul_r.inputs[0])
+    add_r = N.new("ShaderNodeMath"); add_r.operation = "ADD"; add_r.inputs[1].default_value = rough
+    add_r.use_clamp = True
+    L.new(mul_r.outputs["Value"], add_r.inputs[0])
+    L.new(add_r.outputs["Value"], b.inputs["Roughness"])
+    # Normal relief from R/G slopes (tangent-space normal map approximation from R/G)
+    comb_n = N.new("ShaderNodeCombineColor")
+    L.new(sep.outputs["Red"], comb_n.inputs["Red"])
+    L.new(sep.outputs["Green"], comb_n.inputs["Green"])
+    comb_n.inputs["Blue"].default_value = 1.0
+    nm = N.new("ShaderNodeNormalMap")
+    nm.space = "TANGENT"
+    nm.inputs["Strength"].default_value = slope_rad * strength * 2.0
+    L.new(comb_n.outputs["Color"], nm.inputs["Color"])
+    L.new(nm.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
 brass = G["brass"]
+paint_tile_path = os.path.join(scene_dir, "paint_tile.ppm")
+paint_mat = (painted_wood("paint", A["paint"], G["paint_rough"], paint_tile_path, G["paint_relief"])
+             if "paint_relief" in G and os.path.exists(paint_tile_path)
+             else gloss("paint", A["paint"], G["paint_rough"]))
 mats = {
     "floor": floor_maps("floor") if room_maps else floor_wax("floor", A["floor"]),
     "oak": oak_panels("oak") if room_maps else gloss("oak", A["oak"], G["oak_rough"]),   # WALL_OAK.base.w
@@ -855,7 +913,7 @@ mats = {
     "stone": gloss("stone", A["stone"], G["stone_rough"]),            # LOOK.stone.w
     "plaster": gloss("plaster", A["plaster"], G["plaster_rough"]),    # LOOK.plaster_shade.w, _light.w
     "ceiling": gloss("ceiling", A["ceiling"], G["ceiling_rough"]),    # LOOK.ceiling_shade.w, _light.w
-    "paint": gloss("paint", A["paint"], G["paint_rough"]),            # LOOK.paint_quiet.x, the doors'
+    "paint": paint_mat,                                               # LOOK.paint_quiet.x, the doors'
     # CASE_ALBEDO is the cases' fronts with the shelves' shadows in; the books alone a guess
     # half again lighter. Their cloth 0.65 rough (ROOM_FRAG's books, roughly).
     "books": gloss("books", [1.5 * c for c in A["books"]], 0.65),

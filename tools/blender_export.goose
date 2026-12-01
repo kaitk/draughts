@@ -630,6 +630,19 @@ fn handle_relief(out_dir: const u8[:]) {
     print("wrote ", out_dir, "/handle_relief.ppm");
 }
 
+// The painted joinery's relief tile (room_shell::relief_tile), its top level as paint_tile.ppm:
+// slopes across and along in r and g, broad tone/sheen variation in b.
+fn paint_tile(out_dir: const u8[:]) {
+    var px: u8[>..] = [];
+    room_shell::relief_tile(px);
+    let n = room_shell::RELIEF_SIDE;
+    var out: u8[>..] = [];
+    format(out, "P6\n", n, " ", n, "\n255\n");
+    for i in n * n { out.append([px[4 * i], px[4 * i + 1], px[4 * i + 2]]); }
+    guard write_file(str(out_dir, "/paint_tile.ppm")[..], out[..]) else { abort("could not write paint_tile.ppm"); }
+    print("wrote ", out_dir, "/paint_tile.ppm");
+}
+
 fn put4(out: u8[>..]&, v: float4) { format(out, "[", v.x, ", ", v.y, ", ", v.z, ", ", v.w, "]"); }
 
 fn main() {
@@ -653,6 +666,7 @@ fn main() {
     guard make_dir(out_dir) else { abort(str("could not make ", out_dir)); }
     if room_shell::box_window_on { brass_tile(out_dir); }
     handle_relief(out_dir);
+    paint_tile(out_dir);
 
     // The room as the tuner lights it (room_scene::light_of).
     let r = rooms::AUTUMN;
@@ -779,6 +793,7 @@ fn main() {
     format(j, "    \"plaster_rough\": ", 0.5 * (look.plaster_shade.w + look.plaster_light.w), ",\n    \"ceiling_rough\": ",
            0.5 * (look.ceiling_shade.w + look.ceiling_light.w), ",\n");
     format(j, "    \"paint_rough\": ", look.paint_quiet.x, ",\n    \"window_paint_rough\": ", look.paint_quiet.y,
+           ",\n    \"paint_relief\": [", room_shell::RELIEF_TILE, ", ", room_shell::RELIEF_SLOPE, ", ", look.paint_quiet.w, "]",
            ",\n    \"stone_rough\": ", look.stone.w, ",\n");
     format(j, "    \"brass\": ");
     put4(j, look.brass);
