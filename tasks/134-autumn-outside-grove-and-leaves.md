@@ -137,6 +137,20 @@ drawing `layout.json`):
   of the road (a line of maples along the facade, a gravel walk as in `garden-facade-01`,
   and where the fields begin there). It stays lawn up to the alley for now.
 
+The plan and the panorama give where things stand; the look always comes from the reference
+picture, *Golden Autumn Oak Lawn* (`agents/design.md`), rich and complex as it is. Check every
+step's shots against it, not against the panorama's blobs, and step back toward it if the
+scene strays (the user, 2026-12-01). Start the scene work in a fresh session.
+
+Notes for step 1, found while starting it: the lawn mesh already runs to `LAWN_FAR` 1,200 m,
+so the deeper lake and a farther tree line need no new geometry. The lake is drawn per lawn
+pixel in `PARK_FN` (`shore_m`, `lake_az`, `far_trees`), the road there too (`path_mask`,
+widen its `smoothstep(1.6, 2.5, ...)` to about 3.1-4.0 and the leaves' clearing with it),
+and the tree line's reach in `view_out::band_reach`, whose height today grows with the
+reach (true metres would let the far shore look far). The woods' near edge and the shore
+can go in as small tables every 10 m across, sampled from `layout.json` by `common.py`.
+Shader `at`: x metres right as seen looking out, -y out.
+
 Next: the scene from that layout: the far shore's curve, the deeper lake, the wider road
 and the woods' outlines; impostors for the trees in front and on the shores (they stand in
 front of the water and reflect), with cheap instanced copies for the back rows and a Norway
@@ -190,3 +204,7 @@ it off); where the file isn't, as on the tablet and in a release, the habit's oa
 - Still to do: an oak leaf in the atlas (the cards still draw maple outlines, narrowed to
   0.55); the crown still thinner than the splat's; the frame cost per tier; a tablet LOD;
   the habit oak grown to match it for the app (task 133), or the splat's license.
+- Fine-tuning for later (the user, 2026-12-01): the oak's bark a little lighter, toward the
+  reference's grey-brown trunk, and the impostors a little darker, to meet in the middle
+  (not overdone); the lawn rising a little round the oak's roots, as it does round the
+  maple's, not flat to the foot.
