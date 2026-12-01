@@ -100,6 +100,27 @@ hinges (the right jamb's middle one, close up): their barrel's mean 63.1 before,
 jamb's corner, so its reflections come from the room, not its own wall, and it keeps its
 life: no narrower reach needed for it.
 
+## After the blind review (2026-12-01)
+
+A reviewer judging the page's pictures alone. What changed, the handle only:
+
+- The palmettes are an anthemion now: a central spear, two leaves a side sweeping out from
+  the foot into scrolls curled down and out, a collar, and a drop with two curls under it as a
+  fleur-de-lis (`handle_palmette`).
+- The relief meets the face with no slope (`handle_swell`, (1 - q²)²): the steep edges of the
+  old ribs drew thin dark outlines round the petals.
+- The end screws 7 mm across, domed 0.74 of their radius (14 sides), the surround's 4 mm (10);
+  their wear higher on the dome, so they catch a highlight.
+- The boss 34 across, 11 proud, in three clear steps with risers (the neck hid the old one).
+- The rim a half-round bead, its crest 0.85 over the field and rubbed bright, a cove down to
+  the field; the inner bead in the map higher and rounder; the scallops and arches on 6 and 10
+  segments.
+- The keyhole's surround and outline on 48 directions; the collars and the finial rounded on
+  more points, the lever 14 sides round.
+
+The shell's triangles 68,758 → 72,406: about 4,100 a handle (2,300 before). Under the limit
+of 81,920.
+
 ## Open
 
 - The material's tone is the shared one: in the game the escutcheon reads pale and grey-green
