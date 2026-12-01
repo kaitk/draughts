@@ -645,8 +645,8 @@ fn casement_quiet(verts: mesh::Vertex[>..]&, indices: u32[>..]&, glass: mesh::Ve
 fn casement_members(o: Opening) -> Member[..MEMBERS] {
     var out: Member[..MEMBERS] = [];
     if box_window_on {
-        box_members(box_casement(o, o.glass.x), out);
-        box_members(box_casement(o, o.glass.y), out);
+        box_members(box_casement(o, o.glass.x, true), out);
+        box_members(box_casement(o, o.glass.y, false), out);
         out.push(member(float3 { -0.5 * o.width, o.sill + o.height, -(o.glass.z + 0.01) },
                         float3 { 0.5 * o.width, o.sill + o.height + 2.0, -o.glass.z }, PART_WALL, -1));
         return out;

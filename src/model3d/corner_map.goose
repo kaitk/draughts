@@ -34,8 +34,8 @@ let TEXEL:  f32 = 0.02;
 let FINEST: f32 = 0.0025;
 let ACROSS: f32 = 16.0;
 let MAX_CHART = 262144;
-let MAX_CHARTS = 32768;
-let MAX_TRIANGLES = 81920;
+let MAX_CHARTS = 49152;
+let MAX_TRIANGLES = 98304;
 
 // The shell's planes and the shade's strength and reach, as ROOM_FRAG's block has them
 // (render3d::SurfacesBlock).

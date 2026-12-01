@@ -420,8 +420,8 @@ fn wainscot_run(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Buil
         let rows: float2[1] = [float2 { 28.0, 98.0 }];
         panelling(verts, indices, b, s0, s1, 19.0, 100.5 + CAP_LIFT, rows[..], bay, seed);
     } else {
-        let rows: float2[1] = [float2 { 28.0, 64.0 }];
-        panelling(verts, indices, b, s0, s1, 19.0, 75.0, rows[..], bay, seed);
+        let rows: float2[1] = [float2 { 28.0, 65.0 }];
+        panelling(verts, indices, b, s0, s1, 19.0, 76.2, rows[..], bay, seed);
     }
     guard kind != RUN_SILL else { return; }
     let lift = CAP_LIFT;
@@ -512,41 +512,67 @@ fn band_outer(o: Opening, x: f32) -> f32 {
 let ARCH_SEGMENTS = 12;
 let PAPER_UNDER: f32 = 0.01;   // the wallpaper behind the band's arch (metres)
 
-// The sill (window's): a pale limestone slab SILL_BOARD thick, its nose SILL_NOSE out in the
-// room and 5 cm past the niche each side, over the niche's floor to its back, depth into
-// the wall. Its uv carries the profile ROOM_FRAG's stone reads: x metres along the wall, y
-// the distance from the nose's top arris (metres), back over the top and down the nose and
-// under it below 0; its ends SILL_END.
+// The sill (window's): a painted solid timber window board SILL_BOARD (38 mm) thick,
+// projecting SILL_NOSE (65 mm) into the room and 5 cm past the niche each side, with a
+// smooth 6 mm rounded bullnose front arris (swept with smooth normals) and horizontal grain.
 let SILL_END: f32 = 9.0;
 fn sill_slab(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, o: Opening, w: f32, depth: f32) {
-    let k = m();
     let x0 = -w - 0.05;
     let x1 = w + 0.05;
     let y0 = o.sill - SILL_BOARD;
     let y1 = o.sill;
     let z1 = SILL_NOSE;
-    let under = -SILL_BOARD - SILL_NOSE;
-    let faces: float3[4][6] = [
-        [float3 { x0, y0, z1 }, float3 { x1, y0, z1 }, float3 { x1, y1, z1 }, float3 { x0, y1, z1 }],
-        [float3 { x0, y0, 0.0 }, float3 { x0, y0, z1 }, float3 { x0, y1, z1 }, float3 { x0, y1, 0.0 }],
-        [float3 { x1, y0, 0.0 }, float3 { x1, y0, z1 }, float3 { x1, y1, z1 }, float3 { x1, y1, 0.0 }],
-        [float3 { x0, y1, 0.0 }, float3 { x1, y1, 0.0 }, float3 { x1, y1, z1 }, float3 { x0, y1, z1 }],
-        [float3 { x0, y0, 0.0 }, float3 { x1, y0, 0.0 }, float3 { x1, y0, z1 }, float3 { x0, y0, z1 }],
-        [float3 { -w, y1, -depth }, float3 { w, y1, -depth }, float3 { w, y1, 0.0 }, float3 { -w, y1, 0.0 }],
+    let r: f32 = 0.006;
+    let mat = paint_mat(0.52, true, true, true);
+    let end_mat = paint_mat(0.50, false, true, true);
+    let up = float3 { 0.0, 1.0, 0.0 };
+    let dn = float3 { 0.0, -1.0, 0.0 };
+    let fr = float3 { 0.0, 0.0, 1.0 };
+    let lf = float3 { -1.0, 0.0, 0.0 };
+    let rt = float3 { 1.0, 0.0, 0.0 };
+    // Smooth 6 mm rounded bullnose front profile (9 points from top flat round the nose to underside).
+    let prof_z: f32[9] = [0.0, z1 - r, z1 - r * 0.293, z1, z1, z1, z1 - r * 0.293, z1 - r, 0.0];
+    let prof_y: f32[9] = [y1, y1, y1 - r * 0.293, y1 - r, y0 + r, y0 + r * 0.293, y0, y0, y0];
+    let prof_n: float3[9] = [
+        up, up, normalize(float3 { 0.0, 1.0, 1.0 }), fr, fr,
+        normalize(float3 { 0.0, -1.0, 1.0 }), dn, dn, dn,
     ];
-    let sides: float3[6] = [float3 { 0.0, 0.0, 1.0 }, float3 { -1.0, 0.0, 0.0 }, float3 { 1.0, 0.0, 0.0 }, float3 { 0.0, 1.0, 0.0 },
-                            float3 { 0.0, -1.0, 0.0 }, float3 { 0.0, 1.0, 0.0 }];
-    for f, i in faces {
-        var q:  float3[4] = [float3_0; 4];
-        var uv: float2[4] = [float2_0; 4];
-        for j in 4 {
-            let p = f[j];
-            q[j] = p * k;
-            let t = if i == 0 { p.y - y1 } else if i == 1 || i == 2 { SILL_END } else if i == 4 { under + p.z } else { z1 - p.z };
-            uv[j] = float2 { o.mid + p.x, t };
-        }
-        surfaces::quad(verts, indices, b, q, uv, [1.0, 1.0, 1.0, 1.0], surfaces::MAT_STONE, sides[i]);
+    let prof_ao: f32[9] = [0.96, 1.0, 1.0, 0.98, 0.94, 0.86, 0.78, 0.72, 0.58];
+    let prof_dd: f32[9] = [0.004, NO_LINE, NO_LINE, NO_LINE, NO_LINE, NO_LINE, NO_LINE, NO_LINE, 0.0];
+    for i in 8 {
+        let p0 = float3 { x0, prof_y[i], prof_z[i] };
+        let p1 = float3 { x1, prof_y[i], prof_z[i] };
+        let p2 = float3 { x1, prof_y[i + 1], prof_z[i + 1] };
+        let p3 = float3 { x0, prof_y[i + 1], prof_z[i + 1] };
+        paint_quad_ao(verts, indices, b, [p0, p1, p2, p3], [prof_n[i], prof_n[i], prof_n[i + 1], prof_n[i + 1]],
+                      [float2 { NO_LINE, prof_dd[i] }, float2 { NO_LINE, prof_dd[i] },
+                       float2 { NO_LINE, prof_dd[i + 1] }, float2 { NO_LINE, prof_dd[i + 1] }],
+                      [prof_ao[i], prof_ao[i], prof_ao[i + 1], prof_ao[i + 1]], mat);
     }
+    // End caps of the projecting sill nose (left and right).
+    let ec0: f32[4] = [0.76, 0.92, 0.96, 0.88];
+    let ec1: f32[4] = [0.92, 0.76, 0.88, 0.96];
+    paint_quad_ao(verts, indices, b,
+                  [float3 { x0, y0, 0.0 }, float3 { x0, y0, z1 - r * 0.5 }, float3 { x0, y1, z1 - r * 0.5 }, float3 { x0, y1, 0.0 }],
+                  [lf, lf, lf, lf], [float2 { NO_LINE, NO_LINE }; 4], ec0, end_mat);
+    paint_quad_ao(verts, indices, b,
+                  [float3 { x1, y0, z1 - r * 0.5 }, float3 { x1, y0, 0.0 }, float3 { x1, y1, 0.0 }, float3 { x1, y1, z1 - r * 0.5 }],
+                  [rt, rt, rt, rt], [float2 { NO_LINE, NO_LINE }; 4], ec1, end_mat);
+    // Main sill top board inside the reveal (split at inner frame face z = -0.365 m so tight
+    // crevice dust & contact AO sit cleanly right along the recessed lower frame rail).
+    let z_frame: f32 = -(o.glass.x - BOX_FRAME_FACE);
+    let top_ao: f32[4] = [0.64, 0.64, 0.96, 0.96];
+    let cav_ao: f32[4] = [0.72, 0.72, 0.68, 0.68];
+    paint_quad_ao(verts, indices, b,
+                  [float3 { -w, y1, z_frame }, float3 { w, y1, z_frame }, float3 { w, y1, 0.0 }, float3 { -w, y1, 0.0 }],
+                  [up, up, up, up],
+                  [float2 { NO_LINE, 0.0 }, float2 { NO_LINE, 0.0 }, float2 { NO_LINE, 0.025 }, float2 { NO_LINE, 0.025 }],
+                  top_ao, mat);
+    paint_quad_ao(verts, indices, b,
+                  [float3 { -w, y1, -depth }, float3 { w, y1, -depth }, float3 { w, y1, z_frame }, float3 { -w, y1, z_frame }],
+                  [up, up, up, up],
+                  [float2 { NO_LINE, 0.0 }, float2 { NO_LINE, 0.0 }, float2 { NO_LINE, 0.0 }, float2 { NO_LINE, 0.0 }],
+                  cav_ao, mat);
 }
 
 // A window in wall b (metres, b's s at its middle): the band round the niche, the
@@ -609,8 +635,8 @@ fn window(verts: mesh::Vertex[>..]&, indices: u32[>..]&, glass: mesh::Vertex[>..
     // Their pieces' seeds apart from the shell's, which the curtains and books go on with.
     var own = 7919 * seed + 17;
     if box_window_on {
-        box_casement_mesh(verts, indices, glass, glass_indices, b, box_casement(o, o.glass.x), true, own);
-        box_casement_mesh(verts, indices, glass, glass_indices, b, box_casement(o, o.glass.y), false, own);
+        box_casement_mesh(verts, indices, glass, glass_indices, b, box_casement(o, o.glass.x, true), true, own);
+        box_casement_mesh(verts, indices, glass, glass_indices, b, box_casement(o, o.glass.y, false), false, own);
     } else {
         casement_quiet(verts, indices, glass, glass_indices, b, o, o.glass.x, own);
         casement_quiet(verts, indices, glass, glass_indices, b, o, o.glass.y, own);

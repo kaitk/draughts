@@ -17,37 +17,43 @@ import math;
 // dropped (task 127).
 var box_window_on = true;
 
-// The measures (metres). The frame's face stays where window B's was, 5 cm before the
-// glass plane (the sill's dust and the corners' shade are drawn to it); the leaves and the
-// upper lights 15 mm behind it in its rebate; the glass 22 mm behind their face.
-let BOX_FRAME_FACE: f32 = 0.05;
-let BOX_FRAME_DEEP: f32 = 0.08;
-let BOX_REBATE:     f32 = 0.015;
-let BOX_GLASS_IN:   f32 = 0.022;
-let BOX_SASH_DEEP:  f32 = 0.045;
-let BOX_BAR_DEEP:   f32 = 0.04;
-let BOX_WEB:        f32 = 0.008;
-// The frame's foot over the sill (from 3 cm under it), its head, the transom two thirds
-// up, the upper lights' mullion.
+// The measures (metres). Variant C (Baltic manor inward-opening kastaken): the outer frame
+// (leng) sits recessed at 35 mm before the glass plane (z = -0.365 m inner); the inward-opening
+// lower sashes protrude 15 mm roomward proud of the frame (z = -0.350 m, clearing the folded
+// shutters at -0.345 m) with a 12 mm stepped overlap (valts) onto the jambs, foot and transom;
+// the fixed upper lights sit recessed 8 mm behind the frame face; the glass lies 22 mm behind
+// each light's face.
+let BOX_FRAME_FACE:   f32 = 0.035;
+let BOX_FRAME_DEEP:   f32 = 0.08;
+let BOX_REBATE:       f32 = 0.015;
+let BOX_OVERLAP:      f32 = 0.012;
+let BOX_UPPER_RECESS: f32 = 0.008;
+let BOX_GLASS_IN:     f32 = 0.028;
+let BOX_SASH_DEEP:    f32 = 0.045;
+let BOX_BAR_DEEP:     f32 = 0.04;
+let BOX_WEB:          f32 = 0.008;
+// The frame's foot over the sill (28 mm total, leaving 16 mm visible recessed below the
+// 12 mm overhanging bottom sash rail), its head, the transom two thirds up, the upper mullion.
 let BOX_FOOT_UNDER: f32 = 0.03;
-let BOX_FOOT:       f32 = 0.04;
+let BOX_FOOT:       f32 = 0.028;
 let BOX_HEAD:       f32 = 0.07;
 let BOX_TRANSOM:    f32 = 0.09;
 let BOX_MULLION:    f32 = 0.06;
-// The leaves' stiles and rails, the upper lights' surround, the bars.
-let BOX_STILE:     f32 = 0.06;
-let BOX_RAIL_TOP:  f32 = 0.06;
-let BOX_RAIL_LOW:  f32 = 0.085;
+// The leaves' stiles and rails (clear-opening widths; adding the 12 mm overlap gives 62 mm
+// outer stiles, 62 mm top rails, and 85 mm bottom rails), the upper lights' surround, the bars.
+let BOX_STILE:     f32 = 0.05;
+let BOX_RAIL_TOP:  f32 = 0.05;
+let BOX_RAIL_LOW:  f32 = 0.073;
 let BOX_SURROUND:  f32 = 0.04;
 let BOX_BAR_UPPER: f32 = 0.024;
 let BOX_BAR_LOWER: f32 = 0.032;
 // The rounded step from a member's face down to the glass round every pane (its radius).
 let BOX_STEP: f32 = 0.006;
-// The active (left) leaf's lip over the meeting: how far it reaches over the other leaf,
-// its width on its own leaf, its thickness.
-let BOX_LIP_OVER: f32 = 0.013;
-let BOX_LIP_ON:   f32 = 0.045;
-let BOX_LIP_DEEP: f32 = 0.008;
+// The active (left) leaf's cover astragal (lip) over the meeting: overlap, width on own leaf,
+// and thickness.
+let BOX_LIP_OVER: f32 = 0.012;
+let BOX_LIP_ON:   f32 = 0.044;
+let BOX_LIP_DEEP: f32 = 0.007;
 
 // What a member is, for the mesh: the frame's, a light's edge, a bar, the lip, the
 // lunette over the casements (the wall's, for the light only).
@@ -58,8 +64,8 @@ let PART_LIP = 3;
 let PART_WALL = 4;
 
 // How far past its glass plane (o.glass.x, .y) a casement's glass lies, metres into the
-// wall: the box window's before it, in its leaves; window B's 18 mm behind it.
-fn pane_in() -> f32 { if box_window_on { -(BOX_FRAME_FACE - BOX_REBATE - BOX_GLASS_IN) } else { 0.018 } }
+// wall: the box window's before it, in its proud leaves; window B's 18 mm behind it.
+fn pane_in() -> f32 { if box_window_on { -(BOX_FRAME_FACE + BOX_REBATE - BOX_GLASS_IN) } else { 0.018 } }
 
 // A light: where it meets the frame, the mullion or the other leaf (x0, y0, x1, y1), its
 // members' widths round it (x0's side, x1's, the foot, the head), its panes across and up
@@ -79,6 +85,8 @@ struct BoxLight {
 // the glass), its four lights (the left leaf, the right, the upper left, the upper right).
 struct BoxCasement {
     g:       f32,
+    sill_y:  f32,
+    inner:   bool,
     jamb:    float2,
     foot:    float2,
     head:    float2,
@@ -86,11 +94,12 @@ struct BoxCasement {
     mullion: f32,
     frame_z: float2,
     sash_z:  float2,
+    upper_z: float2,
     glass_z: f32,
     lights:  BoxLight[4],
 }
 
-fn box_casement(o: Opening, g: f32) -> BoxCasement {
+fn box_casement(o: Opening, g: f32, inner: bool = true) -> BoxCasement {
     let gx = 0.5 * o.glass.w - CASE_FRAME;
     let s = o.sill;
     let h = o.sill + o.height;
@@ -100,14 +109,22 @@ fn box_casement(o: Opening, g: f32) -> BoxCasement {
     let transom = float2 { zt - 0.5 * BOX_TRANSOM, zt + 0.5 * BOX_TRANSOM };
     let mh = 0.5 * BOX_MULLION;
     let face = -(g - BOX_FRAME_FACE);
-    let sash = face - BOX_REBATE;
-    let low = float4 { BOX_STILE, BOX_STILE, BOX_RAIL_LOW, BOX_RAIL_TOP };
+    // Inner lower sashes open inward: they sit proud (+BOX_REBATE) of the outer frame with a
+    // stepped overlap (valts). Outer lower sashes open outward: recessed from the cavity side.
+    let sash = if inner { face + BOX_REBATE } else { face - BOX_REBATE };
+    let upper_face = face - BOX_UPPER_RECESS;
+    let ov = if inner { BOX_OVERLAP } else { 0.0 };
+    let low_l = float4 { BOX_STILE, BOX_STILE + ov, BOX_RAIL_LOW + ov, BOX_RAIL_TOP + ov };
+    let low_r = float4 { BOX_STILE + ov, BOX_STILE, BOX_RAIL_LOW + ov, BOX_RAIL_TOP + ov };
     let up = float4 { BOX_SURROUND, BOX_SURROUND, BOX_SURROUND, BOX_SURROUND };
     return BoxCasement {
-        g, float2 { gx, 0.5 * o.width }, foot, head, transom, mh, float2 { face, face - BOX_FRAME_DEEP },
-        float2 { sash, sash - BOX_SASH_DEEP }, sash - BOX_GLASS_IN,
-        [BoxLight { float4 { 0.0, foot.y, gx, transom.x }, low, 1, 2, BOX_BAR_LOWER, 0 },
-         BoxLight { float4 { -gx, foot.y, 0.0, transom.x }, low, 1, 2, BOX_BAR_LOWER, 1 },
+        g, s, inner, float2 { gx, 0.5 * o.width }, foot, head, transom, mh,
+        float2 { face, face - BOX_FRAME_DEEP },
+        float2 { sash, sash - BOX_SASH_DEEP },
+        float2 { upper_face, upper_face - BOX_SASH_DEEP },
+        sash - BOX_GLASS_IN,
+        [BoxLight { float4 { 0.0, foot.y - ov, gx + ov, transom.x + ov }, low_l, 1, 2, BOX_BAR_LOWER, 0 },
+         BoxLight { float4 { -gx - ov, foot.y - ov, 0.0, transom.x + ov }, low_r, 1, 2, BOX_BAR_LOWER, 1 },
          BoxLight { float4 { mh, transom.y, gx, head.x }, up, 3, 3, BOX_BAR_UPPER, -1 },
          BoxLight { float4 { -gx, transom.y, -mh, head.x }, up, 3, 3, BOX_BAR_UPPER, -1 }],
     };
@@ -155,10 +172,12 @@ fn box_members(c: BoxCasement, out: Member[..MEMBERS]&) {
     out.push(member(float3 { -c.jamb.x, c.foot.x, f.y }, float3 { c.jamb.x, c.foot.y, f.x }, PART_FRAME, -1));
     out.push(member(float3 { -c.jamb.x, c.transom.x, f.y }, float3 { c.jamb.x, c.transom.y, f.x }, PART_FRAME, -1));
     out.push(member(float3 { -c.mullion, c.transom.y, f.y }, float3 { c.mullion, c.head.x, f.x }, PART_FRAME, -1));
-    let z0 = c.sash_z.y;
-    let z1 = c.sash_z.x;
-    let zb = z1 - BOX_BAR_DEEP;
     for l, k in c.lights {
+        let sz = if l.leaf >= 0 { c.sash_z } else { c.upper_z };
+        let z0 = sz.y;
+        let z1 = sz.x;
+        let zb = z1 - BOX_BAR_DEEP;
+        let gz = z1 - BOX_GLASS_IN;
         let a = glazed_of(l);
         out.push(member(float3 { l.box.x, l.box.y, z0 }, float3 { a.x, l.box.w, z1 }, PART_EDGE, k));
         out.push(member(float3 { a.z, l.box.y, z0 }, float3 { l.box.z, l.box.w, z1 }, PART_EDGE, k));
@@ -168,28 +187,29 @@ fn box_members(c: BoxCasement, out: Member[..MEMBERS]&) {
         let hw = 0.5 * BOX_WEB;
         for i in 1..l.across {
             let x = a.x + i * (p.x + l.bar) - 0.5 * l.bar;
-            out.push(member(float3 { x - 0.5 * l.bar, a.y, c.glass_z }, float3 { x + 0.5 * l.bar, a.w, z1 }, PART_BAR, k));
-            out.push(member(float3 { x - hw, a.y, zb }, float3 { x + hw, a.w, c.glass_z }, PART_BAR, k));
+            out.push(member(float3 { x - 0.5 * l.bar, a.y, gz }, float3 { x + 0.5 * l.bar, a.w, z1 }, PART_BAR, k));
+            out.push(member(float3 { x - hw, a.y, zb }, float3 { x + hw, a.w, gz }, PART_BAR, k));
         }
         for j in 1..l.up {
             let y = a.y + j * (p.y + l.bar) - 0.5 * l.bar;
-            out.push(member(float3 { a.x, y - 0.5 * l.bar, c.glass_z }, float3 { a.z, y + 0.5 * l.bar, z1 }, PART_BAR, k));
-            out.push(member(float3 { a.x, y - hw, zb }, float3 { a.z, y + hw, c.glass_z }, PART_BAR, k));
+            out.push(member(float3 { a.x, y - 0.5 * l.bar, gz }, float3 { a.z, y + 0.5 * l.bar, z1 }, PART_BAR, k));
+            out.push(member(float3 { a.x, y - hw, zb }, float3 { a.z, y + hw, gz }, PART_BAR, k));
         }
     }
     let lo = c.lights[0];
+    let z1 = c.sash_z.x;
     out.push(member(float3 { -BOX_LIP_OVER, lo.box.y, z1 }, float3 { BOX_LIP_ON, lo.box.w, z1 + BOX_LIP_DEEP }, PART_LIP, 0));
 }
 
-// A leaf's hinges' axis (x, z) and their middles' heights: surface-mounted brass hinge
-// plate with three slotted screws on the outer frame jamb, its 3-knuckle barrel sitting
-// in the sash-to-frame seam proud of the frame face so the inward-opening casement clears.
+// A leaf's hinges' axis (x, z) and their middles' heights: Variant C cranked 3-screw
+// antique brass architectural hinge — surface plate on the recessed outer frame jamb,
+// cranked knuckle placing the 3-knuckle finial barrel flush with the proud sash front arris.
 let BOX_HINGE_R:  f32 = 0.0055;
 let BOX_HINGE_IN: f32 = 0.14;
 fn hinge_axis(c: BoxCasement, l: BoxLight) -> float2 {
-    let inward: f32 = if l.leaf == 0 { -1.0 } else { 1.0 };
-    let x = (if l.leaf == 0 { l.box.z } else { l.box.x }) + inward * 0.002;
-    return float2 { x, c.frame_z.x + 0.002 };
+    let outward: f32 = if l.leaf == 0 { 1.0 } else { -1.0 };
+    let seam_x = if l.leaf == 0 { l.box.z } else { l.box.x };
+    return float2 { seam_x + outward * 0.0015, c.sash_z.x - 0.0015 };
 }
 fn hinge_heights(l: BoxLight) -> float2 { float2 { l.box.y + BOX_HINGE_IN, l.box.w - BOX_HINGE_IN } }
 
@@ -242,8 +262,10 @@ fn pane_ring(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder
         let along = s >= 2;
         let mat = paint_mat(tone, along, true, true);
         // Tight contact AO and crevice dust at outer sash-to-frame / meeting edges (not bar middles).
-        let outer_ao = if bar_sides[s] { 1.0 } else { 0.48 };
-        let outer_dirt = if bar_sides[s] { NO_LINE } else { 0.0 };
+        // On a proud inward-opening sash, the front outer arris is bright and clean; contact AO
+        // lives on the exposed perimeter side where the sash meets the recessed frame.
+        let outer_ao = if bar_sides[s] { 1.0 } else { 0.88 };
+        let outer_dirt = if bar_sides[s] { NO_LINE } else { 0.004 };
         for band in bands {
             let k0 = band.x as i64;
             let k1 = band.y as i64;
@@ -253,12 +275,24 @@ fn pane_ring(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder
             var uv: float2[4] = [float2_0; 4];
             var qa: f32[4]    = [1.0; 4];
             let ks: i64[4] = [k0, k0, k1, k1];
+            // True stile-through mortise-and-tenon on the flat face (k0 == 0, k1 == 1):
+            // vertical stiles run full height; horizontal rails butt squarely into stiles,
+            // while the glazing bead (k >= 1) keeps its 45° mitred corners.
+            let stile_face = k0 == 0 && k1 == 1 && !along && !bar_sides[s];
+            let rail_face  = k0 == 0 && k1 == 1 && along && !bar_sides[s];
             for c in 4 {
                 let k = ks[c];
-                let x0 = pane.x - inset[0][k];
-                let x1 = pane.z + inset[1][k];
-                let y0 = pane.y - inset[2][k];
-                let y1 = pane.w + inset[3][k];
+                var x0 = pane.x - inset[0][k];
+                var x1 = pane.z + inset[1][k];
+                var y0 = pane.y - inset[2][k];
+                var y1 = pane.w + inset[3][k];
+                if stile_face {
+                    if !bar_sides[2] { y0 = cell.y; }
+                    if !bar_sides[3] { y1 = cell.w; }
+                } else if rail_face {
+                    if !bar_sides[0] { x0 = pane.x - inset[0][1]; }
+                    if !bar_sides[1] { x1 = pane.z + inset[1][1]; }
+                }
                 // Going round the pane anticlockwise seen from the room: the side's start
                 // and end corners, outer then inner.
                 let start = c == 0 || c == 3;
@@ -275,8 +309,8 @@ fn pane_ring(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder
                 qa[c] = if k == 0 { outer_ao } else { ring_ao[k] };
             }
             // On a top or bottom rail's flat face (not a glazing bar), split in two halves
-            // so uv.x crosses 0 at each vertical stile's inner edge (mortise-and-tenon seam).
-            if k0 == 0 && k1 == 1 && along && !bar_sides[s] {
+            // so uv.x hits 0 at each vertical stile's inner edge (crisp mortise-and-tenon butt seam).
+            if rail_face {
                 let m01 = lerp(p[0], p[1], 0.5);
                 let m32 = lerp(p[3], p[2], 0.5);
                 let n01 = normalize(lerp(n[0], n[1], 0.5));
@@ -321,21 +355,90 @@ fn pane_ring(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder
     }
 }
 
+// Exposed 15 mm perimeter sides of a proud inward-opening lower sash (from z_back at the
+// recessed outer frame face forward to z_front with a 2 mm eased chamfer arris, and tight
+// contact AO where the sash overlaps the frame).
+fn sash_perimeter_sides(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, l: BoxLight,
+                        z_back: f32, z_front: f32, tone: f32) {
+    let ch: f32 = 0.002;
+    let x0 = l.box.x;
+    let x1 = l.box.z;
+    let y0 = l.box.y;
+    let y1 = l.box.w;
+    let zc = z_front - ch;
+    let vmat = paint_mat(tone, false, true, true);
+    let hmat = paint_mat(tone, true, true, true);
+    let ao_back:  f32 = 0.36;
+    let ao_mid:   f32 = 0.78;
+    let ao_front: f32 = 0.94;
+    // Bottom overhanging soffit (facing down toward the recessed lower frame rail & sill).
+    let dn = float3 { 0.0, -1.0, 0.0 };
+    let dn_ch = normalize(float3 { 0.0, -1.0, 1.0 });
+    paint_quad_ao(verts, indices, b,
+                  [float3 { x0, y0, z_back }, float3 { x1, y0, z_back }, float3 { x1, y0, zc }, float3 { x0, y0, zc }],
+                  [dn, dn, dn, dn],
+                  [float2 { NO_LINE, 0.0 }, float2 { NO_LINE, 0.0 }, float2 { NO_LINE, 0.006 }, float2 { NO_LINE, 0.006 }],
+                  [ao_back, ao_back, ao_mid, ao_mid], hmat);
+    paint_quad_ao(verts, indices, b,
+                  [float3 { x0, y0, zc }, float3 { x1, y0, zc }, float3 { x1, y0 + ch, z_front }, float3 { x0, y0 + ch, z_front }],
+                  [dn_ch, dn_ch, TOWARD_ROOM, TOWARD_ROOM],
+                  [float2 { NO_LINE, 0.006 }, float2 { NO_LINE, 0.006 }, float2 { NO_LINE, 0.008 }, float2 { NO_LINE, 0.008 }],
+                  [ao_mid, ao_mid, ao_front, ao_front], hmat);
+    // Top transom-overlap edge (facing up).
+    let up = float3 { 0.0, 1.0, 0.0 };
+    let up_ch = normalize(float3 { 0.0, 1.0, 1.0 });
+    paint_quad_ao(verts, indices, b,
+                  [float3 { x0, y1, zc }, float3 { x1, y1, zc }, float3 { x1, y1, z_back }, float3 { x0, y1, z_back }],
+                  [up, up, up, up],
+                  [float2 { NO_LINE, 0.006 }, float2 { NO_LINE, 0.006 }, float2 { NO_LINE, 0.0 }, float2 { NO_LINE, 0.0 }],
+                  [ao_mid, ao_mid, ao_back, ao_back], hmat);
+    paint_quad_ao(verts, indices, b,
+                  [float3 { x0, y1 - ch, z_front }, float3 { x1, y1 - ch, z_front }, float3 { x1, y1, zc }, float3 { x0, y1, zc }],
+                  [TOWARD_ROOM, TOWARD_ROOM, up_ch, up_ch],
+                  [float2 { NO_LINE, 0.008 }, float2 { NO_LINE, 0.008 }, float2 { NO_LINE, 0.006 }, float2 { NO_LINE, 0.006 }],
+                  [ao_front, ao_front, ao_mid, ao_mid], hmat);
+    // Left (-x) and Right (+x) outer stile edges.
+    let ln = float3 { -1.0, 0.0, 0.0 };
+    let ln_ch = normalize(float3 { -1.0, 0.0, 1.0 });
+    paint_quad_ao(verts, indices, b,
+                  [float3 { x0, y0, z_back }, float3 { x0, y0, zc }, float3 { x0, y1, zc }, float3 { x0, y1, z_back }],
+                  [ln, ln, ln, ln],
+                  [float2 { NO_LINE, 0.0 }, float2 { NO_LINE, 0.006 }, float2 { NO_LINE, 0.006 }, float2 { NO_LINE, 0.0 }],
+                  [ao_back, ao_mid, ao_mid, ao_back], vmat);
+    paint_quad_ao(verts, indices, b,
+                  [float3 { x0, y0, zc }, float3 { x0 + ch, y0, z_front }, float3 { x0 + ch, y1, z_front }, float3 { x0, y1, zc }],
+                  [ln_ch, TOWARD_ROOM, TOWARD_ROOM, ln_ch],
+                  [float2 { NO_LINE, 0.006 }, float2 { NO_LINE, 0.008 }, float2 { NO_LINE, 0.008 }, float2 { NO_LINE, 0.006 }],
+                  [ao_mid, ao_front, ao_front, ao_mid], vmat);
+    let rn = float3 { 1.0, 0.0, 0.0 };
+    let rn_ch = normalize(float3 { 1.0, 0.0, 1.0 });
+    paint_quad_ao(verts, indices, b,
+                  [float3 { x1, y0, zc }, float3 { x1, y0, z_back }, float3 { x1, y1, z_back }, float3 { x1, y1, zc }],
+                  [rn, rn, rn, rn],
+                  [float2 { NO_LINE, 0.006 }, float2 { NO_LINE, 0.0 }, float2 { NO_LINE, 0.0 }, float2 { NO_LINE, 0.006 }],
+                  [ao_mid, ao_back, ao_back, ao_mid], vmat);
+    paint_quad_ao(verts, indices, b,
+                  [float3 { x1 - ch, y0, z_front }, float3 { x1, y0, zc }, float3 { x1, y1, zc }, float3 { x1 - ch, y1, z_front }],
+                  [TOWARD_ROOM, rn_ch, rn_ch, TOWARD_ROOM],
+                  [float2 { NO_LINE, 0.008 }, float2 { NO_LINE, 0.006 }, float2 { NO_LINE, 0.006 }, float2 { NO_LINE, 0.008 }],
+                  [ao_front, ao_mid, ao_mid, ao_front], vmat);
+}
+
 // Casement c's mesh into verts and indices, its glass into its own: the frame, each light's
-// panes in their rings, the lip, the hardware (the inner casement's hinges; the
-// crémone on both, the outer's on its face toward the room, as the specification has it).
+// panes in their rings, proud sash perimeter sides, the lip, the hardware (the inner
+// casement's hinges; the crémone on both, the outer's on its face toward the room).
 fn box_casement_mesh(verts: mesh::Vertex[>..]&, indices: u32[>..]&, glass: mesh::Vertex[>..]&, glass_indices: u32[>..]&,
                      b: surfaces::Builder, c: BoxCasement, inner: bool, seed: i64&) {
     let f = c.frame_z;
     let w = c.jamb.y;
     let gx = c.jamb.x;
-    let at_sash = c.sash_z.x - f.y;
+    let at_up = c.upper_z.x - f.y;
     seed++;
     paint_box(verts, indices, b, -w, -gx, c.foot.x, c.head.y, f.y, f.x,
-              Piece { round: RIGHT, sides: RIGHT, recess: RIGHT, foot: at_sash, window: true, ao: 0.7, seed: seed, .. });
+              Piece { round: RIGHT, sides: RIGHT, recess: RIGHT, foot: at_up, window: true, ao: 0.7, seed: seed, .. });
     seed++;
     paint_box(verts, indices, b, gx, w, c.foot.x, c.head.y, f.y, f.x,
-              Piece { round: LEFT, sides: LEFT, recess: LEFT, foot: at_sash, window: true, ao: 0.7, seed: seed, .. });
+              Piece { round: LEFT, sides: LEFT, recess: LEFT, foot: at_up, window: true, ao: 0.7, seed: seed, .. });
     // The head and the transom in three: square where the mullion meets them, else their
     // rounded edge runs on under its foot and shows as a bright crack along the joint.
     let m = c.mullion;
@@ -344,44 +447,53 @@ fn box_casement_mesh(verts: mesh::Vertex[>..]&, indices: u32[>..]&, glass: mesh:
     for s in spans {
         let under = if s.z == 0.0 { 0 } else { BOTTOM };
         paint_box(verts, indices, b, s.x, s.y, c.head.x, c.head.y, f.y, f.x,
-                  Piece { round: under, sides: under, joints: s.z as i64, recess: under, foot: at_sash, along: true, window: true,
+                  Piece { round: under, sides: under, joints: s.z as i64, recess: under, foot: at_up, along: true, window: true,
                           ao: 0.7, seed: seed, .. });
     }
     seed++;
     paint_box(verts, indices, b, -gx, gx, c.foot.x, c.foot.y, f.y, f.x,
-              Piece { round: TOP, sides: TOP, joints: LEFT | RIGHT, recess: TOP, foot: at_sash, along: true, window: true, ao: 0.7,
+              Piece { round: TOP, sides: TOP, joints: LEFT | RIGHT, recess: TOP, foot: at_up, along: true, window: true, ao: 0.62,
                       seed: seed, .. });
     seed++;
     for s in spans {
         let over = if s.z == 0.0 { BOTTOM } else { TOP | BOTTOM };
         paint_box(verts, indices, b, s.x, s.y, c.transom.x, c.transom.y, f.y, f.x,
-                  Piece { round: over, sides: over, joints: s.z as i64, recess: over, foot: at_sash, along: true, window: true,
+                  Piece { round: over, sides: over, joints: s.z as i64, recess: over, foot: at_up, along: true, window: true,
                           ao: 0.7, seed: seed, .. });
     }
     seed++;
     paint_box(verts, indices, b, -m, m, c.transom.y, c.head.x, f.y, f.x,
-              Piece { round: LEFT | RIGHT, sides: LEFT | RIGHT, joints: BOTTOM | TOP, recess: LEFT | RIGHT, foot: at_sash, window: true,
+              Piece { round: LEFT | RIGHT, sides: LEFT | RIGHT, joints: BOTTOM | TOP, recess: LEFT | RIGHT, foot: at_up, window: true,
                       ao: 0.7, seed: seed, .. });
-    // The lights' panes, each in its ring; a light's tone its own.
+    // The lights' panes, each in its ring; lower sashes proud on inner casement, upper fixed
+    // lights recessed behind the frame face.
     for l in c.lights {
         seed++;
         let tone = surfaces::hash(seed, 25);
+        let lface = if l.leaf >= 0 { c.sash_z.x } else { c.upper_z.x };
         for j in l.up {
             for i in l.across {
                 let bars: bool[4] = [i > 0, i < l.across - 1, j > 0, j < l.up - 1];
-                pane_ring(verts, indices, b, cell_of(l, i, j), pane_of(l, i, j), bars, c.sash_z.x,
+                pane_ring(verts, indices, b, cell_of(l, i, j), pane_of(l, i, j), bars, lface,
                           float2 { BOX_SASH_DEEP, BOX_BAR_DEEP }, tone);
             }
         }
+        if inner && l.leaf >= 0 {
+            sash_perimeter_sides(verts, indices, b, l, f.x, c.sash_z.x, tone);
+        }
     }
-    // The active leaf's lip over the meeting.
+    // The active leaf's cover astragal (lip) over the meeting.
     let lo = c.lights[0];
     let lip = c.sash_z.x + BOX_LIP_DEEP;
     seed++;
     paint_box(verts, indices, b, -BOX_LIP_OVER, BOX_LIP_ON, lo.box.y, lo.box.w, c.sash_z.x - 0.002, lip,
               Piece { round: EDGES, sides: EDGES, recess: LEFT | RIGHT, foot: 0.002, window: true, ao: 0.55, seed: seed, .. });
+    // Lower and upper glass at each zone's own glazing plane.
+    let gz_up = c.upper_z.x - BOX_GLASS_IN;
     quad_m(glass, glass_indices, b, [float3 { -gx, c.foot.y, c.glass_z }, float3 { gx, c.foot.y, c.glass_z },
-                                     float3 { gx, c.head.x, c.glass_z }, float3 { -gx, c.head.x, c.glass_z }], surfaces::MAT_GLASS);
+                                     float3 { gx, c.transom.x, c.glass_z }, float3 { -gx, c.transom.x, c.glass_z }], surfaces::MAT_GLASS);
+    quad_m(glass, glass_indices, b, [float3 { -gx, c.transom.y, gz_up }, float3 { gx, c.transom.y, gz_up },
+                                     float3 { gx, c.head.x, gz_up }, float3 { -gx, c.head.x, gz_up }], surfaces::MAT_GLASS);
     box_hardware(verts, indices, b, c, inner);
 }
 
@@ -415,9 +527,9 @@ let WEAR_SPAN: f32 = 0.2;
 // the housing's front, the grip's axis; the rod's radius, the housing's half width and half
 // height, the spindle's radius, the travel the rod reaches into a socket.
 let CREMONE_LIP:     f32    = BOX_LIP_DEEP;
-let CREMONE_ROD:     f32    = 0.021;
-let CREMONE_HOUSING: f32    = 0.026;
-let CREMONE_GRIP:    f32    = 0.056;
+let CREMONE_ROD:     f32    = 0.017;
+let CREMONE_HOUSING: f32    = 0.022;
+let CREMONE_GRIP:    f32    = 0.052;
 let CREMONE_ROD_R:   f32    = 0.004;
 let CREMONE_HALF:    float2 = float2 { 0.014, 0.07 };
 let CREMONE_SPINDLE: f32    = 0.006;
@@ -588,8 +700,10 @@ fn cremone(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, 
     let lip = f + CREMONE_LIP;
     let face = c.frame_z.x;
     let hh = CREMONE_HALF;
-    // The rod, into both sockets.
-    round_rod(verts, indices, b, x, zr, lo.box.y - CREMONE_IN, lo.box.w + CREMONE_IN, CREMONE_ROD_R, 6, mat);
+    // The rod: on the inner casement it drops straight into the flat sill strike plate at
+    // c.sill_y; at the top it engages the transom staple keeper.
+    let rod_y0 = if c.inner { c.sill_y } else { lo.box.y - CREMONE_IN };
+    round_rod(verts, indices, b, x, zr, rod_y0, lo.box.w + CREMONE_IN, CREMONE_ROD_R, 6, mat);
     // The housing, its stepped ends, screws, the spindle's bearing.
     box_m(verts, indices, b, x - hh.x, x + hh.x, y - hh.y, y + hh.y, lip, f + CREMONE_HOUSING, mat);
     for e in SIDES {
@@ -606,28 +720,43 @@ fn cremone(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, 
     for i in GRIP_HALF.len { grip.push(float2 { GRIP_HALF[GRIP_HALF.len - 1 - i].y, 60.0 - GRIP_HALF[GRIP_HALF.len - 1 - i].x }); }
     for i in 1..GRIP_HALF.len { grip.push(float2 { GRIP_HALF[i].y, 60.0 + GRIP_HALF[i].x }); }
     lathe_along(verts, indices, b, float3 { x, y - 0.06, f + CREMONE_GRIP }, UPWARD, grip[..], 8, mat, 1.0);
-    // A guide at each run's middle: its backplate on the lip with two screws, its sleeve.
+    // Rod guides: one near the foot, one near the head, and one at each run's middle.
     let runs: float2[2] = [float2 { lo.box.y, y - hh.y - 0.006 }, float2 { y + hh.y + 0.006, lo.box.w }];
-    for r in runs {
-        let gy = 0.5 * (r.x + r.y);
+    let guide_ys: f32[4] = [lo.box.y + 0.032, 0.5 * (runs[0].x + runs[0].y), 0.5 * (runs[1].x + runs[1].y), lo.box.w - 0.032];
+    for gy in guide_ys {
         box_m(verts, indices, b, x - 0.008, x + 0.008, gy - 0.021, gy + 0.021, lip, lip + 0.005, mat);
         screw_head(verts, indices, b, x, gy - 0.017, lip + 0.005);
         screw_head(verts, indices, b, x, gy + 0.017, lip + 0.005);
         lathe_along(verts, indices, b, float3 { x, gy - 0.014, zr }, UPWARD, GUIDE_SLEEVE[..], 8, mat);
     }
-    // The keepers: the transom's three-lobed plate over the leaf's top, a screw in each lobe;
-    // the foot's under the leaf, on what shows of the foot over the sill; each socket at the
-    // leaf's edge.
+    // Top keeper on the recessed transom: 3-lobed brass plate (3 mm thick) + slender bridge
+    // neck reaching out to the staple socket around the rod.
     let ky = lo.box.w + 0.018;
     keeper_plate(verts, indices, b, x, ky, face, mat);
     for l in 3 {
         let at = KEEPER_LOBES[l];
         screw_head(verts, indices, b, x + 0.001 * at.x, ky + 0.001 * at.y, face + 0.003);
     }
-    lathe_along(verts, indices, b, float3 { x, lo.box.w - 0.002, zr }, UPWARD, KEEPER_SOCKET[..], 8, mat);
-    box_m(verts, indices, b, x - 0.014, x + 0.014, c.foot.y - BOX_FOOT + 0.004, c.foot.y - 0.002, face, face + 0.003, mat);
-    for sx in SIDES { screw_head(verts, indices, b, x + sx * 0.008, c.foot.y - BOX_FOOT + 0.012, face + 0.003); }
-    lathe_along(verts, indices, b, float3 { x, lo.box.y - 0.012, zr }, UPWARD, KEEPER_SOCKET[..], 8, mat);
+    if zr > face + 0.006 {
+        box_m(verts, indices, b, x - 0.005, x + 0.005, lo.box.w + 0.002, lo.box.w + 0.012, face + 0.002, zr - 0.004, mat);
+    }
+    lathe_along(verts, indices, b, float3 { x, lo.box.w, zr }, UPWARD, KEEPER_SOCKET[..], 8, mat);
+    // Bottom keeper: on the inner casement, a thin 2.5 mm flat brass strike plate screwed
+    // flat onto the top of the painted timber sill directly under the rod (era-authentic
+    // Schließblech / gâche basse); on the outer casement, a compact frame keeper.
+    if c.inner {
+        let sy = c.sill_y;
+        box_m(verts, indices, b, x - 0.015, x + 0.015, sy, sy + 0.0025, zr - 0.011, zr + 0.011, mat);
+        for sx in SIDES {
+            lathe_along(verts, indices, b, float3 { x + sx * 0.010, sy + 0.0025, zr }, UPWARD, SCREW_HEAD[..], 6, mat);
+        }
+        lathe_along(verts, indices, b, float3 { x, sy + 0.0025, zr }, UPWARD,
+                    [float2 { 6.5, 0.0 }, float2 { 6.5, 2.5 }, float2 { 5.2, 3.2 }, float2 { 4.2, 3.2 }][..], 8, mat);
+    } else {
+        box_m(verts, indices, b, x - 0.014, x + 0.014, c.foot.y - BOX_FOOT + 0.004, c.foot.y - 0.002, face, face + 0.003, mat);
+        for sx in SIDES { screw_head(verts, indices, b, x + sx * 0.008, c.foot.y - BOX_FOOT + 0.012, face + 0.003); }
+        lathe_along(verts, indices, b, float3 { x, lo.box.y - 0.012, zr }, UPWARD, KEEPER_SOCKET[..], 8, mat);
+    }
 }
 
 // The hardware: the crémone on both casements (the outer's on its face toward the room, as
@@ -641,28 +770,35 @@ fn box_hardware(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Buil
         guard l.leaf >= 0 else { continue; }
         let ax = hinge_axis(c, l);
         let hy = hinge_heights(l);
-        // Surface-mounted brass hinge leaf on the outer frame jamb (3 slotted screws),
-        // barrel in the sash-to-frame shadow seam, and mortised strap into the sash edge.
+        // Variant C cranked 3-screw antique brass architectural hinge: 22 × 88 mm jamb plate
+        // on the recessed outer frame jamb, cranked knuckle reaching forward to place the
+        // 3-knuckle finial barrel flush with the proud sash front arris, plus mortised sash leaf.
         let inward:  f32 = if l.leaf == 0 { -1.0 } else { 1.0 };
         let outward: f32 = -inward;
         let seam_x = if l.leaf == 0 { l.box.z } else { l.box.x };
-        let plate_w: f32 = 0.020;
-        let plate_h: f32 = 0.041;
+        let plate_w: f32 = 0.022;
+        let plate_h: f32 = 0.044;
         let plate_t: f32 = 0.0024;
         let px0 = min(seam_x, seam_x + outward * plate_w);
         let px1 = max(seam_x, seam_x + outward * plate_w);
-        let screw_x = seam_x + outward * (0.52 * plate_w);
-        let sx0 = min(ax.x, ax.x + inward * 0.0035);
-        let sx1 = max(ax.x, ax.x + inward * 0.0035);
+        let screw_x = seam_x + outward * (0.54 * plate_w);
+        // Cranked knuckle bridging from jamb plate (frame_z.x) forward to barrel (ax.y).
+        let kx0 = min(ax.x - 0.0018, ax.x + 0.0018);
+        let kx1 = max(ax.x - 0.0018, ax.x + 0.0018);
+        // Mortised sash leaf engaging the proud sash's outer stile edge.
+        let sx0 = min(seam_x, seam_x + inward * 0.003);
+        let sx1 = max(seam_x, seam_x + inward * 0.003);
         for hh in [hy.x, hy.y] {
-            // Barrel with turned finials and 3 knuckle segments.
+            // Barrel with turned finials and 3 knuckle segments, flush with proud sash face.
             lathe_along(verts, indices, b, float3 { ax.x, hh - 0.047, ax.y }, UPWARD, HINGE_BARREL[..], 12, mat, 0.7);
-            // Frame-jamb mounting plate + 3 domed slotted screws.
+            // Frame-jamb mounting plate + 3 domed slotted screws on recessed jamb.
             box_m(verts, indices, b, px0, px1, hh - plate_h, hh + plate_h, c.frame_z.x - 0.0005, c.frame_z.x + plate_t, mat);
-            let screw_ys: f32[3] = [-0.029, 0.0, 0.029];
+            let screw_ys: f32[3] = [-0.031, 0.0, 0.031];
             for sy in screw_ys { screw_head(verts, indices, b, screw_x, hh + sy, c.frame_z.x + plate_t); }
-            // Mortised knuckle leaf connecting the barrel back into the sash's outer edge.
-            box_m(verts, indices, b, sx0, sx1, hh - 0.036, hh + 0.036, c.sash_z.x, ax.y - 0.001, mat);
+            // Cranked knuckle arm connecting recessed jamb plate forward to barrel.
+            box_m(verts, indices, b, kx0, kx1, hh - 0.038, hh + 0.038, c.frame_z.x + 0.001, ax.y - 0.002, mat);
+            // Mortised sash strap into the protruding sash's outer edge.
+            box_m(verts, indices, b, sx0, sx1, hh - 0.036, hh + 0.036, c.frame_z.x + 0.002, c.sash_z.x - 0.002, mat);
         }
     }
 }

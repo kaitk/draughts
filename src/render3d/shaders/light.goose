@@ -188,18 +188,18 @@ let LIGHT_FN = """
     // Task 127's box window's measures (room_shell's box_window.goose, by the same names,
     // checked equal by test/model3d/geometry.goose), as casement reads them.
     const float BOX_JAMB = 0.49;
-    const float BOX_FRAME_FACE = 0.05;
+    const float BOX_FRAME_FACE = 0.035;
     const float BOX_FRAME_DEEP = 0.08;
     const float BOX_REBATE = 0.015;
-    const float BOX_GLASS_IN = 0.022;
+    const float BOX_GLASS_IN = 0.028;
     const float BOX_SASH_DEEP = 0.045;
-    const float BOX_FOOT = 0.04;
+    const float BOX_FOOT = 0.028;
     const float BOX_HEAD = 0.07;
     const float BOX_TRANSOM = 0.09;
     const float BOX_MULLION = 0.06;
-    const float BOX_STILE = 0.06;
-    const float BOX_RAIL_TOP = 0.06;
-    const float BOX_RAIL_LOW = 0.085;
+    const float BOX_STILE = 0.05;
+    const float BOX_RAIL_TOP = 0.05;
+    const float BOX_RAIL_LOW = 0.073;
     const float BOX_SURROUND = 0.04;
     const float BOX_BAR_UPPER = 0.024;
     const float BOX_BAR_LOWER = 0.032;
@@ -221,7 +221,7 @@ let LIGHT_FN = """
         float gx = box ? BOX_JAMB : 0.49;
         float foot = box ? BOX_FOOT : 0.03;
         float top = box ? BOX_HEAD : 0.06;
-        float sash_face = BOX_FRAME_FACE - BOX_REBATE;
+        float sash_face = BOX_FRAME_FACE + BOX_REBATE;
         // Each member's middle before the plane (toward the room) and its half depth.
         float frame_at = box ? BOX_FRAME_FACE - 0.5 * BOX_FRAME_DEEP : 0.0;
         float edge_at = box ? sash_face - 0.5 * BOX_SASH_DEEP : -0.0025;

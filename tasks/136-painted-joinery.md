@@ -61,7 +61,7 @@ alias into dashed bright lines at slight camera angles and in motion.
       the game and Cycles (`paint_tile.ppm`), without shimmering from afar
 - [x] Door panels, mouldings, meeting gap and proportions match the door concept and spec
       and align cleanly with `door_handle`
-- [ ] Window geometry rebuilt as a true inward-opening Baltic box window (sash rebated and
+- [x] Window geometry rebuilt as a true inward-opening Baltic box window (sash rebated and
       protruding roomward proud of the outer frame, hinges on the outer frame jamb engaging
       the protruding sash stile, bottom sash rail overhanging the lower frame rail, plus
       shutter reveal panels and optional painted wooden sill)
