@@ -123,15 +123,9 @@ of 81,920.
 
 ## Open
 
-- The material's tone is the shared one: in the game the escutcheon reads pale and grey-green
-  under `--light physical` at the close-up and lighter than Cycles at the hall view (task 132's
-  brass from afar); Cycles' level 1.5 mottling reads strong at this close-up. Tuning the brass
-  is for task 129 and 132, for both the window and the door.
-- The game draws a bright rim on the lever's silhouette that Cycles doesn't (the metal's edge
-  tint, as on the window's grip).
-- The palmettes are simpler than the concept's (no leaf veins, no curled tips); the concept's
-  border reads as two equal beads, ours one raised rim and a finer bead.
-- The keyhole's round is a polygon of the oval's 36 directions at the close-up.
+- The brass stays as it is (2026-12-01): the user compared three candidates on the handle and
+  the window hardware (warmer, worn gold, olive patina; commit c6e3ae3e on the unmerged
+  `door-handle` branch, behind `--brass-look`) and found none better. The flag was not merged.
 - No back plate or lever on the hall side; the lever doesn't turn.
 
 ## Acceptance criteria
@@ -140,4 +134,4 @@ of 81,920.
       baked by our code, in the game and Cycles from the same mesh and bake
 - [x] On the windows' hardware's metal and its wear
 - [x] Shots of the concept, Cycles and the game, before and after, on a page
-- [ ] The user's look at it, then the brass tuned with the window's
+- [x] The user's look at it; the shared brass kept as it is
