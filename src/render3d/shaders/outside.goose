@@ -220,18 +220,18 @@ let PARK_FN = """
     #ifdef PARK_GROVE
     const int CARDS = 46;
     const vec4 CARD[46] = vec4[46](
-        vec4(6.0, 58.0, 22.0, 1.0), vec4(47.0, 118.7, 25.0, 2.0), vec4(41.9, 109.7, 27.5, 0.0), vec4(49.8, 108.8, 27.4, 2.0),
-        vec4(-45.8, 105.8, 24.3, 2.0), vec4(34.2, 105.7, 26.0, 2.0), vec4(-40.1, 103.9, 23.8, 3.0), vec4(29.1, 100.7, 23.3, 2.0),
-        vec4(-38.0, 100.3, 23.9, 2.0), vec4(-40.1, 100.2, 22.9, 0.0), vec4(36.9, 100.1, 25.5, 0.0), vec4(42.6, 98.8, 24.9, 0.0),
-        vec4(31.5, 97.9, 24.8, 2.0), vec4(-36.1, 97.2, 24.6, 0.0), vec4(-45.6, 97.2, 24.6, 0.0), vec4(29.9, 96.9, 25.0, 0.0),
-        vec4(-34.3, 96.4, 22.6, 0.0), vec4(28.1, 96.3, 23.1, 2.0), vec4(-39.6, 95.0, 24.6, 2.0), vec4(26.1, 94.9, 22.7, 2.0),
-        vec4(27.6, 94.0, 23.6, 2.0), vec4(-35.0, 92.1, 24.7, 2.0), vec4(45.6, 92.1, 31.0, 2.0), vec4(26.1, 91.7, 24.8, 2.0),
-        vec4(39.3, 91.2, 31.0, 2.0), vec4(24.9, 91.0, 24.7, 0.0), vec4(-30.9, 88.9, 24.6, 2.0), vec4(-40.5, 88.5, 26.0, 2.0),
-        vec4(25.6, 87.6, 23.1, 2.0), vec4(-44.7, 87.3, 26.7, 1.0), vec4(24.0, 87.2, 23.3, 2.0), vec4(-27.7, 85.7, 27.4, 3.0),
-        vec4(22.4, 84.5, 23.6, 0.0), vec4(20.9, 84.4, 22.8, 3.0), vec4(-33.0, 84.1, 25.7, 2.0), vec4(42.3, 83.9, 27.0, 2.0),
-        vec4(18.0, 82.8, 24.0, 2.0), vec4(20.1, 82.2, 23.4, 1.0), vec4(37.3, 81.4, 27.0, 2.0), vec4(30.4, 80.9, 28.8, 0.0),
-        vec4(-38.6, 80.6, 28.7, 3.0), vec4(-22.0, 79.6, 26.1, 0.0), vec4(-30.5, 79.5, 26.1, 2.0), vec4(-26.9, 79.2, 24.9, 0.0),
-        vec4(-6.0, 79.0, 18.0, 2.0), vec4(-16.9, 77.4, 27.4, 1.0));
+        vec4(6.0, 58.0, 22.0, 1.0), vec4(47.0, 118.7, 25.0, 4.0), vec4(41.9, 109.7, 27.5, 2.0), vec4(49.8, 108.8, 27.4, 3.0),
+        vec4(-45.8, 105.8, 24.3, 1.0), vec4(34.2, 105.7, 26.0, 4.0), vec4(-40.1, 103.9, 23.8, 4.0), vec4(29.1, 100.7, 23.3, 1.0),
+        vec4(-38.0, 100.3, 23.9, 2.0), vec4(-40.1, 100.2, 22.9, 0.0), vec4(36.9, 100.1, 25.5, 7.0), vec4(42.6, 98.8, 24.9, 0.0),
+        vec4(31.5, 97.9, 24.8, 0.0), vec4(-36.1, 97.2, 24.6, 2.0), vec4(-45.6, 97.2, 24.6, 0.0), vec4(29.9, 96.9, 25.0, 7.0),
+        vec4(-34.3, 96.4, 22.6, 7.0), vec4(28.1, 96.3, 23.1, 4.0), vec4(-39.6, 95.0, 24.6, 2.0), vec4(26.1, 94.9, 22.7, 4.0),
+        vec4(27.6, 94.0, 23.6, 3.0), vec4(-35.0, 92.1, 24.7, 4.0), vec4(45.6, 92.1, 31.0, 6.0), vec4(26.1, 91.7, 24.8, 7.0),
+        vec4(39.3, 91.2, 31.0, 4.0), vec4(24.9, 91.0, 24.7, 2.0), vec4(-30.9, 88.9, 24.6, 1.0), vec4(-40.5, 88.5, 26.0, 4.0),
+        vec4(25.6, 87.6, 23.1, 3.0), vec4(-44.7, 87.3, 26.7, 4.0), vec4(24.0, 87.2, 23.3, 7.0), vec4(-27.7, 85.7, 27.4, 4.0),
+        vec4(22.4, 84.5, 23.6, 0.0), vec4(20.9, 84.4, 22.8, 4.0), vec4(-33.0, 84.1, 25.7, 0.0), vec4(42.3, 83.9, 27.0, 5.0),
+        vec4(18.0, 82.8, 24.0, 0.0), vec4(20.1, 82.2, 23.4, 4.0), vec4(37.3, 81.4, 27.0, 5.0), vec4(30.4, 80.9, 28.8, 0.0),
+        vec4(-38.6, 80.6, 28.7, 7.0), vec4(-22.0, 79.6, 26.1, 7.0), vec4(-30.5, 79.5, 26.1, 3.0), vec4(-26.9, 79.2, 24.9, 2.0),
+        vec4(-6.0, 79.0, 18.0, 2.0), vec4(-16.9, 77.4, 27.4, 7.0));
     #else
     const int CARDS = 7;
     const vec4 CARD[7] = vec4[7](vec4(6.0, 100.0, 16.0, 2.0), vec4(-18.0, 88.0, 18.0, 1.0), vec4(22.0, 70.0, 20.0, 0.0),
@@ -423,10 +423,11 @@ let PARK_FN = """
             float w = c.z * 1.15;
             vec2 uv = vec2(dot(q.xz - n * c.y, side) / w + 0.5, 1.0 - q.y / (c.z * 1.1));
             if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) continue;
+            // The grove's atlas (render3d::GROVE_*): species a row, its second view of four.
             int sp = int(c.w + 0.5);
-            vec2 tile = vec2(float((sp & 1) * 3 + 1), float((sp >> 1) * 2 + 1));
-            vec2 tuv = (tile + clamp(uv, 0.02, 0.98)) / vec2(6.0, 4.0);
-            vec2 r = along * PENUMBRA / vec2(w * 6.0, c.z * 4.0);
+            vec2 tile = vec2(1.0, float(sp));
+            vec2 tuv = (tile + clamp(uv, 0.02, 0.98)) / vec2(4.0, 8.0);
+            vec2 r = along * PENUMBRA / vec2(w * 4.0, c.z * 8.0);
             float a = 0.25 * (textureLod(oak, tuv + r * vec2(0.7, 0.3), 0.0).a + textureLod(oak, tuv - r * vec2(0.7, 0.3), 0.0).a
                             + textureLod(oak, tuv + r * vec2(-0.3, 0.7), 0.0).a + textureLod(oak, tuv - r * vec2(-0.3, 0.7), 0.0).a);
             lit *= 1.0 - CROWN_DENSITY * a;
@@ -685,9 +686,12 @@ let GROVE_FRAG = """
     layout(location = 0) out vec4 result;
     const vec3 GROVE_SKY = vec3(0.526, 0.601, 0.716);
     const vec3 GROVE_GROUND = vec3(0.17, 0.12, 0.02);
-    const vec2 GROVE_GRID = vec2(3.0, 2.0);
-    const vec2 GROVE_ATLAS = vec2(6.0, 4.0);
-    const vec4 GROVE_SEC = vec4(-14.0, 14.0, -14.0, -3.0);
+    // render3d's GROVE_VIEWS views a species across ±GROVE_YAW at GROVE_PITCH, its
+    // PARK_SPECIES species a row each.
+    const float GROVE_VIEWS = 4.0;
+    const vec2 GROVE_ATLAS = vec2(4.0, 8.0);
+    const float GROVE_YAW = 6.0;
+    const float GROVE_PITCH = -7.0;
     const int GROVE_STEPS = 24;
     const float GROVE_THICK = 0.16;
     vec3 oct_dec(vec2 e) {
@@ -838,27 +842,24 @@ let GROVE_FRAG = """
         vec2 uv_p = vec2(dot(Qp, px_ax) * 0.5, -dot(Qp, py_ax) * 0.5) / GROVE_ATLAS;
         vec2 ddx = dFdx(uv_p);
         vec2 ddy = dFdy(uv_p);
+        // The two views either side of the way to the eye, blended by angle.
         float yaw = degrees(atan(vc.x, vc.z));
-        float pit = degrees(asin(clamp(vc.y, -1.0, 1.0)));
-        vec2 g = clamp(vec2((yaw - GROVE_SEC.x) / (GROVE_SEC.y - GROVE_SEC.x),
-                            (pit - GROVE_SEC.z) / (GROVE_SEC.w - GROVE_SEC.z)), 0.0, 1.0) * (GROVE_GRID - 1.0);
-        vec2 i0 = min(floor(g), GROVE_GRID - 2.0);
-        vec2 f = g - i0;
+        float g = clamp((yaw + GROVE_YAW) / (2.0 * GROVE_YAW), 0.0, 1.0) * (GROVE_VIEWS - 1.0);
+        float i0 = min(floor(g), GROVE_VIEWS - 2.0);
+        float f = g - i0;
         int sp = int(grove_fwd_sp.w + 0.5);
-        vec2 sp_ofs = vec2(float((sp & 1) * 3), float((sp >> 1) * 2));
+        vec2 sp_ofs = vec2(0.0, float(sp));
         vec2 inv_sz = 1.0 / vec2(textureSize(grove_nd, 0));
         vec3 accC = vec3(0.0);
         vec3 accN = vec3(0.0);
         float accLeaf = 0.0;
         float accAO = 0.0;
         float accA = 0.0;
-        for (int k = 0; k < 4; k++) {
-            vec2 o = vec2(float(k & 1), float(k >> 1));
-            float w = (o.x > 0.5 ? f.x : 1.0 - f.x) * (o.y > 0.5 ? f.y : 1.0 - f.y);
+        for (int k = 0; k < 2; k++) {
+            float w = k == 1 ? f : 1.0 - f;
             if (w < 0.02) continue;
-            vec2 idx = i0 + o;
-            vec2 ang = radians(vec2(mix(GROVE_SEC.x, GROVE_SEC.y, idx.x / (GROVE_GRID.x - 1.0)),
-                                    mix(GROVE_SEC.z, GROVE_SEC.w, idx.y / (GROVE_GRID.y - 1.0))));
+            vec2 idx = vec2(i0 + float(k), 0.0);
+            vec2 ang = radians(vec2(mix(-GROVE_YAW, GROVE_YAW, idx.x / (GROVE_VIEWS - 1.0)), GROVE_PITCH));
             vec3 d = vec3(sin(ang.x) * cos(ang.y), sin(ang.y), cos(ang.x) * cos(ang.y));
             vec4 a;
             vec4 nd;

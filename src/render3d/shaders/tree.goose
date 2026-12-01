@@ -666,6 +666,10 @@ let TREE_LEAF_FRAG = """
 // views into two RGBA8 atlases: location 0 = linear albedo + coverage, location 1 =
 // octahedral normal (rg) + bark/leaf flag & crown occlusion (b: 0..0.5 bark, 0.5..1 leaf)
 // + linear depth (a: 0 front at +R, 1 back at -R).
+// The grove's bake of the twigs (GROVE_WOOD_BAKE_VERT and FRAG): ribbons turned to face the
+// view, at least GROVE_TWIG texels wide.
+let GROVE_RIBBON = "#define GROVE_RIBBON 1\n";
+
 let GROVE_BAKE_HEAD = """
     layout(set = FRAME_SET, binding = 0) uniform GroveBake {
         vec4 bake_center_r; // xyz local sphere centre, w radius R
@@ -686,15 +690,26 @@ let GROVE_WOOD_BAKE_VERT = """
     layout(location = 2) out float v_ao;
     layout(location = 3) out vec2 v_uv;
     void main() {
-        vec3 q = a_pos - bake_center_r.xyz;
         float R = bake_center_r.w;
+    #ifdef GROVE_RIBBON
+        // A twig: its axis widened to its radius, at least GROVE_TWIG of a texel, across the view.
+        const float GROVE_TWIG = 0.7;
+        vec3 side = normalize(cross(a_along, bake_d.xyz));
+        float wide = max(a_light.z, GROVE_TWIG * R * 2.0 / bake_x.w);
+        vec3 p = a_pos + side * (a_uv.x * wide);
+        v_normal = normalize(bake_d.xyz + side * (0.6 * a_uv.x));
+        v_ao = clamp(a_light.x * 0.5 + a_light.y * 0.5, 0.0, 1.0);
+    #else
+        vec3 p = a_pos;
+        v_normal = normalize(a_normal);
+        v_ao = clamp(a_light.y * 0.5 + a_light.z * 0.5, 0.0, 1.0);
+    #endif
+        vec3 q = p - bake_center_r.xyz;
         float u = dot(q, bake_x.xyz) / R;
         float v = dot(q, bake_y.xyz) / R;
         float h = dot(q, bake_d.xyz);
         float d01 = clamp((R - h) / (2.0 * R), 0.0, 1.0);
-        v_normal = normalize(a_normal);
         v_depth = d01;
-        v_ao = clamp(a_light.y * 0.5 + a_light.z * 0.5, 0.0, 1.0);
         v_uv = a_uv;
         gl_Position = vec4(u, v, d01, 1.0);
     }
@@ -713,16 +728,38 @@ let GROVE_WOOD_BAKE_FRAG = """
         if (n.y < 0.0) p = (1.0 - abs(p.yx)) * vec2(p.x >= 0.0 ? 1.0 : -1.0, p.y >= 0.0 ? 1.0 : -1.0);
         return p * 0.5 + 0.5;
     }
+    float bark_hash(vec2 p) {
+        vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+        p3 += dot(p3, p3.yzx + 33.33);
+        return fract((p3.x + p3.y) * p3.z);
+    }
+    float bark_noise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(mix(bark_hash(i), bark_hash(i + vec2(1.0, 0.0)), u.x),
+                   mix(bark_hash(i + vec2(0.0, 1.0)), bark_hash(i + vec2(1.0, 1.0)), u.x), u.y);
+    }
     void main() {
-        vec3 alb = vec3(0.055, 0.045, 0.036);
-        if (bake_d.w > 2.5) {
+        // Grey-brown bark (the reference's trunks), furrowed along the stem: ridges lighter,
+        // the furrows between them dark, broken every so often across.
+        int sp = int(bake_d.w + 0.5);
+        vec3 ridge = vec3(0.1, 0.088, 0.072);
+        vec3 furrow = vec3(0.03, 0.026, 0.021);
+        float n = bark_noise(vec2(v_uv.x * 7.0, v_uv.y * 1.6)) * 0.65 + bark_noise(vec2(v_uv.x * 19.0, v_uv.y * 4.0)) * 0.35;
+        float ridges = smoothstep(0.38, 0.62, n);
+        if (sp == 1) { ridge = vec3(0.085, 0.078, 0.066); ridges *= 0.85; }    // oak: deeper furrows
+        if (sp == 4) { ridge = vec3(0.12, 0.11, 0.095); }                     // ash: paler, net-like
+        if (sp == 5) { ridge = vec3(0.09, 0.064, 0.045); furrow = vec3(0.04, 0.027, 0.019); } // spruce: red-brown scales
+        vec3 alb = mix(furrow, ridge, ridges);
+        if (sp == 3) {
             // Silver birch: pale papery bark with dark horizontal lenticel bands and dark base.
             float band = smoothstep(0.65, 0.92, sin(v_uv.y * 18.0 + sin(v_uv.x * 9.0) * 1.4) * 0.5 + 0.5);
             alb = mix(vec3(0.42, 0.39, 0.34), vec3(0.06, 0.05, 0.04), band * 0.65);
-        } else if (bake_d.w > 0.5 && bake_d.w < 1.5) {
-            // Oak: slightly darker furrowed grey-brown bark.
-            alb = vec3(0.045, 0.038, 0.030);
         }
+    #ifdef GROVE_RIBBON
+        alb = vec3(0.07, 0.06, 0.05);
+    #endif
         out_alb = vec4(alb, 1.0);
         out_nd = vec4(oct_enc(normalize(v_normal)), 0.49 * clamp(v_ao, 0.0, 1.0), clamp(v_depth, 0.01, 1.0));
     }
@@ -801,6 +838,8 @@ let GROVE_LEAF_BAKE_FRAG = """
         float tint = clamp(v_leaf.x + (v_leaf.w - 0.5) * 0.35, 0.0, 2.0);
         float t = clamp(tint + (s.g - 0.5) * 0.6 - m.a * 0.5, 0.0, 2.0);
         vec3 c0 = leaf_tint_color(t) * s.r;
+        // Norway spruce (trees::PARK_SPRUCE): its needles a deep blue-green all year.
+        if (int(bake_d.w + 0.5) == 5) c0 = vec3(0.02, 0.05, 0.03) * (0.7 + 0.6 * s.g) * s.r;
         vec3 front = mix(c0, c0 * 1.2 + vec3(0.02, 0.02, 0.008), s.b * 0.5);
         front = mix(mix(front, STALK, m.b), TAR, m.g);
         float ao = clamp(v_leaf.y * 0.55 + v_leaf.z * 0.45, 0.0, 1.0);
@@ -809,6 +848,35 @@ let GROVE_LEAF_BAKE_FRAG = """
         if (dot(n, bake_d.xyz) < 0.0) n = -n;
         out_alb = vec4(front, 1.0);
         out_nd = vec4(oct_enc(n), 0.51 + 0.49 * ao, clamp(v_depth, 0.01, 1.0));
+    }
+    """;
+
+// The grove's fine view box-filtered into its atlas tile (render3d::GROVE_SS a side): the
+// albedo, premultiplied by coverage, averaged; the normal, AO and depth the nearest covered
+// texel's, so a leaf's and a branch's never mix. bake_center_r xy the tile's corner, z GROVE_SS.
+let GROVE_DOWN_FRAG = """
+    layout(set = 2, binding = 0) uniform sampler2D fine_alb;
+    layout(set = 2, binding = 1) uniform sampler2D fine_nd;
+    layout(location = 0) in vec2 v_uv;
+    layout(location = 0) out vec4 out_alb;
+    layout(location = 1) out vec4 out_nd;
+    void main() {
+        int k = int(bake_center_r.z + 0.5);
+        ivec2 at = ivec2(gl_FragCoord.xy - bake_center_r.xy) * k;
+        vec4 a = vec4(0.0);
+        vec4 nd = vec4(0.0);
+        float near = 2.0;
+        for (int j = 0; j < 4; j++) {
+            if (j >= k) break;
+            for (int i = 0; i < 4; i++) {
+                if (i >= k) break;
+                a += texelFetch(fine_alb, at + ivec2(i, j), 0);
+                vec4 n = texelFetch(fine_nd, at + ivec2(i, j), 0);
+                if (n.a >= 0.005 && n.a < near) { near = n.a; nd = n; }
+            }
+        }
+        out_alb = a / float(k * k);
+        out_nd = nd;
     }
     """;
 

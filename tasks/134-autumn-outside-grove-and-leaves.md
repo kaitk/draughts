@@ -183,6 +183,23 @@ can become cheaper copies if step 7's numbers ask for it. The water shows from t
 wood (-17°) to the right wood (18°) beside the oak; the reference's small hazy trees at
 10-18° past the oak aren't in the layout.
 
+Step 3 done (2026-12-01): eight baked species (`trees::PARK_SPECIES`): maple, oak, lime,
+birch, ash (few steep paired limbs, open), Norway spruce, tall lime, and a wider lime. The
+spruce is a cone (`Growth.crown_profile` w below 0 now narrows as `(1 - u)^-w`; its x at 1,
+as at 0.4 its boughs were stubs), its needles a deep blue-green in the bake. The tints moved
+from orange-red toward the reference's gold (lime 0.8, maple 1.0, ash 0.68, oak 1.1).
+`trees.py` deals limes and maples most, ash, then an oak or birch; the spruces their own,
+the two tall trees an ash and a tall lime. The bake: each species a row of four views 512
+texels a side across ±6° at -7° (the room's parallax at 55-120 m), blended two at a time
+in GROVE_FRAG, each drawn at 1024 and box-filtered down (`GROVE_DOWN_FRAG`: the albedo
+averaged with its coverage, the normal and depth the nearest covered texel's); the twigs
+(the wood's ribbons, levels 3-4) baked too, at least 0.7 of a fine texel wide; the bark
+furrowed grey-brown per species. The atlases 2048 × 4096, two RGBA8 (64 MiB and the
+albedo's mips), as much as the 3072 × 2048 of before plus the two more species. Bake 350 ms
+on the Mac for eight species. Left for the fine-tuning: the woods' trunks read pale grey
+(their sky AO comes out near 1); the spruces are more columnar and ragged than the
+reference's broad cones; close up (a 40° lens from 30 m) the ray-march still streaks.
+
 ## Acceptance criteria
 
 - [ ] Midground park (12–65 m) shows 12–18 multi-view lit impostors from 4–6 distinct

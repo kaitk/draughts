@@ -672,29 +672,35 @@ struct OakGpu {
     ms:           f64,
 }
 
-// The midground grove impostors (task 113 / 134): 4 park species baked once on the GPU
-// into 3x2 views each (512x512 per view, 3072x2048 total) over the room's actual viewing
-// angles (yaw ±14°, pitch -16°..+2°) in two RGBA8 atlases (`alb` linear albedo + coverage
-// with mips, `nd` octahedral normal + leaf/bark AO + depth).
+// The midground grove impostors (task 113 / 134): trees::PARK_SPECIES park species baked
+// once on the GPU, each a row of GROVE_VIEWS views GROVE_TILE texels a side across the
+// room's narrow parallax at 55-120 m (yaw ±GROVE_YAW° about the way to the middle window,
+// one pitch, GROVE_PITCH°), each drawn GROVE_SS times as fine and box-filtered down, into two
+// RGBA8 atlases (`alb` linear albedo premultiplied by coverage with mips, `nd` octahedral
+// normal + leaf/bark AO + depth). Shaders' GROVE_FRAG keeps the same numbers.
 let GROVE_TILE = 512;
-let GROVE_COLS = 3;
-let GROVE_ROWS = 2;
-let GROVE_W = GROVE_TILE * GROVE_COLS * 2;
-let GROVE_H = GROVE_TILE * GROVE_ROWS * 2;
+let GROVE_VIEWS = 4;
+let GROVE_SS = 2;
+let GROVE_YAW: f32 = 6.0;
+let GROVE_PITCH: f32 = -7.0;
+let GROVE_W = GROVE_TILE * GROVE_VIEWS;
+let GROVE_H = GROVE_TILE * trees::PARK_SPECIES;
 
 struct GroveGpu {
     alb:       Texture,
     nd:        Texture,
     nearest:   Sampler,
-    bake_wood: Pipeline,
-    bake_leaf: Pipeline,
+    bake_wood:   Pipeline,
+    bake_ribbon: Pipeline,
+    bake_leaf:   Pipeline,
+    bake_down:   Pipeline,
     draw:      Pipeline,
     hdr_draw:  Pipeline,
     box_vb:    Buffer,
     box_ib:    Buffer,
     // Each species' local bounding sphere (xyz centre, w radius) and grown height (world units).
-    species_bounds: float4[4],
-    species_height: f32[4],
+    species_bounds: float4[trees::PARK_SPECIES],
+    species_height: f32[trees::PARK_SPECIES],
     bake_ms:        f64,
 }
 

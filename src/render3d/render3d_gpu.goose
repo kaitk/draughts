@@ -1743,8 +1743,12 @@ fn make_grove(own: Own&, g: render3d::Gpu&) {
         let solid = gfx::PipelineDesc { cull: gfx::CULL_NONE, depth_test: true, depth_write: true };
         gr.bake_wood = gfx::pipeline(embed_shader("vert", shaders::VS_SET, shaders::GROVE_BAKE_HEAD, shaders::GROVE_WOOD_BAKE_VERT),
                                      embed_shader("frag", shaders::FS_SET, shaders::GROVE_BAKE_HEAD, shaders::GROVE_WOOD_BAKE_FRAG), solid);
+        gr.bake_ribbon = gfx::pipeline(embed_shader("vert", shaders::GROVE_RIBBON, shaders::VS_SET, shaders::GROVE_BAKE_HEAD, shaders::GROVE_WOOD_BAKE_VERT),
+                                       embed_shader("frag", shaders::GROVE_RIBBON, shaders::FS_SET, shaders::GROVE_BAKE_HEAD, shaders::GROVE_WOOD_BAKE_FRAG), solid);
         gr.bake_leaf = gfx::pipeline(embed_shader("vert", shaders::VS_SET, shaders::GROVE_BAKE_HEAD, shaders::GROVE_LEAF_BAKE_VERT),
                                      embed_shader("frag", shaders::FS_SET, shaders::GROVE_BAKE_HEAD, shaders::GROVE_LEAF_BAKE_FRAG), solid);
+        gr.bake_down = gfx::pipeline(embed_shader("vert", shaders::FULL_VERT),
+                                     embed_shader("frag", shaders::FS_SET, shaders::GROVE_BAKE_HEAD, shaders::GROVE_DOWN_FRAG), gfx::PipelineDesc { cull: gfx::CULL_NONE });
         let box_vs = embed_shader("vert", shaders::VS_SET, shaders::FRAME, shaders::GROVE_HEAD, shaders::GROVE_VERT);
         // Back faces of the bounding box so the camera never clips inside a near tree;
         // depth_test true / depth_write false so Early-Z culls behind room & foreground maple,
@@ -1773,16 +1777,20 @@ fn make_grove(own: Own&, g: render3d::Gpu&) {
     gr.alb = gfx::texture(gfx::TextureDesc { format: gfx::RGBA8, usage: gfx::COLOR_TARGET | gfx::SAMPLED, width: w as i32,
                                              height: h as i32, mips: 5 });
     gr.nd = gfx::render_target(w as i32, h as i32, gfx::RGBA8);
-    let depth = gfx::texture(gfx::TextureDesc { format: gfx::DEPTH16, usage: gfx::DEPTH_TARGET, width: w as i32, height: h as i32 });
+    // A view drawn GROVE_SS times as fine, then box-filtered into its tile.
+    let fine = (render3d::GROVE_TILE * render3d::GROVE_SS) as i32;
+    let fine_alb = gfx::render_target(fine, fine, gfx::RGBA8);
+    let fine_nd = gfx::render_target(fine, fine, gfx::RGBA8);
+    let depth = gfx::texture(gfx::TextureDesc { format: gfx::DEPTH16, usage: gfx::DEPTH_TARGET, width: fine, height: fine });
 
-    // Clear both atlases once before baking all 4 species.
-    var clear_pass = gfx::PassDesc { depth: depth, color_value: float4_0 };
+    // Clear both atlases once before baking the species.
+    var clear_pass = gfx::PassDesc { color_value: float4_0 };
     clear_pass.color[0] = gr.alb;
     clear_pass.color[1] = gr.nd;
     gfx::begin_pass(clear_pass);
     gfx::end_pass();
 
-    let seeds: f32[4] = [17.0, 29.0, 43.0, 61.0];
+    let seeds: f32[trees::PARK_SPECIES] = [17.0, 29.0, 43.0, 61.0, 23.0, 37.0, 53.0, 71.0];
     let v = render3d::tree_view_of(g);
     let sight = trees::Sight { .. };
     let sun_dir = trees::toward_sun(v);
@@ -1827,50 +1835,66 @@ fn make_grove(own: Own&, g: render3d::Gpu&) {
         let wood_ib = gfx::index_buffer(bytes_of(indices));
         let leaves_sb = if leaf_count > 0 { own.gpu_storage(bytes_of(cards)) } else { Buffer { 0 } };
 
-        var pass = gfx::PassDesc { depth: depth, clear_color: false, clear_depth: true };
-        pass.color[0] = gr.alb;
-        pass.color[1] = gr.nd;
-        gfx::begin_pass(pass);
         let tile = render3d::GROVE_TILE;
-        let ox = (sp & 1) * render3d::GROVE_COLS;
-        let oy = (sp >> 1) * render3d::GROVE_ROWS;
-        for iy in render3d::GROVE_ROWS {
-            let pitch = radians(-14.0 + 11.0 * (iy as f32) / ((render3d::GROVE_ROWS - 1) as f32));
-            for ix in render3d::GROVE_COLS {
-                let yaw = radians(-14.0 + 28.0 * (ix as f32) / ((render3d::GROVE_COLS - 1) as f32));
-                let d = float3 { sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch) };
-                let x_ax = normalize(cross(float3 { 0.0, 1.0, 0.0 }, d));
-                let y_ax = cross(d, x_ax);
-                let blk = render3d::GroveBakeBlock {
-                    center_r: float4 { c0.x, c0.y, c0.z, rad },
-                    d:        float4 { d.x, d.y, d.z, sp as f32 },
-                    x:        float4 { x_ax.x, x_ax.y, x_ax.z, 0.0 },
-                    y:        float4 { y_ax.x, y_ax.y, y_ax.z, 0.0 },
-                };
-                let vx = (ox + ix) * tile;
-                let vy = (oy + iy) * tile;
-                gfx::viewport(vx as f32, vy as f32, tile as f32, tile as f32);
-                gfx::scissor(vx, vy, tile, tile);
-                if made.tube_indices > 0 {
-                    gfx::bind(gr.bake_wood);
-                    gfx::uniforms(gfx::VERTEX, 0, blk);
-                    gfx::uniforms(gfx::FRAGMENT, 0, blk);
-                    gfx::bind_vertex_buffer(wood_vb);
-                    gfx::bind_index_buffer(wood_ib, 4);
-                    gfx::draw_indexed(made.tube_indices);
-                }
-                if leaf_count > 0 {
-                    gfx::bind(gr.bake_leaf);
-                    gfx::bind_storage_buffer(gfx::VERTEX, 0, leaves_sb);
-                    gfx::bind_texture(gfx::FRAGMENT, 0, g.tree.leaf_shape, g.aniso);
-                    gfx::bind_texture(gfx::FRAGMENT, 1, g.tree.leaf_marks, g.aniso);
-                    gfx::uniforms(gfx::VERTEX, 0, blk);
-                    gfx::uniforms(gfx::FRAGMENT, 0, blk);
-                    gfx::draw_instanced(6, leaf_count);
-                }
+        let pitch = radians(render3d::GROVE_PITCH);
+        for ix in render3d::GROVE_VIEWS {
+            let yaw = radians(-render3d::GROVE_YAW + 2.0 * render3d::GROVE_YAW * (ix as f32) / ((render3d::GROVE_VIEWS - 1) as f32));
+            let d = float3 { sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch) };
+            let x_ax = normalize(cross(float3 { 0.0, 1.0, 0.0 }, d));
+            let y_ax = cross(d, x_ax);
+            let blk = render3d::GroveBakeBlock {
+                center_r: float4 { c0.x, c0.y, c0.z, rad },
+                d:        float4 { d.x, d.y, d.z, sp as f32 },
+                x:        float4 { x_ax.x, x_ax.y, x_ax.z, fine as f32 },
+                y:        float4 { y_ax.x, y_ax.y, y_ax.z, 0.0 },
+            };
+            var pass = gfx::PassDesc { depth: depth, color_value: float4_0 };
+            pass.color[0] = fine_alb;
+            pass.color[1] = fine_nd;
+            gfx::begin_pass(pass);
+            if made.tube_indices > 0 {
+                gfx::bind(gr.bake_wood);
+                gfx::uniforms(gfx::VERTEX, 0, blk);
+                gfx::uniforms(gfx::FRAGMENT, 0, blk);
+                gfx::bind_vertex_buffer(wood_vb);
+                gfx::bind_index_buffer(wood_ib, 4);
+                gfx::draw_indexed(made.tube_indices);
             }
+            if made.ribbon_indices > 0 {
+                gfx::bind(gr.bake_ribbon);
+                gfx::uniforms(gfx::VERTEX, 0, blk);
+                gfx::uniforms(gfx::FRAGMENT, 0, blk);
+                gfx::bind_vertex_buffer(wood_vb);
+                gfx::bind_index_buffer(wood_ib, 4);
+                gfx::draw_indexed(made.ribbon_indices, 1, made.ribbon_first, 0, 0);
+            }
+            if leaf_count > 0 {
+                gfx::bind(gr.bake_leaf);
+                gfx::bind_storage_buffer(gfx::VERTEX, 0, leaves_sb);
+                gfx::bind_texture(gfx::FRAGMENT, 0, g.tree.leaf_shape, g.aniso);
+                gfx::bind_texture(gfx::FRAGMENT, 1, g.tree.leaf_marks, g.aniso);
+                gfx::uniforms(gfx::VERTEX, 0, blk);
+                gfx::uniforms(gfx::FRAGMENT, 0, blk);
+                gfx::draw_instanced(6, leaf_count);
+            }
+            gfx::end_pass();
+            // Into the view's tile.
+            let vx = ix * tile;
+            let vy = sp * tile;
+            var down = gfx::PassDesc { clear_color: false };
+            down.color[0] = gr.alb;
+            down.color[1] = gr.nd;
+            gfx::begin_pass(down);
+            gfx::bind(gr.bake_down);
+            gfx::bind_texture(gfx::FRAGMENT, 0, fine_alb, gr.nearest);
+            gfx::bind_texture(gfx::FRAGMENT, 1, fine_nd, gr.nearest);
+            let dblk = render3d::GroveBakeBlock { float4 { vx as f32, vy as f32, render3d::GROVE_SS as f32, 0.0 }, float4_0, float4_0, float4_0 };
+            gfx::uniforms(gfx::FRAGMENT, 0, dblk);
+            gfx::viewport(vx as f32, vy as f32, tile as f32, tile as f32);
+            gfx::scissor(vx, vy, tile, tile);
+            gfx::draw(3);
+            gfx::end_pass();
         }
-        gfx::end_pass();
         gfx::flush();
         gfx::release(wood_vb);
         gfx::release(wood_ib);
@@ -1878,8 +1902,10 @@ fn make_grove(own: Own&, g: render3d::Gpu&) {
     }
     gfx::generate_mips(gr.alb);
     gfx::release(depth);
+    gfx::release(fine_alb);
+    gfx::release(fine_nd);
     gr.bake_ms = (clock() - t0) * 1000.0;
-    print("the park grove baked in ", gr.bake_ms, " ms (4 species, ", w, "x", h, ")");
+    print("the park grove baked in ", gr.bake_ms, " ms (", trees::PARK_SPECIES, " species, ", w, "x", h, ")");
 }
 
 // Draws the midground grove impostors sorted back-to-front by distance from eye.
