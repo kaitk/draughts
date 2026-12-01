@@ -27,6 +27,9 @@ let OUTSIDE_VERT = """
         v_uv = a_uv;
         v_mat = a_extra.y;
         gl_Position = view_proj * vec4(pos, 1.0);
+        // The far layers (the park's lawn and far shore, out to some 150 m at an eighth) kept
+        // just inside the far plane: they are ordered by the mesh, not by depth.
+        if (!sky) gl_Position.z = min(gl_Position.z, gl_Position.w * 0.99995);
     }
     """;
 
@@ -144,10 +147,11 @@ let OUTSIDE_MAIN = """
         vec4 t;
         if (v_mat < 12.5) t = vec4(sky(normalize(v_dir)) * sky_gain.x, 1.0);
         else if (v_mat < 13.5) {
+    #ifdef PARK
+            t = park_band(v_uv);
+    #else
             // The band's ends faded over 2°, for the views along the wall.
             t = texture(band, v_uv) * smoothstep(0.0, 0.0156, min(v_uv.x, 1.0 - v_uv.x));
-    #ifdef PARK
-            t = park_band_foot(t, v_uv);
     #endif
         }
     #ifdef PARK
@@ -198,7 +202,13 @@ let PARK_FN = """
     // height and its trunk's foot over the picture's foot as a share of its height.
     const float PARK_METRE = 30.48;
     const float BAND_R = 110.0;
+    const float BAND_DEEP = 170.0;
     const float BAND_HALF = 64.0;
+    // The band's picture laid along the far shore's curve: its middle at BAND_MID degrees
+    // (the water's middle), as many metres of curve a picture's width as on the cylinder it
+    // was made for (BAND_SPAN), mirrored past its ends, where the side woods hide the seam.
+    const float BAND_MID = -5.0;
+    const float BAND_SPAN = 245.74;
     const float BAND_LOW = -14.05;
     const float BAND_TOP = 26.26;
     const vec2 BAND_FOOT = vec2(0.611, 0.650);
@@ -274,6 +284,28 @@ let PARK_FN = """
     const vec2 LEAF_DRIFT_M = vec2(15.0, 6.5);
     const vec2 HERO_MAPLE_AT = vec2(-2.2, -7.6);
     const float LEAF_RIM = 1.1;
+    // The layout's ground (task 134, build/notes/park-plan/tables.py from layout.json), in
+    // metres every 5 m across from its X0: the lake's near shore, metres out, and the two
+    // woods' near edges.
+    const float SHORE_X0 = -100.0;
+    const int SHORE_N = 40;
+    const float SHORE[40] = float[40](100.9, 98.1, 96.3, 95.9, 96.4, 96.3, 96.8, 97.2, 96.9, 96.6, 94.5, 91.8, 87.3, 83.7, 80.2, 77.5, 75.9, 78.0, 79.7, 81.1, 82.1, 82.5, 82.3, 81.8, 81.1, 80.5, 80.6, 83.0, 87.4, 91.6, 94.9, 98.2, 99.7, 100.7, 101.1, 100.7, 100.1, 100.1, 101.1, 101.9);
+    const float EDGE_L_X0 = -115.0;
+    const int EDGE_L_N = 20;
+    const float EDGE_L[20] = float[20](68.4, 69.8, 69.2, 68.8, 68.8, 67.6, 66.6, 65.4, 63.8, 61.6, 59.6, 59.3, 60.4, 61.6, 63.3, 66.7, 71.0, 71.8, 71.8, 73.0);
+    const float EDGE_R_X0 = 30.0;
+    const int EDGE_R_N = 18;
+    const float EDGE_R[18] = float[18](75.8, 76.3, 70.6, 64.3, 63.7, 62.9, 62.2, 62.1, 62.6, 62.6, 62.9, 61.7, 60.6, 59.4, 58.6, 57.6, 56.8, 56.8);
+    // The road's half width (7 m wide), and the leaves swept from its middle.
+    const vec2 ROAD_HALF = vec2(3.1, 4.0);
+    const vec2 ROAD_SWEPT = vec2(2.5, 3.6);
+    // Under the woods: the sky kept under their canopy, the sun's share through it, the
+    // litter's colour (sRGB) and share over the grass, the leaves added.
+    const float WOODS_SKY = 0.62;
+    const float WOODS_SUN = 0.14;
+    const vec3 LITTER = vec3(0.36, 0.26, 0.14);
+    const float LITTER_K = 0.7;
+    const float WOODS_LEAVES = 0.75;
 
     vec3 to_park(vec3 w) { return vec3(dot(w.xz, room_axes.xy), w.y, dot(w.xz, room_axes.zw)); }
     vec2 park_toward(float deg) {
@@ -299,15 +331,68 @@ let PARK_FN = """
         return mix(n, 0.5, smoothstep(0.3, 0.9, fw * freq));
     }
 
-    // The band's foot: below the trunks' row the picture's blurred foot and painted lawn
-    // are replaced by that row drawn on down (the trunks, sharp in height), a little darker
-    // toward the ground, ending sharp on our lawn.
-    vec4 park_band_foot(vec4 t, vec2 uv) {
+    // The far shore's forest: how far out it stands at az degrees (view_out::band_reach,
+    // kept equal), and the length of its curve from straight out, metres (cos^8 integrated).
+    float park_band_r(float az) {
+        float c = cos(radians(az));
+        c *= c;
+        c *= c;
+        return BAND_R + BAND_DEEP * c * c;
+    }
+    float park_band_arc(float az) {
+        float x = radians(az);
+        return BAND_R * x + BAND_DEEP / 128.0 * (35.0 * x + 28.0 * sin(2.0 * x) + 7.0 * sin(4.0 * x)
+                                                 + 4.0 / 3.0 * sin(6.0 * x) + sin(8.0 * x) / 8.0);
+    }
+    // The band's picture's column at az degrees.
+    float park_band_u(float az) {
+        float u = 0.5 + (park_band_arc(az) - park_band_arc(BAND_MID)) / BAND_SPAN;
+        return 1.0 - abs(1.0 - abs(u));
+    }
+
+    // The band, its mesh's uv linear in angle: its picture along the curve, the ends faded
+    // over 2° for the views along the wall. Below the trunks' row the picture's blurred foot
+    // and painted lawn are replaced by that row drawn on down (the trunks, sharp in height),
+    // a little darker toward the ground, ending sharp on our lawn.
+    vec4 park_band(vec2 uv) {
+        float u = park_band_u(-BAND_HALF + 2.0 * BAND_HALF * uv.x);
+        float ends = smoothstep(0.0, 0.0156, min(uv.x, 1.0 - uv.x));
+        vec2 du = vec2(dFdx(u), dFdy(u));
+        vec4 t;
         if (uv.y > BAND_FOOT.x) {
-            t = textureLod(band, vec2(uv.x, BAND_FOOT.x), 0.0) * smoothstep(0.0, 0.0156, min(uv.x, 1.0 - uv.x));
+            t = textureLod(band, vec2(u, BAND_FOOT.x), 0.0);
             t.rgb *= mix(1.0, WOODS_FOOT, smoothstep(BAND_FOOT.x, BAND_FOOT.y, uv.y));
-        }
-        return t * (1.0 - smoothstep(BAND_FOOT.y, BAND_FOOT.y + 0.002, uv.y));
+        } else t = textureGrad(band, vec2(u, uv.y), vec2(du.x, dFdx(uv.y)), vec2(du.y, dFdy(uv.y)));
+        return t * ends * (1.0 - smoothstep(BAND_FOOT.y, BAND_FOOT.y + 0.002, uv.y));
+    }
+
+    // The ground tables' value at x metres across (clamped at their ends).
+    float park_shore(float x) {
+        float f = clamp((x - SHORE_X0) / 5.0, 0.0, float(SHORE_N - 1));
+        int i = min(int(f), SHORE_N - 2);
+        return mix(SHORE[i], SHORE[i + 1], f - float(i));
+    }
+    float park_edge_l(float x) {
+        float f = clamp((x - EDGE_L_X0) / 5.0, 0.0, float(EDGE_L_N - 1));
+        int i = min(int(f), EDGE_L_N - 2);
+        return mix(EDGE_L[i], EDGE_L[i + 1], f - float(i));
+    }
+    float park_edge_r(float x) {
+        float f = clamp((x - EDGE_R_X0) / 5.0, 0.0, float(EDGE_R_N - 1));
+        int i = min(int(f), EDGE_R_N - 2);
+        return mix(EDGE_R[i], EDGE_R[i + 1], f - float(i));
+    }
+    // How much of the ground at `at` lies under the woods: behind either wood's near edge,
+    // softened and wobbled a few metres, the left wood ending at its lake side (-20 m
+    // across), the right beginning at its (33 m).
+    float park_woods(vec2 at, float fw) {
+        float out_m = -at.y;
+        float wob = 3.0 * (park_noise(at * 0.09 + 31.0) - 0.5) + 1.4 * (park_octave(at, 0.35, fw, 17.0) - 0.5);
+        float l = smoothstep(-1.5, 3.0, out_m + wob - park_edge_l(at.x)) * (1.0 - smoothstep(-22.0, -18.0, at.x));
+        float r = smoothstep(-1.5, 3.0, out_m + wob - park_edge_r(at.x)) * smoothstep(29.0, 34.0, at.x);
+        // Behind the far shore's forest and past the band's ends, fields.
+        float far = 1.0 - smoothstep(0.0, 12.0, length(at) - park_band_r(degrees(atan(at.x, out_m))));
+        return max(l, r) * far;
     }
 
     // How much of the sun s reaches the lawn at p: the cards' pictures cast along the ray,
@@ -346,24 +431,34 @@ let PARK_FN = """
             lit *= 1.0 - CROWN_DENSITY * a;
     #endif
         }
+        // The band: where the ray meets its curve, found as a circle's three times over.
         float hh = max(dot(s.xz, s.xz), 1e-6);
         float b = dot(p.xz, s.xz);
-        float cc = dot(p.xz, p.xz) - BAND_R * BAND_R;
-        float along = (-b + sqrt(max(b * b - hh * cc, 0.0))) / hh;
-        vec3 q = p + s * along;
-        vec2 uv = vec2((degrees(atan(q.x, -q.z)) + BAND_HALF) / (2.0 * BAND_HALF), (BAND_TOP - q.y) / (BAND_TOP - BAND_LOW));
-        if (along > 0.0 && uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0) {
-            vec2 r = vec2(along * PENUMBRA / (BAND_R * radians(2.0 * BAND_HALF)), 0.0);
+        float reach = park_band_r(degrees(atan(p.x, -p.z)));
+        float here = reach;
+        float along = 0.0;
+        vec3 q = p;
+        for (int i = 0; i < 3; i++) {
+            float cc = dot(p.xz, p.xz) - reach * reach;
+            along = (-b + sqrt(max(b * b - hh * cc, 0.0))) / hh;
+            q = p + s * along;
+            reach = park_band_r(degrees(atan(q.x, -q.z)));
+        }
+        float qaz = degrees(atan(q.x, -q.z));
+        vec2 uv = vec2(park_band_u(qaz), (BAND_TOP - q.y) / (BAND_TOP - BAND_LOW));
+        float qk = (qaz + BAND_HALF) / (2.0 * BAND_HALF);
+        if (along > 0.0 && qk > 0.0 && qk < 1.0 && uv.y > 0.0) {
+            vec2 r = vec2(along * PENUMBRA / BAND_SPAN, 0.0);
             float a = 0.5 * (textureLod(band, uv + r, 0.0).a + textureLod(band, uv - r, 0.0).a);
             // The tree line is no wall: light comes through between its trunks in shafts.
-            float gaps = smoothstep(0.35, 0.75, park_noise(vec2(uv.x * BAND_SHAFTS, 3.7)));
+            float gaps = smoothstep(0.35, 0.75, park_noise(vec2(qk * BAND_SHAFTS, 3.7)));
             lit *= 1.0 - mix(CROWN_DENSITY, BAND_OPEN, gaps) * a;
         }
         // Behind the band the lawn runs on under its trees, in their shade with the same
         // shafts.
         float u = (degrees(atan(p.x, -p.z)) + BAND_HALF) / (2.0 * BAND_HALF);
         float gaps = smoothstep(0.35, 0.75, park_noise(vec2(u * BAND_SHAFTS, 3.7)));
-        lit *= 1.0 - mix(CROWN_DENSITY, BAND_OPEN, gaps) * smoothstep(BAND_R - 1.5, BAND_R, length(p.xz));
+        lit *= 1.0 - mix(CROWN_DENSITY, BAND_OPEN, gaps) * smoothstep(here - 1.5, here, length(p.xz));
     #endif
         return lit;
     }
@@ -412,6 +507,13 @@ let PARK_FN = """
         ring *= 1.0 - 0.65 * exp(-pow(hero_d / 1.8, 2.0));
     #endif
         float sun = park_sun(p, s);
+    #ifdef PARK_GROVE
+        // Under the woods: their canopy's shade, the sun through it in patches.
+        float woods = park_woods(at, fw);
+        sky_kept *= 1.0 - WOODS_SKY * woods;
+        float flecks = smoothstep(0.62, 0.85, park_noise(at * 0.28 + 7.0)) * smoothstep(0.4, 0.7, park_octave(at, 1.1, fw, 23.0));
+        sun *= mix(1.0, WOODS_SUN + 0.6 * flecks, woods);
+    #endif
         // Sample baked seamless grass, maple-leaf carpet, and normal/roughness/AO tiles.
         vec4 grass_a = textureGrad(park_grass, guv, gddx, gddy);
         vec4 grass_b = textureGrad(park_grass, guv2, gddx2, gddy2);
@@ -427,6 +529,9 @@ let PARK_FN = """
     #else
         vec3 hue_shift = mix(vec3(1.0), vec3(0.92, 1.03, 0.96), HUE_DRIFT * park_noise(at / HUE_M));
         vec3 grass = grass_tex * hue_shift;
+    #ifdef PARK_GROVE
+        grass = mix(grass, decode(LITTER) * (0.75 + 0.5 * grass_a.a), LITTER_K * woods);
+    #endif
         float graze = pow(1.0 - abs(d.y), 3.0);
         grass = mix(grass, decode(GRASS_TIPS), GRAZE_K * graze * (0.45 + 0.55 * blade_tip));
         float glow = GLOW_K * pow(max(dot(d, s), 0.0), GLOW_POW);
@@ -446,7 +551,7 @@ let PARK_FN = """
         float path_z = -62.0 + 0.16 * path_bend - 0.8 * sin(at.x * 0.03 - 0.45);
         float path_wob = 0.42 * (park_noise(at * 0.30 + 13.0) - 0.5);
         float path_d = abs(at.y - path_z) + path_wob;
-        float path_mask = 1.0 - smoothstep(1.6, 2.5, path_d);
+        float path_mask = (1.0 - smoothstep(ROAD_HALF.x, ROAD_HALF.y, path_d)) * (1.0 - woods);
         float path_grit = 0.88 + 0.24 * park_octave(at, 2.0, fw, 77.0);
         vec3 gravel_alb = decode(vec3(0.60, 0.54, 0.44)) * path_grit;
         vec3 gravel_c = gravel_alb * (sun_light * (0.35 + 0.65 * max(s.y, 0.0)) + sky_light * 1.05);
@@ -459,14 +564,16 @@ let PARK_FN = """
         float r = length(at);
         float hero_under = 0.92 * exp(-pow(hero_d / 9.5, 2.0));
         float house_drift = LEAF_HOUSE * (1.0 - smoothstep(LEAF_NEAR, LEAF_FAR, r * (1.0 + LEAF_WARP * (2.0 * park_noise(at / 24.0 + 5.0) - 1.0))));
-        float band_edge = 0.35 * smoothstep(80.0, 108.0, r) * (1.0 - smoothstep(112.0, 130.0, r));
+        float far_r = park_band_r(degrees(atan(at.x, -at.y)));
+        float band_edge = 0.35 * smoothstep(far_r - 30.0, far_r - 2.0, r) * (1.0 - smoothstep(far_r + 2.0, far_r + 20.0, r));
         float macro_drift = LEAF_DRIFT * (park_noise(at / LEAF_DRIFT_M + 61.0) - 0.5)
                           + 0.42 * (park_octave(at, 0.22, fw, 41.0) - 0.5)
                           + 0.26 * (park_octave(at, 0.85, fw, 53.0) - 0.5);
         float field = clamp(LEAF_BASE + max(LEAF_UNDER * under, hero_under) + house_drift + band_edge + macro_drift, 0.0, 1.0);
     #ifdef PARK_GROVE
-        // Keep the centre of the gravel path mostly swept clear, with leaves along its verges.
-        field *= 1.0 - 0.72 * (1.0 - smoothstep(1.0, 2.1, path_d));
+        // Under the woods thick; the road's middle mostly swept clear, leaves along its verges.
+        field = clamp(field + WOODS_LEAVES * woods, 0.0, 1.0);
+        field *= 1.0 - 0.72 * (1.0 - smoothstep(ROAD_SWEPT.x, ROAD_SWEPT.y, path_d));
     #endif
         float cover = clamp(leaf_s.a * smoothstep(0.06, 0.82, field), 0.0, 1.0);
         vec2 n_xz = nrm_s.rg * 2.0 - 1.0;
@@ -488,15 +595,15 @@ let PARK_FN = """
         c *= ring;
 
     #ifdef PARK_GROVE
-        // Calm manor-park lake behind the solitary oak (from 78 m out, centred just left of
-        // it, framed by the flanks),
-        // with muted autumn-sky & far-shore treeline reflection and a subtle low-sun glint.
+        // The lake behind the solitary oak, from the layout's shore (78 m out behind the oak,
+        // under the woods at the sides) back to the far shore's forest, with muted
+        // autumn-sky and far-shore treeline reflection and a subtle low-sun glint.
         float out_m = -at.y;
         float az_deg = degrees(atan(at.x, max(out_m, 1.0)));
-        float shore_m = 78.0 + 4.0 * sin(at.x * 0.045 + 0.7) + 1.5 * cos(at.x * 0.11);
-        float lake_az = 1.0 - smoothstep(12.0, 22.0, abs(az_deg + 2.0));
-        float lake_edge = smoothstep(shore_m, shore_m + 3.0, out_m) * lake_az;
-        float bank_dark = smoothstep(shore_m - 2.8, shore_m + 0.5, out_m) * (1.0 - smoothstep(shore_m + 0.5, shore_m + 2.5, out_m)) * lake_az;
+        float shore_m = park_shore(at.x);
+        float far_shore = park_band_r(az_deg);
+        float lake_edge = smoothstep(shore_m, shore_m + 3.0, out_m) * (1.0 - smoothstep(far_shore + 3.0, far_shore + 8.0, length(at)));
+        float bank_dark = smoothstep(shore_m - 2.8, shore_m + 0.5, out_m) * (1.0 - smoothstep(shore_m + 0.5, shore_m + 2.5, out_m));
         c *= 1.0 - 0.36 * bank_dark;
         if (lake_edge > 0.001) {
             float rip_fade = 1.0 / (1.0 + fw * 1.5);
@@ -509,7 +616,7 @@ let PARK_FN = """
             // Calm autumn sky reflection in the lawn's own luminance scale (no blown-out bar),
             // darkening near the far treeline where the opposite shore's trees reflect.
             vec3 sky_refl = sky(normalize(refl_w)) * vec3(0.42, 0.47, 0.52);
-            float far_trees = smoothstep(94.0, 108.0, out_m);
+            float far_trees = smoothstep(far_shore - 16.0, far_shore - 2.0, length(at));
             vec3 tree_refl = decode(vec3(0.28, 0.24, 0.13)) * (0.4 + 0.6 * sun);
             vec3 env_refl = mix(sky_refl, tree_refl, 0.62 * far_trees);
             float ndv = max(dot(wn_p, -d), 0.0);

@@ -157,6 +157,21 @@ front of the water and reflect), with cheap instanced copies for the back rows a
 spruce, lime and ash among the baked species; then the forest behind them and the fields as
 billboards, all baked from the same trees once per season.
 
+Step 1 done (2026-12-01, the Mac): the ground and water from the layout. The tree line is
+the far shore's forest, `110 + 170 cos⁸ az` (`view_out::band_reach`, PARK_FN's
+`park_band_r`), standing in true metres; its picture is laid along the curve's length
+(`park_band_u`, cos⁸ integrated), as many metres a picture's width as on the cylinder it was
+made for, centred on the water at -5° and mirrored past its ends at about -40° and +22°,
+where the side woods hide the seams, so its trees keep their shape at 280 m. The lake runs
+from the layout's shore (PARK_FN's `SHORE`, every 5 m across, from
+`build/notes/park-plan/tables.py`) back to that forest; the woods' near edges (`EDGE_L`,
+`EDGE_R`, the same script) mark a darker leaf-strewn ground under them (`park_woods`: litter,
+the canopy's shade, the sun in flecks), fields past the band; the road 7 m wide, its swept
+middle with it. The tuner's far plane (600 units, some 157 m at the view out's eighth)
+clipped the far shore and the lake past it: OUTSIDE_VERT keeps the far layers just inside
+it, as the mesh orders them, not the depth. From the window the road barely shows at its
+grazing angle; the water shows across the middle until step 2's trees close it.
+
 ## Acceptance criteria
 
 - [ ] Midground park (12–65 m) shows 12–18 multi-view lit impostors from 4–6 distinct

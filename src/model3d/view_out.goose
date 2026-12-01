@@ -24,26 +24,27 @@ let LAWN_Y: f32 = surfaces::FLOOR_Y - surfaces::METRE;
 let SKY_COLUMNS = 32;
 let SKY_ROWS = 12;
 
-// The tree line: a cylinder BAND_M round the middle window over ±BAND_AZ degrees (flatter
-// with the park, band_reach), its picture's rows linear in height from BAND_LOW to
-// BAND_TOP metres over the lawn (the baker's outside.txt).
+// The tree line: a cylinder BAND_M round the middle window over ±BAND_AZ degrees (with the
+// park, the far shore's forest, band_reach), its picture's rows linear in height from
+// BAND_LOW to BAND_TOP metres over the lawn (the baker's outside.txt).
 let BAND_M:  f32 = 110.0;
 let BAND_AZ: f32 = 64.0;
 let BAND_SEGMENTS = 64;
 let BAND_LOW: f32 = -14.05;
 let BAND_TOP: f32 = 26.26;
-// With the park on the ground the tree line is flatter, never reaching the gravel road
-// (the user, 2026-12-01): an ellipse BAND_M out and BAND_ACROSS either side, about 82 m
-// out at ±BAND_AZ. Its picture's height grows with its distance, so from the window it
-// stands as tall as on the cylinder.
-let BAND_ACROSS: f32 = 250.0;
+// With the park on the ground the tree line is the far shore's forest (task 134's layout,
+// 2026-12-01): BAND_M + BAND_DEEP metres out straight behind the lake, coming in to about
+// 120 m at ±45°, where the side woods meet it, and BAND_M at ±BAND_AZ. Its picture stands
+// in true metres, so the far shore looks far; PARK_FN (park_band_u) lays the picture along
+// the curve's length, so its trees keep their shape (park_band_r, kept equal).
+let BAND_DEEP: f32 = 170.0;
 
 // How far the tree line stands at `az` degrees, metres.
 fn band_reach(az: f32, park: bool) -> f32 {
     guard park else { return BAND_M; }
-    let s = sin(radians(az)) / BAND_ACROSS;
-    let c = cos(radians(az)) / BAND_M;
-    return 1.0 / sqrt(s * s + c * c);
+    let c = cos(radians(az));
+    let c2 = c * c;
+    return BAND_M + BAND_DEEP * c2 * c2 * c2 * c2;
 }
 
 // The oak: OAK_M out at OAK_AZ degrees right of straight out, OAK_W wide and OAK_H tall.
@@ -142,7 +143,7 @@ fn build(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, park: bo
             let az = -BAND_AZ + 2.0 * BAND_AZ * k;
             let reach = band_reach(az, park);
             let r = reach * metre;
-            let y = LAWN_Y + h * reach / BAND_M * metre;
+            let y = LAWN_Y + h * metre;
             let d = toward(az);
             put(verts, float3 { centre.x + d.x * r, y, centre.y + d.y * r }, float2 { k, j }, MAT_BAND);
         }

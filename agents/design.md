@@ -445,7 +445,8 @@ pieces; the design boards still set the layout, glass, and controls.
 - The park under `--light physical` in autumn (task 134): shoot it on screen with
   `--shot-frame 30`. Headless shots (`GOOSE_GFX_HEADLESS=1`) never draw the park, the oak or
   the grove on the Mac, and on-screen shots at the default frame 6 sometimes miss them
-  (2026-12-01). Its reference is `~/Downloads/Golden Autumn Oak Lawn(1).png` (local): the
+  (2026-12-01); `build/b134/shot.sh OUT.png VIEW-ARGS` (local) retries until the park is
+  there. Its reference is `~/Downloads/Golden Autumn Oak Lawn(1).png` (local): the
   solitary oak behind a gravel road bent away to its furthest point behind the oak, a lake
   between two wedge-shaped woods (about 20 broadleaves left, about 8 right with two Norway
   spruces), the far tree line behind. The to-scale plan to mark up is
