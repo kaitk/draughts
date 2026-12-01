@@ -281,7 +281,7 @@ fn pane_ring(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder
             // vertical stiles run full height; horizontal rails butt squarely into stiles,
             // while the glazing bead (k >= 1) keeps its 45° mitred corners.
             let stile_face = k0 == 0 && k1 == 1 && !along && !bar_sides[s];
-            let rail_face  = k0 == 0 && k1 == 1 && along && !bar_sides[s];
+            let rail_face = k0 == 0 && k1 == 1 && along && !bar_sides[s];
             for c in 4 {
                 let k = ks[c];
                 var x0 = pane.x - inset[0][k];
@@ -471,11 +471,11 @@ fn box_casement_mesh(verts: mesh::Vertex[>..]&, indices: u32[>..]&, glass: mesh:
         let up = float3 { 0.0, 1.0, 0.0 };
         let fr = float3 { 0.0, 0.0, 1.0 };
         let r_n = normalize(float3 { 0.0, 1.0, 1.0 });
-        let py: f32[5] = [ly1, ly1, ly1 - lr * 0.293, ly1 - lr, ly0];
-        let pz: f32[5] = [lz0, lz1 - lr, lz1 - lr * 0.293, lz1, lz1];
+        let py: f32[5]    = [ly1, ly1, ly1 - lr * 0.293, ly1 - lr, ly0];
+        let pz: f32[5]    = [lz0, lz1 - lr, lz1 - lr * 0.293, lz1, lz1];
         let pn: float3[5] = [up, up, r_n, fr, fr];
-        let pa: f32[5] = [0.46, 0.86, 0.94, 0.90, 0.62];
-        let pd: f32[5] = [0.0, 0.004, NO_LINE, NO_LINE, 0.0];
+        let pa: f32[5]    = [0.46, 0.86, 0.94, 0.90, 0.62];
+        let pd: f32[5]    = [0.0, 0.004, NO_LINE, NO_LINE, 0.0];
         for i in 4 {
             paint_quad_ao(verts, indices, b,
                           [float3 { -w, py[i], pz[i] }, float3 { w, py[i], pz[i] },
@@ -520,12 +520,46 @@ fn box_casement_mesh(verts: mesh::Vertex[>..]&, indices: u32[>..]&, glass: mesh:
     seed++;
     paint_box(verts, indices, b, -BOX_LIP_OVER, BOX_LIP_ON, lo.box.y, lo.box.w, c.sash_z.x - 0.002, lip,
               Piece { round: EDGES, sides: EDGES, recess: LEFT | RIGHT, foot: 0.002, window: true, ao: 0.55, seed: seed, .. });
-    // Lower and upper glass at each zone's own glazing plane.
-    let gz_up = c.upper_z.x - BOX_GLASS_IN;
-    quad_m(glass, glass_indices, b, [float3 { -gx, c.foot.y, c.glass_z }, float3 { gx, c.foot.y, c.glass_z },
-                                     float3 { gx, c.transom.x, c.glass_z }, float3 { -gx, c.transom.x, c.glass_z }], surfaces::MAT_GLASS);
-    quad_m(glass, glass_indices, b, [float3 { -gx, c.transom.y, gz_up }, float3 { gx, c.transom.y, gz_up },
-                                     float3 { gx, c.head.x, gz_up }, float3 { -gx, c.head.x, gz_up }], surfaces::MAT_GLASS);
+    // Per-pane antique glass quads at each zone's glazing plane: tucked 3 mm behind the
+    // putty rebate so there are no cracks, with uv mapped (0..1, 0..1) across the visible
+    // putty-fillet opening and the pane's width and height (metres) packed into ao so
+    // ROOM_GLASS can drive per-pane hand-blown waviness and putty-edge dust/film.
+    let k = room_shell::m();
+    let tuck: f32 = 0.003;
+    for l in c.lights {
+        let lface = if l.leaf >= 0 { c.sash_z.x } else { c.upper_z.x };
+        let gz = lface - BOX_GLASS_IN;
+        for j in l.up {
+            for i in l.across {
+                let cell = cell_of(l, i, j);
+                let pane = pane_of(l, i, j);
+                let p0 = 0.0022 * min(1.0, (pane.x - cell.x) / 0.0115);
+                let p1 = 0.0022 * min(1.0, (cell.z - pane.z) / 0.0115);
+                let p2 = 0.0022 * min(1.0, (pane.y - cell.y) / 0.0115);
+                let p3 = 0.0022 * min(1.0, (cell.w - pane.w) / 0.0115);
+                let vx0 = pane.x + p0;
+                let vx1 = pane.z - p1;
+                let vy0 = pane.y + p2;
+                let vy1 = pane.w - p3;
+                let pw = max(vx1 - vx0, 0.01);
+                let ph = max(vy1 - vy0, 0.01);
+                let qx0 = pane.x - tuck;
+                let qx1 = pane.z + tuck;
+                let qy0 = pane.y - tuck;
+                let qy1 = pane.w + tuck;
+                let u0 = (qx0 - vx0) / pw;
+                let u1 = (qx1 - vx0) / pw;
+                let v0 = (qy0 - vy0) / ph;
+                let v1 = (qy1 - vy0) / ph;
+                let pane_info = floor(pw * 200.0 + 0.5) + clamp(ph * 0.25, 0.001, 0.999);
+                surfaces::quad(glass, glass_indices, b,
+                               [float3 { qx0, qy0, gz } * k, float3 { qx1, qy0, gz } * k,
+                                float3 { qx1, qy1, gz } * k, float3 { qx0, qy1, gz } * k],
+                               [float2 { u0, v0 }, float2 { u1, v0 }, float2 { u1, v1 }, float2 { u0, v1 }],
+                               [pane_info, pane_info, pane_info, pane_info], surfaces::MAT_GLASS);
+            }
+        }
+    }
     box_hardware(verts, indices, b, c, inner);
 }
 
@@ -600,7 +634,7 @@ let HINGE_BARREL: float2[17] = [
 // out of its neighbours' line (half a millimetre in full).
 fn lathe_along(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, c: float3, axis: float3, prof: const float2[:],
         sides: i64, mat: f32, wear: f32 = 0.0) {
-    let k = m();
+    let k = room_shell::m();
     var mats: f32[..64] = [];
     for i in prof.len {
         let bulge = if i > 0 && i + 1 < prof.len { prof[i].x - 0.5 * (prof[i - 1].x + prof[i + 1].x) } else { 0.0 };
@@ -645,7 +679,7 @@ fn lathe_along(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Build
 // normals off its axis.
 fn round_rod(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, x: f32, z: f32, y0: f32, y1: f32, r: f32, sides: i64,
        mat: f32) {
-    let k = m();
+    let k = room_shell::m();
     let base = verts.len as u32;
     for e in 2 {
         for sd in sides + 1 {
@@ -677,7 +711,7 @@ fn screw_head(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builde
 let KEEPER_LOBES: float3[4] = [float3 { -11.0, -2.0, 7.0 }, float3 { 11.0, -2.0, 7.0 }, float3 { 0.0, 10.0, 7.0 },
                                float3 { 0.0, 0.0, 9.5 }];
 fn keeper_plate(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, cx: f32, cy: f32, z0: f32, mat: f32) {
-    let k = m();
+    let k = room_shell::m();
     let n = 48;
     let deep: f32 = 0.003;
     let rim:  f32 = 0.001;

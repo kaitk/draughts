@@ -1,6 +1,6 @@
 # 137: Era-appropriate antique window glass
 
-Status: todo
+Status: in-review
 
 Replace the modern flat/scratched window glass look (`ROOM_GLASS` in
 `src/render3d/shaders/room.goose` and `src/model3d/glass_tile.goose`) with subtle c. 1900
@@ -28,9 +28,9 @@ wiping scratches.
 
 ## Acceptance criteria
 
-- [ ] Window panes show subtle, believable c. 1900 hand-blown low-frequency waviness in
+- [x] Window panes show subtle, believable c. 1900 hand-blown low-frequency waviness in
       reflections and view-through without motion shimmer or banding at room distance
-- [ ] Corner dust and putty-edge film read naturally against `ref-putty-macro.jpg` and the
+- [x] Corner dust and putty-edge film read naturally against `ref-putty-macro.jpg` and the
       winter Kirna Manor reference, without modern flat/scratched glass artifacts
-- [ ] `scripts/test.sh ui` passes and `ngfx` shader translation builds cleanly
+- [x] `scripts/test.sh ui` passes and `ngfx` shader translation builds cleanly
 - [ ] User visual review on Mac

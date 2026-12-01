@@ -942,6 +942,8 @@ struct HdrPipelines {
     // The metals under the physical light (shaders::METAL_PHYSICAL).
     metals_physical: Pipeline,
     glass:           Pipeline,
+    // The antique glass under the physical light (shaders::GLASS_PHYSICAL).
+    glass_physical:  Pipeline,
     lace:            Pipeline,
     outside:         Pipeline,
     outside_mound:   Pipeline,
@@ -2111,9 +2113,9 @@ fn room_textures(g: Gpu&, group: i64, ssao: bool, planar: bool, mirror: bool = f
         if !window_group(group) { add_texture(t, pre_place_or_stand_in(g), g.linear); }
         if group == GROUP_METALS { add_texture(t, if g.brass_tile.id != 0 { g.brass_tile } else { g.crown_map }, g.aniso); }
     }
-    // The room's reflection on the floor and the walls under the physical light (refl_map), else
-    // a stand-in.
-    if (group == GROUP_FLOOR || group == GROUP_WALLS || group == GROUP_METALS) && ssao && !planar && !mirror && physical_coat {
+    // The room's reflection on the floor, walls, metals, and antique glass under the physical
+    // light (refl_map), else a stand-in.
+    if (group == GROUP_FLOOR || group == GROUP_WALLS || group == GROUP_METALS || group == GROUP_GLASS) && ssao && !planar && !mirror && physical_coat {
         add_texture(t, if g.refl_map.id != 0 { g.refl_map } else { g.crown_map }, g.planar_sampler);
         // The floor's view out: FLOOR_REFL's floor its map (view), the others the outside's.
         let v = if view { g.floor_view } else { g.outside_map };

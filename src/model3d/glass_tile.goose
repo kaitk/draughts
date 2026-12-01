@@ -1,21 +1,19 @@
-// The window glass's wiping marks as one small tile (the window view's W8 and W9,
-// build/notes/window-view/), made once from seeded strokes, no texture downloaded: the
-// film a cleaning cloth leaves, thinner inside each wipe and gathered along its edges, and
-// the fine hairline scratches grit in the cloth draws, circular arcs from rubbing and short
-// straight wipes. Each pane takes the tile offset and turned by its own seed. It wraps, so
-// a stroke over one edge goes on at the opposite one.
+// The antique window glass's surface tile (c. 1900 Baltic manor glass, task 137): made once
+// from seeded organic film, fine dust specks, and sparse faint age micro-wisps, replacing
+// modern insulated-unit cloth-wiping arcs and swirl rings. Each pane takes the tile offset
+// by its own seed; it wraps seamlessly across all four edges.
 //
-// Half a millimetre a texel (MM), so a hairline, a texel and a half across at most, is
-// about 0.35 mm wide where the glass is seen up close (2026-11-22: a millimetre a texel
-// read too thick from the table).
+// Half a millimetre a texel (MM), 0.512 m across (METRES).
 //
-// A texel, RGBA8 with its mips (MIPS, bytes()): R and G the scratch's direction as its
-// doubled angle times its depth (0.5 + 0.5 × depth × (cos 2θ, sin 2θ)), so a groove's two
-// ways are one and a mip's mean keeps the deeper scratches' direction; B the scratch's
-// depth (0 none) over the texel; A the film's thickness, 0.5 its mean. The glass's shader
-// (shaders::ROOM_FRAG's ROOM_GLASS) reads it: the film's haze times A under its forward
-// lobe, and a glint exp(-(s/w)²) × B where s = t · (l + v) is near 0 (Raymond et al.'s
-// cone, through the glass), w widened by the pixel's footprint. Plain data.
+// A texel, RGBA8 with its mips (MIPS, bytes()):
+//   R: organic dust-film mottling (multi-scale soft cloudy patches, mean 0.5), breaking up
+//      the putty-edge and corner dust film so it never reads as a uniform gradient;
+//   G: fine organic dust specks & micro-particulate (soft 0.5–2.5 mm grains stamped by hash,
+//      mip-filtered cleanly so there is no shimmer at room distance);
+//   B: ultra-sparse, very faint antique age micro-wisps (short organic hair-thin marks,
+//      greatly toned down from modern wiping scratches);
+//   A: calm broad age-film unevenness across the sheet (mean 0.5, no circular swirl rings).
+// Plain data.
 namespace glass_tile;
 import std;
 import vec;
@@ -32,80 +30,190 @@ fn bytes() -> i64 {
 let METRES: f32 = 0.512;
 let MM:     f32 = 2.0;
 
-// What the strokes are: how many rubbing arcs and straight wipes scratch it, how many
-// wipes of the cloth lay the film.
+// What the tile stamps: sparse short age micro-wisps (arcs, wipes) and soft cloudy film
+// patches (swirls), keeping the struct layout for callers.
 struct Strokes {
-    arcs:   i64 = 35,
-    wipes:  i64 = 12,
-    swirls: i64 = 50,
+    arcs:   i64 = 10,
+    wipes:  i64 = 4,
+    swirls: i64 = 65,
+}
+
+// Smooth periodic 2D value noise on a wrapping grid of `n` cells across SIDE.
+fn periodic_noise(u: f32, v: f32, n: i64, seed: u64) -> f32 {
+    let x = u * n;
+    let y = v * n;
+    let i0 = floor(x) as i64;
+    let j0 = floor(y) as i64;
+    let fx = x - i0;
+    let fy = y - j0;
+    let sx = fx * fx * (3.0 - 2.0 * fx);
+    let sy = fy * fy * (3.0 - 2.0 * fy);
+    let ix0 = i0 % n;
+    let ix1 = (i0 + 1) % n;
+    let jy0 = j0 % n;
+    let jy1 = (j0 + 1) % n;
+    let h00 = hash2(ix0, jy0, seed);
+    let h10 = hash2(ix1, jy0, seed);
+    let h01 = hash2(ix0, jy1, seed);
+    let h11 = hash2(ix1, jy1, seed);
+    let a = h00 + (h10 - h00) * sx;
+    let b = h01 + (h11 - h01) * sx;
+    return a + (b - a) * sy;
+}
+
+fn hash2(ix: i64, jy: i64, seed: u64) -> f32 {
+    let h = trees::mixed(seed ^ ((ix as u64) * 0x9E3779B97F4A7C15) ^ ((jy as u64) * 0xBF58476D1CE4E5B9));
+    return ((h >> 40) as f32) / 16777216.0;
 }
 
 // The tile from seed and its mips, level by level from the top, into out (bytes()).
 fn make(seed: u64, st: Strokes, out: u8[>..]&) {
-    var dir:     float2[>..] = [];
-    var depth:   f32[>..]    = [];
-    var residue: f32[>..]    = [];
-    dir.resize(SIDE * SIDE, float2 { 1.0, 0.0 });
-    depth.resize(SIDE * SIDE, 0.0);
-    residue.resize(SIDE * SIDE, 0.5);
-    var d = trees::Dice { trees::mixed(seed + 77) };
-    // The film: each wipe of the cloth a broad arc band, thinner inside and drawn into fine
-    // streaks along the stroke by the cloth's weave, the residue pushed to its edges in soft
-    // ridges, most to the outer one.
-    for k in st.swirls {
-        let r = trees::roll_between(d, 50.0, 200.0) * MM;
-        let c = float2 { trees::roll(d) * SIDE, trees::roll(d) * SIDE };
-        let a0 = trees::roll(d) * TAU;
-        let span = trees::roll_between(d, 0.5, 1.6);
-        let band = trees::roll_between(d, 30.0, 60.0) * MM;
-        swirl(residue, c, r, a0, span, band, trees::roll(d) * TAU);
-    }
-    // A slow unevenness over it, a few centimetres across.
-    let ph = float4 { trees::roll(d) * TAU, trees::roll(d) * TAU, trees::roll(d) * TAU, trees::roll(d) * TAU };
-    var mean: f32 = 0.0;
+    var mottle: f32[>..] = [];
+    var specks: f32[>..] = [];
+    var wisps:  f32[>..] = [];
+    var film:   f32[>..] = [];
+    mottle.resize(SIDE * SIDE, 0.5);
+    specks.resize(SIDE * SIDE, 0.0);
+    wisps.resize(SIDE * SIDE, 0.0);
+    film.resize(SIDE * SIDE, 0.5);
+    var d = trees::Dice { trees::mixed(seed + 137) };
+
+    // 1. Multi-scale organic dust-film mottling (R) and calm broad age film (A).
+    let s1 = trees::mixed(seed + 11);
+    let s2 = trees::mixed(seed + 29);
+    let s3 = trees::mixed(seed + 53);
+    let s4 = trees::mixed(seed + 89);
+    var mottle_mean: f32 = 0.0;
+    var film_mean:   f32 = 0.0;
     for j in SIDE {
+        let v = (j as f32) / SIDE;
         for i in SIDE {
-            let u = TAU * i / SIDE;
-            let v = TAU * j / SIDE;
-            let slow = 0.06 * sin(3.0 * u + 2.0 * v + ph.x) + 0.05 * sin(5.0 * v - 4.0 * u + ph.y)
-                + 0.04 * sin(9.0 * u + 7.0 * v + ph.z) + 0.03 * sin(13.0 * v + 11.0 * u + ph.w);
-            residue[j * SIDE + i] += slow;
-            mean += residue[j * SIDE + i];
+            let u = (i as f32) / SIDE;
+            let n4 = periodic_noise(u, v, 4, s1);
+            let n8 = periodic_noise(u, v, 8, s2);
+            let n16 = periodic_noise(u, v, 16, s3);
+            let n32 = periodic_noise(u, v, 32, s4);
+            let m = 0.42 * n4 + 0.30 * n8 + 0.18 * n16 + 0.10 * n32;
+            let f = 0.58 * n4 + 0.28 * n8 + 0.14 * n16;
+            let k = j * SIDE + i;
+            mottle[k] = m;
+            film[k] = f;
+            mottle_mean += m;
+            film_mean += f;
         }
     }
-    mean = mean / (SIDE * SIDE);
-    // The scratches: rubbing arcs 3 to 12 cm long on radii of 6 to 25 cm, and straight
-    // wipes 4 to 16 cm, slightly tilted, shallower.
+    mottle_mean = mottle_mean / (SIDE * SIDE);
+    film_mean = film_mean / (SIDE * SIDE);
+
+    // Soft cloudy organic patches layered into mottle (dust settling unevenly in damp air,
+    // never sharp geometric cloth-wipe rings).
+    for k in st.swirls {
+        let cx = trees::roll(d) * SIDE;
+        let cy = trees::roll(d) * SIDE;
+        let rx = trees::roll_between(d, 12.0, 52.0) * MM;
+        let ry = trees::roll_between(d, 10.0, 44.0) * MM;
+        let ang = trees::roll(d) * TAU;
+        let ca = cos(ang);
+        let sa = sin(ang);
+        let amp = trees::roll_between(d, -0.14, 0.22);
+        let reach = max(rx, ry) * 1.6;
+        let i0 = floor(cx - reach) as i64;
+        let j0 = floor(cy - reach) as i64;
+        let n = (2.0 * reach) as i64 + 2;
+        for dj in n {
+            for di in n {
+                let dx = (i0 + di) + 0.5 - cx;
+                let dy = (j0 + dj) + 0.5 - cy;
+                let lx = (dx * ca + dy * sa) / rx;
+                let ly = (-dx * sa + dy * ca) / ry;
+                let r2 = lx * lx + ly * ly;
+                guard r2 < 2.5 else { continue; }
+                let g = exp(-1.8 * r2);
+                let idx = wrapped(i0 + di, j0 + dj);
+                mottle[idx] += amp * g;
+                film[idx] += 0.35 * amp * g;
+            }
+        }
+    }
+
+    // 2. Fine organic dust specks & micro-particulate (G): varied soft grains 0.4–2.2 mm
+    // across, concentrated lightly across the tile and revealed strongly near putty edges
+    // and corners in ROOM_GLASS.
+    let speck_count = 3600;
+    for k in speck_count {
+        let cx = trees::roll(d) * SIDE;
+        let cy = trees::roll(d) * SIDE;
+        // Most specks tiny (0.5–1.1 px radius), a few softer dust motes up to 2.8 px.
+        let big = trees::roll(d);
+        let rad = if big > 0.88 { trees::roll_between(d, 1.5, 2.8) } else { trees::roll_between(d, 0.55, 1.25) };
+        let strength = trees::roll_between(d, 0.18, 0.85) * (if big > 0.88 { 0.75 } else { 1.0 });
+        let reach = ceil(rad * 1.8) as i64;
+        let i0 = floor(cx) as i64;
+        let j0 = floor(cy) as i64;
+        for dj in -reach..(reach + 1) {
+            for di in -reach..(reach + 1) {
+                let dx = (i0 + di) + 0.5 - cx;
+                let dy = (j0 + dj) + 0.5 - cy;
+                let r2 = (dx * dx + dy * dy) / (rad * rad);
+                guard r2 < 3.0 else { continue; }
+                let g = exp(-1.6 * r2) * strength;
+                let idx = wrapped(i0 + di, j0 + dj);
+                specks[idx] = clamp(specks[idx] + g, 0.0, 1.0);
+            }
+        }
+    }
+
+    // 3. Ultra-sparse, short, very faint organic age micro-wisps (B): never bright modern
+    // wiping arcs, just the occasional hair-thin organic lint/age wisp as in ref-putty-macro.
     for k in st.arcs {
-        let r = trees::roll_between(d, 60.0, 250.0) * MM;
+        let r = trees::roll_between(d, 18.0, 90.0) * MM;
         let c = float2 { trees::roll(d) * SIDE, trees::roll(d) * SIDE };
         let a0 = trees::roll(d) * TAU;
-        let length = trees::roll_between(d, 30.0, 120.0) * MM;
-        let deep = trees::roll_between(d, 0.3, 1.0);
+        let length = trees::roll_between(d, 6.0, 24.0) * MM;
+        let deep = trees::roll_between(d, 0.06, 0.22);
         let steps = (length * 2.0) as i64 + 2;
         for n in steps {
-            let a = a0 + length / r * n / (steps - 1);
+            let f = (n as f32) / (steps - 1);
+            let taper = sin(PI * f);
+            let a = a0 + length / r * f;
             let p = c + float2 { cos(a), sin(a) } * r;
-            scratch_at(dir, depth, p, float2 { -sin(a), cos(a) }, deep, c, r);
+            wisp_at(wisps, p, deep * taper);
         }
     }
     for k in st.wipes {
         let p0 = float2 { trees::roll(d) * SIDE, trees::roll(d) * SIDE };
-        let length = trees::roll_between(d, 40.0, 160.0) * MM;
-        let t = normalize(float2 { 1.0, trees::roll_between(d, -0.05, 0.05) });
-        let deep = trees::roll_between(d, 0.2, 0.6);
+        let length = trees::roll_between(d, 8.0, 28.0) * MM;
+        let ang = trees::roll(d) * TAU;
+        let t = float2 { cos(ang), sin(ang) };
+        let deep = trees::roll_between(d, 0.05, 0.16);
         let steps = (length * 2.0) as i64 + 2;
         for n in steps {
-            let p = p0 + t * (length * n / (steps - 1));
-            scratch_at(dir, depth, p, t, deep, float2 { 0.0, 0.0 }, 0.0);
+            let f = (n as f32) / (steps - 1);
+            let taper = sin(PI * f);
+            let p = p0 + t * (length * f);
+            wisp_at(wisps, p, deep * taper);
         }
     }
+
+    // Re-centre mottle and film to 0.5 mean so the tile's average is stable across seeds.
+    var m_sum: f32 = 0.0;
+    var f_sum: f32 = 0.0;
+    for i in SIDE * SIDE {
+        m_sum += mottle[i];
+        f_sum += film[i];
+    }
+    let m_off = 0.5 - m_sum / (SIDE * SIDE);
+    let f_off = 0.5 - f_sum / (SIDE * SIDE);
+
     var texel: float4[>..] = [];
     texel.resize(SIDE * SIDE, float4_0);
     for i in SIDE * SIDE {
-        let t = dir[i];
-        let deep = depth[i];
-        texel[i] = float4 { deep * (t.x * t.x - t.y * t.y), deep * 2.0 * t.x * t.y, deep, residue[i] - mean + 0.5 };
+        texel[i] = float4 {
+            clamp(mottle[i] + m_off, 0.0, 1.0),
+            clamp(specks[i], 0.0, 1.0),
+            clamp(wisps[i], 0.0, 1.0),
+            clamp(film[i] + f_off, 0.0, 1.0),
+        };
     }
     out.clear();
     out.resize(bytes(), 0);
@@ -113,19 +221,18 @@ fn make(seed: u64, st: Strokes, out: u8[>..]&) {
     for level in MIPS {
         let w = SIDE >> level;
         if level > 0 {
-            // Each texel the mean of four of the level above, in place.
             let up = w * 2;
             for y in w {
                 for x in w {
-                    texel[y * w + x] = (texel[2 * y * up + 2 * x] + texel[2 * y * up + 2 * x + 1] + texel[(2 * y + 1) * up + 2 * x]
-                                        + texel[(2 * y + 1) * up + 2 * x + 1]) * 0.25;
+                    texel[y * w + x] = (texel[2 * y * up + 2 * x] + texel[2 * y * up + 2 * x + 1]
+                                        + texel[(2 * y + 1) * up + 2 * x] + texel[(2 * y + 1) * up + 2 * x + 1]) * 0.25;
                 }
             }
         }
         for i in w * w {
             let v = texel[i];
-            out[at + 4 * i] = byte(0.5 + 0.5 * v.x);
-            out[at + 4 * i + 1] = byte(0.5 + 0.5 * v.y);
+            out[at + 4 * i] = byte(v.x);
+            out[at + 4 * i + 1] = byte(v.y);
             out[at + 4 * i + 2] = byte(v.z);
             out[at + 4 * i + 3] = byte(v.w);
         }
@@ -138,75 +245,33 @@ fn byte(x: f32) -> u8 { (clamp(x, 0.0, 1.0) * 255.0 + 0.5) as u8 }
 // The texel (i, j) wrapped onto the tile.
 fn wrapped(i: i64, j: i64) -> i64 { (j % SIDE) * SIDE + i % SIDE }
 
-// A scratch's point p with its direction t (texels): the texels round it covered as a
-// hairline a texel wide, the deepest kept with its direction. With r > 0 the distance is to the arc's
-// circle round c (exact across the hairline), else to the line through p along t.
-fn scratch_at(dir: float2[>..]&, depth: f32[>..]&, p: float2, t: float2, deep: f32, c: float2, r: f32) {
+fn wisp_at(wisps: f32[>..]&, p: float2, deep: f32) {
     let i0 = floor(p.x) as i64;
     let j0 = floor(p.y) as i64;
     for dj in -1..2 {
         for di in -1..2 {
             let q = float2 { (i0 + di) + 0.5, (j0 + dj) + 0.5 };
-            let off = q - p;
-            let dist = if r > 0.0 { abs(length(q - c) - r) } else { abs(off.x * t.y - off.y * t.x) };
-            let cover = clamp(1.0 - dist / 0.7, 0.0, 1.0) * deep;
+            let dist = length(q - p);
+            let cover = clamp(1.0 - dist / 0.85, 0.0, 1.0) * deep;
             guard cover > 0.0 else { continue; }
             let k = wrapped(i0 + di, j0 + dj);
-            if cover > depth[k] {
-                depth[k] = cover;
-                dir[k] = t;
-            }
+            if cover > wisps[k] { wisps[k] = cover; }
         }
     }
 }
 
-// One wipe of the cloth: an arc band round c, radius r, from a0 over span radians, band
-// texels wide (MM a millimetre); inside it the film thinner, in streaks along the stroke (their phase), along
-// its edges soft ridges of residue, the outer twice the inner.
-fn swirl(residue: f32[>..]&, c: float2, r: f32, a0: f32, span: f32, band: f32, phase: f32) {
-    let reach = r + 0.5 * band + 12.0 * MM;
-    let i0 = floor(c.x - reach) as i64;
-    let j0 = floor(c.y - reach) as i64;
-    let n = (2.0 * reach) as i64 + 2;
-    for dj in n {
-        for di in n {
-            let q = float2 { (i0 + di) + 0.5 - c.x, (j0 + dj) + 0.5 - c.y };
-            let a = atan2(q.y, q.x) - a0;
-            let turn = a - TAU * floor(a / TAU);
-            // Faded in and out over a fifth of a radian at the arc's ends.
-            let ends = clamp(min(turn, span - turn) / 0.2, 0.0, 1.0);
-            guard ends > 0.0 else { continue; }
-            let out = length(q) - r;
-            let off = abs(out) - 0.5 * band;
-            let mm = off / MM;
-            let ridge = exp(-(mm * mm) / 100.0) * (if out > 0.0 { 0.1 } else { 0.05 });
-            let inside = clamp(-mm / 8.0, 0.0, 1.0);
-            let streaks = 0.5 + 0.5 * sin(1.3 * out / MM + phase + 2.0 * sin(0.21 * out / MM + phase));
-            let k = wrapped(i0 + di, j0 + dj);
-            residue[k] = residue[k] * (1.0 - (0.15 + 0.1 * streaks) * inside * ends) + ridge * ends;
-        }
-    }
-}
-
-// What a pane shows of the tile seen toward the sun, for the previews (the tuner's
-// --dump-glass-tile): the glints of its scratches and its film's haze at texel (i, j) of a
-// pane a metre and a half from the eye, the sun's image at sun (texels from the pane's
-// middle, behind it), sun_up the sun's elevation's tangent; film and glint the strengths.
-fn lit_at(tile: u8[>..]&, i: i64, j: i64, w: i64, h: i64, sun: float2, film: f32, glint: f32) -> f32 {
+// Preview helper for tools/light_tune.goose --dump-glass-tile: organic film, fine dust
+// specks, and sparse micro-wisps illuminated forward by the sun.
+fn lit_at(tile: u8[>..]&, i: i64, j: i64, w: i64, h: i64, sun: float2, film_k: f32, glint_k: f32) -> f32 {
     let k = wrapped(i, j) * 4;
-    let c2:    f32 = tile[k] / 127.5 - 1.0;
-    let s2:    f32 = tile[k + 1] / 127.5 - 1.0;
-    let deep:  f32 = tile[k + 2] / 255.0;
-    let thick: f32 = tile[k + 3] / 255.0;
-    let eye:   f32 = 1500.0 * MM;
+    let mottle: f32 = tile[k] / 255.0;
+    let speck:  f32 = tile[k + 1] / 255.0;
+    let wisp:   f32 = tile[k + 2] / 255.0;
+    let thick:  f32 = tile[k + 3] / 255.0;
+    let eye:    f32 = 1500.0 * MM;
     let v = normalize(float3 { i - 0.5 * w, j - 0.5 * h, -eye });
     let l = normalize(float3 { sun.x / eye, sun.y / eye, 1.0 });
-    // The groove's direction from its doubled angle.
-    let half = 0.5 * atan2(s2, c2);
-    let t = float2 { cos(half), sin(half) };
-    let s = t.x * (l.x + v.x) + t.y * (l.y + v.y);
-    let g = exp(-(s / 0.02) * (s / 0.02)) * deep;
     let from_sun = acos(clamp(-(v.x * l.x + v.y * l.y + v.z * l.z), -1.0, 1.0));
     let lobe = exp(-from_sun / 0.25);
-    return (glint * g + film * thick) * lobe;
+    return (film_k * (0.6 * thick + 0.4 * mottle) + glint_k * (0.25 * speck + 0.15 * wisp)) * lobe;
 }
