@@ -72,6 +72,26 @@ cavity's depth limited by the door's face.
 
 Page: `build/notes/door-handle/index.html`.
 
+## The lever's halo (2026-12-01)
+
+The user: a pale yellow band round the lever's silhouette in the game, none in Cycles. Measured
+at the side view (`--light physical`), each term of ROOM_FRAG's colour drawn alone on the brass
+(scratch debug outputs through `--window-metal`'s third value, not kept): only the environment
+term (`hardware_seen`, the branch outside a niche, `refl_seen`) carried the band, 1.35 times the
+lever's middle; base and specular, Fresnel, specular occlusion (1), the widened lobe, the
+back-facing normals (a few pixels) and a horizon fade (rim 1.24 → 1.23) did not. The band is
+exactly the pixels whose ray meets the room's box within 0.2 m toward the hall wall: the map's
+lit door just behind the handle, where Cycles' rays meet the lever's neck, the boss and plate
+and the door in their shade. The silhouette band (5 px) over the lever's middle, linear (the
+tuner's `--tone-probe`, Cycles' combined): game 1.24, Cycles 0.68; the door over the lever's
+middle 1.9 in both.
+
+Fix: `hardware_seen` dims the map's light on a ray that meets its own wall, by 0.65
+(`HARDWARE_WALL_SHADE`) within 3 cm, fading out by 30 cm. Band over middle 1.24 → 0.96. The
+window grip's view: 10 pixels change by over 8 levels (a corner of other hardware at the frame's
+edge); the niche view byte-identical, the window's hardware taking the niche branch. The doors'
+hinges, on the same branch, take it too. Without `--light physical` (niche_seen) unchanged.
+
 ## Open
 
 - The material's tone is the shared one: in the game the escutcheon reads pale and grey-green

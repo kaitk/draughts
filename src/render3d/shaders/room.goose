@@ -524,6 +524,9 @@ let ROOM_FRAG = """
     const float HANDLE_BLOCK_ROWS = 512.0;
     const float HANDLE_SLOPE = 2.0;
     const float HANDLE_RUB = 0.8;
+    // How much of the map's light a hardware ray keeps that meets its own wall close by
+    // (hardware_seen): the rest the hardware's own parts and their shade, as Cycles has them.
+    const float HARDWARE_WALL_SHADE = 0.65;
     // The table's base (mesh::table_base): its column's mean radius, and a leg's curve
     // from its root over the knee to the scroll's foot, out from the axis and up from the
     // floor (world units, mesh::LEG's and SCROLL_MID's), its half thickness.
@@ -1203,6 +1206,15 @@ let ROOM_FRAG = """
         if (shell.x < 0.5 || deep <= 0.0 || abs(along - mid) >= half_w * metre) {
             niche_ref = irr;
             vec3 room_c = refl_seen(p, dom, max(alpha, 0.10));
+            // A ray back to the wall the hardware stands on meets it within a hand's breadth,
+            // where Cycles' rays meet the hardware's own neck, boss and plate and the wall in
+            // their shade; the map holds the lit wall there (the doors' lever's rim read 1.24
+            // times its middle against Cycles' 0.68, task 135). Dimmed by how near it meets.
+            vec3 lr = vec3(dot(dom.xz, axes.xy), dom.y, dot(dom.xz, axes.zw));
+            float tx = abs(lr.x) < 1e-4 ? 1e6 : ((lr.x > 0.0 ? room_box.y : room_box.x) - lp.x) / lr.x;
+            float tz = abs(lr.z) < 1e-4 ? 1e6 : ((lr.z > 0.0 ? room_box.w : room_box.z) - lp.z) / lr.z;
+            float near_wall = 1.0 - smoothstep(0.03, 0.3, min(tx, tz) / metre);
+            room_c *= 1.0 - HARDWARE_WALL_SHADE * near_wall;
             return mix(room_c, irr, clamp(mat_rough * mat_rough * 0.65, 0.0, 0.55));
         }
         float d_out = dot(dom.xz, nw);
