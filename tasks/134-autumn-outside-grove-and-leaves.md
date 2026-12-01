@@ -109,11 +109,39 @@ at +34° about 35 m, two Norway spruces at +23° and +27° about 46-52 m) and go
 85-95 m toward the lake; about 4 trees at +7° to +13°, 90 m, closing the water on the right.
 The water shows only from about -17° to -2°.
 
-Next: the user marks the woods, the shoreline and the trees on
-`build/notes/park-plan/park-base.png`; then the layout from it, with cheap instanced copies
-for the back rows, a Norway spruce among the baked species, impostors that look like the
-reference's trees, and the far tree line and the woods behind the impostors as billboards
-re-rendered per season.
+The user's marked plan and the agreed layout (2026-12-01; all local in
+`build/notes/park-plan/`: `park-sketch-user.png`, `park-plan2.png`, the panorama
+`park-pano-fields.png`, and `layout.py`, `common.py`, `plan2.py`, `pano.py` writing and
+drawing `layout.json`):
+
+- The reference fits the window view as an 88° picture centred on the oak (f 790 px at
+  1536 wide), its edges at -38° and +50°; the 70° reading above was wrong. With it the
+  sketch's right side matches the picture within 1° (the spruces at 37° and 42°, the two tall
+  trees at 40° and 46°, the lone broadleaf at 30°). The left wood, its bushes and its shore
+  are turned up to 7° toward the lake, so its front row runs from -35° to -17°; the near
+  shore's tree is at -6°.
+- About 40 broadleaves, 2 Norway spruces and 2 tall trees (lime or ash by the crown, not
+  aspen) in the two woods, with bushes along both shores. The woods are full near the lake
+  and thin in clumps into fields from about 38° to 70°. Past them: copses, single trees, and
+  a horizon forest strip about 900 m out.
+- The lake runs back to the far shore's forest, 280 m out straight behind it and coming in
+  to about 120 m at ±45°, where the side woods meet it (`110 + 170 cos⁸ az`). The forest
+  behind the lake stays forest.
+- Limes in alleys along the road off the picture, every 9 m, 4.5 m either side of the road's
+  middle, crowns from about half their height; the one tree on the house's side is the
+  first of them. The road 7 m wide; the woods' trees 25-30 m tall.
+- From the chair (eye 2.2 m above the lawn) the windows show only -41° to -33°, 2° to 23°
+  and 51° to 53°, and the sill hides the lawn nearer than about 24 m. The road and lake are
+  thin there: about a degree of water even with the deeper lake.
+- Left for later, with the manor's surroundings and rough shape as a whole: the house's side
+  of the road (a line of maples along the facade, a gravel walk as in `garden-facade-01`,
+  and where the fields begin there). It stays lawn up to the alley for now.
+
+Next: the scene from that layout: the far shore's curve, the deeper lake, the wider road
+and the woods' outlines; impostors for the trees in front and on the shores (they stand in
+front of the water and reflect), with cheap instanced copies for the back rows and a Norway
+spruce, lime and ash among the baked species; then the forest behind them and the fields as
+billboards, all baked from the same trees once per season.
 
 ## Acceptance criteria
 
