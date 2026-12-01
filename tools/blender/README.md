@@ -155,6 +155,13 @@ Blender -b --python-exit-code 1 --python tools/blender/scene.py -- --exposure 3.
 
 `scene.py` takes the tuner's `--plan-eye`, `--plan-at` and `--fov` in place of a named view.
 
+The doors' handle (task 135) is on the same metal. Its relief (the palmettes, the rim's inner
+bead, the screws' slots) is `handle_relief.ppm`, written by the exporter from the game's own
+bake (`room_shell::handle_relief_block`) with its mapping in `scene.json`'s
+`gloss.handle_relief`; `brass.py` reads it by the vertices' uv as a tangent normal map and its
+height into the wear, and turns the keyhole's cavity (its vertices' occlusion under 0.1) black.
+The view `door-handle` frames it.
+
 ## Left to do
 
 - The procedural surfaces still flat: the limewash (`plaster_tone.png`), the limestone

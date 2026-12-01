@@ -614,6 +614,22 @@ fn brass_tile(out_dir: const u8[:]) {
     print("wrote ", out_dir, "/brass_tile.ppm");
 }
 
+// The doors' handle's relief (room_shell::handle_relief_block) over the escutcheon's whole length
+// as handle_relief.ppm: the slopes along x and y in r and g, the height in b (brass.py reads it
+// by the vertices' uv, as ROOM_FRAG reads the atlas).
+fn handle_relief(out_dir: const u8[:]) {
+    let w = room_shell::HANDLE_COLS;
+    let h = room_shell::HANDLE_EXPORT_ROWS;
+    var px: u8[>..] = [];
+    px.resize(4 * w * h, 0);
+    room_shell::handle_relief_block(px, 0, w, w, h, 0.5 * room_shell::HANDLE_EXPORT_SPAN, room_shell::HANDLE_EXPORT_SPAN);
+    var out: u8[>..] = [];
+    format(out, "P6\n", w, " ", h, "\n255\n");
+    for i in w * h { out.append([px[4 * i], px[4 * i + 1], px[4 * i + 2]]); }
+    guard write_file(str(out_dir, "/handle_relief.ppm")[..], out[..]) else { abort("could not write handle_relief.ppm"); }
+    print("wrote ", out_dir, "/handle_relief.ppm");
+}
+
 fn put4(out: u8[>..]&, v: float4) { format(out, "[", v.x, ", ", v.y, ", ", v.z, ", ", v.w, "]"); }
 
 fn main() {
@@ -636,6 +652,7 @@ fn main() {
     room_shell::LIBRARY.table = table_at;
     guard make_dir(out_dir) else { abort(str("could not make ", out_dir)); }
     if room_shell::box_window_on { brass_tile(out_dir); }
+    handle_relief(out_dir);
 
     // The room as the tuner lights it (room_scene::light_of).
     let r = rooms::AUTUMN;
@@ -769,6 +786,11 @@ fn main() {
     put4(j, room_shell::WINDOW_METAL);
     format(j, ",\n    \"window_metal_look\": ");
     put4(j, room_shell::window_metal);
+    // The handle's relief: its uv's offset, the picture's half width and span (mm), the slopes'
+    // and the height's full scale, how much the height rubs the brass.
+    format(j, ",\n    \"handle_relief\": [", room_shell::HANDLE_UV0, ", ", room_shell::HANDLE_HALF_X, ", ",
+           room_shell::HANDLE_EXPORT_SPAN, ", ", room_shell::HANDLE_SLOPE, ", ", room_shell::HANDLE_RELIEF_H, ", ",
+           room_shell::HANDLE_RUB, "]");
     format(j, ",\n    \"table_top_rough\": ", t.wood.w, ",\n    \"table_coat\": ");
     put4(j, t.coat);
     format(j, ",\n    \"table_polish\": ");

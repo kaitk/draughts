@@ -959,7 +959,8 @@ a pixel, each tile tilted up to 1.2° and rolled over toward its joints within 1
 glaze pooled darker in a band inside the roll, its value and hue a little its own. So the
 windows' reflection breaks tile by tile. The rosettes, the palmettes and the crest's faces
 take their slopes from a small relief atlas made at startup (`room_shell::stove_relief`,
-256 × 256 RGBA8 with five mips), the glaze darker in their hollows. The room's baked light
+256 × 256 RGBA8 with five mips, the doors' handle's relief in the 512 rows below it), the
+glaze darker in their hollows. The room's baked light
 sees the stove as its pale albedo on the two walls behind it (`room_light::STOVE_ALBEDO`).
 The light tuner's `--stove off` leaves the stove out.
 
@@ -1003,9 +1004,13 @@ Each window's reveals hold a pair of working shutters folded flat
 three brass knuckles at the lining, a plain back leaf behind it on two more, the 58 mm
 stack outside the daylight, the middle window's right pair standing 14° ajar. Each door's
 two leaves hang 1.5 cm behind the wall's face in a rebate, 4 cm thick with 3 mm joints,
-the right leaf with a meeting bead and a lever on a long escutcheon, three knuckles a
-leaf on the outer jambs (`shell_mesh::door`). They are part of the shell's one mesh, in
-its paint and the curtains' brass; the hinges are lathed (`shell_mesh::lathe`), the bead
+the right leaf with a meeting bead and the brass lever furniture, three knuckles a
+leaf on the outer jambs (`shell_mesh::door`). The furniture (`room_shell::door_handle`)
+is a long escutcheon with arched ends and a raised rim, a stepped boss, a turned lever
+with collars, a pear-shaped grip and a finial, domed screws, and a keyhole through an
+oval surround into a dark cavity; its palmettes, the rim's inner bead and the screws'
+slots are a relief map in the stove's atlas, read by the vertices' uv. They are part of
+the shell's one mesh, in its paint and the windows' hardware's metal; the hinges are lathed (`shell_mesh::lathe`), the bead
 swept upright, their normals smoothed as the mouldings' are. The baked light sees the
 stack's face in front of the lining and the niche's opening narrowed to the stacks'
 front edges (`room_light::open_half`). The wainscot's cap returns 1.5 cm into each reveal, its

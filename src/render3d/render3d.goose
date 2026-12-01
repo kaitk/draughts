@@ -533,7 +533,7 @@ struct Gpu {
     rug_off: bool,
     // The chairs' tapestry (put_tapestry), put with the room's masks.
     tapestry_map: Texture,
-    // The stove's relief atlas (room_shell::stove_relief), RGBA8 with its mips, put with the
+    // The stove's and the doors' handle's relief atlas (room_shell::stove_relief), RGBA8 with its mips, put with the
     // room's masks.
     stove_relief: Texture,
     // The quiet paint's relief tile (room_shell::relief_tile), RGBA8 with its mips, made
@@ -2271,7 +2271,7 @@ fn put_paper<O>(o: O&, g: Gpu&) {
     g.tapestry_map = put_tapestry(o);
     var relief: u8[>..] = [];
     room_shell::stove_relief(relief);
-    g.stove_relief = put_rgba(o, relief, room_shell::STOVE_RELIEF_SIDE, room_shell::STOVE_RELIEF_SIDE, room_shell::STOVE_RELIEF_MIPS);
+    g.stove_relief = put_rgba(o, relief, room_shell::STOVE_RELIEF_SIDE, room_shell::RELIEF_ROWS, room_shell::STOVE_RELIEF_MIPS);
     let t0 = clock();
     var px: u8[>..] = [];
     room_shell::relief_tile(px);

@@ -1,7 +1,8 @@
 // The stove's relief (option A of build/notes/stove/): a small height atlas made once at
 // startup, as the paint's relief tile is: the frieze's palmette tile (0.22 × 0.16 m, rows 0
 // to PALMETTE_ROWS, its top first), which the crest's plates take too, and the waist's
-// rosette tile (0.22 × 0.08 m, the rows after). Stored RGBA8: R and G the height's slopes
+// rosette tile (0.22 × 0.08 m, the rows after); below them, from row STOVE_RELIEF_SIDE, the
+// doors' handle (door_handle.goose's handle_relief_block). Stored RGBA8: R and G the height's slopes
 // across and up the tile (metres a metre, STOVE_SLOPE full scale, 128 flat), B the height
 // (STOVE_RELIEF_H at 255), A 255. ROOM_FRAG's glaze turns its normal by the slopes and pools
 // the glaze in the hollows.
@@ -12,6 +13,8 @@ import math;
 
 let STOVE_RELIEF_SIDE = 256;
 let STOVE_RELIEF_MIPS = 5;
+// The atlas's rows: the stove's, then the handle's.
+let RELIEF_ROWS = 768;
 let PALMETTE_ROWS = 176;
 let STOVE_SLOPE:    f32 = 1.5;
 let STOVE_RELIEF_H: f32 = 0.0035;
@@ -67,9 +70,7 @@ fn relief_byte(v: f32) -> u8 { clamp(v * 127.0 + 128.0, 0.0, 255.0) as u8 }
 // The atlas's top level into px, sized for its mips (render3d::put_rgba makes them).
 fn stove_relief(px: u8[>..]&) {
     let n = STOVE_RELIEF_SIDE;
-    var total = 0;
-    for level in STOVE_RELIEF_MIPS { total += 4 * (n >> level) * (n >> level); }
-    px.resize(total, 0);
+    px.resize(stove_relief_bytes(), 0);
     for row in n {
         let palmette = row < PALMETTE_ROWS;
         let rows = if palmette { PALMETTE_ROWS } else { n - PALMETTE_ROWS };
@@ -99,10 +100,13 @@ fn stove_relief(px: u8[>..]&) {
             px[at + 3] = 255;
         }
     }
+    let handle = 4 * n * n;
+    handle_relief_block(px, handle, n, HANDLE_COLS, HANDLE_ROWS, HANDLE_TOP, HANDLE_SPAN);
+    handle_relief_block(px, handle + 4 * HANDLE_COLS, n, HANDLE_COLS, HANDLE_ROWS, HANDLE_SPLIT, HANDLE_SPAN);
 }
 
 fn stove_relief_bytes() -> i64 {
     var total = 0;
-    for level in STOVE_RELIEF_MIPS { total += 4 * (STOVE_RELIEF_SIDE >> level) * (STOVE_RELIEF_SIDE >> level); }
+    for level in STOVE_RELIEF_MIPS { total += 4 * (STOVE_RELIEF_SIDE >> level) * (RELIEF_ROWS >> level); }
     return total;
 }

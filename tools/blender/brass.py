@@ -120,6 +120,43 @@ def micro_bump(N, tile_dir, uv, strength=0.5):
     return b.outputs["Normal"]
 
 
+def handle_relief(N, relief):
+    # The doors' handle's relief (task 135; the export's handle_relief.ppm and scene.json's
+    # handle_relief), as ROOM_FRAG reads it from the atlas: on the vertices whose uv is past the
+    # offset (mm on the escutcheon), the slopes along the uv's u and v turn the normal (a tangent
+    # normal map on the uv's tangents), and the height rubs the wear. Returns the normal and the
+    # wear to add (0 off the handle).
+    path, (uv0, half_x, span, slope, _height, rub) = relief
+    uv = N.new("ShaderNodeUVMap")
+    sep = N.new("ShaderNodeSeparateXYZ")
+    N.link(uv.outputs["UV"], sep.inputs[0])
+    on = N.math("GREATER_THAN", sep.outputs[0], 0.5 * uv0)
+    u = N.math("DIVIDE", N.math("ADD", N.math("SUBTRACT", sep.outputs[0], uv0), half_x), 2.0 * half_x)
+    v = N.math("DIVIDE", N.math("ADD", N.math("SUBTRACT", sep.outputs[1], uv0), 0.5 * span), span)
+    at = N.new("ShaderNodeCombineXYZ")
+    N.link(u, at.inputs[0])
+    N.link(v, at.inputs[1])
+    img = N.new("ShaderNodeTexImage", interpolation="Linear", extension="EXTEND")
+    img.image = tile_image(path)
+    N.link(at.outputs[0], img.inputs["Vector"])
+    rgb = N.new("ShaderNodeSeparateColor")
+    N.link(img.outputs["Color"], rgb.inputs[0])
+    # The picture's bytes as written (Blender keeps a float picture as given, linear data).
+    sx = N.math("MULTIPLY", N.math("SUBTRACT", N.math("MULTIPLY", rgb.outputs[0], 255.0 / 127.0), 128.0 / 127.0), slope)
+    sy = N.math("MULTIPLY", N.math("SUBTRACT", N.math("MULTIPLY", rgb.outputs[1], 255.0 / 127.0), 128.0 / 127.0), slope)
+    h = N.math("SUBTRACT", N.math("MULTIPLY", rgb.outputs[2], 255.0 / 127.0), 128.0 / 127.0)
+    # The tangent normal (-sx, -sy, 1), normalised, encoded for the Normal Map node.
+    inv = N.math("INVERSE_SQRT", N.math("ADD", N.math("ADD", N.math("MULTIPLY", sx, sx), N.math("MULTIPLY", sy, sy)), 1.0))
+    enc = N.new("ShaderNodeCombineColor")
+    for i, t in enumerate((N.math("MULTIPLY", sx, -1.0), N.math("MULTIPLY", sy, -1.0), 1.0)):
+        c = N.math("MULTIPLY", t, inv) if not isinstance(t, float) else inv
+        N.link(N.math("ADD", N.math("MULTIPLY", c, 0.5), 0.5), enc.inputs[i])
+    nm = N.new("ShaderNodeNormalMap")
+    N.link(enc.outputs[0], nm.inputs["Color"])
+    N.link(on, nm.inputs["Strength"])
+    return nm.outputs["Normal"], N.math("MULTIPLY", N.math("MULTIPLY", h, rub), on)
+
+
 def principled(name):
     m = bpy.data.materials.new(name)
     nt = m.node_tree
@@ -144,21 +181,24 @@ def clean_brass(name, micro_dir=None):
     return m
 
 
-def flat_metal(name, colour, rough):
-    # Task 127's metal: one colour (linear), no mottling.
+def flat_metal(name, colour, rough, relief=None):
+    # Task 127's metal: one colour (linear), no mottling; the handle's relief if given.
     m, N, b = principled(name)
     b.inputs["Base Color"].default_value = (*colour, 1.0)
     b.inputs["Metallic"].default_value = 1.0
     b.inputs["Roughness"].default_value = rough
+    if relief:
+        N.link(handle_relief(N, relief)[0], b.inputs["Normal"])
     return m
 
 
-def antique_brass(name, level, tile_path, mottle=MOTTLE, rough_add=0.0, micro_dir=None):
+def antique_brass(name, level, tile_path, mottle=MOTTLE, rough_add=0.0, micro_dir=None, relief=None):
     # level 1 to 5, continuous; mottle how much of the colour's mottling shows; rough_add as
     # the tuner's; micro_dir a folder with brass_height.png for the concept's micro-finish
-    # (the game has none: it is under its pixels).
+    # (the game has none: it is under its pixels); relief the doors' handle's (handle_relief).
     exposed_cover, deposit_cover, gain, tint, mean, far, surface = level_at(level)
     m, N, b = principled(name)
+    relief_normal, relief_wear = handle_relief(N, relief) if relief else (None, None)
     tc, uv = coords(N)
     t = N.tile(tile_path, uv)
     sep = N.new("ShaderNodeSeparateColor")
@@ -170,7 +210,10 @@ def antique_brass(name, level, tile_path, mottle=MOTTLE, rough_add=0.0, micro_di
     # The OBJ importer decodes the vertex colour from sRGB: encoded again, the fraction as written
     # (0.07 to 0.45 decoded, above sRGB's linear toe).
     own = N.math("SUBTRACT", N.math("MULTIPLY", N.math("POWER", vsep.outputs[1], 1.0 / 2.4), 1.055), 0.055)
-    wear = N.math("MINIMUM", N.math("MAXIMUM", N.math("DIVIDE", N.math("SUBTRACT", own, 0.5), WEAR_SPAN), -1.0), 1.0)
+    wear = N.math("DIVIDE", N.math("SUBTRACT", own, 0.5), WEAR_SPAN)
+    if relief_wear is not None:
+        wear = N.math("ADD", wear, relief_wear)
+    wear = N.math("MINIMUM", N.math("MAXIMUM", wear, -1.0), 1.0)
     rub = N.math("MAXIMUM", wear, 0.0)
     rank = N.math("ADD", N.math("SUBTRACT", rank, SINK), N.math("MULTIPLY", N.math("MULTIPLY", rub, rub), RUB), clamp=True)
     deposit = N.math("SUBTRACT", 1.0, N.smooth(rank, deposit_cover - EDGE, deposit_cover + EDGE))
@@ -188,7 +231,14 @@ def antique_brass(name, level, tile_path, mottle=MOTTLE, rough_add=0.0, micro_di
     pin["Factor_Float"].default_value = mottle
     pin["A_Color"].default_value = (*mean, 1.0)
     N.link(c, pin["B_Color"])
-    N.link({s.identifier: s for s in mix.outputs}["Result_Color"], b.inputs["Base Color"])
+    colour = {s.identifier: s for s in mix.outputs}["Result_Color"]
+    if relief:
+        # The handle's keyhole: its cavity (the vertices' occlusion under 0.1, decoded from sRGB
+        # by the importer) black as the lock behind it, which the door's face cuts short here.
+        lit = N.smooth(vsep.outputs[0], 0.004, 0.02)
+        colour = N.scale(colour, lit)
+        N.link(N.math("MULTIPLY", lit, 0.5), b.inputs["Specular IOR Level"])
+    N.link(colour, b.inputs["Base Color"])
     N.link(N.weighted((exposed, tarnish, deposit), METAL), b.inputs["Metallic"])
     rough = N.math("ADD", N.weighted((exposed, tarnish, deposit), ROUGH), N.math("MULTIPLY", speckle, SPECKLE_ROUGH))
     rough = N.math("SUBTRACT", rough, N.math("MULTIPLY", rub, 0.05))
@@ -196,4 +246,6 @@ def antique_brass(name, level, tile_path, mottle=MOTTLE, rough_add=0.0, micro_di
     N.link(rough, b.inputs["Roughness"])
     if micro_dir:
         N.link(micro_bump(N, micro_dir, uv), b.inputs["Normal"])
+    elif relief_normal is not None:
+        N.link(relief_normal, b.inputs["Normal"])
     return m
