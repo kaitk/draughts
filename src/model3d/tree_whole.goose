@@ -141,6 +141,9 @@ let OAK_HABIT = Habit {
 // 0 off = legacy CORRECT_YOUNG 0.85 / CORRECT_OLD 0.25; y: young-wood upward correction
 // 0..0.95; z: old-wood upward correction 0..0.95; w: share of Habit.sag kept on level >= 2
 // when gravity > 0).
+// lobe: a waist in Growth.crown_profile's envelope, so the crown reads as lobes, the lower
+// sides bulging under a narrower top (the Norway maple's clubs; x: how deep the waist cuts
+// the width 0..1, 0 off; y: its height as a fraction of the tree's; z: its half-height).
 struct Growth {
     elbows:        float4 = float4 { 0.0, 0.0, 30.0, 50.0 },
     gravity:       f32    = 0.0,
@@ -158,6 +161,7 @@ struct Growth {
     clear:         float4 = float4 { 0.0, 0.0, 0.0, 0.0 },
     climb:         float4 = float4 { 0.0, 0.0, 0.0, 0.0 },
     droop:         float4 = float4 { 0.0, 0.0, 0.0, 0.0 },
+    lobe:          float3 = float3 { 0.0, 0.6, 0.1 },
 }
 
 // The maple's chosen presets (task 117 / 133 review, 2026-11-29): candidate 5 as the
@@ -220,6 +224,7 @@ fn growth_key(g: Growth) -> float2 {
     h = mix_growth4(h, g.clear);
     h = mix_growth4(h, g.climb);
     h = mix_growth4(h, g.droop);
+    h = mix_growth(mix_growth(mix_growth(h, g.lobe.x), g.lobe.y), g.lobe.z);
     return float2 { h >> 40, (h >> 16) & 0xFFFFFF };
 }
 
@@ -603,14 +608,18 @@ fn park_whole(kind: i64, seed: f32) -> Whole {
     h.children[1] = 12;
     h.children[2] = 9;
     h.children[3] = 7;
+    var g = Growth { .. };
+    g.crown_profile = float4 { 1.0, 0.4, 0.45, 0.45 };
+    g.hierarchy = float4 { 0.0, 0.0, 0.0, 0.15 };
+    g.lobe = float3 { 0.22, 0.58, 0.08 };
     return Whole {
         seed:       seed,
         foot:       float3_0,
         height:     height,
         girth:      0.5 * metre,
-        fork:       2.6 * metre,
+        fork:       3.2 * metre,
         leader:     0.25,
-        limbs:      float2 { 70.0, 30.0 },
+        limbs:      float2 { 70.0, 18.0 },
         crown:      float4 { 11.0 * metre, 7.3 * metre, 11.0 * metre, 11.0 * metre },
         middle:     float3 { 0.0, 9.8 * metre, 0.0 },
         house:      -1e6,
@@ -624,6 +633,7 @@ fn park_whole(kind: i64, seed: f32) -> Whole {
         hang_thick: 0.0,
         hang_sag:   0.0,
         habit:      h,
+        growth:     g,
     };
 }
 
@@ -692,7 +702,8 @@ fn profile_width(w: Whole&, y_frac: f32) -> f32 {
     // w below 0: a cone, the width falling as (1 - u) to the power -w (a spruce).
     if cp.w < 0.0 { return pow(max(1.0 - u, 0.0), -cp.w); }
     let rem = max(1.0 - u * u, 0.0);
-    return pow(rem, top_exp);
+    let k = (y_frac - w.growth.lobe.y) / max(w.growth.lobe.z, 0.02);
+    return pow(rem, top_exp) * (1.0 - w.growth.lobe.x * exp(-k * k));
 }
 
 // How far out inside the envelope a point is: 0 at its middle, 1 on its outside.

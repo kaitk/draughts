@@ -464,6 +464,18 @@ a dark foot instead of a striped pole (`img/f2-birch-ref-crop.jpg`, before left;
 cells was too clean: the marks fell under a texel. Outside 61.1 → 61.1 ms, chair 43.4 →
 43.1 ms (one run each).
 
+Follow-up 3, the maple's crown (2026-12-01, the Mac): PARK_MAPLE now grows under
+`Growth.crown_profile` (1, 0.4, 0.45, 0.45: widest at 0.4 of the height, under half full at
+the fork, a round top) with the low limbs' extra reach (`hierarchy.w` 0.15), the fork at
+3.2 m (was 2.6), the highest limbs 18° from upright (was 30°) so the top fills, and a new
+`Growth.lobe` (0.22, 0.58, 0.08): a waist cut into the envelope at 0.58 of the height, so
+the top reads as its own narrower lobe over the lower sides bulging out, the clubs of V87's
+left tree, instead of a dome over a bowl. Five tries (`img/f3-maple-tries.jpg`): the reach
+alone at 0.5 grew a haystack to the ground, then a skirt; the waist with a pointed top a
+pagoda; rounder, steeper-limbed tops filled it. Sheet `img/f3-maple-sheet.jpg`; from the
+window the right woods' maples change subtly (`img/f3-*-ref.jpg`). Outside 61.2 → 61.3 ms,
+chair 43.6 → 43.6 ms (one run each).
+
 ## Acceptance criteria
 
 - [ ] Midground park (12–65 m) shows 12–18 multi-view lit impostors from 4–6 distinct
