@@ -372,15 +372,40 @@ fn paint_panel(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Build
             // The moulding belongs to the rails above and below, their grain along the wall.
             let mould_end = if window { 8 } else { 9 };
             let mat = if k < mould_end && (i == 0 || i == 2) { across } else { up };
-            let base = verts.len as u32;
             let ns: float3[4] = [na, na, nc, nc];
             let ao: f32[4]    = [oa, oa, oc, oc];
             let dd: f32[4]    = [dirt[k], dirt[k], dirt[k + 1], dirt[k + 1]];
-            for j in 4 {
-                verts.push(mesh::Vertex { surfaces::world(b, q[j].x, q[j].y, q[j].z), surfaces::world_normal(b, ns[j]),
-                                          float2 { NO_LINE, dd[j] }, ao[j], mat });
+            if k < mould_end {
+                // Split moulding bands in half so uv.x hits 0 at the 45° corner mitres
+                // (crisp painted mitre hairlines & normal steps around door and shutter cavities).
+                let m01 = lerp(q[0], q[1], 0.5);
+                let m32 = lerp(q[3], q[2], 0.5);
+                let h0 = 0.5 * length(q[1] - q[0]) * k_m;
+                let h1 = 0.5 * length(q[2] - q[3]) * k_m;
+                let hq0: float3[4] = [q[0], m01, m32, q[3]];
+                let hq1: float3[4] = [m01, q[1], q[2], m32];
+                let u0:  f32[4]    = [0.0, h0, h1, 0.0];
+                let u1:  f32[4]    = [h0, 0.0, 0.0, h1];
+                let b0 = verts.len as u32;
+                for j in 4 {
+                    verts.push(mesh::Vertex { surfaces::world(b, hq0[j].x, hq0[j].y, hq0[j].z), surfaces::world_normal(b, ns[j]),
+                                              float2 { u0[j], dd[j] }, ao[j], mat });
+                }
+                indices.append([b0, b0 + 1, b0 + 2, b0, b0 + 2, b0 + 3]);
+                let b1 = verts.len as u32;
+                for j in 4 {
+                    verts.push(mesh::Vertex { surfaces::world(b, hq1[j].x, hq1[j].y, hq1[j].z), surfaces::world_normal(b, ns[j]),
+                                              float2 { u1[j], dd[j] }, ao[j], mat });
+                }
+                indices.append([b1, b1 + 1, b1 + 2, b1, b1 + 2, b1 + 3]);
+            } else {
+                let base = verts.len as u32;
+                for j in 4 {
+                    verts.push(mesh::Vertex { surfaces::world(b, q[j].x, q[j].y, q[j].z), surfaces::world_normal(b, ns[j]),
+                                              float2 { NO_LINE, dd[j] }, ao[j], mat });
+                }
+                indices.append([base, base + 1, base + 2, base, base + 2, base + 3]);
             }
-            indices.append([base, base + 1, base + 2, base, base + 2, base + 3]);
         }
     }
     // The field, cupped: its normals at the sides turned in toward the middle (or out, as

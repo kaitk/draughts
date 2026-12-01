@@ -2442,7 +2442,9 @@ let ROOM_FRAG = """
         vec3 t_along = along > 0.5 ? t_h : t_v;
         vec4 relief = texture(paint_tile, tile_uv);
         vec4 broad = texture(paint_tile, tile_uv * 0.29 + vec2(0.17, 0.43));
-        float strength = abs(paint_quiet.w) * (1.0 - 0.15 * on_window);
+        float sill_top = (1.0 - on_window) * smoothstep(0.70, 0.95, ng.y);
+        float sill_arris = (1.0 - on_window) * smoothstep(0.20, 0.70, ng.y) * smoothstep(0.20, 0.70, abs(dot(ng.xz, axes.zw)));
+        float strength = abs(paint_quiet.w) * (1.0 - 0.15 * on_window) * (1.0 + 0.35 * max(no_screen, sill_top));
         vec2 slope = (relief.xy * 255.0 - 128.0) / 127.0 * RELIEF_SLOPE * strength;
         // Subtle normal step along rail/stile joints so seams catch grazing light instead
         // of reading only as flat painted lines.
@@ -2453,7 +2455,14 @@ let ROOM_FRAG = """
         vec3 j_grad = (cross(j_dy, ng) * j_gx + cross(ng, j_dx) * j_gy) * sign(dot(ng, cross(j_dx, j_dy)));
         float j_len = length(j_grad);
         vec3 j_tilt = (j_len > 1e-7 && joint > 0.01) ? (j_grad / j_len) * (0.35 * joint) : vec3(0.0);
-        n = normalize(n - t_across * slope.x - t_along * slope.y + j_tilt);
+        // Very sparse, sharp-edged micro-wear/chips along moulding quirks, mitres, window trim
+        // edges and the sill's front rounded arris (< 1% area), with a slight paint-edge tilt.
+        float near_edge = max(max(1.0 - smoothstep(0.0, 0.0028 + fw_v, v_uv.y), 1.0 - smoothstep(0.0, 0.0025 + fw_u, v_uv.x)), sill_arris);
+        float wear_noise = relief.z * relief.z * (0.35 + 0.65 * broad.z);
+        float wear_vis = 1.0 - smoothstep(0.0022, 0.008, max(fw_u, fw_v));
+        float micro_wear = smoothstep(0.52, 0.58, wear_noise) * near_edge * wear_vis * 0.72;
+        vec2 chip_tilt = (relief.xy - 0.5) * (0.55 * micro_wear);
+        n = normalize(n - t_across * (slope.x + chip_tilt.x) - t_along * (slope.y + chip_tilt.y) + j_tilt);
         float spread = relief.w * RELIEF_SLOPE * strength;
         // Organic dust and grime in quirks, corners and upward-facing ledges, broken up
         // by multi-scale noise rather than a uniform mathematical band.
@@ -2462,23 +2471,20 @@ let ROOM_FRAG = """
         float dirt_reach = paint_quiet.z * dust_patch * ledge;
         float dirt = (1.0 - smoothstep(0.15 * dirt_reach - 0.5 * fw_v, dirt_reach + 0.5 * fw_v, v_uv.y))
                    * (0.45 + 0.55 * broad.z);
-        // Very sparse micro-wear along moulding quirks and joints (< 1% area, faded cleanly
-        // when smaller than a pixel): a hint of warmer muted primer/undercoat.
-        float near_edge = max(1.0 - smoothstep(0.0, 0.0055 + fw_v, v_uv.y), 1.0 - smoothstep(0.0, 0.004 + fw_u, v_uv.x));
-        float wear_noise = relief.z * broad.z;
-        float wear_vis = 1.0 - smoothstep(0.0014, 0.004, max(fw_u, fw_v));
-        float micro_wear = smoothstep(0.58, 0.78, wear_noise) * near_edge * wear_vis * 0.55;
         // Subtle close-up brush/grain micro-shading (fades cleanly via Toksvig mip spread
         // at room distance) plus broad spatial tone mottling (2–4% linear reflectance).
-        float fine_vis = (1.0 - smoothstep(0.15, 0.55, relief.w)) * strength;
-        float brush_tone = ((relief.x - 0.5) * 0.045 - 0.032 * length(slope) / RELIEF_SLOPE) * fine_vis;
-        float tone_mottle = (broad.z - 0.5) * 0.085 + (relief.z - 0.5) * 0.035 + brush_tone;
+        float fine_vis = (1.0 - smoothstep(0.18, 0.68, relief.w)) * strength;
+        float brush_tone = ((relief.x - 0.5) * 0.078 - 0.048 * length(slope) / RELIEF_SLOPE) * fine_vis;
+        float tone_mottle = (broad.z - 0.5) * 0.115 + (relief.z - 0.5) * 0.052 + brush_tone;
         albedo = srgb(paint.rgb) * (1.0 + 0.025 * (tone - 0.5) + tone_mottle);
-        albedo = mix(albedo, albedo * vec3(0.80, 0.71, 0.58), micro_wear);
+        albedo = mix(albedo, albedo * vec3(0.68, 0.56, 0.42), micro_wear);
         albedo *= 1.0 - 0.68 * dirt * (vec3(1.0) - vec3(0.68, 0.62, 0.52));
         albedo *= 1.0 - 0.48 * joint;
-        rough = mix(paint_quiet.x, paint_quiet.y, on_window) + 0.18 * dirt + 0.12 * joint + 0.14 * micro_wear;
-        rough += 0.065 * strength * ((relief.z * 2.0 - 1.0) * 0.55 + (broad.z * 2.0 - 1.0) * 0.45);
+        // Satin timber sill top (level_face, !on_window) reflects the bright window softly
+        // (rough ~0.27 ± 0.08 across brush bands and local polish), matching the sill spec.
+        rough = mix(paint_quiet.x, paint_quiet.y, on_window) - 0.09 * sill_top - 0.03 * sill_arris
+              + 0.18 * dirt + 0.12 * joint + 0.24 * micro_wear;
+        rough += (0.08 + 0.045 * sill_top) * strength * ((relief.z * 2.0 - 1.0) * 0.55 + (broad.z * 2.0 - 1.0) * 0.45);
         rough = sqrt(rough * rough + 2.0 * spread * spread);
     #endif
     #ifdef ROOM_SILL
@@ -2897,8 +2903,9 @@ let ROOM_FRAG = """
     #else
     #ifdef ROOM_PAINT
         // Painted fillets, mouldings and pane bevels turn sharply across 1–2 px strips:
-        // stronger geometric-normal variance keeps highlights from dashing in motion.
-        ar = sqrt(clamp(ar * ar + min(0.6 * (dot(du, du) + dot(dv, dv)), 0.45), 0.0, 1.0));
+        // use geometric-normal variance (dFdx/dFdy of v_normal) so curved fillets stay
+        // shimmer-free without double-counting paint_tile's Toksvig relief on flat sills/shutters.
+        ar = sqrt(clamp(ar * ar + min(0.6 * (dot(nx, nx) + dot(ny, ny)), 0.45), 0.0, 1.0));
     #else
         ar = sqrt(clamp(ar * ar + min(2.0 * variance, 0.3), 0.0, 1.0));
     #endif
@@ -3018,6 +3025,14 @@ let ROOM_FRAG = """
     #endif
     #elif defined(REFL_MAP)
         vec3 env = room_baked.x > 0.5 ? (refl.w > 0.5 ? refl_seen(p, rv, ar_env) : room_wide(v_local, rv)) : sh_eval(rv) * params.z;
+    #ifdef ROOM_PAINT
+        // On the horizontal painted timber sill top, grazing reflections toward the window
+        // catch the bright exterior sky broken up by horizontal brush/grain normal tilts.
+        if (sill_top > 0.01 && room_baked.x > 0.5) {
+            float toward_win = smoothstep(0.05, 0.65, dot(rv.xz, -axes.zw)) * smoothstep(-0.05, 0.45, rv.y);
+            env = mix(env, room_wide(v_local, rv) * (1.0 + 1.2 * toward_win), sill_top * toward_win * 0.65);
+        }
+    #endif
     #else
         vec3 env = room_baked.x > 0.5 ? room_wide(v_local, rv) : sh_eval(rv) * params.z;
     #endif

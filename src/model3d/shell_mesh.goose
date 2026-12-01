@@ -523,8 +523,8 @@ fn sill_slab(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder
     let y1 = o.sill;
     let z1 = SILL_NOSE;
     let r: f32 = 0.006;
-    let mat = paint_mat(0.52, true, true, true);
-    let end_mat = paint_mat(0.50, false, true, true);
+    let mat = paint_mat(0.52, true, false, true);
+    let end_mat = paint_mat(0.50, false, false, true);
     let up = float3 { 0.0, 1.0, 0.0 };
     let dn = float3 { 0.0, -1.0, 0.0 };
     let fr = float3 { 0.0, 0.0, 1.0 };
@@ -672,10 +672,10 @@ fn shutters(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder,
             seed: i64&) {
     let k = m();
     let w = 0.5 * o.width;
-    let paint = paint_mat(0.5, false, true, true);
+    let paint = paint_mat(0.5, false, false, true);
     // The faces toward the room (the panelled face and the front edges) without the screen's
     // occlusion, which crawls on them as the eye moves; the back and the head keep it.
-    let front = paint_mat(0.5, false, true, false);
+    let front = paint_mat(0.5, false, false, false);
     let stack = SHUTTER_FRONT + SHUTTER_BACK;
     let y0 = o.sill + 0.005;
     let y1 = o.sill + o.height - CASE_HEAD;
@@ -708,7 +708,7 @@ fn shutters(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder,
     // The front leaf's face: its stiles' and rails' face at the stack's, the panels sunk in it.
     let face = moved(l, 0.0, (stack * k) - surfaces::FRAME_Z);
     let rows: float2[3] = [float2 { 0.9, 1.62 }, float2 { 1.72, 2.62 }, float2 { 2.72, 3.16 }];
-    painted_quiet(verts, indices, face, 0.0, leaf * k, y0, y1, 0.06, rows[..], SHUTTER_FRONT - j, RIGHT | TOP | BOTTOM, RIGHT, true,
+    painted_quiet(verts, indices, face, 0.0, leaf * k, y0, y1, 0.06, rows[..], SHUTTER_FRONT - j, RIGHT | TOP | BOTTOM, RIGHT, false,
                   1.0, false, seed);
     // The hinges: on the lining at the front leaf's back edge, and between the leaves.
     let mid = 0.5 * (y0 + y1);
