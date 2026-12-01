@@ -157,6 +157,98 @@ front of the water and reflect), with cheap instanced copies for the back rows a
 spruce, lime and ash among the baked species; then the forest behind them and the fields as
 billboards, all baked from the same trees once per season.
 
+Step 1 done (2026-12-01, the Mac): the ground and water from the layout. The tree line is
+the far shore's forest, `110 + 170 cos⁸ az` (`view_out::band_reach`, PARK_FN's
+`park_band_r`), standing in true metres; its picture is laid along the curve's length
+(`park_band_u`, cos⁸ integrated), as many metres a picture's width as on the cylinder it was
+made for, centred on the water at -5° and mirrored past its ends at about -40° and +22°,
+where the side woods hide the seams, so its trees keep their shape at 280 m. The lake runs
+from the layout's shore (PARK_FN's `SHORE`, every 5 m across, from
+`build/notes/park-plan/tables.py`) back to that forest; the woods' near edges (`EDGE_L`,
+`EDGE_R`, the same script) mark a darker leaf-strewn ground under them (`park_woods`: litter,
+the canopy's shade, the sun in flecks), fields past the band; the road 7 m wide, its swept
+middle with it. The tuner's far plane (600 units, some 157 m at the view out's eighth)
+clipped the far shore and the lake past it: OUTSIDE_VERT keeps the far layers just inside
+it, as the mesh orders them, not the depth. From the window the road barely shows at its
+grazing angle; the water shows across the middle until step 2's trees close it.
+
+Step 2 done (2026-12-01): `view_out::GROVE_TREES` holds the layout's 45 trees (all but the
+alleys' limes), written by `build/notes/park-plan/trees.py` farthest first; PARK_FN's
+`CARD` the solitary oak and the same 45 in the same order (46 shadows). Heights: the
+layout's crowns of 16, 20 and 24 m as trees of 24, 26 and 28 m (±1.5), the spruces 27 m,
+the tall trees 31 m, the near shore's lone tree 18 m, smaller in the reference. Broadleaves
+are limes and maples most, an oak or a birch among them by a hash; the spruces and tall
+trees are limes until step 3 bakes their own. All 45 are impostors for now; the back rows
+can become cheaper copies if step 7's numbers ask for it. The water shows from the left
+wood (-17°) to the right wood (18°) beside the oak; the reference's small hazy trees at
+10-18° past the oak aren't in the layout.
+
+Step 3 done (2026-12-01): eight baked species (`trees::PARK_SPECIES`): maple, oak, lime,
+birch, ash (few steep paired limbs, open), Norway spruce, tall lime, and a wider lime. The
+spruce is a cone (`Growth.crown_profile` w below 0 now narrows as `(1 - u)^-w`; its x at 1,
+as at 0.4 its boughs were stubs), its needles a deep blue-green in the bake. The tints moved
+from orange-red toward the reference's gold (lime 0.8, maple 1.0, ash 0.68, oak 1.1).
+`trees.py` deals limes and maples most, ash, then an oak or birch; the spruces their own,
+the two tall trees an ash and a tall lime. The bake: each species a row of four views 512
+texels a side across ±6° at -7° (the room's parallax at 55-120 m), blended two at a time
+in GROVE_FRAG, each drawn at 1024 and box-filtered down (`GROVE_DOWN_FRAG`: the albedo
+averaged with its coverage, the normal and depth the nearest covered texel's); the twigs
+(the wood's ribbons, levels 3-4) baked too, at least 0.7 of a fine texel wide; the bark
+furrowed grey-brown per species. The atlases 2048 × 4096, two RGBA8 (64 MiB and the
+albedo's mips), as much as the 3072 × 2048 of before plus the two more species. Bake 350 ms
+on the Mac for eight species. Left for the fine-tuning: the woods' trunks read pale grey
+(their sky AO comes out near 1); the spruces are more columnar and ragged than the
+reference's broad cones; close up (a 40° lens from 30 m) the ray-march still streaks.
+
+Step 4 done (2026-12-01): with the grove baked, the view out is made again with the far
+trees as cards cut from its atlas in place of the band (`view_out::forest_cards`, `Forest`
+the species' bounds and heights from the bake; `MAT_FOREST`, PARK_FN's `park_forest`):
+the horizon's forest strip at about 900 m (two rows every 9 m over ±85°), the fields past
+the woods (36 places a side from 140 m to 660 m between 40° and 85°, most of them copses of
+4-11 trees), and the far shore's forest along `band_reach`, four rows 6 m apart with trees
+some 6 m along, patches of spruce among the limes and maples. About 1,000 cards, farthest
+first in the mesh; the species' second or third view, mirrored at random; lit flat by the
+sky and the sun through the leaves looking toward it, hazed as the lawn is. The band's
+picture stays for the park without the grove, and still casts the far shore's shadow. The
+band's shade behind its curve now stops at its ends, so the fields past ±64° are lit.
+
+Step 5 done (2026-12-01): the lake mirrors what stands past it (PARK_FN's `park_reflect`):
+the reflected ray from each water pixel tried against the woods' trees (CARD's 45 planes,
+the nearest hit with the grove's albedo lit as the far cards are) and the far shore's
+curve (the band's picture there, hazed for its distance as the cards are), both a few mips
+soft, over the sky's reflection. The ray traced is the true one: the water's 0.04 lift of
+its reflected sky, against a blown-out horizon, sent it over the treetops. Ripples at 0.6
+of before, calm as the reference's water. From the window the strip reads as a soft hazed
+mirror; it is less bright than the reference's, whose sky is clearer and sun lower behind.
+
+Step 6 done (2026-12-01): the grove's species are baked for the season shown
+(`trees::park_in_season`, `render3d::grove_season`, set by the tuner's `--season` and when
+the season changes): autumn as grown; spring's leaves 0.12 on the tint ramp and 0.85 as
+many; summer's at -0.25 (the crown's outside and top still add their turn) and full;
+winter bare but for the spruce. A change of season bakes again, and the view out's forest
+is made again from the new bake (`GroveGpu.bakes`). The grove stays on by default only in
+autumn (`--grove on` for the others); under `--light physical` spring and summer still blow
+out even in the room (the camera is metered for autumn), and the lawn keeps autumn's leaves,
+both for the multi-season work in "Next steps" 4. Shots with `--camera-ev -7`:
+`build/b134/s6/seasons.png` (local).
+
+Step 7, the Mac's part (2026-12-01): the park is timed on screen, as headless shots never
+draw it (`build/b134/onscreen_bench.sh`, `quick_bench.sh`, local; median ms a frame under
+the quiet lock, the user's 5K screen, `--light physical --season autumn --woods ours`):
+
+| View | before task 134 (90567986) | steps 1-6 | grove off | after step 7 |
+|---|---|---|---|---|
+| outside (`--plan-eye 4.5,7.4,1.6 --plan-at 4.5,40,2.6 --fov 70`) | 39 | 119 | 9 | 59 |
+| chair (`--view table-window`) | 35 | 49 | 19 | 42 |
+
+The impostors' march was most of it: 24 steps cost three times as much over 45 trees. Now
+10 steps, with the coarsest mip read first along the chord to skip the sky round a crown
+(`grove_any`; 77 → 68), and the 17 trees past 95 m are the forest's cards instead of
+impostors (`view_out::GROVE_CARD_M`; 68 → 59), keeping their shadows and reflections.
+Blending the two views only halfway between them saved nothing (61) and was left out.
+The tablet wasn't attached: its numbers (`tools/perf/tablet_room_bench.py`, the chair's
+view and the walk's look out) are still to take.
+
 ## Acceptance criteria
 
 - [ ] Midground park (12–65 m) shows 12–18 multi-view lit impostors from 4–6 distinct

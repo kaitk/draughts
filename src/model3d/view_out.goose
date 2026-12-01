@@ -16,6 +16,9 @@ let MAT_OAK:  f32 = 14.0;
 // MAT_CARD up, one material each so the shader finds its tint and place.
 let MAT_LAWN: f32 = 15.0;
 let MAT_CARD: f32 = 16.0;
+// The forest behind the lake, the fields' copses and the horizon's strip (task 134 step 4),
+// cards cut from the grove's atlas (PARK_FN's park_forest), past the cards' materials.
+let MAT_FOREST: f32 = 40.0;
 
 // The lawn a metre under the floor (task 109).
 let LAWN_Y: f32 = surfaces::FLOOR_Y - surfaces::METRE;
@@ -24,26 +27,27 @@ let LAWN_Y: f32 = surfaces::FLOOR_Y - surfaces::METRE;
 let SKY_COLUMNS = 32;
 let SKY_ROWS = 12;
 
-// The tree line: a cylinder BAND_M round the middle window over ±BAND_AZ degrees (flatter
-// with the park, band_reach), its picture's rows linear in height from BAND_LOW to
-// BAND_TOP metres over the lawn (the baker's outside.txt).
+// The tree line: a cylinder BAND_M round the middle window over ±BAND_AZ degrees (with the
+// park, the far shore's forest, band_reach), its picture's rows linear in height from
+// BAND_LOW to BAND_TOP metres over the lawn (the baker's outside.txt).
 let BAND_M:  f32 = 110.0;
 let BAND_AZ: f32 = 64.0;
 let BAND_SEGMENTS = 64;
 let BAND_LOW: f32 = -14.05;
 let BAND_TOP: f32 = 26.26;
-// With the park on the ground the tree line is flatter, never reaching the gravel road
-// (the user, 2026-12-01): an ellipse BAND_M out and BAND_ACROSS either side, about 82 m
-// out at ±BAND_AZ. Its picture's height grows with its distance, so from the window it
-// stands as tall as on the cylinder.
-let BAND_ACROSS: f32 = 250.0;
+// With the park on the ground the tree line is the far shore's forest (task 134's layout,
+// 2026-12-01): BAND_M + BAND_DEEP metres out straight behind the lake, coming in to about
+// 120 m at ±45°, where the side woods meet it, and BAND_M at ±BAND_AZ. Its picture stands
+// in true metres, so the far shore looks far; PARK_FN (park_band_u) lays the picture along
+// the curve's length, so its trees keep their shape (park_band_r, kept equal).
+let BAND_DEEP: f32 = 170.0;
 
 // How far the tree line stands at `az` degrees, metres.
 fn band_reach(az: f32, park: bool) -> f32 {
     guard park else { return BAND_M; }
-    let s = sin(radians(az)) / BAND_ACROSS;
-    let c = cos(radians(az)) / BAND_M;
-    return 1.0 / sqrt(s * s + c * c);
+    let c = cos(radians(az));
+    let c2 = c * c;
+    return BAND_M + BAND_DEEP * c2 * c2 * c2 * c2;
 }
 
 // The oak: OAK_M out at OAK_AZ degrees right of straight out, OAK_W wide and OAK_H tall.
@@ -116,11 +120,23 @@ let PARK_TREES: float4[PARK_CARDS] = [
 // The oak's picture: its trunk's foot this share of its height over the picture's foot.
 let CARD_SINK: f32 = 0.03;
 
+// The grove's baked species as the forest's cards cut them (render3d::GroveGpu's, after its
+// bake): each one's bounding sphere in its own frame (xyz centre, w radius) and its height,
+// world units; `on` when baked. The atlas: GROVE_VIEWS views a species across, a species a
+// row (render3d::GROVE_*).
+struct Forest {
+    on:      bool = false,
+    bounds:  float4[trees::PARK_SPECIES] = [float4_0; trees::PARK_SPECIES],
+    heights: f32[trees::PARK_SPECIES] = [1.0; trees::PARK_SPECIES],
+}
+let FOREST_VIEWS: f32 = 4.0;
+
 // The three layers round `centre`, the middle window's middle on the wall's inner face
 // (u, v); with `park` the lawn between the sky and the band, and the cards in place of
-// the oak. Returns how many indices the far layers take (the sky, the lawn and the band),
-// which the near trees' pictures follow: drawn alone where the maple is geometry.
-fn build(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, park: bool = false) -> i64 {
+// the oak; with `forest` baked, the forest's cards in place of the band. Returns how many
+// indices the far layers take (the sky, the lawn and the band or forest), which the near
+// trees' pictures follow: drawn alone where the maple is geometry.
+fn build(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, park: bool = false, forest: Forest = Forest {}) -> i64 {
     let metre = surfaces::METRE;
     // The sky: each vertex its direction, which the vertex shader puts round the eye.
     var first = verts.len;
@@ -133,6 +149,14 @@ fn build(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, park: bo
     }
     grid(indices, first, SKY_COLUMNS + 1, SKY_ROWS + 1);
     if park { lawn(verts, indices, centre); }
+    if park && forest.on {
+        forest_cards(verts, indices, centre, forest);
+        let far = indices.len;
+        for t, k in PARK_TREES {
+            card(verts, indices, centre, t.x, t.y, t.z, MAT_CARD + k);
+        }
+        return far;
+    }
     // The tree line, its picture's top row first.
     first = verts.len;
     for j in 2 {
@@ -142,7 +166,7 @@ fn build(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, park: bo
             let az = -BAND_AZ + 2.0 * BAND_AZ * k;
             let reach = band_reach(az, park);
             let r = reach * metre;
-            let y = LAWN_Y + h * reach / BAND_M * metre;
+            let y = LAWN_Y + h * metre;
             let d = toward(az);
             put(verts, float3 { centre.x + d.x * r, y, centre.y + d.y * r }, float2 { k, j }, MAT_BAND);
         }
@@ -214,32 +238,171 @@ fn card(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, theta: f3
     grid(indices, first, 2, 2);
 }
 
-// The midground park grove (task 113 / 134), laid out after the reference *Golden Autumn
-// Oak Lawn* (2026-12-01): the solitary oak just in front of the gravel road's furthest
-// bend (58 m), both woodland flanks behind the road too (64-68 m straight out, so `dist`
-// grows with the angle), and one smaller tree on the lake's near shore left of the oak (76 m), framing
-// the water. PARK_FN's CARD keeps the same trees in the same order for their shadows.
+// A number 0..1 from two (the cards' dice).
+fn dice(a: f32, b: f32) -> f32 { fract(sin(a * 12.9898 + b * 78.233) * 43758.5453) }
+
+// A species for a far tree by its dice: limes and maples most, spruces in the forest's
+// darker patches, an ash or a birch (trees::PARK_*).
+fn far_species(r: f32, dark: bool) -> i64 {
+    if dark && r < 0.55 { return trees::PARK_SPRUCE; }
+    let pick: i64[10] = [2, 7, 0, 2, 6, 7, 0, 4, 2, 3];
+    return pick[min((r * 10.0) as i64, 9)];
+}
+
+// One far tree's card: `tall` metres high, standing `out` metres out at `az` degrees,
+// facing the middle window, its species' second or third view (mirrored at random).
+fn forest_card(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, f: Forest&, az: f32, out: f32,
+               tall: f32, sp: i64, r: f32) {
+    let metre = surfaces::METRE;
+    let b = f.bounds[sp];
+    let scale = tall * metre / max(f.heights[sp], 1.0);
+    let foot = centre + toward(az) * (out * metre);
+    let side = toward(az + 90.0);
+    let mid = foot + side * (b.x * scale);
+    let half = b.w * scale;
+    let col: f32 = if r < 0.5 { 1.0 } else { 2.0 };
+    let flip = fract(r * 7.0) < 0.5;
+    let u0 = (col + (if flip { 1.0 } else { 0.0 })) / FOREST_VIEWS;
+    let u1 = (col + (if flip { 0.0 } else { 1.0 })) / FOREST_VIEWS;
+    let v0 = sp as f32 / trees::PARK_SPECIES;
+    let v1 = (sp + 1) as f32 / trees::PARK_SPECIES;
+    let first = verts.len;
+    for j in 2 {
+        let y = LAWN_Y + b.y * scale + (if j == 0 { half } else { -half });
+        let v = if j == 0 { v0 } else { v1 };
+        put(verts, float3 { mid.x - side.x * half, y, mid.y - side.y * half }, float2 { u0, v }, MAT_FOREST);
+        put(verts, float3 { mid.x + side.x * half, y, mid.y + side.y * half }, float2 { u1, v }, MAT_FOREST);
+    }
+    grid(indices, first, 2, 2);
+}
+
+// The far trees, farthest first, as the reference's park goes on past the woods (task
+// 134's layout): the horizon's forest strip some FOREST_FAR metres out, the fields past the
+// woods (copses and single trees from 38° to 85° either side), and the forest on the lake's
+// far shore along band_reach, four rows deep. A few hundred cards, made once.
+let FOREST_FAR: f32 = 900.0;
+fn forest_cards(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, f: Forest&) {
+    // The horizon's strip: two rows every 9 m across.
+    for row in 2 {
+        let reach = FOREST_FAR + 40.0 * row;
+        let step = degrees(9.0 / reach);
+        var az: f32 = -85.0;
+        var k: f32 = 0.0;
+        while az < 85.0 {
+            let r = dice(k, 3.0 + row);
+            let out = reach + 30.0 * (dice(k, 5.0 + row) - 0.5);
+            forest_card(verts, indices, centre, f, az, out, 18.0 + 8.0 * dice(k, 7.0 + row), far_species(r, dice(k * 0.03, 9.0) < 0.3), r);
+            az += step * (0.7 + 0.6 * dice(k, 11.0 + row));
+            k += 1.0;
+        }
+    }
+    // The fields: copses and single trees past the woods on both sides, farthest first.
+    let FIELD_TREES = 36;
+    for i in FIELD_TREES {
+        let k = (FIELD_TREES - 1 - i) as f32;
+        let out = 140.0 + 520.0 * (FIELD_TREES - 1 - i) as f32 / FIELD_TREES;
+        for side in 2 {
+            let sgn: f32 = if side == 0 { -1.0 } else { 1.0 };
+            let az0 = sgn * (40.0 + 45.0 * dice(k, 13.0 + side));
+            let copse = dice(k, 17.0 + side) < 0.6;
+            let n = if copse { 4 + (dice(k, 19.0 + side) * 8.0) as i64 } else { 1 };
+            for m in n {
+                let mk = m as f32;
+                let az = az0 + degrees((dice(k + mk, 23.0) - 0.5) * 24.0 / out);
+                let o = out + 18.0 * (dice(k + mk, 29.0) - 0.5);
+                let r = dice(k + mk, 31.0 + side);
+                forest_card(verts, indices, centre, f, az, o, 16.0 + 10.0 * dice(k + mk, 37.0), far_species(r, false), r);
+            }
+        }
+    }
+    // The far shore's forest: four rows behind the curve, each tree some 6 m along it, then
+    // the woods' back rows (GROVE_TREES past GROVE_CARD_M), nearest of all.
+    for row in 4 {
+        let back = 6.0 * (3 - row);
+        var az: f32 = -BAND_AZ;
+        var k: f32 = 0.0;
+        while az < BAND_AZ {
+            let reach = band_reach(az, true) + back;
+            let r = dice(k, 41.0 + row);
+            let out = reach + 3.0 * (dice(k, 43.0 + row) - 0.5);
+            let dark = dice(floor(k / 6.0), 47.0 + row) < 0.28;
+            forest_card(verts, indices, centre, f, az, out, 20.0 + 8.0 * dice(k, 53.0 + row), far_species(r, dark), r);
+            az += degrees(6.0 / reach) * (0.7 + 0.6 * dice(k, 59.0 + row));
+            k += 1.0;
+        }
+    }
+    for t in GROVE_TREES {
+        guard t.dist > GROVE_CARD_M else { continue; }
+        forest_card(verts, indices, centre, f, t.az, t.dist, t.height, t.species as i64, fract(t.yaw * 0.37));
+    }
+}
+
+// The midground park grove (task 113 / 134), every tree of task 134's agreed layout
+// (build/notes/park-plan/layout.json, written here by its trees.py; 2026-12-01) but the
+// alleys' limes: the two woods, full near the lake and thinning toward the fields, the
+// near shore's lone tree at -6°, the two Norway spruces and two tall trees on the right.
+// Farthest first. PARK_FN's CARD keeps the solitary oak and the same trees in the same
+// order for their shadows.
 struct GroveTree { az: f32, dist: f32, height: f32, yaw: f32, species: i32, tint: f32 }
 
 // Hero solitary oak across the open sunlit lawn (closest midground focal point, lake behind).
 let SOLITARY_OAK = GroveTree { 6.0, 58.0, 22.0, 0.5, 1, 0.08 };
 
-let GROVE_COUNT = 10;
+let GROVE_COUNT = 45;
 let GROVE_TREES: GroveTree[GROVE_COUNT] = [
-    // Right flank behind the road (64-67 m out)
-    GroveTree { 14.0, 69.1, 23.0, 1.7, 2, -0.04 },
-    GroveTree { 21.0, 70.7, 21.0, 0.2, 0, 0.06 },
-    GroveTree { 29.0, 73.2, 22.0, 2.3, 1, 0.10 },
-    GroveTree { 38.0, 81.2, 20.0, 1.1, 0, 0.04 },
-    GroveTree { 50.0, 102.7, 20.0, 2.9, 2, 0.02 },
-    // Left flank behind the road (64-68 m out)
-    GroveTree { -15.0, 70.4, 22.0, 1.4, 0, -0.06 },
-    GroveTree { -23.0, 71.7, 21.0, 2.6, 3, 0.02 },
-    GroveTree { -32.0, 75.5, 22.0, 0.8, 2, 0.04 },
-    GroveTree { -44.0, 90.4, 20.0, 1.9, 1, 0.08 },
-    // On the lake's near shore, left of the oak
-    GroveTree { -7.0, 76.6, 17.0, 0.6, 3, 0.00 },
+    GroveTree { 47.0, 118.7, 25.0, 0.97, 4, 0.04 },
+    GroveTree { 41.9, 109.7, 27.5, 0.33, 2, 0.07 },
+    GroveTree { 49.8, 108.8, 27.4, 0.87, 3, -0.07 },
+    GroveTree { -45.8, 105.8, 24.3, 0.03, 1, 0.06 },
+    GroveTree { 34.2, 105.7, 26.0, 0.04, 4, -0.05 },
+    GroveTree { -40.1, 103.9, 23.8, 1.21, 4, -0.02 },
+    GroveTree { 29.1, 100.7, 23.3, 1.01, 1, -0.03 },
+    GroveTree { -38.0, 100.3, 23.9, 1.93, 2, -0.05 },
+    GroveTree { -40.1, 100.2, 22.9, 0.56, 0, -0.02 },
+    GroveTree { 36.9, 100.1, 25.5, 0.91, 7, 0.08 },
+    GroveTree { 42.6, 98.8, 24.9, 2.16, 0, 0.04 },
+    GroveTree { 31.5, 97.9, 24.8, 2.00, 0, 0.04 },
+    GroveTree { -36.1, 97.2, 24.6, 0.48, 2, -0.07 },
+    GroveTree { -45.6, 97.2, 24.6, 1.24, 0, 0.03 },
+    GroveTree { 29.9, 96.9, 25.0, 2.19, 7, 0.06 },
+    GroveTree { -34.3, 96.4, 22.6, 0.72, 7, 0.05 },
+    GroveTree { 28.1, 96.3, 23.1, 1.20, 4, -0.03 },
+    GroveTree { -39.6, 95.0, 24.6, 2.14, 2, 0.05 },
+    GroveTree { 26.1, 94.9, 22.7, 0.09, 4, 0.05 },
+    GroveTree { 27.6, 94.0, 23.6, 2.87, 3, 0.06 },
+    GroveTree { -35.0, 92.1, 24.7, 0.29, 4, -0.07 },
+    GroveTree { 45.6, 92.1, 31.0, 1.62, 6, 0.08 },
+    GroveTree { 26.1, 91.7, 24.8, 0.39, 7, -0.00 },
+    GroveTree { 39.3, 91.2, 31.0, 1.40, 4, 0.03 },
+    GroveTree { 24.9, 91.0, 24.7, 2.07, 2, 0.02 },
+    GroveTree { -30.9, 88.9, 24.6, 2.85, 1, -0.00 },
+    GroveTree { -40.5, 88.5, 26.0, 0.32, 4, -0.01 },
+    GroveTree { 25.6, 87.6, 23.1, 2.43, 3, -0.01 },
+    GroveTree { -44.7, 87.3, 26.7, 0.47, 4, 0.03 },
+    GroveTree { 24.0, 87.2, 23.3, 0.27, 7, -0.04 },
+    GroveTree { -27.7, 85.7, 27.4, 2.91, 4, 0.00 },
+    GroveTree { 22.4, 84.5, 23.6, 1.10, 0, -0.01 },
+    GroveTree { 20.9, 84.4, 22.8, 1.13, 4, 0.05 },
+    GroveTree { -33.0, 84.1, 25.7, 2.04, 0, 0.07 },
+    GroveTree { 42.3, 83.9, 27.0, 0.37, 5, 0.07 },
+    GroveTree { 18.0, 82.8, 24.0, 2.22, 0, -0.01 },
+    GroveTree { 20.1, 82.2, 23.4, 2.02, 4, 0.04 },
+    GroveTree { 37.3, 81.4, 27.0, 1.60, 5, 0.08 },
+    GroveTree { 30.4, 80.9, 28.8, 1.35, 0, -0.03 },
+    GroveTree { -38.6, 80.6, 28.7, 1.54, 7, -0.04 },
+    GroveTree { -22.0, 79.6, 26.1, 1.40, 7, -0.00 },
+    GroveTree { -30.5, 79.5, 26.1, 2.45, 3, -0.06 },
+    GroveTree { -26.9, 79.2, 24.9, 2.51, 2, 0.04 },
+    GroveTree { -6.0, 79.0, 18.0, 2.83, 2, -0.01 },
+    GroveTree { -16.9, 77.4, 27.4, 1.45, 7, 0.02 },
 ];
+
+// The woods' trees past GROVE_CARD_M metres, their back rows behind the front rows or the
+// shore, are cards of the view out's forest (forest_cards) rather than impostors: 17 of the
+// 45, which took the outside view from 68 to 59 ms on the Mac (task 134 step 7). They keep
+// their shadows and reflections (PARK_FN's CARD).
+let GROVE_CARD_M: f32 = 95.0;
+fn grove_impostor(t: GroveTree) -> bool { t.dist <= GROVE_CARD_M }
 
 // A grove tree's trunk foot in the room's frame (u, y, v).
 fn grove_foot(centre: float2, t: GroveTree) -> float3 {

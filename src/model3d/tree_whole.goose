@@ -125,7 +125,7 @@ let OAK_HABIT = Habit {
 // crown_profile: species height-vs-width crown envelope and soft length targeting replacing
 // hard ellipsoid chopping (x: arc-length boost over straight-ray reach, 0 off = legacy
 // ellipsoid; y: height fraction 0..1 where crown is widest; z: base fullness 0..1 at fork
-// height; w: upper dome roundness exponent, ~0.55 broad dome .. ~1.0 oval).
+// height; w: upper dome roundness exponent, ~0.55 broad dome .. ~1.0 oval, below 0 a cone).
 // hierarchy: sibling vigor hierarchy, lateral bough fanning, and length-proportional
 // children (x: skewed vigor spread 0..1, strongest on order-2 sub-limbs; y: child count
 // scaled by branch length 0..1; z: lateral bough fanning & outward bias 0..1 on order-2+
@@ -329,14 +329,20 @@ fn oak_lod_whole(seed: f32 = 29.0, height_m: f32 = 22.0) -> Whole {
     return w;
 }
 
-// Park impostor species (task 113 / 134): four distinct autumn silhouettes grown free of
-// any wall, with slightly larger leaves so they hold coverage cleanly in 256×256 baked
-// views at 12-65 m.
-let PARK_SPECIES = 4;
+// Park impostor species (task 113 / 134): the reference's (*Golden Autumn Oak Lawn*) park
+// trees grown free of any wall, with slightly larger leaves so they hold coverage in their
+// baked views at 55-120 m: golden limes most, maples, an oak and a birch among them, an
+// open yellow ash, a tall lime, and the dark Norway spruce (a cone, Growth.crown_profile's
+// w below 0).
+let PARK_SPECIES = 8;
 let PARK_MAPLE = 0;
 let PARK_OAK = 1;
 let PARK_LIME = 2;
 let PARK_BIRCH = 3;
+let PARK_ASH = 4;
+let PARK_SPRUCE = 5;
+let PARK_TALL_LIME = 6;
+let PARK_LIME_WIDE = 7;
 
 let LIME_HABIT = Habit {
     segments: [10, 10, 8, 5, 3],
@@ -349,6 +355,37 @@ let LIME_HABIT = Habit {
     wave:     [0.0, 0.08, 0.12, 0.14, 0.08],
     rise:     [0.0, 0.28, 0.22, 0.14, 0.06],
     sag:      [0.0, 0.12, 0.16, 0.12, 0.04],
+    paired:   [false, false, false, false, false],
+};
+
+// Ash: few stout limbs climbing steeply, open and airy, its leaflets in loose sprays.
+let ASH_HABIT = Habit {
+    segments: [10, 9, 7, 5, 3],
+    children: [9, 8, 6, 5, 0],
+    start:    [0.0, 0.18, 0.14, 0.12, 0.0],
+    angle:    [36.0, 38.0, 42.0, 44.0, 0.0],
+    ratio:    [1.0, 0.6, 0.46, 0.4, 0.0],
+    share:    [0.24, 0.22, 0.2, 0.2, 0.0],
+    crook:    [0.03, 0.08, 0.12, 0.14, 0.12],
+    wave:     [0.0, 0.06, 0.1, 0.12, 0.08],
+    rise:     [0.0, 0.36, 0.3, 0.2, 0.1],
+    sag:      [0.0, 0.06, 0.1, 0.1, 0.04],
+    paired:   [false, true, true, true, false],
+};
+
+// Norway spruce: one leader to the top, whorls of short level boughs drooping and turning
+// up at their ends, their shoots hanging in curtains.
+let SPRUCE_HABIT = Habit {
+    segments: [12, 6, 4, 3, 2],
+    children: [52, 8, 5, 4, 0],
+    start:    [0.0, 0.12, 0.15, 0.15, 0.0],
+    angle:    [80.0, 60.0, 55.0, 50.0, 0.0],
+    ratio:    [1.0, 0.3, 0.5, 0.5, 0.0],
+    share:    [0.14, 0.32, 0.36, 0.4, 0.0],
+    crook:    [0.01, 0.05, 0.08, 0.1, 0.1],
+    wave:     [0.0, 0.04, 0.06, 0.08, 0.06],
+    rise:     [0.0, 0.22, 0.05, 0.0, 0.0],
+    sag:      [0.0, 0.34, 0.5, 0.4, 0.2],
     paired:   [false, false, false, false, false],
 };
 
@@ -372,7 +409,7 @@ fn park_whole(kind: i64, seed: f32) -> Whole {
         var w = oak_whole(seed, 18.0);
         w.leaf = 0.22 * metre;
         w.leafy = 0.72;
-        w.autumn = 1.6;
+        w.autumn = 1.1;
         w.habit.children[0] = 16;
         w.habit.children[1] = 12;
         return w;
@@ -392,7 +429,87 @@ fn park_whole(kind: i64, seed: f32) -> Whole {
             house:      -1e6,
             leaf:       0.20 * metre,
             leafy:      0.78,
-            autumn:     0.95,
+            autumn:     0.8,
+            shell:      2.8 * metre,
+            hang_at:    0.0,
+            hang_dir:   float3 { 0.0, 0.0, 1.0 },
+            hang:       0.0,
+            hang_thick: 0.0,
+            hang_sag:   0.0,
+            habit:      LIME_HABIT,
+        };
+    }
+    if kind == PARK_ASH {
+        let height = 25.0 * metre;
+        return Whole {
+            seed:       seed,
+            foot:       float3_0,
+            height:     height,
+            girth:      0.44 * metre,
+            fork:       5.5 * metre,
+            leader:     0.7,
+            limbs:      float2 { 40.0, 20.0 },
+            crown:      float4 { 6.4 * metre, 9.8 * metre, 6.4 * metre, 6.4 * metre },
+            middle:     float3 { 0.0, 15.0 * metre, 0.0 },
+            house:      -1e6,
+            leaf:       0.15 * metre,
+            leafy:      0.5,
+            autumn:     0.68,
+            shell:      2.2 * metre,
+            hang_at:    0.0,
+            hang_dir:   float3 { 0.0, 0.0, 1.0 },
+            hang:       0.0,
+            hang_thick: 0.0,
+            hang_sag:   0.0,
+            habit:      ASH_HABIT,
+        };
+    }
+    if kind == PARK_SPRUCE {
+        let height = 25.0 * metre;
+        var g = Growth { .. };
+        g.crown_profile = float4 { 1.0, 0.1, 0.9, -0.75 };
+        return Whole {
+            seed:       seed,
+            foot:       float3_0,
+            height:     height,
+            girth:      0.4 * metre,
+            fork:       1.4 * metre,
+            leader:     0.93,
+            limbs:      float2 { 104.0, 62.0 },
+            crown:      float4 { 4.6 * metre, 12.0 * metre, 4.6 * metre, 4.6 * metre },
+            middle:     float3 { 0.0, 12.5 * metre, 0.0 },
+            house:      -1e6,
+            leaf:       0.17 * metre,
+            leafy:      1.0,
+            autumn:     0.0,
+            shell:      2.6 * metre,
+            hang_at:    0.0,
+            hang_dir:   float3 { 0.0, 0.0, 1.0 },
+            hang:       0.0,
+            hang_thick: 0.0,
+            hang_sag:   0.0,
+            habit:      SPRUCE_HABIT,
+            growth:     g,
+        };
+    }
+    if kind == PARK_TALL_LIME || kind == PARK_LIME_WIDE {
+        let tall = kind == PARK_TALL_LIME;
+        let height = (if tall { 28.0 } else { 21.0 }) * metre;
+        let half_w = (if tall { 6.2 } else { 8.6 }) * metre;
+        return Whole {
+            seed:       seed,
+            foot:       float3_0,
+            height:     height,
+            girth:      0.46 * metre,
+            fork:       (if tall { 4.5 } else { 2.4 }) * metre,
+            leader:     if tall { 0.85 } else { 0.72 },
+            limbs:      if tall { float2 { 44.0, 22.0 } } else { float2 { 60.0, 28.0 } },
+            crown:      float4 { half_w, (if tall { 11.6 } else { 9.0 }) * metre, half_w, half_w },
+            middle:     float3 { 0.0, (if tall { 16.0 } else { 11.6 }) * metre, 0.0 },
+            house:      -1e6,
+            leaf:       0.19 * metre,
+            leafy:      if tall { 0.66 } else { 0.8 },
+            autumn:     if tall { 0.8 } else { 0.7 },
             shell:      2.8 * metre,
             hang_at:    0.0,
             hang_dir:   float3 { 0.0, 0.0, 1.0 },
@@ -417,7 +534,7 @@ fn park_whole(kind: i64, seed: f32) -> Whole {
             house:      -1e6,
             leaf:       0.17 * metre,
             leafy:      0.68,
-            autumn:     0.65,
+            autumn:     0.55,
             shell:      2.4 * metre,
             hang_at:    0.0,
             hang_dir:   float3 { 0.0, 0.0, 1.0 },
@@ -447,7 +564,7 @@ fn park_whole(kind: i64, seed: f32) -> Whole {
         house:      -1e6,
         leaf:       0.21 * metre,
         leafy:      0.75,
-        autumn:     1.3,
+        autumn:     1.0,
         shell:      2.8 * metre,
         hang_at:    0.0,
         hang_dir:   float3 { 0.0, 0.0, 1.0 },
@@ -456,6 +573,25 @@ fn park_whole(kind: i64, seed: f32) -> Whole {
         hang_sag:   0.0,
         habit:      h,
     };
+}
+
+// A park species in a season (looks::AUTUMN, WINTER, SPRING, SUMMER; task 134): autumn as
+// grown; spring's young leaves a fresh light green and a little thinner; summer's full and
+// deep green; winter bare but for the spruce's needles.
+fn park_in_season(w: Whole, kind: i64, season: i64) -> Whole {
+    var s = w;
+    guard kind != PARK_SPRUCE else { return s; }
+    if season == looks::SPRING {
+        s.autumn = 0.12;
+        s.leafy = w.leafy * 0.85;
+    } else if season == looks::SUMMER {
+        // Below 0, as the crown's outside and top still add their turn (add_cards).
+        s.autumn = -0.25;
+        s.leafy = min(w.leafy * 1.1, 1.0);
+    } else if season == looks::WINTER {
+        s.leafy = 0.0;
+    }
+    return s;
 }
 
 // Where the tree may be seen from: eyes in the room and the openings they look through,
@@ -501,6 +637,8 @@ fn profile_width(w: Whole&, y_frac: f32) -> f32 {
         return base_full + (1.0 - base_full) * sin(u * PI * 0.5);
     }
     let u = clamp((y_frac - peak) / max(1.0 - peak, 0.05), 0.0, 1.0);
+    // w below 0: a cone, the width falling as (1 - u) to the power -w (a spruce).
+    if cp.w < 0.0 { return pow(max(1.0 - u, 0.0), -cp.w); }
     let rem = max(1.0 - u * u, 0.0);
     return pow(rem, top_exp);
 }
