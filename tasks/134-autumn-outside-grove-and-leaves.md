@@ -212,6 +212,15 @@ sky and the sun through the leaves looking toward it, hazed as the lawn is. The 
 picture stays for the park without the grove, and still casts the far shore's shadow. The
 band's shade behind its curve now stops at its ends, so the fields past ±64° are lit.
 
+Step 5 done (2026-12-01): the lake mirrors what stands past it (PARK_FN's `park_reflect`):
+the reflected ray from each water pixel tried against the woods' trees (CARD's 45 planes,
+the nearest hit with the grove's albedo lit as the far cards are) and the far shore's
+curve (the band's picture there, hazed for its distance as the cards are), both a few mips
+soft, over the sky's reflection. The ray traced is the true one: the water's 0.04 lift of
+its reflected sky, against a blown-out horizon, sent it over the treetops. Ripples at 0.6
+of before, calm as the reference's water. From the window the strip reads as a soft hazed
+mirror; it is less bright than the reference's, whose sky is clearer and sun lower behind.
+
 ## Acceptance criteria
 
 - [ ] Midground park (12–65 m) shows 12–18 multi-view lit impostors from 4–6 distinct

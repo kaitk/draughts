@@ -494,6 +494,63 @@ let PARK_FN = """
         return vec4(mix(c, haze_c, haze) * t.a, t.a);
     }
 
+    // What the lake mirrors along r from the water at p (the park's frame), over the sky: the
+    // nearest of the woods' trees the ray meets (CARD's planes facing the window, the grove's
+    // albedo lit as park_forest lights it), else the far shore's forest where it meets its
+    // curve (the band's picture, its trees' colours). Both a few mips soft, as the ripples
+    // blur them. Rays leave the eye's way, so only what stands past the water is mirrored.
+    const float REFLECT_SOFT = 2.0;
+    vec3 park_reflect(vec3 p, vec3 r, vec3 sky_c, vec3 sky_light, vec3 haze_c, float fw) {
+        vec3 c = sky_c;
+        float hh = max(dot(r.xz, r.xz), 1e-6);
+        // The far shore's forest.
+        float b = dot(p.xz, r.xz);
+        float reach = park_band_r(degrees(atan(p.x, -p.z)));
+        float along = 0.0;
+        vec3 q = p;
+        for (int i = 0; i < 3; i++) {
+            float cc = dot(p.xz, p.xz) - reach * reach;
+            along = (-b + sqrt(max(b * b - hh * cc, 0.0))) / hh;
+            q = p + r * along;
+            reach = park_band_r(degrees(atan(q.x, -q.z)));
+        }
+        float qaz = degrees(atan(q.x, -q.z));
+        if (along > 0.0 && abs(qaz) < BAND_HALF && q.y < BAND_TOP) {
+            float v = min((BAND_TOP - q.y) / (BAND_TOP - BAND_LOW), BAND_FOOT.x);
+            vec4 t = textureLod(band, vec2(park_band_u(qaz), v), REFLECT_SOFT + 1.0);
+            // Hazed for its distance, as the forest's cards are.
+            float haze = HAZE_MAX * (1.0 - exp(-length(q.xz) / HAZE_M));
+            c = mix(c, mix(t.rgb / max(t.a, 1e-3), haze_c, haze), t.a);
+        }
+    #ifdef PARK_GROVE
+        // The woods' trees: the nearest the ray meets.
+        float near = 1e9;
+        vec4 hit = vec4(0.0);
+        for (int k = 1; k < CARDS; k++) {
+            vec4 cd = CARD[k];
+            vec2 n = park_toward(cd.x);
+            float rn = dot(r.xz, n);
+            if (abs(rn) < 1e-4) continue;
+            float a = dot(n * cd.y - p.xz, n) / rn;
+            if (a <= 0.0 || a > near) continue;
+            vec3 qq = p + r * a;
+            float w = cd.z * 1.15;
+            vec2 uv = vec2(dot(qq.xz - n * cd.y, park_toward(cd.x + 90.0)) / w + 0.5, 1.0 - qq.y / (cd.z * 1.1));
+            if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) continue;
+            vec4 t = textureLod(oak, (vec2(1.0, float(int(cd.w + 0.5))) + clamp(uv, 0.02, 0.98)) / vec2(4.0, 8.0), REFLECT_SOFT);
+            if (t.a < 0.25) continue;
+            near = a;
+            hit = t;
+        }
+        if (hit.a > 0.0) {
+            vec3 alb = hit.rgb / hit.a;
+            vec3 lit = alb * (sky_light * FOREST_SKY + SUN_LIGHT * SUN_K * FOREST_SUN);
+            c = mix(c, lit, min(hit.a * 1.2, 1.0));
+        }
+    #endif
+        return c;
+    }
+
     vec4 park_ground(vec2 uv, vec3 dw, float dist_w, float fw, float mat) {
         // Compute tile derivatives before any branch for clean 8x anisotropic filtering.
         vec2 guv = uv / GROUND_TILE;
@@ -643,16 +700,16 @@ let PARK_FN = """
             float rip_fade = 1.0 / (1.0 + fw * 1.5);
             float w1 = park_noise(at * vec2(0.45, 2.2) + vec2(3.1, 7.4)) - 0.5;
             float w2 = park_noise(at * vec2(1.2, 4.8) + vec2(19.2, 11.8)) - 0.5;
-            vec3 wn_p = normalize(vec3((w1 * 0.06 + w2 * 0.04) * rip_fade, 1.0, (w1 * 0.13 + w2 * 0.08) * rip_fade));
+            // Calm water, as the reference's: ripples enough to break the mirror at its edges.
+            vec3 wn_p = normalize(vec3((w1 * 0.036 + w2 * 0.024) * rip_fade, 1.0, (w1 * 0.078 + w2 * 0.048) * rip_fade));
             vec3 wn_w = normalize(vec3(room_axes.x * wn_p.x + room_axes.z * wn_p.z, wn_p.y, room_axes.y * wn_p.x + room_axes.w * wn_p.z));
             vec3 refl_w = reflect(dw, wn_w);
+            vec3 trace_w = vec3(refl_w.x, abs(refl_w.y), refl_w.z);
             refl_w.y = abs(refl_w.y) + 0.04;
             // Calm autumn sky reflection in the lawn's own luminance scale (no blown-out bar),
-            // darkening near the far treeline where the opposite shore's trees reflect.
+            // with the woods and the far shore's forest mirrored over it (park_reflect).
             vec3 sky_refl = sky(normalize(refl_w)) * vec3(0.42, 0.47, 0.52);
-            float far_trees = smoothstep(far_shore - 16.0, far_shore - 2.0, length(at));
-            vec3 tree_refl = decode(vec3(0.28, 0.24, 0.13)) * (0.4 + 0.6 * sun);
-            vec3 env_refl = mix(sky_refl, tree_refl, 0.62 * far_trees);
+            vec3 env_refl = park_reflect(p, normalize(to_park(trace_w)), sky_refl, sky_light, haze_c, fw);
             float ndv = max(dot(wn_p, -d), 0.0);
             float fres = 0.06 + 0.68 * pow(1.0 - ndv, 4.0);
             vec3 water_deep = vec3(0.018, 0.026, 0.030) * (0.4 + 0.6 * sky_kept);
