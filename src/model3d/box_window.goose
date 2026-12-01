@@ -36,6 +36,8 @@ let BOX_WEB:          f32 = 0.008;
 // 12 mm overhanging bottom sash rail), its head, the transom two thirds up, the upper mullion.
 let BOX_FOOT_UNDER: f32 = 0.03;
 let BOX_FOOT:       f32 = 0.028;
+let BOX_LEDGE_H:    f32 = 0.014;
+let BOX_LEDGE_OUT:  f32 = 0.024;
 let BOX_HEAD:       f32 = 0.07;
 let BOX_TRANSOM:    f32 = 0.09;
 let BOX_MULLION:    f32 = 0.06;
@@ -454,6 +456,36 @@ fn box_casement_mesh(verts: mesh::Vertex[>..]&, indices: u32[>..]&, glass: mesh:
     paint_box(verts, indices, b, -gx, gx, c.foot.x, c.foot.y, f.y, f.x,
               Piece { round: TOP, sides: TOP, joints: LEFT | RIGHT, recess: TOP, foot: at_up, along: true, window: true, ao: 0.62,
                       seed: seed, .. });
+    // Projecting painted wooden lower frame sill-bead / condensation ledge (as on Kirna Manor's
+    // kastaken): sits on top of the sill across the window width, 14 mm tall (leaving a crisp
+    // 2 mm shadow groove under the overhanging bottom sash rail), projecting out past the sash
+    // face with a softly rounded 3 mm front arris to carry the lower cremone keeper cleanly.
+    if inner {
+        seed++;
+        let lmat = paint_mat(surfaces::hash(seed, 25), true, true, true);
+        let ly0 = c.sill_y;
+        let ly1 = c.sill_y + BOX_LEDGE_H;
+        let lz0 = f.x;
+        let lz1 = c.sash_z.x + BOX_LEDGE_OUT;
+        let lr: f32 = 0.003;
+        let up = float3 { 0.0, 1.0, 0.0 };
+        let fr = float3 { 0.0, 0.0, 1.0 };
+        let r_n = normalize(float3 { 0.0, 1.0, 1.0 });
+        let py: f32[5] = [ly1, ly1, ly1 - lr * 0.293, ly1 - lr, ly0];
+        let pz: f32[5] = [lz0, lz1 - lr, lz1 - lr * 0.293, lz1, lz1];
+        let pn: float3[5] = [up, up, r_n, fr, fr];
+        let pa: f32[5] = [0.46, 0.86, 0.94, 0.90, 0.62];
+        let pd: f32[5] = [0.0, 0.004, NO_LINE, NO_LINE, 0.0];
+        for i in 4 {
+            paint_quad_ao(verts, indices, b,
+                          [float3 { -w, py[i], pz[i] }, float3 { w, py[i], pz[i] },
+                           float3 { w, py[i + 1], pz[i + 1] }, float3 { -w, py[i + 1], pz[i + 1] }],
+                          [pn[i], pn[i], pn[i + 1], pn[i + 1]],
+                          [float2 { NO_LINE, pd[i] }, float2 { NO_LINE, pd[i] },
+                           float2 { NO_LINE, pd[i + 1] }, float2 { NO_LINE, pd[i + 1] }],
+                          [pa[i], pa[i], pa[i + 1], pa[i + 1]], lmat);
+        }
+    }
     seed++;
     for s in spans {
         let over = if s.z == 0.0 { BOTTOM } else { TOP | BOTTOM };
@@ -700,9 +732,11 @@ fn cremone(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, 
     let lip = f + CREMONE_LIP;
     let face = c.frame_z.x;
     let hh = CREMONE_HALF;
-    // The rod: on the inner casement it drops straight into the flat sill strike plate at
-    // c.sill_y; at the top it engages the transom staple keeper.
-    let rod_y0 = if c.inner { c.sill_y } else { lo.box.y - CREMONE_IN };
+    // The rod: on the inner casement it drops straight into the brass keeper mounted on top of
+    // the projecting wooden lower frame ledge (c.sill_y + BOX_LEDGE_H); at the top it engages
+    // the transom keeper.
+    let ledge_top = c.sill_y + BOX_LEDGE_H;
+    let rod_y0 = if c.inner { ledge_top - 0.003 } else { lo.box.y - CREMONE_IN };
     round_rod(verts, indices, b, x, zr, rod_y0, lo.box.w + CREMONE_IN, CREMONE_ROD_R, 6, mat);
     // The housing, its stepped ends, screws, the spindle's bearing.
     box_m(verts, indices, b, x - hh.x, x + hh.x, y - hh.y, y + hh.y, lip, f + CREMONE_HOUSING, mat);
@@ -720,18 +754,26 @@ fn cremone(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, 
     for i in GRIP_HALF.len { grip.push(float2 { GRIP_HALF[GRIP_HALF.len - 1 - i].y, 60.0 - GRIP_HALF[GRIP_HALF.len - 1 - i].x }); }
     for i in 1..GRIP_HALF.len { grip.push(float2 { GRIP_HALF[i].y, 60.0 + GRIP_HALF[i].x }); }
     lathe_along(verts, indices, b, float3 { x, y - 0.06, f + CREMONE_GRIP }, UPWARD, grip[..], 8, mat, 1.0);
-    // Rod guides: one near the foot, one near the head, and one at each run's middle.
+    // Mid-run rod guides: backplate on the lip with two screws and 3-collar sleeve.
     let runs: float2[2] = [float2 { lo.box.y, y - hh.y - 0.006 }, float2 { y + hh.y + 0.006, lo.box.w }];
-    let guide_ys: f32[4] = [lo.box.y + 0.032, 0.5 * (runs[0].x + runs[0].y), 0.5 * (runs[1].x + runs[1].y), lo.box.w - 0.032];
-    for gy in guide_ys {
+    for r in runs {
+        let gy = 0.5 * (r.x + r.y);
         box_m(verts, indices, b, x - 0.008, x + 0.008, gy - 0.021, gy + 0.021, lip, lip + 0.005, mat);
         screw_head(verts, indices, b, x, gy - 0.017, lip + 0.005);
         screw_head(verts, indices, b, x, gy + 0.017, lip + 0.005);
         lathe_along(verts, indices, b, float3 { x, gy - 0.014, zr }, UPWARD, GUIDE_SLEEVE[..], 8, mat);
     }
-    // Top keeper on the recessed transom: 3-lobed brass plate (3 mm thick) + slender bridge
-    // neck reaching out to the staple socket around the rod.
-    let ky = lo.box.w + 0.018;
+    // Matching ornamental end-guides at the very foot and head of the active sash (as on Kirna
+    // Manor's cremone): 3-lobed cast-brass backplate on the cover astragal + 3-collar sleeve.
+    let end_ys: f32[2] = [lo.box.y + 0.020, lo.box.w - 0.020];
+    for ey in end_ys {
+        keeper_plate(verts, indices, b, x, ey, lip, mat);
+        for sx in SIDES { screw_head(verts, indices, b, x + sx * 0.011, ey - 0.002, lip + 0.003); }
+        lathe_along(verts, indices, b, float3 { x, ey - 0.014, zr }, UPWARD, GUIDE_SLEEVE[..], 8, mat);
+    }
+    // Top keeper on the recessed transom: matching 3-lobed brass plate (3 mm thick) + slender
+    // bridge neck reaching forward to the staple socket catching the rod tip.
+    let ky = lo.box.w + 0.017;
     keeper_plate(verts, indices, b, x, ky, face, mat);
     for l in 3 {
         let at = KEEPER_LOBES[l];
@@ -741,17 +783,21 @@ fn cremone(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, 
         box_m(verts, indices, b, x - 0.005, x + 0.005, lo.box.w + 0.002, lo.box.w + 0.012, face + 0.002, zr - 0.004, mat);
     }
     lathe_along(verts, indices, b, float3 { x, lo.box.w, zr }, UPWARD, KEEPER_SOCKET[..], 8, mat);
-    // Bottom keeper: on the inner casement, a thin 2.5 mm flat brass strike plate screwed
-    // flat onto the top of the painted timber sill directly under the rod (era-authentic
-    // Schließblech / gâche basse); on the outer casement, a compact frame keeper.
+    // Bottom keeper: on the inner casement, an L-shaped cast-brass strike plate mounted cleanly
+    // onto the projecting painted wooden lower frame ledge (wrapping its top and front face,
+    // never protruding out onto the open sill), with 2 top screws and a socket collar.
     if c.inner {
-        let sy = c.sill_y;
-        box_m(verts, indices, b, x - 0.015, x + 0.015, sy, sy + 0.0025, zr - 0.011, zr + 0.011, mat);
+        let lz_front = f + BOX_LEDGE_OUT;
+        // Top strike plate on the wooden ledge.
+        box_m(verts, indices, b, x - 0.016, x + 0.016, ledge_top, ledge_top + 0.0024, zr - 0.009, lz_front + 0.0022, mat);
+        // Front return lip hugging the front face of the wooden ledge.
+        box_m(verts, indices, b, x - 0.016, x + 0.016, c.sill_y + 0.002, ledge_top + 0.0024, lz_front - 0.0005, lz_front + 0.0022, mat);
         for sx in SIDES {
-            lathe_along(verts, indices, b, float3 { x + sx * 0.010, sy + 0.0025, zr }, UPWARD, SCREW_HEAD[..], 6, mat);
+            lathe_along(verts, indices, b, float3 { x + sx * 0.011, ledge_top + 0.0024, zr }, UPWARD, SCREW_HEAD[..], 6, mat);
+            screw_head(verts, indices, b, x + sx * 0.010, c.sill_y + 0.008, lz_front + 0.0022);
         }
-        lathe_along(verts, indices, b, float3 { x, sy + 0.0025, zr }, UPWARD,
-                    [float2 { 6.5, 0.0 }, float2 { 6.5, 2.5 }, float2 { 5.2, 3.2 }, float2 { 4.2, 3.2 }][..], 8, mat);
+        lathe_along(verts, indices, b, float3 { x, ledge_top + 0.0024, zr }, UPWARD,
+                    [float2 { 6.8, 0.0 }, float2 { 6.8, 2.2 }, float2 { 5.4, 3.0 }, float2 { 4.2, 3.0 }][..], 8, mat);
     } else {
         box_m(verts, indices, b, x - 0.014, x + 0.014, c.foot.y - BOX_FOOT + 0.004, c.foot.y - 0.002, face, face + 0.003, mat);
         for sx in SIDES { screw_head(verts, indices, b, x + sx * 0.008, c.foot.y - BOX_FOOT + 0.012, face + 0.003); }
