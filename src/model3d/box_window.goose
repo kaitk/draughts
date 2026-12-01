@@ -273,10 +273,10 @@ fn box_casement_mesh(verts: mesh::Vertex[>..]&, indices: u32[>..]&, glass: mesh:
     let at_sash = c.sash_z.x - f.y;
     seed++;
     paint_box(verts, indices, b, -w, -gx, c.foot.x, c.head.y, f.y, f.x,
-              Piece { round: RIGHT, sides: RIGHT, recess: RIGHT, foot: at_sash, window: true, seed: seed, .. });
+              Piece { round: RIGHT, sides: RIGHT, recess: RIGHT, foot: at_sash, window: true, ao: 0.7, seed: seed, .. });
     seed++;
     paint_box(verts, indices, b, gx, w, c.foot.x, c.head.y, f.y, f.x,
-              Piece { round: LEFT, sides: LEFT, recess: LEFT, foot: at_sash, window: true, seed: seed, .. });
+              Piece { round: LEFT, sides: LEFT, recess: LEFT, foot: at_sash, window: true, ao: 0.7, seed: seed, .. });
     // The head and the transom in three: square where the mullion meets them, else their
     // rounded edge runs on under its foot and shows as a bright crack along the joint.
     let m = c.mullion;
@@ -286,22 +286,23 @@ fn box_casement_mesh(verts: mesh::Vertex[>..]&, indices: u32[>..]&, glass: mesh:
         let under = if s.z == 0.0 { 0 } else { BOTTOM };
         paint_box(verts, indices, b, s.x, s.y, c.head.x, c.head.y, f.y, f.x,
                   Piece { round: under, sides: under, joints: s.z as i64, recess: under, foot: at_sash, along: true, window: true,
-                          seed: seed, .. });
+                          ao: 0.7, seed: seed, .. });
     }
     seed++;
     paint_box(verts, indices, b, -gx, gx, c.foot.x, c.foot.y, f.y, f.x,
-              Piece { round: TOP, sides: TOP, joints: LEFT | RIGHT, recess: TOP, foot: at_sash, along: true, window: true, seed: seed, .. });
+              Piece { round: TOP, sides: TOP, joints: LEFT | RIGHT, recess: TOP, foot: at_sash, along: true, window: true, ao: 0.7,
+                      seed: seed, .. });
     seed++;
     for s in spans {
         let over = if s.z == 0.0 { BOTTOM } else { TOP | BOTTOM };
         paint_box(verts, indices, b, s.x, s.y, c.transom.x, c.transom.y, f.y, f.x,
                   Piece { round: over, sides: over, joints: s.z as i64, recess: over, foot: at_sash, along: true, window: true,
-                          seed: seed, .. });
+                          ao: 0.7, seed: seed, .. });
     }
     seed++;
     paint_box(verts, indices, b, -m, m, c.transom.y, c.head.x, f.y, f.x,
               Piece { round: LEFT | RIGHT, sides: LEFT | RIGHT, joints: BOTTOM | TOP, recess: LEFT | RIGHT, foot: at_sash, window: true,
-                      seed: seed, .. });
+                      ao: 0.7, seed: seed, .. });
     // The lights' panes, each in its ring; a light's tone its own.
     for l in c.lights {
         seed++;
@@ -319,7 +320,7 @@ fn box_casement_mesh(verts: mesh::Vertex[>..]&, indices: u32[>..]&, glass: mesh:
     let lip = c.sash_z.x + BOX_LIP_DEEP;
     seed++;
     paint_box(verts, indices, b, -BOX_LIP_OVER, BOX_LIP_ON, lo.box.y, lo.box.w, c.sash_z.x - 0.002, lip,
-              Piece { round: EDGES, sides: EDGES, window: true, seed: seed, .. });
+              Piece { round: EDGES, sides: EDGES, recess: LEFT | RIGHT, foot: 0.002, window: true, ao: 0.55, seed: seed, .. });
     quad_m(glass, glass_indices, b, [float3 { -gx, c.foot.y, c.glass_z }, float3 { gx, c.foot.y, c.glass_z },
                                      float3 { gx, c.head.x, c.glass_z }, float3 { -gx, c.head.x, c.glass_z }], surfaces::MAT_GLASS);
     box_hardware(verts, indices, b, c, inner);
@@ -470,7 +471,7 @@ fn keeper_plate(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Buil
     let k = m();
     let n = 48;
     let deep: f32 = 0.003;
-    let rim: f32 = 0.001;
+    let rim:  f32 = 0.001;
     let base = verts.len as u32;
     let front = float3 { cx, cy, z0 + deep } * k;
     verts.push(mesh::Vertex { surfaces::world(b, front.x, front.y, front.z), surfaces::world_normal(b, TOWARD_ROOM), float2_0, 1.0, mat });

@@ -2393,20 +2393,21 @@ let ROOM_FRAG = """
         flat_n = dot(flat_n, ng) < 0.0 ? -flat_n : flat_n;
         float held = dot(ng, flat_n);
         if (held < 0.7) n = normalize(flat_n * 0.7 + normalize(ng - flat_n * held) * 0.714);
-        // Under a pixel or two (the mesh's normal turning most of a fillet's 90°, 1.41, within
-        // a pixel) the strip is a few of the pixel's samples, each shaded at the pixel's middle:
-        // lit, it dashes and crawls along the edge as the eye moves. There it takes the normal
-        // of the face of the two that faces the eye more, the same all along the edge, so the
-        // edge resolves as a sharp one does; over three pixels or more it is shaded as it is.
+        // Under a few pixels (the mesh's normal turning sharply within a pixel, e.g. a
+        // 0.9 mm window fillet or a narrow bevel) the strip is only a fraction of a pixel
+        // wide: lit, it dashes and crawls along the edge as the eye moves. Blend both n
+        // and ng toward the face of the two that faces the eye more so both diffuse probe
+        // lookup and specular resolve as a clean edge; up close it stays curved.
         vec3 nx = dFdx(v_normal);
         vec3 ny = dFdy(v_normal);
-        float under = smoothstep(0.8, 2.2, length(nx) + length(ny));
+        float under = smoothstep(0.35, 1.1, length(nx) + length(ny));
         if (under > 0.0) {
             vec3 dn = dot(nx, nx) > dot(ny, ny) ? nx : ny;
             vec3 across = normalize(dn - flat_n * dot(dn, flat_n));
             vec3 eye_dir = normalize(eye.xyz - p);
             vec3 face_n = normalize(flat_n + (dot(across, eye_dir) > 0.0 ? across : -across));
             n = normalize(mix(n, face_n, under));
+            ng = normalize(mix(ng, face_n, under));
         }
         // The shutters' fronts (own's half, joinery::paint_mat) keep the screen's occlusion off.
         float no_screen = step(0.495, own);
@@ -2813,7 +2814,16 @@ let ROOM_FRAG = """
         }
     #ifdef PHYSICAL_COAT
     #ifndef ROOM_FLOOR
+    #ifdef ROOM_PAINT
+        // Narrow window trim sides/rebates seen nearly edge-on (< ~18°) are sub-pixel
+        // wide yet jump 3x in niche-probe brightness, causing dashed bright lines in
+        // motion; ease their probe normal toward the view as they approach edge-on.
+        float win_graze = (1.0 - smoothstep(0.05, 0.34, max(dot(ng, v), 0.0))) * on_window;
+        vec3 n_irr = win_graze > 0.0 ? normalize(mix(n, v, 0.85 * win_graze)) : n;
+        vec3 irr = room_irradiance(v_local, n_irr, ng) * ao;
+    #else
         vec3 irr = room_irradiance(v_local, n, ng) * ao;
+    #endif
     #else
         vec3 irr = room_irradiance(v_local, n) * ao;
     #endif
@@ -2850,7 +2860,13 @@ let ROOM_FRAG = """
         // antique brass's tarnish and deposits too.
         ar = sqrt(clamp(ar * ar + (metal > 0.9 || window_hw ? min(dot(du, du) + dot(dv, dv), 0.5) : min(2.0 * variance, 0.3)), 0.0, 1.0));
     #else
+    #ifdef ROOM_PAINT
+        // Painted fillets, mouldings and pane bevels turn sharply across 1–2 px strips:
+        // stronger geometric-normal variance keeps highlights from dashing in motion.
+        ar = sqrt(clamp(ar * ar + min(0.6 * (dot(du, du) + dot(dv, dv)), 0.45), 0.0, 1.0));
+    #else
         ar = sqrt(clamp(ar * ar + min(2.0 * variance, 0.3), 0.0, 1.0));
+    #endif
     #endif
         vec3 f0 = paper_matt ? albedo : mix(vec3(0.04), albedo, metal);
     #ifdef PHYSICAL_COAT
@@ -2892,6 +2908,11 @@ let ROOM_FRAG = """
         }
     #endif
         float spec_ao = clamp(pow(nov + ao, exp2(-16.0 * ar - 1.0)) - 1.0 + ao, 0.0, 1.0);
+    #ifdef ROOM_PAINT
+        // Narrow window trim rebates and lip sides seen at a grazing angle would otherwise
+        // reflect unoccluded sky through Fresnel and alias into 1 px bright lines.
+        spec_ao *= mix(1.0, smoothstep(0.06, 0.38, nov), on_window);
+    #endif
     #ifdef PLANAR_FLOOR
         // The floor sees the mirror, through the wax's film over the oak, smoother than the
         // oak's own sheen (planar_look.y of its roughness), blurred by the film's lobe, not by

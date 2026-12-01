@@ -1,0 +1,58 @@
+# 136: Painted joinery details, surface relief and trim antialiasing
+
+Status: in-progress
+
+The doors and windows currently read flat and smooth next to the manor concepts
+(`Baltic_manor_door_and_brass_hardware-1.pdf` and `manor_window_sill_spec.docx`, local;
+shots on `build/notes/door-handle/index.html`), and the windows' thin painted fillets
+alias into dashed bright lines at slight camera angles and in motion.
+
+## Issues
+
+1. **Window trim aliasing**: `joinery::paint_box`'s 0.9 mm `FILLET_WINDOW` strips (notably
+   on the active leaf's lip and transom edges) and `box_window::pane_ring`'s 3-band
+   `BOX_STEP` bevels are sub-pixel to ~1.5 px wide at room and menu distances, with normals
+   turning sharply toward the bright exterior. `ROOM_PAINT`'s `dFdx/dFdy(v_normal)` guard
+   (`smoothstep(0.8, 2.2, ...)`) leaks at slight angles and misses `pane_ring`'s 30° bands,
+   and there is no geometric-normal specular antialiasing.
+2. **Flat painted-wood surface**: `relief.goose` bakes 2.5 µm brush ridges, 1.5 µm grain
+   and `RELIEF_SLOPE = 0.02 rad` (halved again on windows), ~10× weaker than the specs'
+   10–40 µm brush and 5–25 µm grain telegraphing. Albedo lacks broad spatial tone variation
+   (1–3% over 30–150 mm), recess dirt is a uniform gradient without organic noise/dust
+   breakup, rail-stile joints have no normal break, and `tools/blender/scene.py` exports
+   `"paint"` as a flat Principled BSDF with no relief or variation.
+3. **Blunt door joinery**: `joinery::quiet_ring` uses a weak stuck moulding and wide flat
+   bevel up to a raised field, and `shell_mesh::door` uses a 28 × 8 mm half-round
+   `DOOR_BEAD` beside the handle. The door concept and spec call for recessed panel fields
+   (6–10 mm) framed by a proud ovolo/cove/fillet/bevel moulded perimeter, a crisp 2–3 mm
+   meeting shadow gap with a clean rebated stile, and taller middle / shorter top and bottom
+   panel proportions.
+4. **Optional (last)**: painted timber window sill (`manor_window_sill_spec.docx`) tested
+   only after steps 1–3, kept only if it improves on the limestone sill.
+
+## Plan
+
+1. **Step 1 — Window and door trim antialiasing**: eliminate sub-pixel fillet dashing and
+   shimmer on `paint_box` and `pane_ring` (geometry + geometric specular AA and tightened
+   normal filtering in `ROOM_PAINT`), verified across small-step camera angle sweeps.
+2. **Step 2 — Painted-wood material and Cycles parity**: raise `relief.goose` to physical
+   brush/grain/waviness amplitudes with Toksvig mip variance; add broad tone/roughness
+   variation, organic corner/ledge dust, normal-mapped joint hairlines, and sparse
+   restrained edge wear (< 1% area, maintained c. 1900 look); export the same material to
+   Cycles.
+3. **Step 3 — Door joinery geometry**: rebuild door panel mouldings, meeting stile/gap, and
+   panel proportions to match the concept and spec, aligned with task 135's `door_handle`.
+4. **Step 4 (optional)**: painted timber window sill comparison.
+
+## Acceptance criteria
+
+- [ ] Window lip, transom and pane-ring edges show no dashed lines or motion shimmer at
+      slight camera angles (verified across small-step camera sweeps)
+- [ ] Painted joinery shows subtle directional brush/grain relief, broad tone/sheen
+      variation, organic dust in crevices/corners, and restrained joint/edge detail in both
+      the game and Cycles, without shimmering from afar
+- [ ] Door panels, mouldings, meeting gap and proportions match the door concept and spec
+      and align cleanly with `door_handle`
+- [ ] Before/after and concept/game/Cycles comparison page in
+      `build/notes/painted-joinery/index.html`
+- [ ] `scripts/test.sh ui` passes (and `ngfx` shader translation builds cleanly)
