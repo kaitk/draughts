@@ -19,6 +19,8 @@ let MAT_CARD: f32 = 16.0;
 // The forest behind the lake, the fields' copses and the horizon's strip (task 134 step 4),
 // cards cut from the grove's atlas (PARK_FN's park_forest), past the cards' materials.
 let MAT_FOREST: f32 = 40.0;
+// The bushes at the woods' edges (bushes), cut from the same atlas, shaded as in the woods.
+let MAT_BUSH: f32 = 41.0;
 
 // The lawn a metre under the floor (task 109).
 let LAWN_Y: f32 = surfaces::FLOOR_Y - surfaces::METRE;
@@ -69,6 +71,83 @@ fn toward(theta: f32) -> float2 {
     return float2 { sin(a), -cos(a) };
 }
 
+// The park's ground (task 134, step 2): how far over LAWN_Y it stands at `at` (the lawn's
+// uv: metres right looking out, and into the room, so -at.y is metres out), metres. Level
+// near the house and at the lake, between them a swell (SWELL_M either way over
+// some 80 m), rising under the woods (WOODS_RISE: the right wood's, the left's) and not
+// quite level there. PARK_FN's park_rise keeps the same, for the lawn's light and the sun
+// map. The mesh's rows a few metres apart at the woods, so the trees' feet (grove_foot,
+// forest_card) stand on what it draws.
+// SWELL_M 0 for now (2026-12-01): 0.3 and 0.6 m went unseen under the soft light; to try
+// again after step 3's low sun, under about 0.6 m, as the lawn is drawn in mesh order.
+let SWELL_M: f32 = 0.0;
+let WOODS_RISE = float2 { 0.8, 0.4 };
+// The lake's near shore (PARK_FN's SHORE, kept equal): metres out every 5 m across from
+// SHORE_X0.
+let SHORE_X0: f32 = -100.0;
+let SHORE: f32[40] = [100.9, 98.1, 96.3, 95.9, 96.4, 96.3, 96.8, 97.2, 96.9, 96.6, 94.5, 91.8, 87.3, 83.7, 80.2, 77.5, 75.9, 78.0,
+                      79.7, 81.1, 82.1, 82.5, 82.3, 81.8, 81.1, 80.5, 80.6, 83.0, 87.4, 91.6, 94.9, 98.2, 99.7, 100.7, 101.1,
+                      100.7, 100.1, 100.1, 101.1, 101.9];
+
+fn shore_at(x: f32) -> f32 {
+    let f = clamp((x - SHORE_X0) / 5.0, 0.0, 39.0);
+    let i = min(f as i64, 38);
+    return SHORE[i] + (SHORE[i + 1] - SHORE[i]) * (f - i as f32);
+}
+
+// The woods' near edges (PARK_FN's EDGE_L and EDGE_R, kept equal): metres out every 5 m
+// across from their X0.
+let EDGE_L_X0: f32 = -115.0;
+let EDGE_L: f32[20] = [68.4, 69.8, 69.2, 68.8, 68.8, 67.6, 66.6, 65.4, 63.8, 61.6, 59.6, 59.3, 60.4, 61.6, 63.3, 66.7, 71.0, 71.8,
+                       71.8, 73.0];
+let EDGE_R_X0: f32 = 30.0;
+let EDGE_R: f32[18] = [75.8, 76.3, 70.6, 64.3, 63.7, 62.9, 62.2, 62.1, 62.6, 62.6, 62.9, 61.7, 60.6, 59.4, 58.6, 57.6, 56.8, 56.8];
+
+fn table_at(t: const f32[:], x0: f32, x: f32) -> f32 {
+    let n = t.len;
+    let f = clamp((x - x0) / 5.0, 0.0, (n - 1) as f32);
+    let i = min(f as i64, n - 2);
+    return t[i] + (t[i + 1] - t[i]) * (f - i as f32);
+}
+
+fn ground_m(at: float2) -> f32 {
+    let x = at.x;
+    let out = -at.y;
+    let open = model3d::ease(14.0, 34.0, out);
+    let shore = shore_at(x);
+    let dry = 1.0 - model3d::ease(shore - 14.0, shore - 3.0, out);
+    let swell = SWELL_M * (0.6 * sin(x * 0.071 + out * 0.043 + 1.3) + 0.4 * sin(-x * 0.038 + out * 0.083 + 4.1));
+    let right = model3d::ease(52.0, 70.0, out) * model3d::ease(26.0, 42.0, x);
+    let left = model3d::ease(55.0, 72.0, out) * (1.0 - model3d::ease(-26.0, -14.0, x));
+    let woods = right * WOODS_RISE.x * (0.75 + 0.25 * sin(x * 0.21 + out * 0.17))
+              + left * WOODS_RISE.y * (0.7 + 0.3 * sin(x * 0.19 - out * 0.23));
+    return (swell + woods) * open * dry;
+}
+
+// The lawn rising round the solitary oak's roots (task 134, step 2), as round the maple's: a
+// mound MOUND_M high over the ground at its foot, MOUND_R metres to its 37%, swelling a
+// little more along MOUND_ROOTS roots; PARK_FN's park_rise adds the same for its light. Its
+// own fine patch (oak_mound) covers the lawn there, drawn again after the oak so its front
+// hides the trunk's foot (render3d's draw_mound).
+let MOUND_M: f32 = 0.3;
+let MOUND_R: f32 = 2.6;
+let MOUND_ROOTS: f32 = 5.0;
+let MOUND_REACH: f32 = 7.5;
+let MOUND_RINGS = 14;
+let MOUND_SPOKES = 40;
+// The patch's indices in build's mesh: the first and how many.
+var mound_first: i64 = 0;
+var mound_count: i64 = 0;
+
+fn mound_m(at: float2) -> f32 {
+    let foot = toward(SOLITARY_OAK.az) * SOLITARY_OAK.dist;
+    let q = at - foot;
+    let d = length(q);
+    let roots = 1.0 + 0.4 * cos(MOUND_ROOTS * atan2(q.y, q.x) + 0.7) * model3d::ease(0.5, 1.6, d);
+    let k = d / (MOUND_R * roots);
+    return MOUND_M * exp(-k * k);
+}
+
 fn put(verts: mesh::Vertex[>..]&, p: float3, uv: float2, mat: f32) {
     verts.push(mesh::Vertex { p, float3_0, uv, 1.0, mat });
 }
@@ -100,8 +179,8 @@ fn grid(indices: u32[>..]&, first: i64, across: i64, up: i64) {
 let LAWN_NEAR: f32 = 1.5;
 let LAWN_FAR:  f32 = 1200.0;
 let LAWN_AZ:   f32 = 85.0;
-let LAWN_COLUMNS = 48;
-let LAWN_ROWS = 40;
+let LAWN_COLUMNS = 96;
+let LAWN_ROWS = 96;
 
 // The trees on the lawn: the oak's picture as cards fixed in the world, each facing the
 // middle window: x degrees right of straight out, y metres out, z tall in metres, w its
@@ -138,6 +217,8 @@ let FOREST_VIEWS: f32 = 4.0;
 // trees' pictures follow: drawn alone where the maple is geometry.
 fn build(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, park: bool = false, forest: Forest = Forest {}) -> i64 {
     let metre = surfaces::METRE;
+    mound_count = 0;
+    bush_count = 0;
     // The sky: each vertex its direction, which the vertex shader puts round the eye.
     var first = verts.len;
     for j in SKY_ROWS + 1 {
@@ -148,13 +229,17 @@ fn build(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, park: bo
         }
     }
     grid(indices, first, SKY_COLUMNS + 1, SKY_ROWS + 1);
-    if park { lawn(verts, indices, centre); }
+    if park {
+        lawn(verts, indices, centre);
+        oak_mound(verts, indices, centre);
+    }
     if park && forest.on {
         forest_cards(verts, indices, centre, forest);
         let far = indices.len;
         for t, k in PARK_TREES {
             card(verts, indices, centre, t.x, t.y, t.z, MAT_CARD + k);
         }
+        bushes(verts, indices, centre, forest);
         return far;
     }
     // The tree line, its picture's top row first.
@@ -217,10 +302,95 @@ fn lawn(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2) {
             let near = LAWN_NEAR / -d.y;
             let r = near * pow(LAWN_FAR / near, k);
             let at = d * r;
-            put(verts, float3 { centre.x + at.x * metre, LAWN_Y, centre.y + at.y * metre }, at, MAT_LAWN);
+            put(verts, float3 { centre.x + at.x * metre, LAWN_Y + ground_m(at) * metre, centre.y + at.y * metre }, at, MAT_LAWN);
         }
     }
     grid(indices, first, LAWN_COLUMNS + 1, LAWN_ROWS + 1);
+}
+
+// The understorey at the woods' edges (task 134, step 2): a few bushes just inside both
+// near edges, in twos and threes, each a dense dome species' card (the maple or the wide
+// lime) sunk so its crown sits on the ground and cut there. Drawn after the woods (render3d's
+// draw_bushes), in front of them. Their indices in build's mesh, the first and how many.
+var bush_first: i64 = 0;
+var bush_count: i64 = 0;
+let BUSH_STEP: f32 = 4.5;
+let BUSH_SINK: f32 = 0.34;
+
+fn bushes(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, f: Forest&) {
+    bush_first = indices.len;
+    for side in 2 {
+        let x0: f32 = if side == 0 { -62.0 } else { 31.0 };
+        let x1: f32 = if side == 0 { -21.0 } else { 78.0 };
+        var x = x0;
+        var k: f32 = 0.0;
+        while x < x1 {
+            let r = dice(k, 101.0 + side);
+            if r < 0.55 {
+                let edge = if side == 0 { table_at(EDGE_L[..], EDGE_L_X0, x) } else { table_at(EDGE_R[..], EDGE_R_X0, x) };
+                let out = edge + 1.0 + 4.0 * dice(k, 103.0 + side);
+                let az = degrees(atan2(x, out));
+                let sp = if dice(k, 107.0 + side) < 0.5 { trees::PARK_MAPLE } else { trees::PARK_LIME_WIDE };
+                bush_card(verts, indices, centre, f, az, length(float2 { x, out }), 3.6 + 2.4 * dice(k, 109.0 + side), sp, dice(k, 113.0 + side));
+            }
+            x += BUSH_STEP * (0.6 + 0.8 * dice(k, 127.0 + side));
+            k += 1.0;
+        }
+    }
+    bush_count = indices.len - bush_first;
+}
+
+// A bush: species `sp`'s card scaled to `tall` metres, sunk BUSH_SINK of it into the ground
+// at `az` degrees, `out` metres, and cut at the ground.
+fn bush_card(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, f: Forest&, az: f32, out: f32, tall: f32, sp: i64, r: f32) {
+    let metre = surfaces::METRE;
+    let b = f.bounds[sp];
+    let scale = tall * metre / max(f.heights[sp], 1.0);
+    let at = toward(az) * out;
+    let ground = LAWN_Y + ground_m(at) * metre;
+    let foot = centre + at * metre;
+    let side = toward(az + 90.0);
+    let mid = foot + side * (b.x * scale);
+    let half = b.w * scale;
+    let col: f32 = if r < 0.5 { 1.0 } else { 2.0 };
+    let flip = fract(r * 7.0) < 0.5;
+    let u0 = (col + (if flip { 1.0 } else { 0.0 })) / FOREST_VIEWS;
+    let u1 = (col + (if flip { 0.0 } else { 1.0 })) / FOREST_VIEWS;
+    let v0 = sp as f32 / trees::PARK_SPECIES;
+    let v1 = (sp + 1) as f32 / trees::PARK_SPECIES;
+    let top = ground - BUSH_SINK * tall * metre + b.y * scale + half;
+    let low = top - 2.0 * half;
+    let cut = max(low, ground);
+    let v_cut = v0 + (v1 - v0) * (top - cut) / (top - low);
+    let first = verts.len;
+    for j in 2 {
+        let y = if j == 0 { top } else { cut };
+        let v = if j == 0 { v0 } else { v_cut };
+        put(verts, float3 { mid.x - side.x * half, y, mid.y - side.y * half }, float2 { u0, v }, MAT_BUSH);
+        put(verts, float3 { mid.x + side.x * half, y, mid.y + side.y * half }, float2 { u1, v }, MAT_BUSH);
+    }
+    grid(indices, first, 2, 2);
+}
+
+// The mound round the oak's foot (mound_m): rings out to MOUND_REACH, closer near the trunk,
+// its outer ring a few centimetres under the lawn so it meets it unseen.
+fn oak_mound(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2) {
+    let metre = surfaces::METRE;
+    let foot = toward(SOLITARY_OAK.az) * SOLITARY_OAK.dist;
+    mound_first = indices.len;
+    let first = verts.len;
+    for j in MOUND_RINGS + 1 {
+        let k = j as f32 / MOUND_RINGS;
+        let r = 0.3 + (MOUND_REACH - 0.3) * k * k;
+        for i in MOUND_SPOKES + 1 {
+            let a = (TAU * i / MOUND_SPOKES) as f32;
+            let at = foot + float2 { cos(a), sin(a) } * r;
+            let y = ground_m(at) + mound_m(at) - 0.04 * model3d::ease(0.75, 1.0, k);
+            put(verts, float3 { centre.x + at.x * metre, LAWN_Y + y * metre, centre.y + at.y * metre }, at, MAT_LAWN);
+        }
+    }
+    grid(indices, first, MOUND_SPOKES + 1, MOUND_RINGS + 1);
+    mound_count = indices.len - mound_first;
 }
 
 // One tree's card `theta` degrees right of straight out, `out` metres, `tall` metres high,
@@ -257,6 +427,7 @@ fn forest_card(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, f:
     let b = f.bounds[sp];
     let scale = tall * metre / max(f.heights[sp], 1.0);
     let foot = centre + toward(az) * (out * metre);
+    let rise = ground_m(toward(az) * out) * metre;
     let side = toward(az + 90.0);
     let mid = foot + side * (b.x * scale);
     let half = b.w * scale;
@@ -268,7 +439,7 @@ fn forest_card(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, f:
     let v1 = (sp + 1) as f32 / trees::PARK_SPECIES;
     let first = verts.len;
     for j in 2 {
-        let y = LAWN_Y + b.y * scale + (if j == 0 { half } else { -half });
+        let y = LAWN_Y + rise + b.y * scale + (if j == 0 { half } else { -half });
         let v = if j == 0 { v0 } else { v1 };
         put(verts, float3 { mid.x - side.x * half, y, mid.y - side.y * half }, float2 { u0, v }, MAT_FOREST);
         put(verts, float3 { mid.x + side.x * half, y, mid.y + side.y * half }, float2 { u1, v }, MAT_FOREST);
@@ -418,6 +589,7 @@ fn grove_impostor(t: GroveTree) -> bool { t.dist <= GROVE_CARD_M }
 
 // A grove tree's trunk foot in the room's frame (u, y, v).
 fn grove_foot(centre: float2, t: GroveTree) -> float3 {
-    let foot = centre + toward(t.az) * (t.dist * surfaces::METRE);
-    return float3 { foot.x, LAWN_Y, foot.y };
+    let at = toward(t.az) * t.dist;
+    let foot = centre + at * surfaces::METRE;
+    return float3 { foot.x, LAWN_Y + ground_m(at) * surfaces::METRE, foot.y };
 }

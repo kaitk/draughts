@@ -422,6 +422,10 @@ struct Gpu {
     // pictures, the far band and the oak, RGBA8 sRGB with no mips.
     outside_on:        bool,
     outside:           Pipeline,
+    // The oak's mound drawn again after the oak, depth-tested at the oak's depths (draw_mound).
+    outside_mound:     Pipeline,
+    // The bushes at the woods' edges drawn after the woods (draw_bushes).
+    outside_bush:      Pipeline,
     outside_vb:        Buffer,
     outside_ib:        Buffer,
     outside_count:     i64,
@@ -897,7 +901,7 @@ fn put_sun_tree(g: Gpu&, out: float4[>..]&, az: f32, dist: f32, tall: f32, sp: i
     let b = g.grove.species_bounds[sp];
     let k = tall / max(g.grove.species_height[sp], 1.0);
     let a = radians(az);
-    let foot = float3 { sin(a) * dist, 0.0, -cos(a) * dist };
+    let foot = float3 { sin(a) * dist, view_out::ground_m(float2 { sin(a) * dist, -cos(a) * dist }), -cos(a) * dist };
     let fwd = float3 { -sin(a), 0.0, cos(a) };
     let right = float3 { cos(a), 0.0, sin(a) } * mirror;
     let c = foot + right * (b.x * k) + float3 { 0.0, b.y * k, 0.0 } + fwd * (b.z * k);
@@ -940,6 +944,8 @@ struct HdrPipelines {
     glass:           Pipeline,
     lace:            Pipeline,
     outside:         Pipeline,
+    outside_mound:   Pipeline,
+    outside_bush:    Pipeline,
     motes:           Pipeline,
     tone:            Pipeline,
     // The glow's (glow_pass): its first pick, a level halved, a level widened back up.
@@ -2176,6 +2182,13 @@ fn outside_block(g: Gpu&, in_mirror: bool = false) -> OutsideBlock {
 // drawn there. The far band stays.
 fn near_trees_left_out(g: Gpu&) -> bool { tree_draw != TREE_OFF }
 
+// The mound round the oak drawn after the oak (render3d_gpu's draw_mound): with the park's
+// ground, the oak drawn and the mound in the view out's mesh.
+fn mound_drawn(g: Gpu&) -> bool { park_ground && oak_drawn(g) && view_out::mound_count > 0 && g.outside_vb.id != 0 }
+
+// The bushes at the woods' edges drawn after the woods (render3d_gpu's draw_bushes).
+fn bushes_drawn(g: Gpu&) -> bool { grove_drawn(g) && view_out::bush_count > 0 && g.outside_vb.id != 0 }
+
 // How many of the view out's indices to draw (view_out::build's order).
 fn outside_drawn(g: Gpu&, in_mirror: bool) -> i64 {
     if !in_mirror && near_trees_left_out(g) { g.outside_far_count } else { g.outside_count }
@@ -2263,7 +2276,8 @@ fn room_surfaces<O>(o: O&, g: Gpu&) {
         g.outside_far_count = view_out::build(verts, indices, view_out::centre_of(room_shell::LIBRARY), park_ground, forest);
         g.outside_forest = forest_bake;
         g.outside_vb, g.outside_ib = o.gpu_mesh(bytes_of(verts), bytes_of(indices));
-        g.outside_count = indices.len;
+        // The bushes at the end, drawn on their own after the woods (draw_bushes).
+        g.outside_count = if view_out::bush_count > 0 { view_out::bush_first } else { indices.len };
     }
     // The mesh, in the room's frame (ROOM_VERT turns it with the key): made again only
     // where the shell's parts changed.

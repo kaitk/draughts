@@ -407,6 +407,22 @@ ms, all of it leaves (remade only with the season or the sun); two runs each, ou
 57.4-57.9 → 61.5-64.0 ms and chair 44.1-45.8 → 46.2 ms, so the denser impostors cost some
 4-6 ms looking out. For the tablet's passes: fewer, larger clumps per twig would cut both.
 
+Step 2, the ground (2026-12-01, the Mac): the park's ground rises over LAWN_Y
+(`view_out::ground_m`, PARK_FN's `park_rise` the same, with its slope for the sun's light and
+the sun map's ground point): level near the house and at the lake, rising under the woods
+(0.8 m on the right, 0.4 m on the left, not quite level); the lawn mesh 96 × 96 so the trees'
+feet (`grove_foot`, `forest_card`, `put_sun_tree`) stand on what it draws. A swell across
+the open lawn (`SWELL_M`) was tried at 0.3 and 0.6 m and went unseen under the soft light
+(`img/g2-swell.jpg`): 0 for now, to try after step 3. The solitary oak on a mound 0.3 m high
+round its roots (`mound_m`): its own fine patch (`oak_mound`) drawn with the lawn, then again
+after the oak by `draw_mound` at the depth the oak's squeeze gives its true place
+(OUTSIDE_MOUND), so its front hides the trunk's foot (`img/g2-oak-mound.jpg`). The woods'
+floor darker (WOODS_SKY 0.74, WOODS_SUN 0.1). Bushes at both woods' near edges (`bushes`):
+the maple's and the wide lime's cards sunk 0.34 of their height and cut at the ground, shaded
+(BUSH_SHADE), drawn after the woods' impostors (`draw_bushes`, OUTSIDE_BUSH); placeholders
+until a generator of their own (follow-up 4). Outside 59.3-61.5 → 63.5-64.2 ms, chair
+45.5-45.9 → 46.4-47.6 ms (two runs each).
+
 Follow-ups from the user (2026-12-01, after step 1), smaller things:
 
 1. From above (`img/s1-after-above.jpg`) the solitary oak stands on the road, and some of

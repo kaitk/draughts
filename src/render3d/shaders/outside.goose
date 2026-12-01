@@ -30,7 +30,25 @@ let OUTSIDE_VERT = """
         // The far layers (the park's lawn and far shore, out to some 150 m at an eighth) kept
         // just inside the far plane: they are ordered by the mesh, not by depth.
         if (!sky) gl_Position.z = min(gl_Position.z, gl_Position.w * 0.99995);
+    #ifdef OUTSIDE_BUSH
+        // The bushes after the woods' impostors, at their depth, behind the room.
+        gl_Position.z = gl_Position.w * 0.9999;
+    #endif
+    #ifdef OUTSIDE_MOUND
+        // The oak's mound again after the oak, at the depth the oak's own squeeze gives its
+        // true place (TREE_FN's tree_depth), so its front hides the trunk's foot.
+        vec4 real = view_proj * vec4(w, 1.0);
+        float z = real.z / real.w;
+        gl_Position.z = min(z, mound_depth.x + (z - mound_depth.x) * mound_depth.y) * gl_Position.w;
+    #endif
     }
+    """;
+// OUTSIDE_VERT for the bushes at the woods' edges (render3d_gpu's draw_bushes).
+let OUTSIDE_BUSH = "#define OUTSIDE_BUSH 1\n";
+// OUTSIDE_VERT for the oak's mound (render3d_gpu's draw_mound): its depth the oak's.
+let OUTSIDE_MOUND = """
+    #define OUTSIDE_MOUND 1
+    layout(set = FRAME_SET, binding = 1) uniform MoundDepth { vec4 mound_depth; };
     """;
 
 // The view out's textures, before LIGHT_FN, which reads the tree's map (OUTSIDE_FRAG's
@@ -353,8 +371,10 @@ let PARK_FN = """
     const vec2 ROAD_SWEPT = vec2(2.5, 3.6);
     // Under the woods: the sky kept under their canopy, the sun's share through it, the
     // litter's colour (sRGB) and share over the grass, the leaves added.
-    const float WOODS_SKY = 0.62;
-    const float WOODS_SUN = 0.14;
+    const float WOODS_SKY = 0.74;
+    const float WOODS_SUN = 0.1;
+    // The bushes at the woods' edges, in their shade: their light against an open tree's.
+    const vec3 BUSH_SHADE = vec3(0.26, 0.31, 0.22);
     const vec3 LITTER = vec3(0.36, 0.26, 0.14);
     const float LITTER_K = 0.7;
     const float WOODS_LEAVES = 0.75;
@@ -445,6 +465,39 @@ let PARK_FN = """
         // Behind the far shore's forest and past the band's ends, fields.
         float far = 1.0 - smoothstep(0.0, 12.0, length(at) - park_band_r(degrees(atan(at.x, out_m))));
         return max(l, r) * far;
+    }
+
+    // How far the park's ground rises over the lawn's level at `at`, metres (view_out::ground_m and mound_m,
+    // kept equal): level near the house and at the lake, a very gentle swell between, rising
+    // under the woods, and the mound round the solitary oak's roots.
+    const float SWELL_M = 0.0;
+    const vec2 WOODS_RISE = vec2(0.8, 0.4);
+    const vec2 OAK_FOOT = vec2(6.0628, -57.6823);
+    const float MOUND_M = 0.3;
+    const float MOUND_R = 2.6;
+    const float MOUND_ROOTS = 5.0;
+    float park_rise(vec2 at) {
+        float x = at.x;
+        float out_m = -at.y;
+        float open_k = smoothstep(14.0, 34.0, out_m);
+        float shore = park_shore(x);
+        float dry = 1.0 - smoothstep(shore - 14.0, shore - 3.0, out_m);
+        float swell = SWELL_M * (0.6 * sin(x * 0.071 + out_m * 0.043 + 1.3) + 0.4 * sin(-x * 0.038 + out_m * 0.083 + 4.1));
+        float right = smoothstep(52.0, 70.0, out_m) * smoothstep(26.0, 42.0, x);
+        float left = smoothstep(55.0, 72.0, out_m) * (1.0 - smoothstep(-26.0, -14.0, x));
+        float woods = right * WOODS_RISE.x * (0.75 + 0.25 * sin(x * 0.21 + out_m * 0.17))
+                    + left * WOODS_RISE.y * (0.7 + 0.3 * sin(x * 0.19 - out_m * 0.23));
+        vec2 q = at - OAK_FOOT;
+        float d = length(q);
+        float roots = 1.0 + 0.4 * cos(MOUND_ROOTS * atan(q.y, q.x) + 0.7) * smoothstep(0.5, 1.6, d);
+        float k = d / (MOUND_R * roots);
+        return (swell + woods) * open_k * dry + MOUND_M * exp(-k * k);
+    }
+    // Its normal (the park's frame), from its slope over half a metre.
+    vec3 park_rise_n(vec2 at, float h) {
+        float hx = park_rise(at + vec2(0.5, 0.0));
+        float hz = park_rise(at + vec2(0.0, 0.5));
+        return normalize(vec3(-(hx - h) * 2.0, 1.0, -(hz - h) * 2.0));
     }
 
     // How much of the sun s reaches the lawn at p: with the grove the park's sun map; else the
@@ -598,7 +651,12 @@ let PARK_FN = """
         float haze = HAZE_MAX * (1.0 - exp(-dist / HAZE_M));
         vec3 haze_c = HAZE_SKY * sky(normalize(vec3(dw.x, 0.0, dw.z)));
     #ifdef PARK_GROVE
-        if (mat > 39.5) return park_forest(uv, dw, haze, haze_c);
+        if (mat > 39.5) {
+            vec4 f = park_forest(uv, dw, haze, haze_c);
+            // A bush at the woods' edge (view_out::MAT_BUSH), in their canopy's shade.
+            if (mat > 40.5) f.rgb *= mix(BUSH_SHADE, vec3(1.0), haze);
+            return f;
+        }
     #endif
         if (mat > 15.5) {
             int k = int(CARD[int(mat - 15.5)].w + 0.5);
@@ -608,8 +666,17 @@ let PARK_FN = """
             return t;
         }
         vec2 at = uv;
-        vec3 p = vec3(at.x, 0.0, at.y);
+    #ifdef PARK_GROVE
+        float ground_h = park_rise(at);
+        vec3 ground_n = park_rise_n(at, ground_h);
+    #else
+        float ground_h = 0.0;
+        vec3 ground_n = vec3(0.0, 1.0, 0.0);
+    #endif
+        vec3 p = vec3(at.x, ground_h, at.y);
         vec3 s = normalize(to_park(normalize(light_dir.xyz)));
+        // The sun on the ground's slope (s.y on the level).
+        float sn = dot(ground_n, s);
         vec3 d = to_park(dw);
         // Under the crowns and round the trunks' feet.
         float sky_kept = 1.0;
@@ -650,7 +717,7 @@ let PARK_FN = """
     #ifdef PARK_NO_SHADING
         vec3 grass = grass_tex;
         float glow = 0.0;
-        float wrap = max(s.y, 0.0);
+        float wrap = max(sn, 0.0);
     #else
         vec3 hue_shift = mix(vec3(1.0), vec3(0.92, 1.03, 0.96), HUE_DRIFT * park_noise(at / HUE_M));
         vec3 grass = grass_tex * hue_shift;
@@ -660,7 +727,7 @@ let PARK_FN = """
         float graze = pow(1.0 - abs(d.y), 3.0);
         grass = mix(grass, decode(GRASS_TIPS), GRAZE_K * graze * (0.45 + 0.55 * blade_tip));
         float glow = GLOW_K * pow(max(dot(d, s), 0.0), GLOW_POW);
-        float wrap = (max(s.y, 0.0) + WRAP) / (1.0 + WRAP);
+        float wrap = (max(sn, 0.0) + WRAP) / (1.0 + WRAP);
     #endif
         // The sky's light: half from straight up, half from the horizon under the sun.
         vec3 l = normalize(light_dir.xyz);
@@ -679,7 +746,7 @@ let PARK_FN = """
         float path_mask = (1.0 - smoothstep(ROAD_HALF.x, ROAD_HALF.y, path_d)) * (1.0 - woods);
         float path_grit = 0.88 + 0.24 * park_octave(at, 2.0, fw, 77.0);
         vec3 gravel_alb = decode(vec3(0.60, 0.54, 0.44)) * path_grit;
-        vec3 gravel_c = gravel_alb * (sun_light * (0.35 + 0.65 * max(s.y, 0.0)) + sky_light * 1.05);
+        vec3 gravel_c = gravel_alb * (sun_light * (0.35 + 0.65 * max(sn, 0.0)) + sky_light * 1.05);
         c = mix(c, gravel_c, path_mask);
     #endif
 
@@ -711,7 +778,7 @@ let PARK_FN = """
         float spec_exp = mix(42.0, 6.0, leaf_rough * leaf_rough);
         float leaf_spec = pow(max(dot(leaf_n, hv), 0.0), spec_exp) * (1.0 - leaf_rough) * 0.28;
         float leaf_rim = glow * LEAF_RIM * (1.0 - leaf_rough * 0.5);
-        vec3 lc = leaf_alb * (sun_light * (0.35 + 0.65 * max(s.y, 0.0)) * nl_leaf * (0.85 + leaf_rim) + sky_light * leaf_ao)
+        vec3 lc = leaf_alb * (sun_light * (0.35 + 0.65 * max(sn, 0.0)) * nl_leaf * (0.85 + leaf_rim) + sky_light * leaf_ao)
                 + sun_light * leaf_spec;
         c *= mix(1.0, 0.82 + 0.18 * leaf_ao, smoothstep(0.0, 0.35, field));
         c = mix(c, lc, cover);
