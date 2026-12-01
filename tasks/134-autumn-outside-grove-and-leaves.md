@@ -476,6 +476,46 @@ pagoda; rounder, steeper-limbed tops filled it. Sheet `img/f3-maple-sheet.jpg`; 
 window the right woods' maples change subtly (`img/f3-*-ref.jpg`). Outside 61.2 → 61.3 ms,
 chair 43.6 → 43.6 ms (one run each).
 
+Step 3, the light against the reference (2026-12-01, the Mac): measured by region against
+*Golden Autumn Oak Lawn* (`build/b134/l3/meas.py`, local: mean luma and saturation of the
+sky, both woods and the near and far lawn). Ours had pale grey woods (luma 0.49-0.63,
+saturation 0.31-0.41, the reference's 0.22-0.35 and 0.62-0.77), a white sky and a flat lawn.
+What made them, found by diffing builds and scaling one term at a time:
+
+- The haze and the sky's fill took their colour from `sky()`, the sun's aureole and halo
+  with it: toward a low sun that ran several times the open sky (the aureole's 19.5° term
+  still 0.66 at 30°), a bright veil on the woods by the sun and fill in the lawn's shade.
+  PARK_FN's sky light and haze now take `sky_air`, the sky without the sun's terms; the
+  dome still draws them.
+- The impostors were lit the same right through: the bake's sky AO is near 1, and the low
+  sun reached the up-facing leaves on the crowns' near side. GROVE_FRAG now shades a crown
+  by itself: the hit point in the tree's sphere (the ray's crossing of its middle plane moved
+  along the view by the bake's depth) and the chord from it toward the sun, `exp(-1.6
+  chord)` (GROVE_SELF), on the sun (down to 0.12) and the light through the leaves; their
+  sky fill 0.5 of before and warmer, the crowns' interiors down to 0.2 of it. Their
+  coverage ramp steeper (0.05-0.35 of the march's alpha, was 0.06-0.65), so less sky
+  shows through a crown.
+- The far cards (`park_forest`): sky 0.45 (was 0.8), the light through the leaves from
+  `pow(alb, 1.3)` as the impostors', 0.35.
+- The painted sky a clearer blue (ZENITH 0.28, 0.44, 0.72; HOR_COOL 0.62, 0.70, 0.82;
+  HOR_WARM 0.98, 0.82, 0.56); the lawn's sun 1.9 (was 1.5), its sky 0.5 (was 0.45); the
+  dome's painted ground below the horizon (`LAWN`) darker to meet the lawn where its mesh
+  starts (from just outside the window: 0.353 against 0.343; the sill hides it from inside).
+- The solitary oak's bark 1.3 of the shared bark colour (was 0.85, `OAK_BARK`); backlit, its
+  trunk stays near a silhouette (`img/l3-oak-bark.jpg`).
+
+Now (`img/l3-vs-reference.jpg`: the reference, before, after): the sky blue overhead and gold
+by the sun; the lawn in the reference's light and shadow stripes, the sun through the gap
+over the lake as a lit lane; the woods modelled, lit on their tops and shaded on their near
+sides, and more saturated (right woods 0.49 → 0.38). Still off: the left woods by the sun
+stay paler than the reference's (0.51 against 0.35, the cards have no crown to shade); the
+far lawn is in the woods' long shadows (a 25 m tree at 15° throws some 93 m), darker than
+the reference's sunlit middle lawn (0.28 against 0.44), which a higher sun would fix but
+moves the room's light; the lake's mirror is still grey-white toward the sun. Tried and set
+aside: `--season-air clear` (blows the view out); the veils (`--sun-eye`, `--sun-veil`)
+change nothing here. Outside 61.6-63.0 → 62.0-62.1 ms, chair 43.4-43.8 → 45.7-45.8 ms (two
+runs each: the chair perhaps 2 ms dearer).
+
 ## Acceptance criteria
 
 - [ ] Midground park (12–65 m) shows 12–18 multi-view lit impostors from 4–6 distinct

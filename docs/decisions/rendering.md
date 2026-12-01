@@ -2595,6 +2595,16 @@ to be is in tasks 042, 059, 071, 081, and 086.
   goes white with its bloom and the disc hides in its aureole. Rejected: a stronger
   adaptation by the sun to keep the disc (it shows only with the glow picked after the
   adaptation, which loses the halo and the sills' bloom).
+- The park outside lights by the sky's air alone (2026-12-01, task 134): PARK_FN's sky light
+  and haze colour take `sky_air`, the painted sky without the sun's disc, halo and aureole;
+  the sky dome still draws them. With them the haze and the fill toward a low sun ran several
+  times the open sky's, so the woods by the sun read pale and the lawn's shade flat, unlike
+  *Golden Autumn Oak Lawn*. The painted sky is a clearer blue (ZENITH 0.28, 0.44, 0.72;
+  HOR_COOL 0.62, 0.70, 0.82; HOR_WARM 0.98, 0.82, 0.56), so it no longer matches Cycles'
+  autumn table overhead; the room's light still comes from the table. The grove's crowns
+  shade themselves by the chord toward the sun through their sphere (GROVE_SELF), as their
+  bake's sky AO is near 1. Rejected: `--season-air clear`, which blew the view out; the
+  sun higher, which would move the room's light.
 - Each season's air is its own (2026-11-28): its sky model's inputs in
   `tools/blender/seasons_air.json` (`sky_model.py --season`), its block in
   `model3d::outside_light` (the sun, VIEW, SKY, the outside's table), its grade in

@@ -4185,13 +4185,16 @@ fn oak_block(g: Gpu&, samples: i32) -> TreeBlock {
         }
     }
     // The splat oak's leaves carry their own tint from the splat, browner than the maple's.
-    let oak_tint = if oak_splat_on { float4 { tree_tint.x, tree_tint.y * 0.85, tree_tint.z * 0.85, tree_tint.w } }
-                   else { float4 { tree_tint.x + view_out::SOLITARY_OAK.tint, tree_tint.y, tree_tint.z * 0.85, tree_tint.w } };
+    // Its bark lighter than the maple's, toward the reference's grey-brown trunk (task 134).
+    let oak_tint = if oak_splat_on { float4 { tree_tint.x, tree_tint.y * 0.85, tree_tint.z * OAK_BARK, tree_tint.w } }
+                   else { float4 { tree_tint.x + view_out::SOLITARY_OAK.tint, tree_tint.y, tree_tint.z * OAK_BARK, tree_tint.w } };
     return TreeBlock { model3d::f4(o, samples), tree_light, float4 { g.room.outside, tree_shade, tree_spread, tree_twig_px },
                        float4 { from, squeeze, radians(tree_flutter.x), tree_flutter.y }, oak_tint, g.oak.layers,
                        float4 { 1.0, tree_relief, trees::bark_age_scale(), trees::bark_age_from() },
                        float4 { tree_scatter, tree_rough, tree_moss, 0.0 }, float4 { tree_detail, tree_albedo, tree_lichen, tree_spec } };
 }
+
+let OAK_BARK: f32 = 1.3;
 
 // Builds the solitary 3D LOD oak once at setup (outside a pass) when grove_on is active.
 fn oak_geometry<O>(o: O&, g: Gpu&) {

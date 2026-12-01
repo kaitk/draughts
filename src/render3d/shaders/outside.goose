@@ -101,11 +101,11 @@ let OUTSIDE_FRAG = """
     // The haze's broad veil round the sun, some 10° (the forward scattering a low autumn
     // sun shows through the air), over the halo's two narrower terms.
     const float SUN_VEIL = 0.5;
-    const vec3 ZENITH = vec3(0.6235, 0.7020, 0.8118);
-    const vec3 HOR_COOL = vec3(0.8392, 0.8667, 0.9020);
-    const vec3 HOR_WARM = vec3(0.9529, 0.8392, 0.6667);
+    const vec3 ZENITH = vec3(0.28, 0.44, 0.72);
+    const vec3 HOR_COOL = vec3(0.62, 0.70, 0.82);
+    const vec3 HOR_WARM = vec3(0.98, 0.82, 0.56);
     const vec3 CORE = vec3(1.0, 0.9529, 0.8392);
-    const vec3 LAWN = vec3(0.505, 0.413, 0.122);
+    const vec3 LAWN = vec3(0.37, 0.305, 0.09);
     vec3 decode(vec3 c) {
         return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
     }
@@ -113,8 +113,10 @@ let OUTSIDE_FRAG = """
         c = clamp(c, 0.0, 1.0);
         return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
     }
-    // The sky toward d, linear.
-    vec3 sky(vec3 d) {
+    // The sky's air toward d, linear: its colours without the sun's disc, halo and aureole
+    // (the light the sky sheds and the haze's colour; task 134 step 3: with those, the haze
+    // toward a low sun washed the woods there pale).
+    vec3 sky_air(vec3 d) {
         vec3 s = normalize(light_dir.xyz);
         float el = degrees(asin(clamp(d.y, -1.0, 1.0)));
         float ang = degrees(acos(clamp(dot(d, s), -1.0, 1.0)));
@@ -123,7 +125,14 @@ let OUTSIDE_FRAG = """
         c += (CORE - c) * exp(-(ang / 7.0) * (ang / 7.0));
         vec3 ground = LAWN * (1.0 - 0.35 * clamp(-el / 30.0, 0.0, 1.0));
         c = mix(c, ground, clamp(-el, 0.0, 1.0));
-        c = decode(c);
+        return decode(c);
+    }
+    // The sky toward d, linear.
+    vec3 sky(vec3 d) {
+        vec3 s = normalize(light_dir.xyz);
+        float el = degrees(asin(clamp(d.y, -1.0, 1.0)));
+        float ang = degrees(acos(clamp(dot(d, s), -1.0, 1.0)));
+        vec3 c = sky_air(d);
         // The sun's disc, darker toward its limb, its edge over a pixel or softer, and the
         // haze's halo round it: a tight core, a wider glow, the broad veil.
         float px = max(fwidth(ang), 1e-3);
@@ -307,8 +316,8 @@ let PARK_FN = """
     // the blades; the glow through them looking toward the sun (its strength, how tight,
     // its tint); the tips' share seen at a grazing angle.
     const vec3 SUN_LIGHT = vec3(1.0, 0.78, 0.48);
-    const float SUN_K = 1.5;
-    const float SKY_K = 0.45;
+    const float SUN_K = 1.9;
+    const float SKY_K = 0.5;
     const float WRAP = 0.6;
     const float GLOW_K = 0.45;
     const float GLOW_POW = 4.0;
@@ -565,9 +574,9 @@ let PARK_FN = """
     // A far tree's card (view_out::forest_cards): the grove's baked albedo, premultiplied by
     // its coverage, lit flat by the sky and the sun, the sun through its leaves looking
     // toward it, hazed with distance as the lawn is.
-    const float FOREST_SKY = 0.8;
+    const float FOREST_SKY = 0.45;
     const float FOREST_SUN = 0.12;
-    const float FOREST_THROUGH = 0.6;
+    const float FOREST_THROUGH = 0.35;
     vec4 park_forest(vec2 uv, vec3 dw, float haze, vec3 haze_c) {
         vec4 t = texture(oak, uv);
         if (t.a < 0.004) return vec4(0.0);
@@ -575,9 +584,10 @@ let PARK_FN = """
         vec3 s = normalize(to_park(normalize(light_dir.xyz)));
         vec3 d = to_park(normalize(dw));
         vec3 l = normalize(light_dir.xyz);
-        vec3 sky_light = 0.5 * (sky(vec3(0.0, 1.0, 0.0)) + sky(normalize(vec3(l.x, 0.0, l.z)))) * SKY_K;
+        vec3 sky_light = 0.5 * (sky_air(vec3(0.0, 1.0, 0.0)) + sky_air(normalize(vec3(l.x, 0.0, l.z)))) * SKY_K;
         float through = pow(max(dot(d, s), 0.0), 3.0);
-        vec3 c = alb * (sky_light * FOREST_SKY + SUN_LIGHT * SUN_K * (FOREST_SUN + FOREST_THROUGH * through));
+        vec3 back = pow(max(alb, vec3(1e-4)), vec3(1.3));
+        vec3 c = alb * (sky_light * FOREST_SKY + SUN_LIGHT * SUN_K * FOREST_SUN) + back * SUN_LIGHT * SUN_K * FOREST_THROUGH * through;
         return vec4(mix(c, haze_c, haze) * t.a, t.a);
     }
 
@@ -649,7 +659,7 @@ let PARK_FN = """
         vec2 gddy2 = rot2 * gddy * 0.57;
         float dist = dist_w / PARK_METRE;
         float haze = HAZE_MAX * (1.0 - exp(-dist / HAZE_M));
-        vec3 haze_c = HAZE_SKY * sky(normalize(vec3(dw.x, 0.0, dw.z)));
+        vec3 haze_c = HAZE_SKY * sky_air(normalize(vec3(dw.x, 0.0, dw.z)));
     #ifdef PARK_GROVE
         if (mat > 39.5) {
             vec4 f = park_forest(uv, dw, haze, haze_c);
@@ -731,7 +741,7 @@ let PARK_FN = """
     #endif
         // The sky's light: half from straight up, half from the horizon under the sun.
         vec3 l = normalize(light_dir.xyz);
-        vec3 sky_light = 0.5 * (sky(vec3(0.0, 1.0, 0.0)) + sky(normalize(vec3(l.x, 0.0, l.z)))) * SKY_K * sky_kept;
+        vec3 sky_light = 0.5 * (sky_air(vec3(0.0, 1.0, 0.0)) + sky_air(normalize(vec3(l.x, 0.0, l.z)))) * SKY_K * sky_kept;
         vec3 sun_light = SUN_LIGHT * SUN_K * sun;
         vec3 c = grass * (sun_light * wrap + sky_light) + grass * sun_light * glow * GLOW_TINT;
 
@@ -878,6 +888,8 @@ let GROVE_FRAG = """
     // of the eye's way (task 134: 24 cost three times as much over 45 trees); the coarsest
     // mip, read first to skip the empty sky round a crown.
     const int GROVE_STEPS = 10;
+    // How fast a crown's own shade deepens away from the sun (per sphere radius).
+    const float GROVE_SELF = 1.6;
     const float GROVE_COARSE = 4.0;
     const float GROVE_THICK = 0.16;
     vec3 oct_dec(vec2 e) {
@@ -1052,6 +1064,7 @@ let GROVE_FRAG = """
         vec3 accN = vec3(0.0);
         float accLeaf = 0.0;
         float accAO = 0.0;
+        float accD = 0.0;
         float accA = 0.0;
         for (int k = 0; k < 2; k++) {
             float w = k == 1 ? f : 1.0 - f;
@@ -1069,10 +1082,11 @@ let GROVE_FRAG = """
                 float ao = is_leaf ? (nd.b - 0.5) * 2.0 : nd.b * 2.0;
                 accLeaf += wa * (is_leaf ? 1.0 : 0.0);
                 accAO += wa * ao;
+                accD += wa * nd.a;
                 accA += wa;
             }
         }
-        float alpha = smoothstep(0.06, 0.65, accA);
+        float alpha = smoothstep(0.05, 0.35, accA);
         if (alpha < 0.005) discard;
         vec3 alb = accC / max(accA, 1e-4);
         float is_leaf = accLeaf / max(accA, 1e-4);
@@ -1085,9 +1099,18 @@ let GROVE_FRAG = """
         vec3 v = -rd_w;
         vec3 nf = dot(n, v) < 0.0 ? -n : n;
         float nl = dot(nf, l);
-        vec3 sky_c = mix(GROVE_GROUND, GROVE_SKY, 0.5 + 0.5 * nf.y);
-        float sun_ao = mix(0.25, 1.0, ao);
-        float sky_ao = mix(0.35, 1.0, ao);
+        vec3 sky_c = mix(GROVE_GROUND, GROVE_SKY, 0.5 + 0.5 * nf.y) * vec3(1.2, 1.0, 0.75);
+        // The crown's shadow on itself: the hit point (in the tree's sphere, its radius 1:
+        // the ray's crossing of the middle plane, moved along the view by the bake's depth)
+        // and how far toward the sun it is to the sphere's outside. Looking against a low
+        // sun the near side of a crown is in its own shade, its rim toward the sun lit.
+        vec3 q = Qp + vc * (1.0 - 2.0 * accD / max(accA, 1e-4));
+        vec3 l_loc = vec3(dot(l, rx), dot(l, ry), dot(l, rz));
+        float qb = dot(q, l_loc);
+        float to_sun = -qb + sqrt(max(qb * qb - (dot(q, q) - 1.0), 0.0));
+        float self_lit = exp(-GROVE_SELF * to_sun);
+        float sun_ao = mix(0.15, 1.0, ao) * mix(0.12, 1.0, self_lit);
+        float sky_ao = mix(0.2, 1.0, ao * ao) * 0.5;
         vec3 sun_col = mix(vec3(1.0), vec3(1.0, 0.72, 0.42), (1.0 - sun_ao) * 0.65) * grove_light.x;
         vec3 c = alb * sky_c * (sky_ao * grove_light.y);
         if (nl >= 0.0) {
@@ -1096,12 +1119,12 @@ let GROVE_FRAG = """
             float g_hg = 0.3;
             float hg = (1.0 - g_hg * g_hg) / pow(1.0 + g_hg * g_hg - 2.0 * g_hg * dot(-l, v), 1.5);
             vec3 back = pow(max(alb, vec3(1e-4)), vec3(1.3)) * 2.4;
-            c += back * sun_col * (-nl * sun_ao * grove_light.z * mix(1.0, hg, grove_light.w) * is_leaf);
+            c += back * sun_col * (-nl * sun_ao / mix(0.12, 1.0, self_lit) * mix(0.15, 1.0, self_lit) * grove_light.z * mix(1.0, hg, grove_light.w) * is_leaf);
         }
         if (is_leaf > 0.25) {
             float fwd = pow(max(dot(-l, v), 0.0), 3.0);
             vec3 back = pow(max(alb, vec3(1e-4)), vec3(1.3)) * 1.4;
-            c += back * sun_col * (fwd * sun_ao * grove_light.z * 0.35 * is_leaf);
+            c += back * sun_col * (fwd * sun_ao / mix(0.12, 1.0, self_lit) * mix(0.15, 1.0, self_lit) * grove_light.z * 0.35 * is_leaf);
         }
         float haze = grove_haze.w * (1.0 - exp(-grove_look.w / 400.0));
         c = mix(c * grove_look.x, grove_haze.rgb * grove_look.x, haze);
