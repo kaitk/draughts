@@ -575,6 +575,25 @@ fn park_whole(kind: i64, seed: f32) -> Whole {
     };
 }
 
+// A park species in a season (looks::AUTUMN, WINTER, SPRING, SUMMER; task 134): autumn as
+// grown; spring's young leaves a fresh light green and a little thinner; summer's full and
+// deep green; winter bare but for the spruce's needles.
+fn park_in_season(w: Whole, kind: i64, season: i64) -> Whole {
+    var s = w;
+    guard kind != PARK_SPRUCE else { return s; }
+    if season == looks::SPRING {
+        s.autumn = 0.12;
+        s.leafy = w.leafy * 0.85;
+    } else if season == looks::SUMMER {
+        // Below 0, as the crown's outside and top still add their turn (add_cards).
+        s.autumn = -0.25;
+        s.leafy = min(w.leafy * 1.1, 1.0);
+    } else if season == looks::WINTER {
+        s.leafy = 0.0;
+    }
+    return s;
+}
+
 // Where the tree may be seen from: eyes in the room and the openings they look through,
 // rectangles x0, x1, y0, y1 at depth `plane`, all in the tree's frame.
 struct Sight {

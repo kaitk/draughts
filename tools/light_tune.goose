@@ -1655,6 +1655,7 @@ fn tune<O>(r3d: O&) {
     let grove_flag = flag_value(argv, "--grove");
     let grove = if grove_flag > 0 { argv[grove_flag] != "off" } else { physical_early && season == looks::AUTUMN };
     render3d::grove_on = grove;
+    render3d::grove_season = season;
     // The solitary oak from the local oak splat (tools/oak_splat.py): --oak splat[,LEAVES[,LEAF_M[,YAW_DEG]]] (the default) or --oak habit.
     let oak_flag = flag_value(argv, "--oak");
     if oak_flag > 0 {
@@ -2776,6 +2777,7 @@ fn tune<O>(r3d: O&) {
         if season != shown_season || material != shown_material || take != shown_take {
             if season != shown_season {
                 light_season = season;
+                render3d::grove_season = season;
                 if !sun_color_given { sun_color_height = PHYSICAL_SUN[season].y; }
                 room_take = rooms::for_season(season);
                 shown_room = room_take;

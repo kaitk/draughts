@@ -221,6 +221,17 @@ its reflected sky, against a blown-out horizon, sent it over the treetops. Rippl
 of before, calm as the reference's water. From the window the strip reads as a soft hazed
 mirror; it is less bright than the reference's, whose sky is clearer and sun lower behind.
 
+Step 6 done (2026-12-01): the grove's species are baked for the season shown
+(`trees::park_in_season`, `render3d::grove_season`, set by the tuner's `--season` and when
+the season changes): autumn as grown; spring's leaves 0.12 on the tint ramp and 0.85 as
+many; summer's at -0.25 (the crown's outside and top still add their turn) and full;
+winter bare but for the spruce. A change of season bakes again, and the view out's forest
+is made again from the new bake (`GroveGpu.bakes`). The grove stays on by default only in
+autumn (`--grove on` for the others); under `--light physical` spring and summer still blow
+out even in the room (the camera is metered for autumn), and the lawn keeps autumn's leaves,
+both for the multi-season work in "Next steps" 4. Shots with `--camera-ev -7`:
+`build/b134/s6/seasons.png` (local).
+
 ## Acceptance criteria
 
 - [ ] Midground park (12–65 m) shows 12–18 multi-view lit impostors from 4–6 distinct

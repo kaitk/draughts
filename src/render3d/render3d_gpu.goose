@@ -1736,7 +1736,13 @@ fn draw_tree_card(own: Own&, g: render3d::Gpu&, in_mirror: bool = false) {
 // -30°..+5°) into two 2048x1536 RGBA8 atlases (albedo+coverage, normal+ao+depth).
 fn make_grove(own: Own&, g: render3d::Gpu&) {
     let gr .= g.grove;
-    guard gr.alb.id == 0 else { return; }
+    guard gr.alb.id == 0 || gr.season != render3d::grove_season else { return; }
+    if gr.alb.id != 0 {
+        gfx::release(gr.alb);
+        gfx::release(gr.nd);
+    }
+    gr.season = render3d::grove_season;
+    gr.bakes++;
     let t0 = clock();
     if gr.nearest.id == 0 { gr.nearest = gfx::sampler(gfx::NEAREST, gfx::CLAMP); }
     if gr.bake_wood.id == 0 {
@@ -1795,7 +1801,7 @@ fn make_grove(own: Own&, g: render3d::Gpu&) {
     let sight = trees::Sight { .. };
     let sun_dir = trees::toward_sun(v);
     for sp in trees::PARK_SPECIES {
-        let whole = trees::park_whole(sp, seeds[sp]);
+        let whole = trees::park_in_season(trees::park_whole(sp, seeds[sp]), sp, render3d::grove_season);
         var verts:   trees::WoodVertex[>..] = [];
         var indices: u32[>..]               = [];
         var density: f32[>..]               = [];
@@ -1905,7 +1911,7 @@ fn make_grove(own: Own&, g: render3d::Gpu&) {
     gfx::release(fine_alb);
     gfx::release(fine_nd);
     gr.bake_ms = (clock() - t0) * 1000.0;
-    print("the park grove baked in ", gr.bake_ms, " ms (", trees::PARK_SPECIES, " species, ", w, "x", h, ")");
+    print("the park grove baked in ", gr.bake_ms, " ms (", trees::PARK_SPECIES, " species in season ", gr.season, ", ", w, "x", h, ")");
 }
 
 // Draws the midground grove impostors sorted back-to-front by distance from eye.

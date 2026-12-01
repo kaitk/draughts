@@ -426,7 +426,7 @@ struct Gpu {
     outside_ib:        Buffer,
     outside_count:     i64,
     outside_far_count: i64,         // the sky, the lawn and the band alone (view_out::build)
-    outside_forest:    bool,        // the view out made with the grove's forest (view_out::Forest)
+    outside_forest:    i64,         // the grove's bake the view out's forest was made from (GroveGpu.bakes), 0 none
     outside_band:      Texture,
     outside_oak:       Texture,
     // The shell's baked light (model3d::room_light), RGBA16F: made again when what it is
@@ -702,6 +702,8 @@ struct GroveGpu {
     // Each species' local bounding sphere (xyz centre, w radius) and grown height (world units).
     species_bounds: float4[trees::PARK_SPECIES],
     species_height: f32[trees::PARK_SPECIES],
+    season:         i64,        // the season baked (looks::AUTUMN ..), grove_season's
+    bakes:          i64,        // how many times baked, for the view out's forest made from it
     bake_ms:        f64,
 }
 
@@ -734,6 +736,9 @@ struct GroveDrawBlock {
 }
 
 var grove_on = false;
+// The season the grove's species are baked in (trees::park_in_season): baked again when it
+// changes.
+var grove_season: i64 = looks::AUTUMN;
 // The solitary oak grown from the local oak splat (trees::grow_splat_oak, task 134), when
 // its file is there; the light tuner's --oak splat.
 var oak_splat_on = true; // the splat oak where its local file is (tools/oak_splat.py), else the habit's
@@ -2125,7 +2130,8 @@ fn room_surfaces<O>(o: O&, g: Gpu&) {
     }
     // Made again once the grove is baked, with its forest in place of the band.
     let forest_ready = grove_on && park_ground && g.grove.alb.id != 0;
-    if g.outside_vb.id != 0 && forest_ready != g.outside_forest {
+    let forest_bake = if forest_ready { g.grove.bakes } else { 0 };
+    if g.outside_vb.id != 0 && forest_bake != g.outside_forest {
         o.gpu_release_mesh(g.outside_vb, g.outside_ib);
         g.outside_vb = Buffer { 0 };
     }
@@ -2138,7 +2144,7 @@ fn room_surfaces<O>(o: O&, g: Gpu&) {
             forest.heights = g.grove.species_height;
         }
         g.outside_far_count = view_out::build(verts, indices, view_out::centre_of(room_shell::LIBRARY), park_ground, forest);
-        g.outside_forest = forest_ready;
+        g.outside_forest = forest_bake;
         g.outside_vb, g.outside_ib = o.gpu_mesh(bytes_of(verts), bytes_of(indices));
         g.outside_count = indices.len;
     }
