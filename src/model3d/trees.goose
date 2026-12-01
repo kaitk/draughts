@@ -38,6 +38,11 @@ root struct Tree {
     cards: Card[>..] = [],          // at most MAX_CARDS
     // What shedding left of each limb (SHED_GROWN ..), while grow_whole reshapes the tree.
     limb_shed: u8[>..] = [],
+    // The trunk's foot swelling toward its buttress roots (the splat oak's): each a bearing
+    // in the xz plane (atan2(z, x)) and its swell at the ground against the girth, easing
+    // out by buttress_h up the trunk (world units; 0 a round trunk).
+    buttress:   float2[>..] = [],
+    buttress_h: f32         = 0.0,
 }
 
 // What the tree is (rooms::Room's tree, crown and foliage).

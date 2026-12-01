@@ -26,6 +26,8 @@ struct Rosette { at: float3, node: i32, colour: float3, mass: f32 }
 root struct SplatOak {
     nodes:    SplatNode[>..] = [],
     rosettes: Rosette[>..]   = [],
+    buttress: float2[>..]    = [],     // bearing, swell (Tree's)
+    buttress_h: f32          = 0.0,    // a share of the height
 }
 
 // How the splat oak is grown: its height, its turn about the trunk (radians), the leaves
@@ -55,6 +57,8 @@ fn next_i32(text: const u8[:], at: i64&) -> i32 {
 fn load_splat_oak(oak: SplatOak&, path: const u8[:] = SPLAT_OAK_PATH) -> bool {
     oak.nodes.clear();
     oak.rosettes.clear();
+    oak.buttress.clear();
+    oak.buttress_h = 0.0;
     guard file_exists(path) else { return false; }
     var text: u8[>..] = [];
     guard read_file(path, text) else { return false; }
@@ -70,7 +74,18 @@ fn load_splat_oak(oak: SplatOak&, path: const u8[:] = SPLAT_OAK_PATH) -> bool {
         let o = next_i32(text, at);
         oak.nodes.push(SplatNode { float3 { x, y, z }, r, p, o });
     }
-    guard next_word(text, at) == "rosettes" else { return false; }
+    var word = next_word(text, at);
+    if word == "buttress" {
+        let k = next_i32(text, at) as i64;
+        oak.buttress_h = next_f32(text, at);
+        for i in k {
+            let b = next_f32(text, at);
+            let s = next_f32(text, at);
+            oak.buttress.push(float2 { b, s });
+        }
+        word = next_word(text, at);
+    }
+    guard word == "rosettes" else { return false; }
     let m = next_i32(text, at) as i64;
     for i in m {
         let x = next_f32(text, at);
@@ -113,6 +128,10 @@ fn grow_splat_oak(t: Tree&, oak: SplatOak&, sg: SplatGrowth) {
     t.limbs.clear();
     t.cards.clear();
     t.left_out = 0;
+    t.buttress.clear();
+    // The buttresses turned with the tree: a point's bearing grows by the yaw.
+    for &b in oak.buttress { t.buttress.push(float2 { b.x + sg.yaw, b.y }); }
+    t.buttress_h = oak.buttress_h * sg.height;
     let n = oak.nodes.len;
     guard n > 0 else { return; }
     let cy = cos(sg.yaw);

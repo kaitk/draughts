@@ -119,10 +119,16 @@ it off); where the file isn't, as on the tablet and in a release, the habit's oa
 
 - Wood: the skeleton's 10,673 nodes as chains of one order (tubes for orders 0-2, ribbons
   past them), radii by the pipe model at exponent 2 fitted to the measured trunk, chain
-  ends tapered to 0.35, three smoothing passes along the chains, and the trunk stood
-  straight below 0.10 H (the skeleton jogs a trunk's radius sideways between 0.03 and
-  0.07 H along a root, an S-turn the user flagged) and flared 1.6 times at the ground,
-  easing out by 0.06 H. Yaw 90° puts the
+  ends tapered to 0.35, and three smoothing passes along the chains.
+- The trunk's foot: the skeleton's root node lies 0.04 H off on a root and climbs back by
+  0.06 H (an S-turn the user flagged). The trunk now stands at the middle of the wood
+  splats below 0.05 H and runs straight to the skeleton's first node above 0.10 H. An even
+  flare (1.6 times) read as a skirt, "wider in both directions"; tube roots on the lawn
+  read as sticks, and can't sink, as the oak draws over the lawn in its own depth range.
+  So the trunk's rings swell toward five buttress bearings instead (`buttress` in
+  oak.txt, `Tree.buttress` in `tree_mesh.goose`'s tube, 36 sides): the foot's widest way
+  in the splat, the skeleton's root, three in the gaps; swell 0.6-1.3 of the girth at the
+  ground, easing out cubically by 0.08 H, and an even flare of 0.15 under it. Yaw 90° puts the
   splat's front, as `splats-front.png` shows it, toward the house.
 - Leaves: 53,380 rosettes, one per 0.011 H cell of the leaf splats, each a short shoot's
   tip carrying up to 14 separate leaves turned out by the golden angle; 380,000 leaves of

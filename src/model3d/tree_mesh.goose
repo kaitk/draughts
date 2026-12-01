@@ -181,8 +181,12 @@ fn joint_radius(t: Tree&, l: Limb, i: i64) -> f32 {
 
 fn tube(t: Tree&, density: f32[>..]&, g: Grid, sun: float3, ways: float3[SKY_WAYS]&, l: Limb, verts: WoodVertex[>..]&, indices: u32[>..]&,
         lod: bool = false) {
-    let sides = if lod { LOD_TUBE_SIDES[l.level as i64] } else { TUBE_SIDES[l.level as i64] };
+    // The trunk's foot swelling toward its buttresses wants more sides round it.
+    let buttressed = l.parent < 0 && t.buttress.len > 0 && t.buttress_h > 0.0;
+    let sides = if buttressed { if lod { 20 } else { 36 } }
+                else if lod { LOD_TUBE_SIDES[l.level as i64] } else { TUBE_SIDES[l.level as i64] };
     let joints = l.count as i64 + 1;
+    let foot_y = joint_at(t, l, 0).y;
     // The bark's tiles round it, whole, from its foot's girth.
     let least: f32 = 1.0;
     let rounds = max(floor(TAU * joint_radius(t, l, 0) / BARK_ACROSS + 0.5), least);
@@ -205,10 +209,25 @@ fn tube(t: Tree&, density: f32[>..]&, g: Grid, sun: float3, ways: float3[SKY_WAY
         if i > 0 { run += length(p - joint_at(t, l, i - 1)); }
         let lit = crown_light(density, g, p, sun, ways);
         let flex = flex_at(l.level as i64, i / (joints - 1) as f32);
+        // How much the buttresses swell this ring: fully at the ground, easing out concave.
+        let rise = if buttressed { clamp(1.0 - (p.y - foot_y) / t.buttress_h, 0.0, 1.0) } else { 0.0 };
+        let swell = rise * rise * rise;
         for k in sides + 1 {
             let a = (k as f32) * TAU / sides;
             let n = side * cos(a) + up * sin(a);
-            verts.push(WoodVertex { p + n * r, n, way, float2 { k * rounds / sides + shift_round, run / BARK_ALONG },
+            var rk = r;
+            if swell > 0.0 {
+                let bearing = atan2(n.z, n.x);
+                var more: f32 = 0.0;
+                for &b in t.buttress {
+                    let c = max(cos(bearing - b.x), 0.0);
+                    let c2 = c * c;
+                    let c4 = c2 * c2;
+                    more += b.y * c4 * c4;
+                }
+                rk = r * (1.0 + swell * more);
+            }
+            verts.push(WoodVertex { p + n * rk, n, way, float2 { k * rounds / sides + shift_round, run / BARK_ALONG },
                                     float4 { lit.x, lit.y, r, flex } });
         }
     }
