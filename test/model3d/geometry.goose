@@ -3,7 +3,8 @@
 // mesh's, or the lit shader's field, frame, and pieces stop where the meshes don't; the
 // room's floor its strips' count (src/model3d/surfaces.goose), and where the chairs stand
 // (mesh::CHAIRS, the floor's CHAIR_A and CHAIR_B as `const vec4 NAME = vec4(...);`); LIGHT_FN's
-// box_casement the box window's measures (room_shell's box_window.goose), to a millionth.
+// box_casement the box window's measures (room_shell's box_window.goose), to a millionth; the
+// doors' handle's relief map where ROOM_FRAG reads it (room_shell's door_handle.goose).
 import std;
 import vec;
 import model3d from "../../src/model3d";
@@ -86,6 +87,18 @@ fn main() {
         let x, ok = constant(light, name);
         let same = ok && abs((x as f32) - box_values[i]) < 0.000001;
         print(name, ": window ", box_values[i], ", shaders ", if ok { str(x) } else { str("missing") }, if same { "" } else { "  DIFFERS" });
+        if !same { bad++; }
+    }
+    // The relief atlas's rows and the doors' handle's map in it (room_shell's door_handle.goose).
+    let handle_names = ["RELIEF_ROWS", "HANDLE_UV0", "HANDLE_HALF_X", "HANDLE_TOP", "HANDLE_SPLIT", "HANDLE_SPAN",
+                        "HANDLE_BLOCK_ROWS", "HANDLE_SLOPE", "HANDLE_RUB"];
+    let handle_values: f32[9] = [room_shell::RELIEF_ROWS, room_shell::HANDLE_UV0, room_shell::HANDLE_HALF_X, room_shell::HANDLE_TOP,
+                                 room_shell::HANDLE_SPLIT, room_shell::HANDLE_SPAN, room_shell::HANDLE_ROWS, room_shell::HANDLE_SLOPE,
+                                 room_shell::HANDLE_RUB];
+    for name, i in handle_names {
+        let x, ok = constant(text, name);
+        let same = ok && (x as f32) == handle_values[i];
+        print(name, ": handle ", handle_values[i], ", shaders ", if ok { str(x) } else { str("missing") }, if same { "" } else { "  DIFFERS" });
         if !same { bad++; }
     }
     let metal, metal_ok = vec4_constant(text, "WINDOW_BRASS");

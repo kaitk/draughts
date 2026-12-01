@@ -879,6 +879,9 @@ mats = {
             if textures else diffuse("rug", RUG_MEAN)[0]),
 }
 look = G.get("window_metal_look", [0.0, 0.5, 0.0, 0.3])
+# The doors' handle's relief map (task 135), on the window metal as ROOM_FRAG has it.
+handle_relief = ((os.path.join(scene_dir, "handle_relief.ppm"), G["handle_relief"])
+                 if "handle_relief" in G and os.path.exists(os.path.join(scene_dir, "handle_relief.ppm")) else None)
 if F["window-metal"] is not None:
     look = [0.0 if F["window-metal"] == "flat" else float(F["window-metal"])] + look[1:]
 if look[0] >= 1.0:
@@ -887,7 +890,12 @@ if look[0] >= 1.0:
     sys.path.insert(0, os.path.dirname(__file__))
     import brass
     mats["window_metal"] = brass.antique_brass("window_metal", look[0], os.path.join(scene_dir, "brass_tile.ppm"),
-                                               mottle=look[1], rough_add=look[2])
+                                               mottle=look[1], rough_add=look[2], relief=handle_relief)
+elif handle_relief:
+    sys.path.insert(0, os.path.dirname(__file__))
+    import brass
+    mats["window_metal"] = brass.flat_metal("window_metal", srgb_to_linear(G["window_metal"][:3]), G["window_metal"][3],
+                                            relief=handle_relief)
 if F["wood"]:
     spec = F["wood"]
     if spec in ("ours", "picks"):

@@ -2790,6 +2790,24 @@ to be is in tasks 042, 059, 071, 081, and 086.
   sunlit-vs-shaded reveal and lace bounce from `light_dir`, and splits material roughness
   (for the room/niche skirt) from curvature-AA roughness (for suppressing sub-pixel pane
   glints) so thin 8 mm rods at 3–4 m keep their darker room reflections instead of glowing.
+- The doors' handle is rebuilt after the user's concept ("Antique Brass Handle on Manor
+  Door", local) for its design and the door specification's section 06 for its sizes
+  (2026-12-01, task 135; `room_shell::door_handle`, `door_handle.goose`): a 250 × 38 mm
+  escutcheon with arched ends and shoulder scallops, a raised outer rim stepped down to its
+  field, a stepped boss 31 mm across and 10 mm proud, a lever reaching 121 mm from the
+  spindle on an axis 50 mm before the door's face (its neck bent out of the boss, two
+  collars, a pear-shaped grip swelling to 24 mm with a softly oval section, a bead and a
+  finial), domed screws at both ends, and a bit-key keyhole 78 mm under the spindle through
+  a 22 × 35 mm oval surround into a cavity 2.8 mm deep, dark by its vertices' occlusion.
+  What only shades is a relief map baked at startup below the stove's in its atlas
+  (`handle_relief_block`): the palmettes at both ends, the rim's inner bead, the screws'
+  slots, the surround's bead; its height rubs the brass's wear (the relief brighter, the
+  slots darker). The metal is the windows' hardware's (`WINDOW_HARDWARE`, its wear in the
+  fraction; the curtains' brass without the box window); Cycles reads the same relief from
+  the export's `handle_relief.ppm` by the vertices' uv. About 2,300 triangles a handle: the
+  shell's limit (`corner_map::MAX_TRIANGLES`) goes from 65,536 to 81,920, its triangles
+  64,382 → 68,758. Replaces the lever of 2026-11-21 below: a box escutcheon of 35 × 220 mm
+  and a bent tube with a ball in the curtains' brass.
 - The library's maple geometry, its matching whole-maple shadow, and its wind (`--tree-draw
   all`, `--tree-grow whole`, `--tree-wind on`, candidate 5 plates growth, junctions, roots,
   and rebuilt Norway maple bark) all default on together in the light tuner so tree and

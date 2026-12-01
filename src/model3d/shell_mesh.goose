@@ -789,8 +789,8 @@ let THRESHOLD_OWN: f32 = 0.95;
 // thick, a DOOR_JOINT round each and between the pair; the right leaf's meeting bead
 // (DOOR_BEAD, across and proud); three brass knuckle hinges a leaf on the outer jambs at
 // DOOR_HINGES, their barrels DOOR_KNUCKLE round and twice DOOR_KNUCKLE_HALF long, the axis
-// 7 mm before the face; the right leaf's lever on a long escutcheon, DOOR_LEVER from the
-// meeting at the lock rail's height.
+// 7 mm before the face; the right leaf's lever furniture (door_handle.goose), its spindle
+// DOOR_LEVER from the meeting at the lock rail's height.
 let DOOR_FACE:  f32 = 0.015;
 let DOOR_LEAF:  f32 = 0.04;
 let DOOR_JOINT: f32 = 0.003;
@@ -854,17 +854,7 @@ fn door(verts: mesh::Vertex[>..]&, indices: u32[>..]&, wb: surfaces::Builder, o:
         }
     }
     // The right leaf seen from the room is b's -s (a wall's s runs leftward from inside).
-    let brass = surfaces::MAT_BRASS;
-    let lx = -DOOR_LEVER.x;
-    let ly = DOOR_LEVER.y;
-    let z0 = -DOOR_FACE;
-    box_m(verts, indices, b, lx - 0.0175, lx + 0.0175, ly - 0.15, ly + 0.07, z0, z0 + 0.003, brass);
-    let collar: float3[2] = [float3 { lx, ly, z0 + 0.003 }, float3 { lx, ly, z0 + 0.012 }];
-    tube(verts, indices, b, collar[..], 0.011, 8, false, brass);
-    disc(verts, indices, b, float3 { lx, ly, z0 + 0.012 }, 0.011, 8, brass);
-    let lever: float3[3] = [float3 { lx, ly, z0 + 0.012 }, float3 { lx, ly, z0 + 0.05 }, float3 { lx - 0.11, ly - 0.004, z0 + 0.056 }];
-    tube(verts, indices, b, lever[..], 0.0065, 8, false, brass);
-    ball(verts, indices, b, float3 { lx - 0.11, ly - 0.004, z0 + 0.056 }, 0.0085, brass);
+    door_handle(verts, indices, b, float3 { -DOOR_LEVER.x, DOOR_LEVER.y, -DOOR_FACE });
     // The architrave up each side from its plinth block and over the head, mitred.
     var prof: float2[7] = [float2_0; 7];
     for q, i in ARCHITRAVE_A { prof[i] = float2 { q.x / 100.0, q.y / 100.0 }; }

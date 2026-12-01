@@ -40,6 +40,7 @@ import .glass_tile;
 import .mesh_close;
 import .stove;
 import .stove_relief;
+import .door_handle;
 import .chairs;
 import .prop_occlusion;
 

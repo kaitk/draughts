@@ -30,4 +30,13 @@ BOX_RAIL_LOW: window 0.085, shaders 0.085
 BOX_SURROUND: window 0.04, shaders 0.04
 BOX_BAR_UPPER: window 0.024, shaders 0.024
 BOX_BAR_LOWER: window 0.032, shaders 0.032
+RELIEF_ROWS: handle 768.0, shaders 768.0
+HANDLE_UV0: handle 1000.0, shaders 1000.0
+HANDLE_HALF_X: handle 19.5, shaders 19.5
+HANDLE_TOP: handle 127.0, shaders 127.0
+HANDLE_SPLIT: handle 2.0, shaders 2.0
+HANDLE_SPAN: handle 129.0, shaders 129.0
+HANDLE_BLOCK_ROWS: handle 512.0, shaders 512.0
+HANDLE_SLOPE: handle 2.0, shaders 2.0
+HANDLE_RUB: handle 0.8, shaders 0.8
 WINDOW_BRASS: window 0.34 0.25 0.17 0.5

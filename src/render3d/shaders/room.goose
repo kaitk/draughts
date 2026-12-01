@@ -510,6 +510,20 @@ let ROOM_FRAG = """
     const float STOVE_ROUGH = 0.08;
     const float STOVE_SLOPE = 1.5;
     const float STOVE_PALMETTE_ROWS = 176.0;
+    // The atlas's rows (room_shell::RELIEF_ROWS): the stove's 256, then the doors' handle's
+    // relief (room_shell's door_handle.goose): its two blocks side by side, the upper half's
+    // from HANDLE_TOP down and the lower's from HANDLE_SPLIT, HANDLE_BLOCK_ROWS rows over
+    // HANDLE_SPAN mm, HANDLE_HALF_X either side; its vertices' uv x and y (mm) past HANDLE_UV0;
+    // its slopes' full scale and its height's (mm), and how much its height rubs the brass.
+    const float RELIEF_ROWS = 768.0;
+    const float HANDLE_UV0 = 1000.0;
+    const float HANDLE_HALF_X = 19.5;
+    const float HANDLE_TOP = 127.0;
+    const float HANDLE_SPLIT = 2.0;
+    const float HANDLE_SPAN = 129.0;
+    const float HANDLE_BLOCK_ROWS = 512.0;
+    const float HANDLE_SLOPE = 2.0;
+    const float HANDLE_RUB = 0.8;
     // The table's base (mesh::table_base): its column's mean radius, and a leg's curve
     // from its root over the knee to the scroll's foot, out from the axis and up from the
     // floor (world units, mesh::LEG's and SCROLL_MID's), its half thickness.
@@ -2545,8 +2559,8 @@ let ROOM_FRAG = """
                 vec2 sz = code > 4.5 ? vec2(1.0) : size;
                 float rows = code < 3.5 ? 256.0 - STOVE_PALMETTE_ROWS : STOVE_PALMETTE_ROWS;
                 float first = code < 3.5 ? STOVE_PALMETTE_ROWS : 0.0;
-                vec2 k = vec2(1.0 / sz.x, -rows / 256.0 / sz.y);
-                vec4 r = textureGrad(stove_relief, vec2(at.x, (first + (1.0 - at.y) * rows) / 256.0), gx * k, gy * k);
+                vec2 k = vec2(1.0 / sz.x, -rows / RELIEF_ROWS / sz.y);
+                vec4 r = textureGrad(stove_relief, vec2(at.x, (first + (1.0 - at.y) * rows) / RELIEF_ROWS), gx * k, gy * k);
                 vec2 slope = (r.rg * 2.0 - 1.0) * STOVE_SLOPE;
                 lean -= slope;
                 body *= (1.0 - 0.14 * clamp(length(slope), 0.0, 1.0) * (1.0 - r.b)) * (1.0 + 0.04 * r.b);
@@ -2595,6 +2609,27 @@ let ROOM_FRAG = """
             albedo = srgb(dark ? WINDOW_BRASS.rgb : brass.rgb);
             rough = dark ? WINDOW_BRASS.a : brass.a;
             metal = 1.0;
+            // The doors' handle (room_shell's door_handle.goose): its relief from the atlas by
+            // its uv (mm on the escutcheon), turning the normal as the stove's does, its raised
+            // parts rubbed brighter and its hollows (the screws' slots) darker.
+            float relief_wear = 0.0;
+            if (dark && v_uv.x > 0.5 * HANDLE_UV0) {
+                vec2 pm = v_uv - HANDLE_UV0;
+                bool upper = pm.y >= 0.0;
+                vec2 k = vec2(0.25 / HANDLE_HALF_X, -HANDLE_BLOCK_ROWS / HANDLE_SPAN / RELIEF_ROWS);
+                vec2 at = vec2((pm.x + HANDLE_HALF_X) * k.x + (upper ? 0.0 : 0.5),
+                               (256.0 + ((upper ? HANDLE_TOP : HANDLE_SPLIT) - pm.y) * HANDLE_BLOCK_ROWS / HANDLE_SPAN) / RELIEF_ROWS);
+                vec4 r = textureGrad(stove_relief, at, dFdx(pm) * k, dFdy(pm) * k);
+                vec2 slope = (r.rg * 2.0 - 1.0) * HANDLE_SLOPE;
+                vec3 tg = vec3(-ng.z, 0.0, ng.x);
+                float tl = length(tg);
+                if (tl > 0.2) {
+                    tg /= tl;
+                    vec3 bt = normalize(vec3(0.0, 1.0, 0.0) - ng * ng.y);
+                    n = normalize(ng - tg * slope.x - bt * slope.y);
+                }
+                relief_wear = HANDLE_RUB * (r.b * 2.0 - 1.0);
+            }
             if (dark && window_metal.x >= 1.0) {
                 vec4 cover;
                 vec3 tint;
@@ -2624,7 +2659,7 @@ let ROOM_FRAG = """
                 rough = 0.41;
                 metal = 0.78;
     #ifndef NO_SSAO
-                float wear = clamp((own - 0.5) / 0.2, -1.0, 1.0);
+                float wear = clamp((own - 0.5) / 0.2 + relief_wear, -1.0, 1.0);
                 vec3 q = p / (0.064 * shell.w);
                 vec3 w3 = ng * ng;
                 w3 *= w3;
@@ -2658,7 +2693,7 @@ let ROOM_FRAG = """
                 rough = surface.x;
                 metal = surface.y;
     #ifndef NO_SSAO
-                float wear = clamp((own - 0.5) / 0.2, -1.0, 1.0);
+                float wear = clamp((own - 0.5) / 0.2 + relief_wear, -1.0, 1.0);
                 vec3 q = p / (0.064 * shell.w);
                 vec3 w3 = ng * ng;
                 w3 *= w3;
