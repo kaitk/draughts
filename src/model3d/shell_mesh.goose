@@ -784,17 +784,16 @@ fn lathe(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, c:
 // ROOM_FRAG shades paler and smoother.
 let THRESHOLD_OWN: f32 = 0.95;
 
-// The doors' leaves (part 2 of build/notes/shutters/, 2026-11-21): their face DOOR_FACE
-// behind the wall's, in the frame's rebate on the room's side they open to, DOOR_LEAF
-// thick, a DOOR_JOINT round each and between the pair; the right leaf's meeting bead
-// (DOOR_BEAD, across and proud); three brass knuckle hinges a leaf on the outer jambs at
-// DOOR_HINGES, their barrels DOOR_KNUCKLE round and twice DOOR_KNUCKLE_HALF long, the axis
-// 7 mm before the face; the right leaf's lever furniture (door_handle.goose), its spindle
-// DOOR_LEVER from the meeting at the lock rail's height.
-let DOOR_FACE:  f32 = 0.015;
-let DOOR_LEAF:  f32 = 0.04;
-let DOOR_JOINT: f32 = 0.003;
-let DOOR_BEAD = float2 { 0.028, 0.008 };
+// The doors' leaves (part 2 of build/notes/shutters/, 2026-11-21; rebuilt for task 136):
+// their face DOOR_FACE behind the wall's, in the frame's rebate on the room's side they
+// open to, DOOR_LEAF thick, a crisp DOOR_JOINT round each and between the pair; three
+// brass knuckle hinges a leaf on the outer jambs at DOOR_HINGES, their barrels
+// DOOR_KNUCKLE round and twice DOOR_KNUCKLE_HALF long, the axis 7 mm before the face; the
+// right leaf's lever furniture (door_handle.goose), its spindle DOOR_LEVER from the
+// meeting at the lock rail's height.
+let DOOR_FACE:         f32    = 0.015;
+let DOOR_LEAF:         f32    = 0.04;
+let DOOR_JOINT:        f32    = 0.003;
 let DOOR_HINGES:       f32[3] = [0.30, 1.35, 2.40];
 let DOOR_KNUCKLE:      f32    = 0.007;
 let DOOR_KNUCKLE_HALF: f32    = 0.06;
@@ -832,7 +831,9 @@ fn door(verts: mesh::Vertex[>..]&, indices: u32[>..]&, wb: surfaces::Builder, o:
     let k = m();
     let j = DOOR_JOINT;
     let lb = moved(b, 0.0, -DOOR_FACE * k - surfaces::FRAME_Z);
-    let rows: float2[3] = [float2 { 0.22, 0.98 }, float2 { 1.16, 2.08 }, float2 { 2.2, 2.58 }];
+    // Panel proportions (Baltic manor door spec section 04): short top, tall middle,
+    // moderately short bottom; lock rail aligns with the lever/keyhole on the meeting stile.
+    let rows: float2[3] = [float2 { 0.25, 0.85 }, float2 { 0.99, 2.07 }, float2 { 2.18, 2.58 }];
     let y0 = 0.02 + j;
     let y1 = h - j;
     let spans: float2[2] = [float2 { -w + j, -0.5 * j }, float2 { 0.5 * j, w - j }];
@@ -840,13 +841,6 @@ fn door(verts: mesh::Vertex[>..]&, indices: u32[>..]&, wb: surfaces::Builder, o:
         painted_quiet(verts, indices, lb, x.x * k, x.y * k, y0, y1, 0.12, rows[..], DOOR_LEAF, EDGES, LEFT | RIGHT | TOP, false,
                       0.6, true, seed);
     }
-    // The meeting bead on the right leaf, a flattened half round over the joint.
-    var bead: float2[7] = [float2_0; 7];
-    for i in 7 {
-        let t: f32 = PI * i / 6.0;
-        bead[i] = float2 { -0.5 * DOOR_BEAD.x * cos(t), DOOR_BEAD.y * sin(t) };
-    }
-    upright_sweep(verts, indices, b, bead[..], 0.0, -DOOR_FACE, y0, y1, paint);
     // The hinges on the outer jambs, the lever and its escutcheon on the right leaf.
     for sx in SIDES {
         for y in DOOR_HINGES {

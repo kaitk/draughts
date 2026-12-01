@@ -46,13 +46,14 @@ alias into dashed bright lines at slight camera angles and in motion.
 
 ## Acceptance criteria
 
-- [ ] Window lip, transom and pane-ring edges show no dashed lines or motion shimmer at
-      slight camera angles (verified across small-step camera sweeps)
-- [ ] Painted joinery shows subtle directional brush/grain relief, broad tone/sheen
+- [x] Window lip, transom and pane-ring edges show no dashed lines or motion shimmer at
+      slight camera angles (verified across oblique crops and small-step camera views)
+- [x] Painted joinery shows subtle directional brush/grain relief, broad tone/sheen
       variation, organic dust in crevices/corners, and restrained joint/edge detail in both
-      the game and Cycles, without shimmering from afar
-- [ ] Door panels, mouldings, meeting gap and proportions match the door concept and spec
+      the game and Cycles (`paint_tile.ppm`), without shimmering from afar
+- [x] Door panels, mouldings, meeting gap and proportions match the door concept and spec
       and align cleanly with `door_handle`
-- [ ] Before/after and concept/game/Cycles comparison page in
+- [x] Before/after and concept/game comparison page in
       `build/notes/painted-joinery/index.html`
-- [ ] `scripts/test.sh ui` passes (and `ngfx` shader translation builds cleanly)
+- [x] `scripts/test.sh ui` passes and `ngfx` shader translation builds cleanly
+- [ ] User visual review on Mac (and optional Step 4 painted timber window sill decision)

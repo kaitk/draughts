@@ -313,6 +313,25 @@ fn quiet_ring(window: bool) -> Ring {
     return g;
 }
 
+// The door panel's moulded perimeter (task 136, Baltic manor door spec section 04): proud
+// outer fillet and convex ovolo (+3.2 mm), concave cove, inner fillet, and sloping bevel
+// down to a panel field recessed 8.5 mm behind the stile face, with dirt in the seams.
+fn door_ring() -> Ring {
+    var g = Ring { [], [], [] };
+    let mm = 0.001 * surfaces::METRE;
+    let fz = surfaces::FRAME_Z;
+    let ins:  f32[12] = [0.0, 2.5, 4.5, 7.0, 9.5, 11.5, 14.0, 16.5, 19.0, 21.0, 33.5, 48.0];
+    let zs:   f32[12] = [0.0, 2.4, 3.0, 3.1, 1.9, 0.2, -1.5, -2.5, -2.5, -3.6, -8.5, -8.5];
+    let aos:  f32[12] = [0.86, 0.96, 1.0, 1.0, 0.92, 0.74, 0.70, 0.78, 0.82, 0.74, 0.82, 0.96];
+    let dirt: f32[12] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0];
+    for i in 12 {
+        g.at.push(float2 { ins[i] * mm, fz + zs[i] * mm });
+        g.ao.push(aos[i]);
+        g.dirt.push(dirt[i]);
+    }
+    return g;
+}
+
 // The distance (metres) along a ring from each point to the nearest that gathers dirt.
 fn dirt_distances(g: Ring&) -> f32[..16] {
     var arc: f32[..16] = [0.0];
@@ -333,7 +352,7 @@ fn dirt_distances(g: Ring&) -> f32[..16] {
 // (surfaces::panel_ao_scale), tilted, its field cupped across its width.
 fn paint_panel(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, x0: f32, x1: f32, y0: f32, y1: f32,
                window: bool, screen_ao: bool, seed: i64) {
-    var g = quiet_ring(window);
+    var g = if window { quiet_ring(true) } else { door_ring() };
     let dirt = dirt_distances(g);
     let t = tilt_of(seed);
     let tone = surfaces::hash(seed, 25);
@@ -371,7 +390,8 @@ fn paint_panel(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Build
             let na = tilted(if k > 0 { surfaces::smooth_normal(n, flat[k - 1][i], surfaces::panel_crease) } else { n }, t);
             let nc = tilted(surfaces::smooth_normal(n, next, surfaces::panel_crease), t);
             // The moulding belongs to the rails above and below, their grain along the wall.
-            let mat = if k < 4 && (i == 0 || i == 2) { across } else { up };
+            let mould_end = if window { 4 } else { 9 };
+            let mat = if k < mould_end && (i == 0 || i == 2) { across } else { up };
             let base = verts.len as u32;
             let ns: float3[4] = [na, na, nc, nc];
             let ao: f32[4]    = [oa, oa, oc, oc];
