@@ -391,17 +391,19 @@ let SPRUCE_HABIT = Habit {
     paired:   [false, false, false, false, false],
 };
 
+// Silver birch (after Maxtree's V146, task 134): tall and slender, the white trunk to the
+// top, limbs climbing, their branchlets and twigs sagging into hanging curtains.
 let BIRCH_HABIT = Habit {
-    segments: [10, 9, 7, 5, 3],
-    children: [16, 9, 6, 4, 0],
-    start:    [0.0, 0.16, 0.14, 0.14, 0.0],
-    angle:    [34.0, 40.0, 46.0, 50.0, 0.0],
-    ratio:    [1.0, 0.52, 0.48, 0.48, 0.0],
-    share:    [0.18, 0.18, 0.16, 0.18, 0.0],
-    crook:    [0.04, 0.1, 0.14, 0.18, 0.16],
-    wave:     [0.02, 0.1, 0.16, 0.2, 0.12],
-    rise:     [0.0, 0.24, 0.08, 0.0, 0.0],
-    sag:      [0.0, 0.18, 0.36, 0.48, 0.28],
+    segments: [12, 9, 7, 6, 3],
+    children: [15, 9, 6, 5, 0],
+    start:    [0.0, 0.16, 0.12, 0.12, 0.0],
+    angle:    [34.0, 44.0, 50.0, 50.0, 0.0],
+    ratio:    [1.0, 0.55, 0.6, 0.55, 0.0],
+    share:    [0.16, 0.18, 0.16, 0.18, 0.0],
+    crook:    [0.03, 0.1, 0.12, 0.14, 0.14],
+    wave:     [0.03, 0.1, 0.14, 0.16, 0.1],
+    rise:     [0.0, 0.24, 0.06, 0.0, 0.0],
+    sag:      [0.0, 0.2, 0.5, 0.8, 0.5],
     paired:   [false, false, false, false, false],
 };
 
@@ -522,28 +524,31 @@ fn park_whole(kind: i64, seed: f32) -> Whole {
         };
     }
     if kind == PARK_BIRCH {
-        let height = 18.0 * metre;
+        let height = 22.0 * metre;
+        var g = Growth { .. };
+        g.hanging_twigs = float4 { 1.0, -2.2, 0.6, 0.5 };
         return Whole {
             seed:       seed,
             foot:       float3_0,
             height:     height,
-            girth:      0.26 * metre,
-            fork:       2.8 * metre,
-            leader:     0.90,
-            limbs:      float2 { 46.0, 24.0 },
-            crown:      float4 { 4.8 * metre, 7.8 * metre, 4.8 * metre, 4.8 * metre },
-            middle:     float3 { 0.0, 10.6 * metre, 0.0 },
+            girth:      0.24 * metre,
+            fork:       4.0 * metre,
+            leader:     0.96,
+            limbs:      float2 { 44.0, 22.0 },
+            crown:      float4 { 4.5 * metre, 8.8 * metre, 4.5 * metre, 4.5 * metre },
+            middle:     float3 { 0.0, 13.0 * metre, 0.0 },
             house:      -1e6,
-            leaf:       0.17 * metre,
-            leafy:      0.68,
-            autumn:     0.55,
-            shell:      2.4 * metre,
+            leaf:       0.1 * metre,
+            leafy:      0.62,
+            autumn:     0.72,
+            shell:      2.6 * metre,
             hang_at:    0.0,
             hang_dir:   float3 { 0.0, 0.0, 1.0 },
             hang:       0.0,
             hang_thick: 0.0,
             hang_sag:   0.0,
             habit:      BIRCH_HABIT,
+            growth:     g,
         };
     }
     // PARK_MAPLE (after Maxtree's V87, task 134): a broad dome a third wider than tall on a

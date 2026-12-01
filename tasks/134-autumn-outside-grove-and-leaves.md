@@ -377,6 +377,15 @@ right read fuller and more closed. Bake 460 → 533 ms. The Mac was noisier than
 morning: three runs gave outside 56.0-59.8 ms and chair 41.6-45.3 ms before, 60.6-65.5 and
 46.9-49.9 after, so the denser crowns may cost a few ms at the chair.
 
+Step 1, the birch (2026-12-01, the Mac): 22 m (was 18) and 9 m across (0.41 of the height,
+was 0.53), the trunk to 0.96 of the height; fifteen limbs from 4 m, climbing (44° low to 22°
+high); branchlets and twigs sagging hard (sag 0.5, 0.8, 0.5) and, with
+`Growth.hanging_twigs` (attraction -2.2), those from under level wood hanging, into
+curtains; leaves 0.1 m (was 0.17) and fewer (leafy 0.62), a yellower tint (autumn 0.72,
+was 0.55). Sheet: `img/s1-birch-after.jpg`. Still differs: the trunk straight where theirs
+leans and wanders, and its foot not dark. Bake 533 → 553 ms; outside 63.4 → 61.4 ms, chair
+44.0 → 45.7 ms (one run each, within the noise).
+
 ## Acceptance criteria
 
 - [ ] Midground park (12–65 m) shows 12–18 multi-view lit impostors from 4–6 distinct
