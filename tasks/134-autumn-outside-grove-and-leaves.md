@@ -255,38 +255,67 @@ The look comes first on laptops and desktops; the tablet waits for later sweepin
 optimizing, simplifying or cutting for it (step 7's tablet numbers wait with them). The
 results so far: `build/notes/task134/index.html` (local).
 
-0. **Shadows from the trees as they stand** (the user, 2026-12-01: "it would already look
-   considerably better"). The near 3D maple casts no sun shadow on the park's lawn, only
-   the round darkening at its foot (`PARK_FN`, `HERO_MAPLE_AT`), though the low sun behind
-   it should throw it long toward the window. `park_sun` still casts the old band
-   picture's shadow and its shafts behind the far shore, though step 4 replaced the band
-   with forest cards. And each woods tree's shadow is its baked view from the window,
-   spread to soft streaks, never a crown's shape seen from the sun.
-1. **Each species against sample trees.** Rebuild the spruce as a Norway spruce: a cone
-   about 0.35 of its height across, a sharp leader, limbs in tiers that run level, sag and
-   turn up at the tips, branchlets hanging under them (the northern comb habit), needle
-   sprays instead of leaf clumps, a lighter blue-grey green. Then lime, ash, tall lime, birch
-   and maple the same way. The samples are 3D Shaker's renders on Superhive (Picea pair;
-   the Blender Trees collection for the broadleaves), local in `build/notes/spruce-ref/`,
-   a look target only, never used as data (their licence forbids redistribution).
-2. **The fine-tuning the brief left for after the steps.** Bark lighter, impostors darker,
-   the lawn rising round the solitary oak's roots; the woods' trunks reading pale grey (sky
-   AO near 1); streaks in the impostors' march close up; the road barely showing from the
-   window.
-2b. **The ground's shape and what grows on it** (the user, 2026-12-01). The solitary oak
-   stands on dead-flat lawn: it should sit in the ground, the lawn rising round its roots
-   as the maple's does, as in the concepts. The woods' floor reads flat and odd, most of all
-   on the right: darker and more shaded under the canopy, not quite level, without
-   overdoing it. No bushes exist yet: an understorey at the woods' edges. The whole park
-   is perfectly flat, which Estonia allows, but a gentle rise and fall may read better.
-3. **The light against the reference.** The reference is backlit and gold under a clearer
-   sky; ours is overcast and grey. This colours the lake's mirror too.
-4. **The house's side of the road** (left out of the layout steps).
-5. **Seasons** ("Next steps" 4): spring and summer blow out under `--light physical`, and
-   the lawn keeps autumn's leaves in every season; winter's snow and ice.
-6. **The hero oak as real geometry** ("Next steps" 1) and the near ground's 3D leaves and
-   the leaf carpet (the acceptance criteria).
-7. **The baked blur** (`BAND_BLUR`, `OAK_SOFT`) out once task 111's lens blur works.
+The order as the user set it (2026-12-01, a fresh session): one step at a time, each with
+on-screen shots checked against *Golden Autumn Oak Lawn*, the Mac's timings
+(`build/b134/quick_bench.sh`, the look not traded for speed) and a commit.
+
+0. **Shadows from the trees as they stand** (the user: "it would already look considerably
+   better"): the near 3D maple's sun shadow on the park's lawn, long toward the window; the
+   far shore's shadow from the forest cards instead of the old band picture and its shafts;
+   the woods' shadows taking their crowns' shapes as seen from the sun, not streaks.
+1. **The spruce rebuilt as a Norway spruce**: a cone about 0.35 of its height across, a sharp
+   leader, limbs in tiers that run level, sag and turn up at the tips, branchlets hanging
+   under them (the northern comb habit), needle sprays instead of leaf clumps, a lighter
+   blue-grey green, the trunk bare only near the bottom. The target is 3D Shaker's renders in
+   `build/notes/spruce-ref/` (Superhive, the Picea pair), a look target only, never data
+   (their licence forbids redistribution). Then lime, ash, tall lime, birch and maple compared
+   the same way with their Blender Trees collection, listing what differs for each before
+   changing it.
+2. **The ground's shape and what grows on it**: the solitary oak sitting in the ground, the
+   lawn rising round its roots as the maple's does (as in the concepts); the woods' floor
+   darker and more shaded under the canopy and not quite level, most of all on the right,
+   without overdoing it; a few bushes as an understorey at the woods' edges; perhaps a very
+   gentle rise and fall across the park. Shots of the last two go to the user before they
+   are kept.
+3. **The light against the reference**: backlit and gold under a clearer sky, where ours is
+   overcast and grey (this colours the lake's mirror too); with the fine-tuning the old brief
+   left for after: bark lighter, impostors darker (to meet in the middle), the woods' pale
+   trunks (sky AO near 1), streaks in the impostors' march close up, the road barely showing
+   from the window.
+
+Later, in this order: the house's side of the road (left out of the layout steps); the
+seasons ("Next steps" 4: spring and summer blow out under `--light physical`, the lawn keeps
+autumn's leaves, winter's snow and ice); the hero oak's tablet LOD, the near ground's 3D
+leaves and the leaf carpet (the acceptance criteria); the baked blur (`BAND_BLUR`,
+`OAK_SOFT`) out once task 111's lens blur works; the tablet's sweeping passes.
+
+Step 0 done (2026-12-01, the Mac): the park's sun map (`render3d::ParkSunGpu`). Each tree
+outside is drawn once as the sun sees it (an orthographic view along the sun round its
+bounding sphere, 1024 a side box-filtered to a 512 tile, RG8: coverage and the nearest
+texel's depth along the sun): the eight species with the grove's bake (unturned and
+unmirrored, so a woods tree's shadow is its species' crown), the 3D maple and the 3D oak
+from their own meshes (`make_park_sun`, their bounds kept with them, `mesh_bounds`). Then
+every tree but the maple, the 45 woods trees, the oak and the 650 far trees short of 700 m
+(the fields' copses and the far shore's forest; not the horizon's strip), is drawn as a
+sun-facing quad of its tile, multiplied into one R8 map 4096 × 2048 along the sun (about
+1,180 × 190 m: 29 cm across the sun, 9 cm up it, so some 35 cm along the ground under a
+15° sun). A flat lawn meets each sun ray once, so a ground point's light is the map's
+there (`PARK_SUN_FN`, softened 0.6 m), times the maple's own tile, whose penumbra grows
+with the distance along the ray to its nearest leaf (0.012 a metre). The near 3D grass and
+fallen leaves read the same map in their vertex stages (`NEAR_SUN_FN`); their hand-made
+darkening under the maple's crown is gone. The band's shadow, its shafts and the shade
+behind it went with the woods' card loop. The sun is 15° up and 12° left of straight out,
+so the maple's crown shadow lands on the house (the existing `tree_map` already draws it
+through the windows) and on the lawn only its trunk and low limbs: a long streak toward
+the window. Remade when the sun, the grove's bake or the drawn trees change: 9 ms on the
+Mac (with the grove's bake 350-450 ms). The light is still overcast and soft (step 3), so
+the shadows read gently in the lit picture; the sun term alone shows them plainly
+(`img/s0-sun-*.jpg`). Water takes the shadow only in its glint, as it should.
+
+| View (Mac, on screen, ms a frame) | before step 0 | after step 0 |
+|---|---|---|
+| outside | 58.8 | 51.3 |
+| chair | 41.3 | 40.7 |
 
 ## Acceptance criteria
 

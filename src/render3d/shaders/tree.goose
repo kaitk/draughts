@@ -880,11 +880,88 @@ let GROVE_DOWN_FRAG = """
     }
     """;
 
+// A tree's view along the sun box-filtered into its tile of the park's sun map's tiles
+// (render3d::ParkSunGpu): r its coverage, g the nearest covered texel's depth along the sun
+// (the bake's, 0 at the sunward side). bake_center_r xy the tile's corner, z GROVE_SS.
+let SUN_DOWN_FRAG = """
+    layout(set = 2, binding = 0) uniform sampler2D fine_alb;
+    layout(location = 0) in vec2 v_uv;
+    layout(set = 2, binding = 1) uniform sampler2D fine_nd;
+    layout(location = 0) out vec4 out_cover;
+    void main() {
+        int k = int(bake_center_r.z + 0.5);
+        ivec2 at = ivec2(gl_FragCoord.xy - bake_center_r.xy) * k;
+        float a = 0.0;
+        float near = 1.0;
+        for (int j = 0; j < 4; j++) {
+            if (j >= k) break;
+            for (int i = 0; i < 4; i++) {
+                if (i >= k) break;
+                a += texelFetch(fine_alb, at + ivec2(i, j), 0).a;
+                float d = texelFetch(fine_nd, at + ivec2(i, j), 0).a;
+                if (d >= 0.005) near = min(near, d);
+            }
+        }
+        out_cover = vec4(a / float(k * k), near, 0.0, 1.0);
+    }
+    """;
+
+// The park's sun map (render3d::ParkSunGpu): each tree a quad facing the sun, its tile's
+// coverage, multiplied into the map cleared to full light. Two vec4s a tree: its tile's
+// centre in the park's frame (metres) and half size, then the tile's column and row and how
+// dense the crown is. bake_center_r: the map's u0, v0, 1/du, 1/dv; bake_x, bake_y the sun's
+// view's right and up.
+let PARK_SUN_VERT = """
+    layout(std430, set = 0, binding = 0) readonly buffer SunTrees { vec4 sun_trees[]; };
+    layout(location = 0) out vec2 v_uv;
+    layout(location = 1) out float v_dense;
+    const vec2 CORNERS[6] = vec2[6](vec2(-1.0, -1.0), vec2(1.0, -1.0), vec2(1.0, 1.0),
+                                    vec2(-1.0, -1.0), vec2(1.0, 1.0), vec2(-1.0, 1.0));
+    void main() {
+        vec4 c = sun_trees[gl_InstanceIndex * 2];
+        vec4 t = sun_trees[gl_InstanceIndex * 2 + 1];
+        vec2 k = CORNERS[gl_VertexIndex];
+        float u = dot(c.xyz, bake_x.xyz) + c.w * k.x;
+        float v = dot(c.xyz, bake_y.xyz) + c.w * k.y;
+        vec2 m = vec2((u - bake_center_r.x) * bake_center_r.z, (v - bake_center_r.y) * bake_center_r.w);
+        v_uv = (t.xy + vec2(0.5 + 0.5 * k.x, 0.5 - 0.5 * k.y)) / vec2(4.0, 3.0);
+        v_dense = t.z;
+        gl_Position = vec4(2.0 * m.x - 1.0, 1.0 - 2.0 * m.y, 0.0, 1.0);
+    }
+    """;
+
+let PARK_SUN_FRAG = """
+    layout(set = 2, binding = 0) uniform sampler2D sun_tiles;
+    layout(location = 0) in vec2 v_uv;
+    layout(location = 1) in float v_dense;
+    layout(location = 0) out vec4 result;
+    void main() {
+        result = vec4(1.0 - texture(sun_tiles, v_uv).r * v_dense);
+    }
+    """;
+
+// The near ground's vertex stages' share of the park's sun map (PARK_SUN_FN): its textures,
+// its frame (render3d::ParkSunBlock: OutsideBlock's sun_x, sun_y, sun_k, sun_maple, and park_at
+// the lawn's frame, xyz the middle window's foot in world units, w a metre's), and the sun's
+// light at a world point of the room's frame (unturned).
+let NEAR_SUN_HEAD = """
+    layout(set = 0, binding = 0) uniform sampler2D sun_tiles;
+    layout(set = 0, binding = 1) uniform sampler2D sun_map;
+    layout(set = FRAME_SET, binding = 2) uniform ParkSun { vec4 sun_x; vec4 sun_y; vec4 sun_k; vec4 sun_maple; vec4 park_at; };
+    """;
+let NEAR_SUN_FN = """
+    float near_sun(vec3 room_p) {
+        vec3 l = normalize(light_dir.xyz);
+        vec3 s = vec3(dot(l.xz, room_axes.xy), l.y, dot(l.xz, room_axes.zw));
+        return park_sun_map((room_p - park_at.xyz) / park_at.w, s);
+    }
+    """;
+
 // Near-ground 3D instanced grass tufts (task 134, step 3): 6 arching tapered blades per
 // tuft (54 vertices/instance) read from a fixed storage buffer built once at room setup,
 // swaying gently in the wind and clipped with tree_clip for exact depth against the hero maple.
 let NEAR_GRASS_VERT = """
-    layout(std430, set = 0, binding = 0) readonly buffer GroundGrass { vec4 ground_grass[]; };
+    layout(std430, set = 0, binding = 2) readonly buffer GroundGrass { vec4 ground_grass[]; };
     layout(location = 0) out vec3 v_world;
     layout(location = 1) out vec3 v_normal;
     layout(location = 2) out vec4 v_grass;
@@ -933,7 +1010,7 @@ let NEAR_GRASS_VERT = """
         vec2 nxz = room_axes.xy * n_r.x + room_axes.zw * n_r.z;
         v_world = pos;
         v_normal = normalize(vec3(nxz.x, n_r.y, nxz.y));
-        v_grass = vec4(t, rt.y, rt.z, rt.w);
+        v_grass = vec4(t, rt.y, rt.z * near_sun(ps.xyz), rt.w);
         v_aa = vec2(s, cov);
         gl_Position = tree_clip(pos);
     }
@@ -978,7 +1055,7 @@ let NEAR_GRASS_FRAG = """
 // grid (24 vertices/instance) read from a fixed storage buffer and paired directly with
 // TREE_LEAF_FRAG to reuse leaf_shape / leaf_marks, alpha-to-coverage, and physical lighting.
 let NEAR_LEAF_VERT = """
-    layout(std430, set = 0, binding = 0) readonly buffer GroundLeaves { vec4 ground_leaves[]; };
+    layout(std430, set = 0, binding = 2) readonly buffer GroundLeaves { vec4 ground_leaves[]; };
     layout(location = 0) out vec3 v_world;
     layout(location = 1) out vec3 v_normal;
     layout(location = 2) out vec2 v_uv;
@@ -1031,7 +1108,7 @@ let NEAR_LEAF_VERT = """
         v_uv = (cell + vec2(128.0 + lx * 150.0, 170.0 - ly * 150.0)) / vec2(1024.0, 512.0);
         v_world = pos;
         v_normal = normalize(vec3(nxz.x, qn.y, nxz.y));
-        v_leaf = vec4(lk.x, lk.y, lk.z, fract(lk.w));
+        v_leaf = vec4(lk.x, lk.y * near_sun(ps.xyz), lk.z, fract(lk.w));
         gl_Position = tree_clip(pos);
     }
     """;

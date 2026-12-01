@@ -282,6 +282,19 @@ fn forest_card(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, f:
 // far shore along band_reach, four rows deep. A few hundred cards, made once.
 let FOREST_FAR: f32 = 900.0;
 fn forest_cards(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, f: Forest&) {
+    var trees: float4[>..] = [];
+    forest_trees(trees);
+    for t in trees { forest_card(verts, indices, centre, f, t.x, t.y, t.z, t.w as i64, fract(t.w)); }
+    for t in GROVE_TREES {
+        guard t.dist > GROVE_CARD_M else { continue; }
+        forest_card(verts, indices, centre, f, t.az, t.dist, t.height, t.species as i64, fract(t.yaw * 0.37));
+    }
+}
+
+// The far trees forest_cards draws but the woods' back rows, farthest first: x degrees,
+// y metres out, z tall in metres, w the species plus its dice (0..1) as the fraction. The
+// park's sun map (render3d::park_sun_trees) casts their shadows from the same list.
+fn forest_trees(trees: float4[>..]&) {
     // The horizon's strip: two rows every 9 m across.
     for row in 2 {
         let reach = FOREST_FAR + 40.0 * row;
@@ -291,7 +304,7 @@ fn forest_cards(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, f
         while az < 85.0 {
             let r = dice(k, 3.0 + row);
             let out = reach + 30.0 * (dice(k, 5.0 + row) - 0.5);
-            forest_card(verts, indices, centre, f, az, out, 18.0 + 8.0 * dice(k, 7.0 + row), far_species(r, dice(k * 0.03, 9.0) < 0.3), r);
+            put_tree(trees, az, out, 18.0 + 8.0 * dice(k, 7.0 + row), far_species(r, dice(k * 0.03, 9.0) < 0.3), r);
             az += step * (0.7 + 0.6 * dice(k, 11.0 + row));
             k += 1.0;
         }
@@ -311,12 +324,11 @@ fn forest_cards(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, f
                 let az = az0 + degrees((dice(k + mk, 23.0) - 0.5) * 24.0 / out);
                 let o = out + 18.0 * (dice(k + mk, 29.0) - 0.5);
                 let r = dice(k + mk, 31.0 + side);
-                forest_card(verts, indices, centre, f, az, o, 16.0 + 10.0 * dice(k + mk, 37.0), far_species(r, false), r);
+                put_tree(trees, az, o, 16.0 + 10.0 * dice(k + mk, 37.0), far_species(r, false), r);
             }
         }
     }
-    // The far shore's forest: four rows behind the curve, each tree some 6 m along it, then
-    // the woods' back rows (GROVE_TREES past GROVE_CARD_M), nearest of all.
+    // The far shore's forest: four rows behind the curve, each tree some 6 m along it.
     for row in 4 {
         let back = 6.0 * (3 - row);
         var az: f32 = -BAND_AZ;
@@ -326,15 +338,15 @@ fn forest_cards(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, f
             let r = dice(k, 41.0 + row);
             let out = reach + 3.0 * (dice(k, 43.0 + row) - 0.5);
             let dark = dice(floor(k / 6.0), 47.0 + row) < 0.28;
-            forest_card(verts, indices, centre, f, az, out, 20.0 + 8.0 * dice(k, 53.0 + row), far_species(r, dark), r);
+            put_tree(trees, az, out, 20.0 + 8.0 * dice(k, 53.0 + row), far_species(r, dark), r);
             az += degrees(6.0 / reach) * (0.7 + 0.6 * dice(k, 59.0 + row));
             k += 1.0;
         }
     }
-    for t in GROVE_TREES {
-        guard t.dist > GROVE_CARD_M else { continue; }
-        forest_card(verts, indices, centre, f, t.az, t.dist, t.height, t.species as i64, fract(t.yaw * 0.37));
-    }
+}
+
+fn put_tree(trees: float4[>..]&, az: f32, out: f32, tall: f32, sp: i64, r: f32) {
+    trees.push(float4 { az, out, tall, sp as f32 + min(r, 0.999) });
 }
 
 // The midground park grove (task 113 / 134), every tree of task 134's agreed layout

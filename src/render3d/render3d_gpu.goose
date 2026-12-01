@@ -1416,6 +1416,10 @@ fn draw_outside(own: Own&, g: render3d::Gpu&, in_mirror: bool = false) {
         gfx::bind_texture(gfx::FRAGMENT, 3, g.park_grass, g.aniso);
         gfx::bind_texture(gfx::FRAGMENT, 4, g.park_leaf, g.aniso);
         gfx::bind_texture(gfx::FRAGMENT, 5, g.park_nrm, g.aniso);
+        let ps = g.park_sun;
+        let stand_in = render3d::tree_or_stand_in(g);
+        gfx::bind_texture(gfx::FRAGMENT, 6, if ps.tiles.id != 0 { ps.tiles } else { stand_in }, g.linear);
+        gfx::bind_texture(gfx::FRAGMENT, 7, if ps.map.id != 0 { ps.map } else { stand_in }, g.linear);
     }
     gfx::uniforms(gfx::VERTEX, 0, g.frame);
     gfx::uniforms(gfx::FRAGMENT, 0, g.frame);
@@ -1481,16 +1485,16 @@ fn make_tree(own: Own&, g: render3d::Gpu&) {
                                                          shaders::TREE_LIGHT_FN, shaders::TREE_LEAF_FRAG), card);
     let ng .= g.near_ground;
     if ng.grass.id == 0 {
-        let grass_vs = embed_shader("vert", shaders::VS_SET, shaders::FRAME, shaders::TREE_HEAD, shaders::TREE_FN,
-                                    shaders::NEAR_GRASS_VERT);
+        let grass_vs = embed_shader("vert", shaders::VS_SET, shaders::FRAME, shaders::TREE_HEAD, shaders::NEAR_SUN_HEAD, shaders::PARK_SUN_FN,
+                                    shaders::NEAR_SUN_FN, shaders::TREE_FN, shaders::NEAR_GRASS_VERT);
         let grass_desc = gfx::PipelineDesc { cull: gfx::CULL_NONE, depth_test: true, blend: gfx::BLEND_PREMULTIPLIED };
         ng.grass = gfx::pipeline(grass_vs, embed_shader("frag", shaders::FS_SET, shaders::FRAME, shaders::TREE_HEAD,
                                                         shaders::TONE_FN, shaders::TREE_LIGHT_FN, shaders::NEAR_GRASS_FRAG), grass_desc);
         ng.hdr_grass = gfx::pipeline(grass_vs, embed_shader("frag", shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME,
                                                             shaders::TREE_HEAD, shaders::TONE_FN, shaders::TREE_LIGHT_FN,
                                                             shaders::NEAR_GRASS_FRAG), grass_desc);
-        let near_leaf_vs = embed_shader("vert", shaders::VS_SET, shaders::FRAME, shaders::TREE_HEAD, shaders::TREE_FN,
-                                        shaders::NEAR_LEAF_VERT);
+        let near_leaf_vs = embed_shader("vert", shaders::VS_SET, shaders::FRAME, shaders::TREE_HEAD, shaders::NEAR_SUN_HEAD,
+                                        shaders::PARK_SUN_FN, shaders::NEAR_SUN_FN, shaders::TREE_FN, shaders::NEAR_LEAF_VERT);
         ng.leaf = gfx::pipeline(near_leaf_vs, embed_shader("frag", shaders::TREE_COVERAGE, shaders::FS_SET, shaders::FRAME,
                                                            shaders::TREE_HEAD, shaders::TONE_FN, shaders::TREE_LIGHT_FN,
                                                            shaders::TREE_LEAF_FRAG), card);
@@ -1576,9 +1580,17 @@ fn draw_tree(own: Own&, g: render3d::Gpu&) {
     // Near-ground 3D instanced grass tufts + (autumn-only) curled Norway maple leaves.
     let ng = g.near_ground;
     if render3d::park_ground && ng.grass.id != 0 {
+        let ps = g.park_sun;
+        let stand_in = render3d::tree_or_stand_in(g);
+        let sun_tiles = if ps.tiles.id != 0 { ps.tiles } else { stand_in };
+        let sun_map = if ps.map.id != 0 { ps.map } else { stand_in };
+        let sb = render3d::park_sun_block(g);
         if ng.grass_count > 0 && ng.grass_buf.id != 0 {
             gfx::bind(if g.hdr { ng.hdr_grass } else { ng.grass });
             gfx::bind_storage_buffer(gfx::VERTEX, 0, ng.grass_buf);
+            gfx::bind_texture(gfx::VERTEX, 0, sun_tiles, g.linear);
+            gfx::bind_texture(gfx::VERTEX, 1, sun_map, g.linear);
+            gfx::uniforms(gfx::VERTEX, 2, sb);
             gfx::uniforms(gfx::VERTEX, 0, g.frame);
             gfx::uniforms(gfx::FRAGMENT, 0, g.frame);
             gfx::uniforms(gfx::VERTEX, 1, tb);
@@ -1588,6 +1600,9 @@ fn draw_tree(own: Own&, g: render3d::Gpu&) {
         if render3d::park_leaves_on && ng.leaf_count > 0 && ng.leaf_buf.id != 0 && t.leaf_shape.id != 0 {
             gfx::bind(if g.hdr { ng.hdr_leaf } else { ng.leaf });
             gfx::bind_storage_buffer(gfx::VERTEX, 0, ng.leaf_buf);
+            gfx::bind_texture(gfx::VERTEX, 0, sun_tiles, g.linear);
+            gfx::bind_texture(gfx::VERTEX, 1, sun_map, g.linear);
+            gfx::uniforms(gfx::VERTEX, 2, sb);
             gfx::bind_texture(gfx::FRAGMENT, 0, t.leaf_shape, g.aniso);
             gfx::bind_texture(gfx::FRAGMENT, 1, t.leaf_marks, g.aniso);
             gfx::uniforms(gfx::VERTEX, 0, g.frame);
@@ -1736,7 +1751,9 @@ fn draw_tree_card(own: Own&, g: render3d::Gpu&, in_mirror: bool = false) {
 // -30°..+5°) into two 2048x1536 RGBA8 atlases (albedo+coverage, normal+ao+depth).
 fn make_grove(own: Own&, g: render3d::Gpu&) {
     let gr .= g.grove;
-    guard gr.alb.id == 0 || gr.season != render3d::grove_season else { return; }
+    let sun = render3d::park_sun_dir(g);
+    let sun_moved = length(sun - g.park_sun.species_for) > 1e-4;
+    guard gr.alb.id == 0 || gr.season != render3d::grove_season || (sun_moved && !g.bake_held) else { return; }
     if gr.alb.id != 0 {
         gfx::release(gr.alb);
         gfx::release(gr.nd);
@@ -1788,6 +1805,10 @@ fn make_grove(own: Own&, g: render3d::Gpu&) {
     let fine_alb = gfx::render_target(fine, fine, gfx::RGBA8);
     let fine_nd = gfx::render_target(fine, fine, gfx::RGBA8);
     let depth = gfx::texture(gfx::TextureDesc { format: gfx::DEPTH16, usage: gfx::DEPTH_TARGET, width: fine, height: fine });
+    let ps .= g.park_sun;
+    park_sun_tiles(own, g);
+    ps.species_for = sun;
+    let sun_x, sun_y = render3d::sun_view_axes(sun);
 
     // Clear both atlases once before baking the species.
     var clear_pass = gfx::PassDesc { color_value: float4_0 };
@@ -1901,6 +1922,16 @@ fn make_grove(own: Own&, g: render3d::Gpu&) {
             gfx::draw(3);
             gfx::end_pass();
         }
+        // As the sun sees it, unturned (the bake's frame is the park's for a tree straight
+        // out), into its tile of the park's sun map.
+        let sun_blk = render3d::GroveBakeBlock {
+            center_r: float4 { c0.x, c0.y, c0.z, rad },
+            d:        float4 { sun.x, sun.y, sun.z, sp as f32 },
+            x:        float4 { sun_x.x, sun_x.y, sun_x.z, fine as f32 },
+            y:        float4 { sun_y.x, sun_y.y, sun_y.z, 0.0 },
+        };
+        let lv = render3d::TreeLeaves { leaves_sb, leaf_count, g.tree.leaf_shape, g.tree.leaf_marks };
+        sun_tile(own, g, sun_blk, wood_vb, wood_ib, made, lv, fine_alb, fine_nd, depth, sp);
         gfx::flush();
         gfx::release(wood_vb);
         gfx::release(wood_ib);
@@ -1912,6 +1943,177 @@ fn make_grove(own: Own&, g: render3d::Gpu&) {
     gfx::release(fine_nd);
     gr.bake_ms = (clock() - t0) * 1000.0;
     print("the park grove baked in ", gr.bake_ms, " ms (", trees::PARK_SPECIES, " species in season ", gr.season, ", ", w, "x", h, ")");
+}
+
+// The park's sun map's tiles (render3d::ParkSunGpu), made the first time.
+fn park_sun_tiles(own: Own&, g: render3d::Gpu&) {
+    let ps .= g.park_sun;
+    guard ps.tiles.id == 0 else { return; }
+    ps.tiles = gfx::texture(gfx::TextureDesc { format: gfx::RG8, usage: gfx::COLOR_TARGET | gfx::SAMPLED,
+                                               width: render3d::SUN_TILES_W as i32, height: render3d::SUN_TILES_H as i32, mips: 5 });
+    var clear = gfx::PassDesc { color_value: float4_0 };
+    clear.color[0] = ps.tiles;
+    gfx::begin_pass(clear);
+    gfx::end_pass();
+    ps.down = gfx::pipeline(embed_shader("vert", shaders::FULL_VERT),
+                            embed_shader("frag", shaders::FS_SET, shaders::GROVE_BAKE_HEAD, shaders::SUN_DOWN_FRAG),
+                            gfx::PipelineDesc { cull: gfx::CULL_NONE });
+    ps.draw = gfx::pipeline(embed_shader("vert", shaders::VS_SET, shaders::GROVE_BAKE_HEAD, shaders::PARK_SUN_VERT),
+                            embed_shader("frag", shaders::FS_SET, shaders::GROVE_BAKE_HEAD, shaders::PARK_SUN_FRAG),
+                            gfx::PipelineDesc { cull: gfx::CULL_NONE, blend: gfx::BLEND_MULTIPLY });
+}
+
+// A tree's wood (`made` its counts in wood_vb and wood_ib) and leaves drawn along the sun by
+// the grove's bake pipelines (`blk` its view: the frame, the sun, its right and up) into the
+// fine targets, then its coverage box-filtered into tile `tile` of the park's sun map's tiles.
+fn sun_tile(own: Own&, g: render3d::Gpu&, blk: render3d::GroveBakeBlock, wood_vb: Buffer, wood_ib: Buffer, made: trees::WoodMesh,
+            lv: render3d::TreeLeaves, fine_alb: Texture, fine_nd: Texture, depth: Texture, tile: i64) {
+    let gr = g.grove;
+    var pass = gfx::PassDesc { depth: depth, color_value: float4_0 };
+    pass.color[0] = fine_alb;
+    pass.color[1] = fine_nd;
+    gfx::begin_pass(pass);
+    if made.tube_indices > 0 {
+        gfx::bind(gr.bake_wood);
+        gfx::uniforms(gfx::VERTEX, 0, blk);
+        gfx::uniforms(gfx::FRAGMENT, 0, blk);
+        gfx::bind_vertex_buffer(wood_vb);
+        gfx::bind_index_buffer(wood_ib, 4);
+        gfx::draw_indexed(made.tube_indices);
+    }
+    if made.ribbon_indices > 0 {
+        gfx::bind(gr.bake_ribbon);
+        gfx::uniforms(gfx::VERTEX, 0, blk);
+        gfx::uniforms(gfx::FRAGMENT, 0, blk);
+        gfx::bind_vertex_buffer(wood_vb);
+        gfx::bind_index_buffer(wood_ib, 4);
+        gfx::draw_indexed(made.ribbon_indices, 1, made.ribbon_first, 0, 0);
+    }
+    if lv.count > 0 {
+        gfx::bind(gr.bake_leaf);
+        gfx::bind_storage_buffer(gfx::VERTEX, 0, lv.cards);
+        gfx::bind_texture(gfx::FRAGMENT, 0, lv.shape, g.aniso);
+        gfx::bind_texture(gfx::FRAGMENT, 1, lv.marks, g.aniso);
+        gfx::uniforms(gfx::VERTEX, 0, blk);
+        gfx::uniforms(gfx::FRAGMENT, 0, blk);
+        gfx::draw_instanced(6, lv.count);
+    }
+    gfx::end_pass();
+    let ts = render3d::SUN_TILE;
+    let vx = (tile % 4) * ts;
+    let vy = (tile / 4) * ts;
+    var down = gfx::PassDesc { clear_color: false };
+    down.color[0] = g.park_sun.tiles;
+    gfx::begin_pass(down);
+    gfx::bind(g.park_sun.down);
+    gfx::bind_texture(gfx::FRAGMENT, 0, fine_alb, gr.nearest);
+    gfx::bind_texture(gfx::FRAGMENT, 1, fine_nd, gr.nearest);
+    let dblk = render3d::GroveBakeBlock { float4 { vx as f32, vy as f32, render3d::GROVE_SS as f32, 0.0 }, float4_0, float4_0, float4_0 };
+    gfx::uniforms(gfx::FRAGMENT, 0, dblk);
+    gfx::viewport(vx as f32, vy as f32, ts as f32, ts as f32);
+    gfx::scissor(vx, vy, ts, ts);
+    gfx::draw(3);
+    gfx::end_pass();
+}
+
+// A drawn tree's (the maple's or the oak's, through TREE_FN's tree_world from `origin`) view
+// along the sun into its tile: the park's frame's sun and axes flipped into the tree's
+// (render3d::tree_park_offset). Its tile's centre in the park's frame and half size, metres.
+fn drawn_sun_tile(own: Own&, g: render3d::Gpu&, origin: float3, bounds: float4, wood_vb: Buffer, wood_ib: Buffer, made: trees::WoodMesh,
+                  lv: render3d::TreeLeaves, fine_alb: Texture, fine_nd: Texture, depth: Texture, tile: i64) -> float4 {
+    let sun = render3d::park_sun_dir(g);
+    let sx, sy = render3d::sun_view_axes(sun);
+    let fine = (render3d::SUN_TILE * render3d::GROVE_SS) as f32;
+    let blk = render3d::GroveBakeBlock {
+        center_r: float4 { bounds.x, bounds.y, bounds.z, bounds.w },
+        d:        float4 { sun.x, sun.y, -sun.z, 0.0 },
+        x:        float4 { sx.x, sx.y, -sx.z, fine },
+        y:        float4 { sy.x, sy.y, -sy.z, 0.0 },
+    };
+    sun_tile(own, g, blk, wood_vb, wood_ib, made, lv, fine_alb, fine_nd, depth, tile);
+    let k = render3d::tree_park_offset(g, origin);
+    let m = surfaces::METRE;
+    return float4 { (bounds.x - k.x) / m, (bounds.y - k.y) / m, -(bounds.z - k.z) / m, bounds.w / m };
+}
+
+// The park's sun map (render3d::ParkSunGpu): the maple's and the oak's tiles, then every tree
+// but the maple into the map along the sun. Outside a pass, after make_grove; again only when
+// the sun, the grove's bake or the drawn trees change.
+fn make_park_sun(own: Own&, g: render3d::Gpu&) {
+    let ps .= g.park_sun;
+    guard g.grove.alb.id != 0 && ps.tiles.id != 0 && !g.bake_held else { return; }
+    let sun = render3d::park_sun_dir(g);
+    let key: float4[2] = [float4 { sun.x, sun.y, sun.z, g.grove.bakes as f32 },
+                          float4 { g.tree.wood_vb.id as f32, g.tree.leaf_count as f32, g.oak.wood_vb.id as f32, g.oak.leaf_count as f32 }];
+    guard ps.map.id == 0 || !render3d::same4(key[0], ps.made_for[0]) || !render3d::same4(key[1], ps.made_for[1]) else { return; }
+    ps.made_for = key;
+    let t0 = clock();
+    let fine = (render3d::SUN_TILE * render3d::GROVE_SS) as i32;
+    let fine_alb = gfx::render_target(fine, fine, gfx::RGBA8);
+    let fine_nd = gfx::render_target(fine, fine, gfx::RGBA8);
+    let depth = gfx::texture(gfx::TextureDesc { format: gfx::DEPTH16, usage: gfx::DEPTH_TARGET, width: fine, height: fine });
+    ps.maple = float4_0;
+    ps.oak = float4_0;
+    let t = g.tree;
+    if t.wood_vb.id != 0 {
+        let made = trees::WoodMesh { t.tube_count, t.ribbon_first, t.ribbon_count, 0 };
+        let lv = render3d::TreeLeaves { t.leaves, t.leaf_count, t.leaf_shape, t.leaf_marks };
+        ps.maple = drawn_sun_tile(own, g, rooms::tree_origin(g.room), t.bounds, t.wood_vb, t.wood_ib, made, lv, fine_alb, fine_nd, depth,
+                                  render3d::SUN_MAPLE_TILE);
+    }
+    let oak = g.oak;
+    if render3d::oak_drawn(g) {
+        let made = trees::WoodMesh { oak.tube_count, oak.ribbon_first, oak.ribbon_count, 0 };
+        let lv = render3d::TreeLeaves { oak.leaves, oak.leaf_count, t.leaf_shape, t.leaf_marks };
+        ps.oak = drawn_sun_tile(own, g, render3d::oak_origin(), oak.bounds, oak.wood_vb, oak.wood_ib, made, lv, fine_alb, fine_nd, depth,
+                                render3d::SUN_OAK_TILE);
+    }
+    gfx::generate_mips(ps.tiles);
+    gfx::flush();
+    gfx::release(fine_alb);
+    gfx::release(fine_nd);
+    gfx::release(depth);
+    // The map over every tree it casts.
+    var list: float4[>..] = [];
+    render3d::park_sun_trees(g, list);
+    let sx, sy = render3d::sun_view_axes(sun);
+    var u0: f32 = 1e9;
+    var u1: f32 = -1e9;
+    var v0: f32 = 1e9;
+    var v1: f32 = -1e9;
+    let n = list.len / 2;
+    for i in n {
+        let c = list[i * 2];
+        let p = float3 { c.x, c.y, c.z };
+        u0 = min(u0, dot(p, sx) - c.w);
+        u1 = max(u1, dot(p, sx) + c.w);
+        v0 = min(v0, dot(p, sy) - c.w);
+        v1 = max(v1, dot(p, sy) + c.w);
+    }
+    ps.axes = [float4 { sx.x, sx.y, sx.z, u0 }, float4 { sy.x, sy.y, sy.z, v0 }, float4 { 1.0 / (u1 - u0), 1.0 / (v1 - v0), 1.0, 0.0 }];
+    if ps.map.id == 0 {
+        ps.map = gfx::texture(gfx::TextureDesc { format: gfx::R8, usage: gfx::COLOR_TARGET | gfx::SAMPLED,
+                                                 width: render3d::SUN_MAP_W as i32, height: render3d::SUN_MAP_H as i32, mips: 6 });
+    }
+    let trees_sb = own.gpu_storage(bytes_of(list));
+    var pass = gfx::PassDesc { color_value: float4 { 1.0, 1.0, 1.0, 1.0 } };
+    pass.color[0] = ps.map;
+    gfx::begin_pass(pass);
+    gfx::bind(ps.draw);
+    gfx::bind_storage_buffer(gfx::VERTEX, 0, trees_sb);
+    gfx::bind_texture(gfx::FRAGMENT, 0, ps.tiles, g.linear);
+    let blk = render3d::GroveBakeBlock { float4 { u0, v0, 1.0 / (u1 - u0), 1.0 / (v1 - v0) }, float4 { sun.x, sun.y, sun.z, 0.0 },
+                                         float4 { sx.x, sx.y, sx.z, 0.0 }, float4 { sy.x, sy.y, sy.z, 0.0 } };
+    gfx::uniforms(gfx::VERTEX, 0, blk);
+    gfx::uniforms(gfx::FRAGMENT, 0, blk);
+    gfx::draw_instanced(6, n);
+    gfx::end_pass();
+    gfx::generate_mips(ps.map);
+    gfx::flush();
+    own.gpu_release_storage(trees_sb);
+    ps.trees = n;
+    ps.ms = (clock() - t0) * 1000.0;
+    print("the park's sun map made in ", ps.ms, " ms (", n, " trees over ", u1 - u0, " x ", v1 - v0, " m along the sun; sun ", sun.x, " ", sun.y, " ", sun.z, "; maple ", ps.maple.x, " ", ps.maple.y, " ", ps.maple.z, " r ", ps.maple.w, "; oak ", ps.oak.x, " ", ps.oak.y, " ", ps.oak.z, " r ", ps.oak.w, ")");
 }
 
 // Draws the midground grove impostors sorted back-to-front by distance from eye.

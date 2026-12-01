@@ -603,6 +603,8 @@ struct Gpu {
     oak: OakGpu,
     // The midground park grove impostors (task 113 / 134; grove_on).
     grove: GroveGpu,
+    // The park's trees as the sun sees them, for the lawn's shadows (task 134).
+    park_sun: ParkSunGpu,
 }
 
 // The tree outside as geometry (task 107's T2 and T3; model3d's tree_mesh.goose), after the
@@ -637,6 +639,9 @@ struct TreeGpu {
     hdr_leaf_mesh_made: i64,
     // The key's slant onto the shadow's map and its layers' depths (TreeBlock's layers).
     layers:   float4,
+    // Its mesh's bounding sphere in its own frame (centre, radius; world units), for its tile
+    // in the park's sun map (mesh_bounds).
+    bounds:   float4,
     made_for: float4[TREE_GEOMETRY_KEY],
     ms:       f64,
     bark_ms:  f64,      // the maple bark's growth (trees::bark_maple), once
@@ -669,6 +674,7 @@ struct OakGpu {
     leaves:       Buffer,
     leaf_count:   i64,
     layers:       float4,
+    bounds:       float4,       // as TreeGpu's
     made_for:     float4[2],
     ms:           f64,
 }
@@ -705,6 +711,55 @@ struct GroveGpu {
     season:         i64,        // the season baked (looks::AUTUMN ..), grove_season's
     bakes:          i64,        // how many times baked, for the view out's forest made from it
     bake_ms:        f64,
+}
+
+// The park's sun map (task 134, step 0): every tree outside as the sun sees it, for the
+// lawn's shadows. Each grove species (baked with the grove, make_grove), the maple and the
+// oak (make_park_sun) is drawn once along the sun into its tile of `tiles` (SUN_TILE a side,
+// its bounding sphere filling it; RG8, r the coverage, g the nearest texel's depth along the
+// sun); then every tree outside but the maple, the woods, the oak and the far trees, is drawn
+// as a sun-facing quad of its tile into `map` (R8),
+// an orthographic view along the sun over the park, each multiplying in what light it lets
+// through. A flat lawn meets each sun ray once, so the light a ground point gets is the
+// map's at its place there; PARK_FN reads the maple's tile itself, finer. Made again when
+// the sun, the grove's bake or the trees' geometry change; never in the frame loop.
+let SUN_TILE = 512;
+let SUN_TILES_W = SUN_TILE * 4;
+let SUN_TILES_H = SUN_TILE * 3;
+let SUN_MAPLE_TILE = 8;
+let SUN_OAK_TILE = 9;
+let SUN_MAP_W = 4096;
+let SUN_MAP_H = 2048;
+// How much sun a crown's covered texel keeps out (its leaves let some through).
+let SUN_DENSITY: f32 = 0.9;
+// The far trees past this many metres cast no shadow the room sees (the horizon's strip).
+let SUN_FAR_M: f32 = 700.0;
+
+// The near ground's share of the park's sun map (shaders::NEAR_SUN_HEAD).
+struct ParkSunBlock { sun_x: float4, sun_y: float4, sun_k: float4, sun_maple: float4, park_at: float4 }
+fn park_sun_block(g: Gpu&) -> ParkSunBlock {
+    let ps = g.park_sun;
+    let c = view_out::centre_of(room_shell::LIBRARY);
+    return ParkSunBlock { ps.axes[0], ps.axes[1], ps.axes[2], ps.maple, float4 { c.x, view_out::LAWN_Y, c.y, surfaces::METRE } };
+}
+
+// A tree's leaf cards for a bake: their buffer and count, and the leaf atlas's two layers.
+struct TreeLeaves { cards: Buffer, count: i64, shape: Texture, marks: Texture }
+
+struct ParkSunGpu {
+    tiles:      Texture,
+    map:        Texture,
+    draw:       Pipeline,
+    down:       Pipeline,
+    // The sun the species' tiles were baked for (make_grove), in the park's frame.
+    species_for: float3,
+    // The map's frame (OutsideBlock's sun_x, sun_y, sun_k) and the maple's tile (sun_maple).
+    axes:       float4[3],
+    maple:      float4,
+    oak:        float4,         // the 3D oak's tile as maple's, 0 none
+    made_for:   float4[2],
+    trees:      i64,
+    ms:         f64,
 }
 
 struct NearGroundGpu {
@@ -794,6 +849,67 @@ fn grove_dist2(g: Gpu&, idx: i64) -> f32 {
     let foot_w = room_turned(g, view_out::grove_foot(centre, t));
     let d = foot_w - float3 { g.frame.eye.x, g.frame.eye.y, g.frame.eye.z };
     return dot(d, d);
+}
+
+// The sun's direction in the park's frame (PARK_FN's to_park of light_dir): x right looking
+// out, y up, z into the room.
+fn park_sun_dir(g: Gpu&) -> float3 {
+    let l = normalize(float3 { g.frame.light_dir.x, g.frame.light_dir.y, g.frame.light_dir.z });
+    let ax = g.frame.room_axes;
+    return float3 { l.x * ax.x + l.z * ax.y, l.y, l.x * ax.z + l.z * ax.w };
+}
+
+// The sun's view's right and up in the park's frame, as the bakes take them (make_grove's).
+fn sun_view_axes(s: float3) -> float3, float3 {
+    let x = normalize(cross(float3 { 0.0, 1.0, 0.0 }, s));
+    return x, cross(s, x);
+}
+
+// The trees the park's sun map casts (ParkSunGpu): two float4s each, the tile's centre in the
+// park's frame (metres) and its half size, then its tile and how dense it is. The woods' trees
+// placed as draw_grove places them (their bounds' middle turned to face the window), the oak,
+// and the far trees short of SUN_FAR_M. The species' tiles are baked unturned and unmirrored,
+// so a tree's shadow is its species' crown, not its own turn of it.
+fn park_sun_trees(g: Gpu&, out: float4[>..]&) {
+    let gr = g.grove;
+    var far: float4[>..] = [];
+    view_out::forest_trees(far);
+    for t in far {
+        guard t.y < SUN_FAR_M else { continue; }
+        let sp = t.w as i64;
+        put_sun_tree(g, out, t.x, t.y, t.z, sp, 1.0, sp);
+    }
+    for t in view_out::GROVE_TREES {
+        let mirror: f32 = if sin(t.yaw * 3.0) < 0.0 { -1.0 } else { 1.0 };
+        put_sun_tree(g, out, t.az, t.dist, t.height, t.species as i64, mirror, t.species as i64);
+    }
+    let oak = view_out::SOLITARY_OAK;
+    if g.park_sun.oak.w > 0.0 {
+        // The 3D oak's own tile.
+        out.push(g.park_sun.oak);
+        out.push(float4 { (SUN_OAK_TILE % 4) as f32, (SUN_OAK_TILE / 4) as f32, SUN_DENSITY, 0.0 });
+    } else {
+        put_sun_tree(g, out, oak.az, oak.dist, oak.height, oak.species as i64, 1.0, oak.species as i64);
+    }
+}
+
+fn put_sun_tree(g: Gpu&, out: float4[>..]&, az: f32, dist: f32, tall: f32, sp: i64, mirror: f32, tile: i64) {
+    let b = g.grove.species_bounds[sp];
+    let k = tall / max(g.grove.species_height[sp], 1.0);
+    let a = radians(az);
+    let foot = float3 { sin(a) * dist, 0.0, -cos(a) * dist };
+    let fwd = float3 { -sin(a), 0.0, cos(a) };
+    let right = float3 { cos(a), 0.0, sin(a) } * mirror;
+    let c = foot + right * (b.x * k) + float3 { 0.0, b.y * k, 0.0 } + fwd * (b.z * k);
+    out.push(float4 { c.x, c.y, c.z, b.w * k });
+    out.push(float4 { (tile % 4) as f32, (tile / 4) as f32, SUN_DENSITY, 0.0 });
+}
+
+// A tree's local frame (trees.goose's, world units, drawn through TREE_FN's tree_world from
+// `origin`) into the park's (metres): the park point is S (p - k) / METRE, S flipping z.
+fn tree_park_offset(g: Gpu&, origin: float3) -> float3 {
+    let c = view_out::centre_of(room_shell::LIBRARY);
+    return float3 { origin.x + c.x, origin.y + view_out::LAWN_Y, origin.z - c.y };
 }
 
 // The pipelines of the scenic views' HDR target (shaders::HDR_OUT): the board's and a fading
@@ -2017,7 +2133,7 @@ fn outside_shown(g: Gpu&) -> bool {
 // drawn as its light before the tonemap; else 0.
 // Then the sun's look (SunLook) and, out of the mirror, the tree seen round it.
 struct OutsideBlock { exposure: float4, sun_disc: float4, sun_glare: float4, sun_tree: float4, sky: float4,
-                     aureole_a: float4, aureole_b: float4 }
+                     aureole_a: float4, aureole_b: float4, sun_x: float4, sun_y: float4, sun_k: float4, sun_maple: float4 }
 // The sky's gain over the view out's pictures' (OUTSIDE_FRAG's sky_gain): the light tuner's
 // --light physical takes the season's air's (model3d::outside_light's SKY); 1 as made.
 var outside_sky: f32 = 1.0;
@@ -2050,7 +2166,8 @@ fn outside_block(g: Gpu&, in_mirror: bool = false) -> OutsideBlock {
                    sun_look.disc, sun_look.glare,
                    if in_mirror || near_trees_left_out(g) { float4_0 }
                    else { float4 { sun_look.tree.x, sun_look.tree.y, sun_look.tree.z, sun_look.tree.w * surfaces::METRE } },
-                   float4 { outside_sky, 0.0, 0.0, 0.0 }, outside_aureole[0], outside_aureole[1] }
+                   float4 { outside_sky, 0.0, 0.0, 0.0 }, outside_aureole[0], outside_aureole[1],
+                   g.park_sun.axes[0], g.park_sun.axes[1], g.park_sun.axes[2], g.park_sun.maple }
 }
 
 // Whether the view out's near trees are left out of the main view: their pictures (the oak,
@@ -3898,6 +4015,25 @@ fn tree_block(g: Gpu&, samples: i32) -> TreeBlock {
 // drawn in its place.
 fn tree_drawn(g: Gpu&) -> bool { tree_draw != TREE_OFF && outside_shown(g) && g.tree.wood_vb.id != 0 && !tree_card_in_view(g) }
 
+// A tree's bounding sphere (centre, radius) from its wood's vertices and its leaf cards
+// (trees::leaf_cards' four float4s a leaf after the shapes, the first its base and size).
+fn mesh_bounds(verts: trees::WoodVertex[>..]&, cards: float4[>..]&, leaf_count: i64) -> float4 {
+    var lo = float3 { 1e9, 1e9, 1e9 };
+    var hi = float3 { -1e9, -1e9, -1e9 };
+    for &v in verts {
+        lo = float3 { min(lo.x, v.pos.x), min(lo.y, v.pos.y), min(lo.z, v.pos.z) };
+        hi = float3 { max(hi.x, v.pos.x), max(hi.y, v.pos.y), max(hi.z, v.pos.z) };
+    }
+    let shapes = 7776;
+    for i in leaf_count {
+        let b = cards[shapes + i * 4];
+        lo = float3 { min(lo.x, b.x - b.w), min(lo.y, b.y - b.w), min(lo.z, b.z - b.w) };
+        hi = float3 { max(hi.x, b.x + b.w), max(hi.y, b.y + b.w), max(hi.z, b.z + b.w) };
+    }
+    let c = (lo + hi) * 0.5;
+    return float4 { c.x, c.y, c.z, max(length(hi - lo) * 0.51, 1.0) };
+}
+
 // What the tree's geometry is grown and lit from: the room's key and tree, the shell's table,
 // and the tree's growth and wood shape settings.
 let TREE_GEOMETRY_KEY = 6;
@@ -3985,6 +4121,7 @@ fn tree_geometry<O>(o: O&, g: Gpu&) {
     if g.tree.leaves.id != 0 { o.gpu_release_storage(g.tree.leaves); g.tree.leaves = Buffer { 0 }; }
     if leaf_count > 0 { g.tree.leaves = o.gpu_storage(bytes_of(cards)); }
     g.tree.leaf_count = leaf_count;
+    g.tree.bounds = mesh_bounds(verts, cards, leaf_count);
     if g.tree.wood_vb.id != 0 { o.gpu_release_mesh(g.tree.wood_vb, g.tree.wood_ib); }
     g.tree.wood_vb, g.tree.wood_ib = o.gpu_mesh(bytes_of(verts), bytes_of(indices));
     g.tree.tube_count = made.tube_indices;
@@ -3997,11 +4134,18 @@ fn tree_geometry<O>(o: O&, g: Gpu&) {
 // The solitary 3D LOD oak's TreeBlock (shaders::TREE_HEAD), placing its trunk foot at
 // view_out::SOLITARY_OAK on the lawn and mapping its depth cleanly behind the foreground
 // maple and in front of the behind-oak grove impostors (0.9999) for 16-bit depth precision.
-fn oak_block(g: Gpu&, samples: i32) -> TreeBlock {
+// The solitary oak's frame's origin for TREE_FN's tree_world: its foot sunk 0.1 m.
+fn oak_origin() -> float3 {
     let centre = view_out::centre_of(room_shell::LIBRARY);
     var foot_r = view_out::grove_foot(centre, view_out::SOLITARY_OAK);
     foot_r.y -= 0.1 * surfaces::METRE;
-    let o = float3 { -foot_r.x, -foot_r.y, foot_r.z };
+    return float3 { -foot_r.x, -foot_r.y, foot_r.z };
+}
+
+fn oak_block(g: Gpu&, samples: i32) -> TreeBlock {
+    let centre = view_out::centre_of(room_shell::LIBRARY);
+    let foot_r = view_out::grove_foot(centre, view_out::SOLITARY_OAK);
+    let o = oak_origin();
     let m = g.frame.view_proj;
     let ww = m.c0.w * m.c0.w + m.c1.w * m.c1.w + m.c2.w * m.c2.w;
     let a = (m.c0.z * m.c0.w + m.c1.z * m.c1.w + m.c2.z * m.c2.w) / max(ww, 1e-12);
@@ -4077,6 +4221,7 @@ fn oak_geometry<O>(o: O&, g: Gpu&) {
     if g.oak.leaves.id != 0 { o.gpu_release_storage(g.oak.leaves); g.oak.leaves = Buffer { 0 }; }
     if leaf_count > 0 { g.oak.leaves = o.gpu_storage(bytes_of(cards)); }
     g.oak.leaf_count = leaf_count;
+    g.oak.bounds = mesh_bounds(verts, cards, leaf_count);
     if g.oak.wood_vb.id != 0 { o.gpu_release_mesh(g.oak.wood_vb, g.oak.wood_ib); }
     g.oak.wood_vb, g.oak.wood_ib = o.gpu_mesh(bytes_of(verts), bytes_of(indices));
     g.oak.tube_count = made.tube_indices;
@@ -4515,6 +4660,7 @@ fn draw<O>(o: O&, g: Gpu&, view_proj: Mat, eye: float3, out: Texture, screen: in
     make_tree_card(o, g);
     oak_geometry(o, g);
     if grove_wanted(g) { o.make_grove(g); }
+    if grove_wanted(g) && park_ground { o.make_park_sun(g); }
     table_map(o, g);
     sun_derived(o, g);
     window_map(o, g);

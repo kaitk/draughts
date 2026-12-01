@@ -368,15 +368,10 @@ fn near_mound_y(ax: f32, az: f32) -> f32 {
     return 0.11 * exp(-(d / 1.45) * (d / 1.45));
 }
 
-// Approximate sun visibility (0..1) on the near lawn: shaded under the hero maple crown
-// and close against the house wall.
+// The sun on the near lawn (0..1) less close against the house wall; the trees' shadows
+// come from the park's sun map in the vertex stages (shaders::NEAR_SUN_FN, task 134).
 fn near_sun_vis(ax: f32, az: f32) -> f32 {
-    let dx = ax - NEAR_HERO_X;
-    let dz = az - NEAR_HERO_Z;
-    let d = sqrt(dx * dx + dz * dz);
-    let maple = 1.0 - 0.58 * exp(-(d / 5.5) * (d / 5.5));
-    let house = 0.55 + 0.45 * model3d::ease(1.5, 4.8, -az);
-    return clamp(maple * house, 0.25, 1.0);
+    return 0.55 + 0.45 * model3d::ease(1.5, 4.8, -az);
 }
 
 // Build instanced 3D grass tufts (2 float4s each: pos+height_world, yaw+dryness+sun+phase).

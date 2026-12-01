@@ -43,6 +43,8 @@ let OUTSIDE_HEAD = """
     layout(set = 2, binding = 3) uniform sampler2D park_grass;
     layout(set = 2, binding = 4) uniform sampler2D park_leaf;
     layout(set = 2, binding = 5) uniform sampler2D park_nrm;
+    layout(set = 2, binding = 6) uniform sampler2D sun_tiles;
+    layout(set = 2, binding = 7) uniform sampler2D sun_map;
     #endif
     """;
 
@@ -72,8 +74,12 @@ let OUTSIDE_FRAG = """
     // sky over the painted one, 1 as made).
     // aureole_a, aureole_b: the sky by the sun the painted sky lacks, two Gaussians in the angle
     // from it (rgb, w the width in degrees; render3d::outside_aureole, the season's air's; 0 none).
+    // sun_x, sun_y, sun_k: the park's sun map's frame (render3d::ParkSunGpu): the sun's view's
+    // right and up in the park's frame, w the map's u0 and v0; k xy 1/du and 1/dv, z 1 where the
+    // map is made. sun_maple: the maple's tile's centre in the park's frame and half size, 0 none.
     layout(set = 3, binding = 1) uniform Outside { vec4 exposure; vec4 sun_disc; vec4 sun_glare; vec4 sun_tree; vec4 sky_gain;
-                                               vec4 aureole_a; vec4 aureole_b; };
+                                               vec4 aureole_a; vec4 aureole_b; vec4 sun_x; vec4 sun_y; vec4 sun_k;
+                                               vec4 sun_maple; };
     // The haze's broad veil round the sun, some 10° (the forward scattering a low autumn
     // sun shows through the air), over the halo's two narrower terms.
     const float SUN_VEIL = 0.5;
@@ -181,6 +187,42 @@ let OUTSIDE_MAIN = """
     }
     """;
 
+// The park's sun map (render3d::ParkSunGpu) at the ground point p (the park's frame,
+// metres) for the sun s: the woods, the oak and the far trees as the sun sees them, each
+// ray's light the product of the crowns it crossed, softened MAP_BLUR metres; then the
+// maple's own tile, finer, its penumbra growing with the distance along the ray from p to
+// the nearest leaf or limb (the tile's g, 0 at the sphere's sunward side, 1 at its back).
+// Its textures and sun_x, sun_y, sun_k, sun_maple are the including shader's: PARK_FN's
+// Outside block, or the near ground's ParkSun (NEAR_SUN_HEAD).
+let PARK_SUN_FN = """
+    const float MAP_BLUR = 0.6;
+    const float SUN_DENSITY = 0.9;
+    const float SUN_PENUMBRA = 0.012;
+    const vec2 SUN_MAPLE_TILE = vec2(0.0, 2.0);
+    float park_sun_map(vec3 p, vec3 s) {
+        if (sun_k.z <= 0.0) return 1.0;
+        float lit = 1.0;
+        vec2 m = vec2((dot(p, sun_x.xyz) - sun_x.w) * sun_k.x, (dot(p, sun_y.xyz) - sun_y.w) * sun_k.y);
+        if (m.x > 0.0 && m.x < 1.0 && m.y > 0.0 && m.y < 1.0) {
+            float texel = 1.0 / (sun_k.x * 4096.0);
+            lit = textureLod(sun_map, m, max(log2(MAP_BLUR / texel), 0.0)).r;
+        }
+        if (sun_maple.w > 0.0) {
+            vec3 q = p - sun_maple.xyz;
+            vec2 t = vec2(dot(q, sun_x.xyz), dot(q, sun_y.xyz)) / sun_maple.w;
+            if (abs(t.x) < 1.0 && abs(t.y) < 1.0) {
+                vec2 uv = (SUN_MAPLE_TILE + vec2(0.5 + 0.5 * t.x, 0.5 - 0.5 * t.y)) / vec2(4.0, 3.0);
+                float texel = 2.0 * sun_maple.w / 512.0;
+                float near = textureLod(sun_tiles, uv, 1.0).g;
+                float along = max(sun_maple.w * (1.0 - 2.0 * near) - dot(q, s), 0.0);
+                float a = textureLod(sun_tiles, uv, max(log2(max(along * SUN_PENUMBRA, 1e-3) / texel), 0.0)).r;
+                lit *= 1.0 - SUN_DENSITY * a;
+            }
+        }
+        return lit;
+    }
+    """;
+
 // The light tuner's park on the ground (render3d::park_ground; task 109's look test),
 // between OUTSIDE_FRAG and OUTSIDE_MAIN, which calls it under PARK. The lawn
 // (model3d::view_out's, its uv the place in metres from the middle window, y into the
@@ -190,7 +232,8 @@ let OUTSIDE_MAIN = """
 // band's own units, so the view out's exposure and tonemap take it as they take the band.
 // The trees' cards (view_out::PARK_TREES) are the oak's picture tinted, each darkening the
 // lawn under its crown and round its trunk's foot and casting its own picture's shadow
-// along the sun; the band casts its trees' shadow too. The park's frame: x to the right
+// along the sun; the band casts its trees' shadow too. With the grove (PARK_GROVE) every
+// tree's shadow comes from the park's sun map instead (PARK_SUN_FN). The park's frame: x to the right
 // looking out, y up from the lawn, z into the room, metres. Its parts switched off one at a
 // time by PARK_NO_SHADING, PARK_NO_LEAVES, PARK_NO_GROUNDING, PARK_NO_SHADOWS.
 let PARK_FN = """
@@ -404,12 +447,16 @@ let PARK_FN = """
         return max(l, r) * far;
     }
 
-    // How much of the sun s reaches the lawn at p: the cards' pictures cast along the ray,
-    // each read over its penumbra, and the band's trees where the ray meets its cylinder.
+    // How much of the sun s reaches the lawn at p: with the grove the park's sun map; else the
+    // cards' pictures cast along the ray, each read over its penumbra, and the band's trees
+    // where the ray meets its cylinder.
     float park_sun(vec3 p, vec3 s) {
         if (s.y <= 0.0) return 0.0;
         float lit = 1.0;
     #ifndef PARK_NO_SHADOWS
+    #ifdef PARK_GROVE
+        lit = park_sun_map(p, s);
+    #else
         for (int k = 0; k < CARDS; k++) {
             vec4 c = CARD[k];
             vec2 n = park_toward(c.x);
@@ -419,19 +466,6 @@ let PARK_FN = """
             float along = dot(n * c.y - p.xz, n) / sn;
             if (along <= 0.0) continue;
             vec3 q = p + s * along;
-    #ifdef PARK_GROVE
-            float w = c.z * 1.15;
-            vec2 uv = vec2(dot(q.xz - n * c.y, side) / w + 0.5, 1.0 - q.y / (c.z * 1.1));
-            if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) continue;
-            // The grove's atlas (render3d::GROVE_*): species a row, its second view of four.
-            int sp = int(c.w + 0.5);
-            vec2 tile = vec2(1.0, float(sp));
-            vec2 tuv = (tile + clamp(uv, 0.02, 0.98)) / vec2(4.0, 8.0);
-            vec2 r = along * PENUMBRA / vec2(w * 4.0, c.z * 8.0);
-            float a = 0.25 * (textureLod(oak, tuv + r * vec2(0.7, 0.3), 0.0).a + textureLod(oak, tuv - r * vec2(0.7, 0.3), 0.0).a
-                            + textureLod(oak, tuv + r * vec2(-0.3, 0.7), 0.0).a + textureLod(oak, tuv - r * vec2(-0.3, 0.7), 0.0).a);
-            lit *= 1.0 - CROWN_DENSITY * a;
-    #else
             float w = c.z * OAK_ASPECT;
             vec2 uv = vec2(dot(q.xz - n * c.y, side) / w + 0.5, 1.0 - q.y / c.z - OAK_SINK);
             if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) continue;
@@ -439,7 +473,6 @@ let PARK_FN = """
             float a = 0.25 * (textureLod(oak, uv + r * vec2(0.7, 0.3), 0.0).a + textureLod(oak, uv - r * vec2(0.7, 0.3), 0.0).a
                             + textureLod(oak, uv + r * vec2(-0.3, 0.7), 0.0).a + textureLod(oak, uv - r * vec2(-0.3, 0.7), 0.0).a);
             lit *= 1.0 - CROWN_DENSITY * a;
-    #endif
         }
         // The band: where the ray meets its curve, found as a circle's three times over.
         float hh = max(dot(s.xz, s.xz), 1e-6);
@@ -471,6 +504,7 @@ let PARK_FN = """
         float gaps = smoothstep(0.35, 0.75, park_noise(vec2(u * BAND_SHAFTS, 3.7)));
         float behind = smoothstep(here - 1.5, here, length(p.xz)) * (1.0 - smoothstep(BAND_HALF - 4.0, BAND_HALF, abs(paz)));
         lit *= 1.0 - mix(CROWN_DENSITY, BAND_OPEN, gaps) * behind;
+    #endif
     #endif
         return lit;
     }
