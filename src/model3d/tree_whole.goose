@@ -358,18 +358,20 @@ let LIME_HABIT = Habit {
     paired:   [false, false, false, false, false],
 };
 
-// Ash: few stout limbs climbing steeply, open and airy, its leaflets in loose sprays.
+// Ash (after Maxtree's V146, task 134): a short trunk forking at about a fifth of the height
+// into eight stout limbs climbing and spreading, a broad round crown about as wide as tall
+// from a quarter up, its leaves in airy clumps at the branches' ends.
 let ASH_HABIT = Habit {
-    segments: [10, 9, 7, 5, 3],
-    children: [9, 8, 6, 5, 0],
-    start:    [0.0, 0.18, 0.14, 0.12, 0.0],
-    angle:    [36.0, 38.0, 42.0, 44.0, 0.0],
-    ratio:    [1.0, 0.6, 0.46, 0.4, 0.0],
+    segments: [10, 10, 8, 5, 3],
+    children: [8, 12, 9, 7, 0],
+    start:    [0.0, 0.24, 0.14, 0.1, 0.0],
+    angle:    [36.0, 48.0, 46.0, 48.0, 0.0],
+    ratio:    [1.0, 0.55, 0.5, 0.42, 0.0],
     share:    [0.24, 0.22, 0.2, 0.2, 0.0],
-    crook:    [0.03, 0.08, 0.12, 0.14, 0.12],
-    wave:     [0.0, 0.06, 0.1, 0.12, 0.08],
-    rise:     [0.0, 0.36, 0.3, 0.2, 0.1],
-    sag:      [0.0, 0.06, 0.1, 0.1, 0.04],
+    crook:    [0.03, 0.1, 0.14, 0.16, 0.12],
+    wave:     [0.0, 0.08, 0.12, 0.14, 0.08],
+    rise:     [0.0, 0.3, 0.22, 0.16, 0.1],
+    sag:      [0.0, 0.08, 0.14, 0.14, 0.06],
     paired:   [false, true, true, true, false],
 };
 
@@ -440,22 +442,22 @@ fn park_whole(kind: i64, seed: f32) -> Whole {
         };
     }
     if kind == PARK_ASH {
-        let height = 25.0 * metre;
+        let height = 23.0 * metre;
         return Whole {
             seed:       seed,
             foot:       float3_0,
             height:     height,
-            girth:      0.44 * metre,
-            fork:       5.5 * metre,
-            leader:     0.7,
-            limbs:      float2 { 40.0, 20.0 },
-            crown:      float4 { 6.4 * metre, 9.8 * metre, 6.4 * metre, 6.4 * metre },
-            middle:     float3 { 0.0, 15.0 * metre, 0.0 },
+            girth:      0.5 * metre,
+            fork:       4.6 * metre,
+            leader:     0.3,
+            limbs:      float2 { 58.0, 28.0 },
+            crown:      float4 { 10.0 * metre, 8.6 * metre, 10.0 * metre, 10.0 * metre },
+            middle:     float3 { 0.0, 13.6 * metre, 0.0 },
             house:      -1e6,
-            leaf:       0.15 * metre,
-            leafy:      0.5,
+            leaf:       0.13 * metre,
+            leafy:      0.95,
             autumn:     0.68,
-            shell:      2.2 * metre,
+            shell:      3.3 * metre,
             hang_at:    0.0,
             hang_dir:   float3 { 0.0, 0.0, 1.0 },
             hang:       0.0,

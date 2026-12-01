@@ -359,6 +359,15 @@ before changing anything (the renders are summer; our autumn colours stay):
   old ones wider than tall, a short trunk forking into several stout limbs, the crown from
   about 0.25 and reaching low at the sides, a dense outer shell of clumps with few gaps.
 
+Step 1, the ash (2026-12-01, the Mac): 23 m, the trunk to 0.3 of the height with eight limbs
+from 4.6 m spreading 58° low to 28° high (no leader), so it forks low into stout limbs; the
+crown an ellipsoid 20 m across and 17 m high from about 5 m; more branches and twigs
+(children 8, 12, 9, 7), smaller leaves (0.13 m) in a 3.3 m shell, leafy 0.95. A codominant
+split (`Growth.pipe.z`) was tried first: its fixed stem angles left a V-shaped crown, empty
+low at the sides. Sheet: `img/s1-ash-after.jpg` (the grove's bake with its AO, over the
+renders' grey). Bake 388 → 460 ms (more leaves); outside 61.6 → 59.2 ms, chair 45.8 → 43.7
+ms (one run each, within the noise).
+
 ## Acceptance criteria
 
 - [ ] Midground park (12–65 m) shows 12–18 multi-view lit impostors from 4–6 distinct
