@@ -181,14 +181,15 @@ fn box_members(c: BoxCasement, out: Member[..MEMBERS]&) {
     out.push(member(float3 { -BOX_LIP_OVER, lo.box.y, z1 }, float3 { BOX_LIP_ON, lo.box.w, z1 + BOX_LIP_DEEP }, PART_LIP, 0));
 }
 
-// A leaf's hinges' axis (x, z) and their middles' heights: two brass butt-hinge barrels
-// straddling the outer sash-to-frame seam, proud of the frame face so the inward-opening
-// casement physically clears the jamb when swinging into the room.
+// A leaf's hinges' axis (x, z) and their middles' heights: surface-mounted brass hinge
+// plate with three slotted screws on the outer frame jamb, its 3-knuckle barrel sitting
+// in the sash-to-frame seam proud of the frame face so the inward-opening casement clears.
 let BOX_HINGE_R:  f32 = 0.0055;
 let BOX_HINGE_IN: f32 = 0.14;
 fn hinge_axis(c: BoxCasement, l: BoxLight) -> float2 {
-    let x = if l.leaf == 0 { l.box.z } else { l.box.x };
-    return float2 { x, c.frame_z.x + 0.0025 };
+    let inward: f32 = if l.leaf == 0 { -1.0 } else { 1.0 };
+    let x = (if l.leaf == 0 { l.box.z } else { l.box.x }) + inward * 0.002;
+    return float2 { x, c.frame_z.x + 0.002 };
 }
 fn hinge_heights(l: BoxLight) -> float2 { float2 { l.box.y + BOX_HINGE_IN, l.box.w - BOX_HINGE_IN } }
 
@@ -205,9 +206,10 @@ fn cremone_y(c: BoxCasement) -> f32 {
 // four sides (left, right, foot, head) a band from the cell's edge to the glass and on
 // past it: the member's flat face at z `face` (with tight contact AO at the outer
 // sash-to-frame seam and mortise-and-tenon hairline seams where rails meet stiles), a
-// stepped glazing bead (quirk groove, narrow ovolo crest, stepped rebate), its side to
-// the glass, and behind the glass the member's back to `backs` (a bar's web on a bar side).
-let RING_POINTS = 10;
+// stepped glazing bead (quirk groove, rounded ovolo crest with 45° corner mitre seams,
+// stepped rebate), a narrow bevelled putty fillet meeting the glass, and behind the glass
+// the member's back to `backs` (a bar's web on a bar side).
+let RING_POINTS = 11;
 fn pane_ring(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, cell: float4, pane: float4, bar_sides: bool[4],
              face: f32, back: float2, tone: f32) {
     let past = BOX_GLASS_IN + 0.0005;
@@ -217,33 +219,35 @@ fn pane_ring(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder
     // facing the room, PI/2 facing the pane), vertex contact AO, and crevice-dirt distance.
     var inset: f32[RING_POINTS][4] = [[0.0; RING_POINTS]; 4];
     var depth: f32[RING_POINTS][4] = [[0.0; RING_POINTS]; 4];
-    let turn:      f32[RING_POINTS] = [0.0, 0.0, 0.12, 0.0, 0.60, 1.10, 0.5 * PI, 0.5 * PI, 0.5 * PI, 0.5 * PI];
-    let ring_ao:   f32[RING_POINTS] = [1.0, 0.98, 0.82, 1.0, 0.92, 0.82, 0.82, 0.62, 0.86, 0.86];
-    let ring_dirt: f32[RING_POINTS] = [0.0, 0.0022, 0.0, 0.0024, 0.0055, 0.0035, 0.002, 0.0, NO_LINE, NO_LINE];
+    let turn:      f32[RING_POINTS] = [0.0, 0.0, 0.14, 0.0, 0.58, 1.08, 0.5 * PI, 0.5 * PI, 0.72, 0.5 * PI, 0.5 * PI];
+    let ring_ao:   f32[RING_POINTS] = [1.0, 0.98, 0.80, 1.0, 0.92, 0.80, 0.78, 0.64, 0.58, 0.86, 0.86];
+    let ring_dirt: f32[RING_POINTS] = [0.0, 0.0022, 0.0, 0.0024, 0.0055, 0.0035, 0.002, 0.001, 0.0, NO_LINE, NO_LINE];
     for s in 4 {
         let m = margins[s];
         // Scale the glazing bead slightly tighter on narrow upper glazing bars (12 mm half-width).
         let sc = min(1.0, m / 0.0115);
         let web = if bar_sides[s] { m - 0.5 * BOX_WEB } else { 0.0 };
-        inset[s] = [m, 0.0108 * sc, 0.0092 * sc, 0.0068 * sc, 0.0040 * sc, 0.0018 * sc, 0.0, 0.0, web, web];
-        depth[s] = [0.0, 0.0, 0.0010 * sc, 0.0003 * sc, 0.0024 * sc, 0.0050 * sc, 0.0062 * sc, past, past,
+        // Point 7..8 is a narrow 2.2 mm bevelled linseed-putty fillet meeting the glass plane.
+        let putty = 0.0022 * sc;
+        inset[s] = [m, 0.0108 * sc, 0.0092 * sc, 0.0068 * sc, 0.0040 * sc, 0.0018 * sc, 0.0, 0.0, -putty, web, web];
+        depth[s] = [0.0, 0.0, 0.0011 * sc, 0.0003 * sc, 0.0024 * sc, 0.0050 * sc, 0.0062 * sc, past - putty, past, past,
                     if bar_sides[s] { back.y } else { back.x }];
     }
     // The bands: flat face, quirk in, bead crest, ovolo descent, rebate step, rebate corner,
-    // side to glass; behind it the back.
-    let bands: int2[8] = [int2 { 0, 1 }, int2 { 1, 2 }, int2 { 2, 3 }, int2 { 3, 4 }, int2 { 4, 5 }, int2 { 5, 6 },
-                          int2 { 6, 7 }, int2 { 8, 9 }];
+    // side to putty, putty fillet to glass; behind it the back.
+    let bands: int2[9] = [int2 { 0, 1 }, int2 { 1, 2 }, int2 { 2, 3 }, int2 { 3, 4 }, int2 { 4, 5 }, int2 { 5, 6 },
+                          int2 { 6, 7 }, int2 { 7, 8 }, int2 { 9, 10 }];
     for s in 4 {
         let o = outs[s];
         let along = s >= 2;
         let mat = paint_mat(tone, along, true, true);
         // Tight contact AO and crevice dust at outer sash-to-frame / meeting edges (not bar middles).
-        let outer_ao = if bar_sides[s] { 1.0 } else { 0.56 };
+        let outer_ao = if bar_sides[s] { 1.0 } else { 0.48 };
         let outer_dirt = if bar_sides[s] { NO_LINE } else { 0.0 };
         for band in bands {
             let k0 = band.x as i64;
             let k1 = band.y as i64;
-            guard !(k0 == 8 && depth[s][9] <= past) else { continue; }
+            guard !(k0 == 9 && depth[s][10] <= past) else { continue; }
             var p:  float3[4] = [float3_0; 4];
             var n:  float3[4] = [float3_0; 4];
             var uv: float2[4] = [float2_0; 4];
@@ -291,6 +295,25 @@ fn pane_ring(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder
                 paint_quad_ao(verts, indices, b, [m01, p[1], p[2], m32], [n01, n[1], n[2], n32],
                               [float2 { m01.x - sx1, d01 }, float2 { p[1].x - sx1, uv[1].y }, float2 { p[2].x - sx1, uv[2].y },
                                float2 { m32.x - sx1, d32 }], [a01, qa[1], qa[2], a32], mat);
+            } else if k0 == 2 || k0 == 3 {
+                // Split the glazing bead crest & ovolo in two halves so uv.x hits 0 at the 45°
+                // corner mitres (crisp painted mitre hairlines where horizontal & vertical beads meet).
+                let m01 = lerp(p[0], p[1], 0.5);
+                let m32 = lerp(p[3], p[2], 0.5);
+                let n01 = normalize(lerp(n[0], n[1], 0.5));
+                let n32 = normalize(lerp(n[3], n[2], 0.5));
+                let a01 = 0.5 * (qa[0] + qa[1]);
+                let a32 = 0.5 * (qa[3] + qa[2]);
+                let d01 = 0.5 * (uv[0].y + uv[1].y);
+                let d32 = 0.5 * (uv[3].y + uv[2].y);
+                let h0 = 0.5 * length(p[1] - p[0]);
+                let h1 = 0.5 * length(p[2] - p[3]);
+                paint_quad_ao(verts, indices, b, [p[0], m01, m32, p[3]], [n[0], n01, n32, n[3]],
+                              [float2 { 0.0, uv[0].y }, float2 { h0, d01 }, float2 { h1, d32 }, float2 { 0.0, uv[3].y }],
+                              [qa[0], a01, a32, qa[3]], mat);
+                paint_quad_ao(verts, indices, b, [m01, p[1], p[2], m32], [n01, n[1], n[2], n32],
+                              [float2 { h0, d01 }, float2 { 0.0, uv[1].y }, float2 { 0.0, uv[2].y }, float2 { h1, d32 }],
+                              [a01, qa[1], qa[2], a32], mat);
             } else {
                 paint_quad_ao(verts, indices, b, p, n, uv, qa, mat);
             }
@@ -414,13 +437,14 @@ let GUIDE_SLEEVE: float2[12] = [float2 { 8.0, 0.0 }, float2 { 9.5, 1.5 }, float2
                                 float2 { 8.0, 22.5 }, float2 { 9.5, 24.0 }, float2 { 9.5, 26.5 }, float2 { 8.0, 28.0 }];
 let KEEPER_SOCKET: float2[4] = [float2 { 7.0, 0.0 }, float2 { 8.0, 1.0 }, float2 { 8.0, 13.0 }, float2 { 7.0, 14.0 }];
 let SCREW_HEAD:    float2[4] = [float2 { 3.0, 0.0 }, float2 { 3.0, 0.6 }, float2 { 2.0, 1.3 }, float2 { 0.0, 1.5 }];
-// 5-knuckle architectural butt hinge barrel (100 mm tall) with end finials and knuckle seams.
+// 3-knuckle architectural hinge barrel (94 mm tall) with turned ball finials and dark
+// knuckle seams, paired with a surface-mounted 3-screw plate on the frame jamb.
 let HINGE_BARREL: float2[17] = [
-    float2 { 0.0, 0.0 }, float2 { 3.4, 2.0 }, float2 { 4.2, 5.0 }, float2 { 3.0, 7.5 },
-    float2 { 5.5, 9.0 }, float2 { 5.5, 29.0 }, float2 { 4.6, 30.0 }, float2 { 5.5, 31.0 },
-    float2 { 5.5, 49.0 }, float2 { 4.6, 50.0 }, float2 { 5.5, 51.0 },
-    float2 { 5.5, 69.0 }, float2 { 4.6, 70.0 }, float2 { 5.5, 71.0 },
-    float2 { 5.5, 91.0 }, float2 { 3.0, 92.5 }, float2 { 0.0, 100.0 },
+    float2 { 0.0, 0.0 }, float2 { 3.2, 1.5 }, float2 { 4.2, 4.0 }, float2 { 2.8, 6.5 },
+    float2 { 5.4, 8.0 }, float2 { 5.4, 24.0 }, float2 { 4.3, 25.0 }, float2 { 5.4, 26.0 },
+    float2 { 5.4, 68.0 }, float2 { 4.3, 69.0 }, float2 { 5.4, 70.0 },
+    float2 { 5.4, 86.0 }, float2 { 2.8, 87.5 }, float2 { 4.2, 90.0 }, float2 { 3.2, 92.5 },
+    float2 { 1.5, 93.6 }, float2 { 0.0, 94.0 },
 ];
 
 // A profile of (radius, along) points (mm) turned `sides` round the axis from c (metres in
@@ -617,13 +641,28 @@ fn box_hardware(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Buil
         guard l.leaf >= 0 else { continue; }
         let ax = hinge_axis(c, l);
         let hy = hinge_heights(l);
-        // Short cranked hinge leaf connecting the barrel back into the sash stile.
-        let inward: f32 = if l.leaf == 0 { -1.0 } else { 1.0 };
+        // Surface-mounted brass hinge leaf on the outer frame jamb (3 slotted screws),
+        // barrel in the sash-to-frame shadow seam, and mortised strap into the sash edge.
+        let inward:  f32 = if l.leaf == 0 { -1.0 } else { 1.0 };
+        let outward: f32 = -inward;
+        let seam_x = if l.leaf == 0 { l.box.z } else { l.box.x };
+        let plate_w: f32 = 0.020;
+        let plate_h: f32 = 0.041;
+        let plate_t: f32 = 0.0024;
+        let px0 = min(seam_x, seam_x + outward * plate_w);
+        let px1 = max(seam_x, seam_x + outward * plate_w);
+        let screw_x = seam_x + outward * (0.52 * plate_w);
+        let sx0 = min(ax.x, ax.x + inward * 0.0035);
+        let sx1 = max(ax.x, ax.x + inward * 0.0035);
         for hh in [hy.x, hy.y] {
-            lathe_along(verts, indices, b, float3 { ax.x, hh - 0.05, ax.y }, UPWARD, HINGE_BARREL[..], 10, mat, 0.6);
-            let x0 = min(ax.x, ax.x + inward * 0.012);
-            let x1 = max(ax.x, ax.x + inward * 0.012);
-            box_m(verts, indices, b, x0, x1, hh - 0.038, hh + 0.038, c.sash_z.x, ax.y - 0.001, mat);
+            // Barrel with turned finials and 3 knuckle segments.
+            lathe_along(verts, indices, b, float3 { ax.x, hh - 0.047, ax.y }, UPWARD, HINGE_BARREL[..], 12, mat, 0.7);
+            // Frame-jamb mounting plate + 3 domed slotted screws.
+            box_m(verts, indices, b, px0, px1, hh - plate_h, hh + plate_h, c.frame_z.x - 0.0005, c.frame_z.x + plate_t, mat);
+            let screw_ys: f32[3] = [-0.029, 0.0, 0.029];
+            for sy in screw_ys { screw_head(verts, indices, b, screw_x, hh + sy, c.frame_z.x + plate_t); }
+            // Mortised knuckle leaf connecting the barrel back into the sash's outer edge.
+            box_m(verts, indices, b, sx0, sx1, hh - 0.036, hh + 0.036, c.sash_z.x, ax.y - 0.001, mat);
         }
     }
 }

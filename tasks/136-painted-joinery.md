@@ -42,12 +42,15 @@ alias into dashed bright lines at slight camera angles and in motion.
    Cycles.
 3. **Step 3 — Door joinery geometry**: rebuild door panel mouldings, meeting stile/gap, and
    panel proportions to match the concept and spec, aligned with task 135's `door_handle`.
-4. **Step 4 — Window hinges, glazing bead, seams and contact AO**: move hinges onto the
-   outer sash-to-frame seam proud of the frame face (5-knuckle barrels with cranked straps),
-   rebuild `pane_ring` with a stepped glazing bead (quirk, ovolo, rebate, glass contact),
-   add vertical mortise-and-tenon seams and tight per-vertex contact AO, and upgrade shutter
-   reveal panel mouldings.
+4. **Step 4 — Window hinges, glazing bead, putty fillet, seams and contact AO**: build
+   surface-mounted 3-screw brass hinge plates on the outer frame jamb with 3-knuckle
+   finial barrels sitting in the sash-to-frame seam, rebuild `pane_ring` with a stepped
+   glazing bead, 45° corner mitre hairlines, and a 2.2 mm bevelled painted putty fillet
+   meeting the glass, add vertical mortise-and-tenon seams and tight per-vertex contact AO,
+   and upgrade shutter reveal panel mouldings.
 5. **Step 5 (optional)**: painted timber window sill comparison.
+6. **Follow-up (separate task)**: era-appropriate antique window glass (subtle wavy
+   hand-blown glass, corner dust/putty film rather than modern insulated-unit scratches).
 
 ## Acceptance criteria
 
