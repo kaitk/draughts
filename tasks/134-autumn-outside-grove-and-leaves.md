@@ -255,6 +255,13 @@ The look comes first on laptops and desktops; the tablet waits for later sweepin
 optimizing, simplifying or cutting for it (step 7's tablet numbers wait with them). The
 results so far: `build/notes/task134/index.html` (local).
 
+0. **Shadows from the trees as they stand** (the user, 2026-12-01: "it would already look
+   considerably better"). The near 3D maple casts no sun shadow on the park's lawn, only
+   the round darkening at its foot (`PARK_FN`, `HERO_MAPLE_AT`), though the low sun behind
+   it should throw it long toward the window. `park_sun` still casts the old band
+   picture's shadow and its shafts behind the far shore, though step 4 replaced the band
+   with forest cards. And each woods tree's shadow is its baked view from the window,
+   spread to soft streaks, never a crown's shape seen from the sun.
 1. **Each species against sample trees.** Rebuild the spruce as a Norway spruce: a cone
    about 0.35 of its height across, a sharp leader, limbs in tiers that run level, sag and
    turn up at the tips, branchlets hanging under them (the northern comb habit), needle
@@ -266,6 +273,12 @@ results so far: `build/notes/task134/index.html` (local).
    the lawn rising round the solitary oak's roots; the woods' trunks reading pale grey (sky
    AO near 1); streaks in the impostors' march close up; the road barely showing from the
    window.
+2b. **The ground's shape and what grows on it** (the user, 2026-12-01). The solitary oak
+   stands on dead-flat lawn: it should sit in the ground, the lawn rising round its roots
+   as the maple's does, as in the concepts. The woods' floor reads flat and odd, most of all
+   on the right: darker and more shaded under the canopy, not quite level, without
+   overdoing it. No bushes exist yet: an understorey at the woods' edges. The whole park
+   is perfectly flat, which Estonia allows, but a gentle rise and fall may read better.
 3. **The light against the reference.** The reference is backlit and gold under a clearer
    sky; ours is overcast and grey. This colours the lake's mirror too.
 4. **The house's side of the road** (left out of the layout steps).
