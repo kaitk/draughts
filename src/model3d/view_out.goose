@@ -529,7 +529,7 @@ fn put_tree(trees: float4[>..]&, az: f32, out: f32, tall: f32, sp: i64, r: f32) 
 struct GroveTree { az: f32, dist: f32, height: f32, yaw: f32, species: i32, tint: f32 }
 
 // Hero solitary oak across the open sunlit lawn (closest midground focal point, lake behind).
-let SOLITARY_OAK = GroveTree { 6.0, 58.0, 22.0, 0.5, 1, 0.08 };
+let SOLITARY_OAK = GroveTree { 6.0, 46.0, 22.0, 0.5, 1, 0.08 };
 
 let GROVE_COUNT = 45;
 let GROVE_TREES: GroveTree[GROVE_COUNT] = [

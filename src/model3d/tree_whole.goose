@@ -303,7 +303,7 @@ fn oak_whole(seed: f32 = 11.0, height_m: f32 = 15.0) -> Whole {
     };
 }
 
-// LOD open-grown oak habit for the solitary 3D midground hero oak (~58 m across the lawn,
+// LOD open-grown oak habit for the solitary 3D midground hero oak (~46 m across the lawn,
 // task 134): keeps OAK_HABIT's wide spreading crooked scaffold limbs and natural crown
 // silhouette while trimming segment and child counts to ~5-8k wood tris with LOD tubes.
 let OAK_LOD_HABIT = Habit {

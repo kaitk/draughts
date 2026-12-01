@@ -32,7 +32,7 @@ let BARK_ACROSS: f32 = 7.6;     // 25 cm
 let BARK_ALONG:  f32 = 15.2;    // 50 cm
 
 // The tubes' sides by level (the trunk, limbs, branches), and the LOD set for midground
-// 3D trees (~58 m out).
+// 3D trees (~46 m out).
 let TUBE_SIDES:     i64[3] = [12, 9, 6];
 let LOD_TUBE_SIDES: i64[3] = [8, 6, 4];
 let TUBE_LEVELS = 3;

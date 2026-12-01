@@ -442,6 +442,15 @@ Follow-ups from the user (2026-12-01, after step 1), smaller things:
    wants a generator of its own: many stems from the ground, no trunk, small dense leaves,
    greener and shaded; then more of them, placed properly along the woods' edges.
 
+Follow-up 1, the road and the oak (2026-12-01, the Mac): the road 4 m nearer the house (57 m
+out behind the oak, 49 m at the window's sides; PARK_FN's `path_z`), the solitary oak 12 m
+nearer (46 m, was 58; `SOLITARY_OAK`, PARK_FN's `CARD[0]` and `OAK_FOOT`). From straight
+above its crown (some 14 m across) now only reaches the road's near verge, as the
+reference's does, and the woods' front trunks keep a strip of floor before the road
+(`img/f1-*-top.jpg`, `f1-*-above.jpg`); a first try (road 58, oak 51) left the crown across
+the road. From the window the oak reads larger, nearer the reference's (`img/f1-*-ref.jpg`).
+Outside 62.2 → 62.9 ms, chair 44.2 → 43.8 ms (one run each).
+
 ## Acceptance criteria
 
 - [ ] Midground park (12–65 m) shows 12–18 multi-view lit impostors from 4–6 distinct

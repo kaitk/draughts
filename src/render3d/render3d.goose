@@ -603,7 +603,7 @@ struct Gpu {
     depth_show:  Pipeline,
     // The tree outside drawn as geometry (tree_geometry; the light tuner's --tree-draw).
     tree: TreeGpu,
-    // The solitary 3D LOD oak across the lawn (~58 m, task 134; grove_on).
+    // The solitary 3D LOD oak across the lawn (~46 m, task 134; grove_on).
     oak: OakGpu,
     // The midground park grove impostors (task 113 / 134; grove_on).
     grove: GroveGpu,
@@ -667,7 +667,7 @@ struct TreeGpu {
     card_ms:       f64,
 }
 
-// The solitary 3D LOD oak across the sunlit lawn (~58 m, task 134), reusing the foreground
+// The solitary 3D LOD oak across the sunlit lawn (~46 m, task 134), reusing the foreground
 // maple's live bark, leaf, wind, and lighting shaders and pipelines with zero per-frame allocation.
 struct OakGpu {
     wood_vb:      Buffer,

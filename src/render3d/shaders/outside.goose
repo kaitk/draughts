@@ -281,7 +281,7 @@ let PARK_FN = """
     #ifdef PARK_GROVE
     const int CARDS = 46;
     const vec4 CARD[46] = vec4[46](
-        vec4(6.0, 58.0, 22.0, 1.0), vec4(47.0, 118.7, 25.0, 4.0), vec4(41.9, 109.7, 27.5, 2.0), vec4(49.8, 108.8, 27.4, 3.0),
+        vec4(6.0, 46.0, 22.0, 1.0), vec4(47.0, 118.7, 25.0, 4.0), vec4(41.9, 109.7, 27.5, 2.0), vec4(49.8, 108.8, 27.4, 3.0),
         vec4(-45.8, 105.8, 24.3, 1.0), vec4(34.2, 105.7, 26.0, 4.0), vec4(-40.1, 103.9, 23.8, 4.0), vec4(29.1, 100.7, 23.3, 1.0),
         vec4(-38.0, 100.3, 23.9, 2.0), vec4(-40.1, 100.2, 22.9, 0.0), vec4(36.9, 100.1, 25.5, 7.0), vec4(42.6, 98.8, 24.9, 0.0),
         vec4(31.5, 97.9, 24.8, 0.0), vec4(-36.1, 97.2, 24.6, 2.0), vec4(-45.6, 97.2, 24.6, 0.0), vec4(29.9, 96.9, 25.0, 7.0),
@@ -472,7 +472,7 @@ let PARK_FN = """
     // under the woods, and the mound round the solitary oak's roots.
     const float SWELL_M = 0.0;
     const vec2 WOODS_RISE = vec2(0.8, 0.4);
-    const vec2 OAK_FOOT = vec2(6.0628, -57.6823);
+    const vec2 OAK_FOOT = vec2(4.8083, -45.7480);
     const float MOUND_M = 0.3;
     const float MOUND_R = 2.6;
     const float MOUND_ROOTS = 5.0;
@@ -737,10 +737,10 @@ let PARK_FN = """
 
     #ifdef PARK_GROVE
         // The gravel road across the lawn, bent softly away from the house to its furthest
-        // point just behind the solitary oak (62 m out there, 54 m at the window's sides,
+        // point just behind the solitary oak (57 m out there, 49 m at the window's sides,
         // about 4 m wide), as the reference's road is.
         float path_bend = length(vec2(at.x - 6.0, 15.0)) - 15.0;
-        float path_z = -62.0 + 0.16 * path_bend - 0.8 * sin(at.x * 0.03 - 0.45);
+        float path_z = -57.0 + 0.16 * path_bend - 0.8 * sin(at.x * 0.03 - 0.45);
         float path_wob = 0.42 * (park_noise(at * 0.30 + 13.0) - 0.5);
         float path_d = abs(at.y - path_z) + path_wob;
         float path_mask = (1.0 - smoothstep(ROAD_HALF.x, ROAD_HALF.y, path_d)) * (1.0 - woods);
