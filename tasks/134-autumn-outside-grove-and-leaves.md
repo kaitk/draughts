@@ -394,6 +394,19 @@ LIME_HABIT), leaves 0.16 m in a 3.2 m shell, leafy 0.92. Sheet: `img/s1-lime-aft
 Bake 553 → 661 ms (the four species so far have added 270 ms to it, all leaves);
 outside 60.2 → 60.2 ms, chair 47.4 → 45.5 ms (one run each).
 
+Step 1, the tall lime (2026-12-01, the Mac): its own branch now (the wide lime keeps the old
+one): 28 m, with `Growth.crown_profile` (1, 0.3, 0.9, -0.7) a dense ovoid cone widest at
+0.3 of the height, 13 m across, from 3.4 m (was bare to 0.35 of the height and widening
+upward); twenty-four limbs (66° low to 34° high), children 24, 12, 9, 7, leaves 0.17 m in a
+3.2 m shell, leafy 0.92. Sheet: `img/s1-tall-lime-after.jpg`. Bake 661 → 840 ms. With 7 s
+the bench's window lost its frames to the longer start, so `quick_bench.sh` now runs 10 s.
+
+The five broadleaves together (`img/s1-tall-lime-ref.jpg` against `img/s1-ref.jpg`): the
+woods read as a fuller, closed canopy, nearer the reference's; the grove's bake 388 → 840
+ms, all of it leaves (remade only with the season or the sun); two runs each, outside
+57.4-57.9 → 61.5-64.0 ms and chair 44.1-45.8 → 46.2 ms, so the denser impostors cost some
+4-6 ms looking out. For the tablet's passes: fewer, larger clumps per twig would cut both.
+
 ## Acceptance criteria
 
 - [ ] Midground park (12–65 m) shows 12–18 multi-view lit impostors from 4–6 distinct

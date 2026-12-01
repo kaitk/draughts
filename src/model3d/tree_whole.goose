@@ -505,6 +505,40 @@ fn park_whole(kind: i64, seed: f32) -> Whole {
             growth:     g,
         };
     }
+    if kind == PARK_TALL_LIME {
+        // After Maxtree's V87 (task 134): a tall dense ovoid cone, widest low, from near the foot.
+        let height = 28.0 * metre;
+        var g = Growth { .. };
+        g.crown_profile = float4 { 1.0, 0.3, 0.9, -0.7 };
+        var hb = LIME_HABIT;
+        hb.children[0] = 24;
+        hb.children[1] = 12;
+        hb.children[2] = 9;
+        hb.children[3] = 7;
+        return Whole {
+            seed:       seed,
+            foot:       float3_0,
+            height:     height,
+            girth:      0.5 * metre,
+            fork:       3.4 * metre,
+            leader:     0.8,
+            limbs:      float2 { 66.0, 34.0 },
+            crown:      float4 { 6.6 * metre, 12.0 * metre, 6.6 * metre, 6.6 * metre },
+            middle:     float3 { 0.0, 15.0 * metre, 0.0 },
+            house:      -1e6,
+            leaf:       0.17 * metre,
+            leafy:      0.92,
+            autumn:     0.8,
+            shell:      3.2 * metre,
+            hang_at:    0.0,
+            hang_dir:   float3 { 0.0, 0.0, 1.0 },
+            hang:       0.0,
+            hang_thick: 0.0,
+            hang_sag:   0.0,
+            habit:      hb,
+            growth:     g,
+        };
+    }
     if kind == PARK_TALL_LIME || kind == PARK_LIME_WIDE {
         let tall = kind == PARK_TALL_LIME;
         let height = (if tall { 28.0 } else { 21.0 }) * metre;
