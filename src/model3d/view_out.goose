@@ -16,6 +16,9 @@ let MAT_OAK:  f32 = 14.0;
 // MAT_CARD up, one material each so the shader finds its tint and place.
 let MAT_LAWN: f32 = 15.0;
 let MAT_CARD: f32 = 16.0;
+// The forest behind the lake, the fields' copses and the horizon's strip (task 134 step 4),
+// cards cut from the grove's atlas (PARK_FN's park_forest), past the cards' materials.
+let MAT_FOREST: f32 = 40.0;
 
 // The lawn a metre under the floor (task 109).
 let LAWN_Y: f32 = surfaces::FLOOR_Y - surfaces::METRE;
@@ -117,11 +120,23 @@ let PARK_TREES: float4[PARK_CARDS] = [
 // The oak's picture: its trunk's foot this share of its height over the picture's foot.
 let CARD_SINK: f32 = 0.03;
 
+// The grove's baked species as the forest's cards cut them (render3d::GroveGpu's, after its
+// bake): each one's bounding sphere in its own frame (xyz centre, w radius) and its height,
+// world units; `on` when baked. The atlas: GROVE_VIEWS views a species across, a species a
+// row (render3d::GROVE_*).
+struct Forest {
+    on:      bool = false,
+    bounds:  float4[trees::PARK_SPECIES] = [float4_0; trees::PARK_SPECIES],
+    heights: f32[trees::PARK_SPECIES] = [1.0; trees::PARK_SPECIES],
+}
+let FOREST_VIEWS: f32 = 4.0;
+
 // The three layers round `centre`, the middle window's middle on the wall's inner face
 // (u, v); with `park` the lawn between the sky and the band, and the cards in place of
-// the oak. Returns how many indices the far layers take (the sky, the lawn and the band),
-// which the near trees' pictures follow: drawn alone where the maple is geometry.
-fn build(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, park: bool = false) -> i64 {
+// the oak; with `forest` baked, the forest's cards in place of the band. Returns how many
+// indices the far layers take (the sky, the lawn and the band or forest), which the near
+// trees' pictures follow: drawn alone where the maple is geometry.
+fn build(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, park: bool = false, forest: Forest = Forest {}) -> i64 {
     let metre = surfaces::METRE;
     // The sky: each vertex its direction, which the vertex shader puts round the eye.
     var first = verts.len;
@@ -134,6 +149,14 @@ fn build(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, park: bo
     }
     grid(indices, first, SKY_COLUMNS + 1, SKY_ROWS + 1);
     if park { lawn(verts, indices, centre); }
+    if park && forest.on {
+        forest_cards(verts, indices, centre, forest);
+        let far = indices.len;
+        for t, k in PARK_TREES {
+            card(verts, indices, centre, t.x, t.y, t.z, MAT_CARD + k);
+        }
+        return far;
+    }
     // The tree line, its picture's top row first.
     first = verts.len;
     for j in 2 {
@@ -213,6 +236,100 @@ fn card(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, theta: f3
         put(verts, float3 { foot.x + side.x, y, foot.y + side.y }, float2 { 1.0, j }, mat);
     }
     grid(indices, first, 2, 2);
+}
+
+// A number 0..1 from two (the cards' dice).
+fn dice(a: f32, b: f32) -> f32 { fract(sin(a * 12.9898 + b * 78.233) * 43758.5453) }
+
+// A species for a far tree by its dice: limes and maples most, spruces in the forest's
+// darker patches, an ash or a birch (trees::PARK_*).
+fn far_species(r: f32, dark: bool) -> i64 {
+    if dark && r < 0.55 { return trees::PARK_SPRUCE; }
+    let pick: i64[10] = [2, 7, 0, 2, 6, 7, 0, 4, 2, 3];
+    return pick[min((r * 10.0) as i64, 9)];
+}
+
+// One far tree's card: `tall` metres high, standing `out` metres out at `az` degrees,
+// facing the middle window, its species' second or third view (mirrored at random).
+fn forest_card(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, f: Forest&, az: f32, out: f32,
+               tall: f32, sp: i64, r: f32) {
+    let metre = surfaces::METRE;
+    let b = f.bounds[sp];
+    let scale = tall * metre / max(f.heights[sp], 1.0);
+    let foot = centre + toward(az) * (out * metre);
+    let side = toward(az + 90.0);
+    let mid = foot + side * (b.x * scale);
+    let half = b.w * scale;
+    let col: f32 = if r < 0.5 { 1.0 } else { 2.0 };
+    let flip = fract(r * 7.0) < 0.5;
+    let u0 = (col + (if flip { 1.0 } else { 0.0 })) / FOREST_VIEWS;
+    let u1 = (col + (if flip { 0.0 } else { 1.0 })) / FOREST_VIEWS;
+    let v0 = sp as f32 / trees::PARK_SPECIES;
+    let v1 = (sp + 1) as f32 / trees::PARK_SPECIES;
+    let first = verts.len;
+    for j in 2 {
+        let y = LAWN_Y + b.y * scale + (if j == 0 { half } else { -half });
+        let v = if j == 0 { v0 } else { v1 };
+        put(verts, float3 { mid.x - side.x * half, y, mid.y - side.y * half }, float2 { u0, v }, MAT_FOREST);
+        put(verts, float3 { mid.x + side.x * half, y, mid.y + side.y * half }, float2 { u1, v }, MAT_FOREST);
+    }
+    grid(indices, first, 2, 2);
+}
+
+// The far trees, farthest first, as the reference's park goes on past the woods (task
+// 134's layout): the horizon's forest strip some FOREST_FAR metres out, the fields past the
+// woods (copses and single trees from 38° to 85° either side), and the forest on the lake's
+// far shore along band_reach, four rows deep. A few hundred cards, made once.
+let FOREST_FAR: f32 = 900.0;
+fn forest_cards(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, f: Forest&) {
+    // The horizon's strip: two rows every 9 m across.
+    for row in 2 {
+        let reach = FOREST_FAR + 40.0 * row;
+        let step = degrees(9.0 / reach);
+        var az: f32 = -85.0;
+        var k: f32 = 0.0;
+        while az < 85.0 {
+            let r = dice(k, 3.0 + row);
+            let out = reach + 30.0 * (dice(k, 5.0 + row) - 0.5);
+            forest_card(verts, indices, centre, f, az, out, 18.0 + 8.0 * dice(k, 7.0 + row), far_species(r, dice(k * 0.03, 9.0) < 0.3), r);
+            az += step * (0.7 + 0.6 * dice(k, 11.0 + row));
+            k += 1.0;
+        }
+    }
+    // The fields: copses and single trees past the woods on both sides, farthest first.
+    let FIELD_TREES = 36;
+    for i in FIELD_TREES {
+        let k = (FIELD_TREES - 1 - i) as f32;
+        let out = 140.0 + 520.0 * (FIELD_TREES - 1 - i) as f32 / FIELD_TREES;
+        for side in 2 {
+            let sgn: f32 = if side == 0 { -1.0 } else { 1.0 };
+            let az0 = sgn * (40.0 + 45.0 * dice(k, 13.0 + side));
+            let copse = dice(k, 17.0 + side) < 0.6;
+            let n = if copse { 4 + (dice(k, 19.0 + side) * 8.0) as i64 } else { 1 };
+            for m in n {
+                let mk = m as f32;
+                let az = az0 + degrees((dice(k + mk, 23.0) - 0.5) * 24.0 / out);
+                let o = out + 18.0 * (dice(k + mk, 29.0) - 0.5);
+                let r = dice(k + mk, 31.0 + side);
+                forest_card(verts, indices, centre, f, az, o, 16.0 + 10.0 * dice(k + mk, 37.0), far_species(r, false), r);
+            }
+        }
+    }
+    // The far shore's forest: four rows behind the curve, each tree some 6 m along it.
+    for row in 4 {
+        let back = 6.0 * (3 - row);
+        var az: f32 = -BAND_AZ;
+        var k: f32 = 0.0;
+        while az < BAND_AZ {
+            let reach = band_reach(az, true) + back;
+            let r = dice(k, 41.0 + row);
+            let out = reach + 3.0 * (dice(k, 43.0 + row) - 0.5);
+            let dark = dice(floor(k / 6.0), 47.0 + row) < 0.28;
+            forest_card(verts, indices, centre, f, az, out, 20.0 + 8.0 * dice(k, 53.0 + row), far_species(r, dark), r);
+            az += degrees(6.0 / reach) * (0.7 + 0.6 * dice(k, 59.0 + row));
+            k += 1.0;
+        }
+    }
 }
 
 // The midground park grove (task 113 / 134), every tree of task 134's agreed layout

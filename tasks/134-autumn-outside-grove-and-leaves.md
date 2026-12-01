@@ -200,6 +200,18 @@ on the Mac for eight species. Left for the fine-tuning: the woods' trunks read p
 (their sky AO comes out near 1); the spruces are more columnar and ragged than the
 reference's broad cones; close up (a 40° lens from 30 m) the ray-march still streaks.
 
+Step 4 done (2026-12-01): with the grove baked, the view out is made again with the far
+trees as cards cut from its atlas in place of the band (`view_out::forest_cards`, `Forest`
+the species' bounds and heights from the bake; `MAT_FOREST`, PARK_FN's `park_forest`):
+the horizon's forest strip at about 900 m (two rows every 9 m over ±85°), the fields past
+the woods (36 places a side from 140 m to 660 m between 40° and 85°, most of them copses of
+4-11 trees), and the far shore's forest along `band_reach`, four rows 6 m apart with trees
+some 6 m along, patches of spruce among the limes and maples. About 1,000 cards, farthest
+first in the mesh; the species' second or third view, mirrored at random; lit flat by the
+sky and the sun through the leaves looking toward it, hazed as the lawn is. The band's
+picture stays for the park without the grove, and still casts the far shore's shadow. The
+band's shade behind its curve now stops at its ends, so the fields past ±64° are lit.
+
 ## Acceptance criteria
 
 - [ ] Midground park (12–65 m) shows 12–18 multi-view lit impostors from 4–6 distinct

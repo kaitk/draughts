@@ -426,6 +426,7 @@ struct Gpu {
     outside_ib:        Buffer,
     outside_count:     i64,
     outside_far_count: i64,         // the sky, the lawn and the band alone (view_out::build)
+    outside_forest:    bool,        // the view out made with the grove's forest (view_out::Forest)
     outside_band:      Texture,
     outside_oak:       Texture,
     // The shell's baked light (model3d::room_light), RGBA16F: made again when what it is
@@ -2122,10 +2123,22 @@ fn room_surfaces<O>(o: O&, g: Gpu&) {
         o.gpu_release_mesh(g.outside_vb, g.outside_ib);
         g.outside_vb = Buffer { 0 };
     }
+    // Made again once the grove is baked, with its forest in place of the band.
+    let forest_ready = grove_on && park_ground && g.grove.alb.id != 0;
+    if g.outside_vb.id != 0 && forest_ready != g.outside_forest {
+        o.gpu_release_mesh(g.outside_vb, g.outside_ib);
+        g.outside_vb = Buffer { 0 };
+    }
     if g.outside_vb.id == 0 {
         var verts:   mesh::Vertex[>..] = [];
         var indices: u32[>..]          = [];
-        g.outside_far_count = view_out::build(verts, indices, view_out::centre_of(room_shell::LIBRARY), park_ground);
+        var forest = view_out::Forest { on: forest_ready };
+        if forest_ready {
+            forest.bounds = g.grove.species_bounds;
+            forest.heights = g.grove.species_height;
+        }
+        g.outside_far_count = view_out::build(verts, indices, view_out::centre_of(room_shell::LIBRARY), park_ground, forest);
+        g.outside_forest = forest_ready;
         g.outside_vb, g.outside_ib = o.gpu_mesh(bytes_of(verts), bytes_of(indices));
         g.outside_count = indices.len;
     }

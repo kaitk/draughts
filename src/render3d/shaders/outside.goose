@@ -466,11 +466,32 @@ let PARK_FN = """
         }
         // Behind the band the lawn runs on under its trees, in their shade with the same
         // shafts.
-        float u = (degrees(atan(p.x, -p.z)) + BAND_HALF) / (2.0 * BAND_HALF);
+        float paz = degrees(atan(p.x, -p.z));
+        float u = (paz + BAND_HALF) / (2.0 * BAND_HALF);
         float gaps = smoothstep(0.35, 0.75, park_noise(vec2(u * BAND_SHAFTS, 3.7)));
-        lit *= 1.0 - mix(CROWN_DENSITY, BAND_OPEN, gaps) * smoothstep(here - 1.5, here, length(p.xz));
+        float behind = smoothstep(here - 1.5, here, length(p.xz)) * (1.0 - smoothstep(BAND_HALF - 4.0, BAND_HALF, abs(paz)));
+        lit *= 1.0 - mix(CROWN_DENSITY, BAND_OPEN, gaps) * behind;
     #endif
         return lit;
+    }
+
+    // A far tree's card (view_out::forest_cards): the grove's baked albedo, premultiplied by
+    // its coverage, lit flat by the sky and the sun, the sun through its leaves looking
+    // toward it, hazed with distance as the lawn is.
+    const float FOREST_SKY = 0.8;
+    const float FOREST_SUN = 0.12;
+    const float FOREST_THROUGH = 0.6;
+    vec4 park_forest(vec2 uv, vec3 dw, float haze, vec3 haze_c) {
+        vec4 t = texture(oak, uv);
+        if (t.a < 0.004) return vec4(0.0);
+        vec3 alb = t.rgb / t.a;
+        vec3 s = normalize(to_park(normalize(light_dir.xyz)));
+        vec3 d = to_park(normalize(dw));
+        vec3 l = normalize(light_dir.xyz);
+        vec3 sky_light = 0.5 * (sky(vec3(0.0, 1.0, 0.0)) + sky(normalize(vec3(l.x, 0.0, l.z)))) * SKY_K;
+        float through = pow(max(dot(d, s), 0.0), 3.0);
+        vec3 c = alb * (sky_light * FOREST_SKY + SUN_LIGHT * SUN_K * (FOREST_SUN + FOREST_THROUGH * through));
+        return vec4(mix(c, haze_c, haze) * t.a, t.a);
     }
 
     vec4 park_ground(vec2 uv, vec3 dw, float dist_w, float fw, float mat) {
@@ -485,6 +506,9 @@ let PARK_FN = """
         float dist = dist_w / PARK_METRE;
         float haze = HAZE_MAX * (1.0 - exp(-dist / HAZE_M));
         vec3 haze_c = HAZE_SKY * sky(normalize(vec3(dw.x, 0.0, dw.z)));
+    #ifdef PARK_GROVE
+        if (mat > 39.5) return park_forest(uv, dw, haze, haze_c);
+    #endif
         if (mat > 15.5) {
             int k = int(CARD[int(mat - 15.5)].w + 0.5);
             vec4 t = texture(oak, uv);
