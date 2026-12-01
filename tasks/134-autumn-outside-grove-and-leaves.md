@@ -407,6 +407,21 @@ ms, all of it leaves (remade only with the season or the sun); two runs each, ou
 57.4-57.9 → 61.5-64.0 ms and chair 44.1-45.8 → 46.2 ms, so the denser impostors cost some
 4-6 ms looking out. For the tablet's passes: fewer, larger clumps per twig would cut both.
 
+Follow-ups from the user (2026-12-01, after step 1), smaller things:
+
+1. From above (`img/s1-after-above.jpg`) the solitary oak stands on the road, and some of
+   the woods' front trees too. Bring the road a little nearer the house and the oak nearer
+   still, so both sit clear. The road is PARK_FN's `path_z` (62 m out behind the oak); the
+   oak is `view_out::SOLITARY_OAK`, kept equal with PARK_FN's `CARD[0]` and `OAK_FOOT`
+   (and `view_out::mound_m` follows it).
+2. The birch's bark is too stark and shows from afar: its bake (`GROVE_WOOD_BAKE_FRAG`,
+   species 3) draws regular high-contrast horizontal bands. Make it more natural: mostly
+   pale with sparse, irregular dark lenticels and patches, darker toward the foot.
+3. The maple's lower crown still makes a bowl; the best reference (V87, left) is shaped
+   like the clubs suit: lobes bulging out at the lower sides, the top less so. Possibly a
+   limit of the habit; fix it if it comes easily (the low limbs' reach, `Growth.hierarchy.w`,
+   or a lobed envelope).
+
 ## Acceptance criteria
 
 - [ ] Midground park (12–65 m) shows 12–18 multi-view lit impostors from 4–6 distinct
