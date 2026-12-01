@@ -421,6 +421,10 @@ Follow-ups from the user (2026-12-01, after step 1), smaller things:
    like the clubs suit: lobes bulging out at the lower sides, the top less so. Possibly a
    limit of the habit; fix it if it comes easily (the low limbs' reach, `Growth.hierarchy.w`,
    or a lobed envelope).
+4. Bushes: step 2's are the grove's maple and wide lime cards sunk 0.34 of their height,
+   which read as small tree crowns (limbs inside, an autumn tree's orange). Real undergrowth
+   wants a generator of its own: many stems from the ground, no trunk, small dense leaves,
+   greener and shaded; then more of them, placed properly along the woods' edges.
 
 ## Acceptance criteria
 
