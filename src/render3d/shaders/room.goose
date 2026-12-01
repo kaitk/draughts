@@ -526,7 +526,7 @@ let ROOM_FRAG = """
     const float HANDLE_RUB = 0.8;
     // How much of the map's light a hardware ray keeps that meets its own wall close by
     // (hardware_seen): the rest the hardware's own parts and their shade, as Cycles has them.
-    const float HARDWARE_WALL_SHADE = 0.65;
+    const float HARDWARE_WALL_SHADE = 0.5;
     // The table's base (mesh::table_base): its column's mean radius, and a leg's curve
     // from its root over the knee to the scroll's foot, out from the axis and up from the
     // floor (world units, mesh::LEG's and SCROLL_MID's), its half thickness.

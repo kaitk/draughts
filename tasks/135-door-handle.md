@@ -92,6 +92,14 @@ window grip's view: 10 pixels change by over 8 levels (a corner of other hardwar
 edge); the niche view byte-identical, the window's hardware taking the niche branch. The doors'
 hinges, on the same branch, take it too. Without `--light physical` (niche_seen) unchanged.
 
+Softened (the user: 0.65 took some life out of the edge reflections; an independent check found
+the halo an inaccuracy, the probe lacking the handle's self-occlusion, so the fix stays): 0.5.
+Band over middle: before the fix 1.24, at 0.65 0.96, at 0.5 1.03 (Cycles 0.68). The doors'
+hinges (the right jamb's middle one, close up): their barrel's mean 63.1 before, 61.6 at 0.65,
+62.0 at 0.5 (tone-probe levels), the brightest 5% 86.7 in all three; the hinge sits in the
+jamb's corner, so its reflections come from the room, not its own wall, and it keeps its
+life: no narrower reach needed for it.
+
 ## Open
 
 - The material's tone is the shared one: in the game the escutcheon reads pale and grey-green
