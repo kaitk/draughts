@@ -831,17 +831,38 @@ let GROVE_LEAF_BAKE_FRAG = """
         if (n.y < 0.0) p = (1.0 - abs(p.yx)) * vec2(p.x >= 0.0 ? 1.0 : -1.0, p.y >= 0.0 ? 1.0 : -1.0);
         return p * 0.5 + 0.5;
     }
+    // A Norway spruce's needle spray (trees::grow_spruce's cards): the card's own frame
+    // from the atlas uv its quad was given (leaf kind 7's cell), the shoot along its middle
+    // from the foot (y 0) to the tip (1), the needles combed forward either side, narrowing
+    // to the tip; the outer needles and the tips paler, a blue-grey green.
+    const vec3 NEEDLES = vec3(0.022, 0.042, 0.034);
+    const vec3 NEEDLE_TIPS = vec3(0.055, 0.082, 0.07);
+    vec4 spray(vec2 uv, float seed) {
+        vec2 q = vec2((uv.x * 1024.0 - 896.0) / 150.0, (426.0 - uv.y * 512.0) / 150.0);
+        float y = (q.y + 0.573) / 1.706;
+        float half_w = 0.9 * smoothstep(0.0, 0.12, y) * (1.0 - 0.85 * smoothstep(0.55, 1.0, y));
+        float ax = abs(q.x);
+        float needle = step(0.22, fract(y * 9.0 - ax * 3.0 + seed * 7.0));
+        float cover = step(ax, half_w) * max(step(ax, 0.06), needle);
+        float pale = smoothstep(0.45, 1.0, y) * 0.6 + smoothstep(0.3, 1.0, ax / max(half_w, 1e-3)) * 0.4;
+        return vec4(mix(NEEDLES, NEEDLE_TIPS, pale) * (0.85 + 0.3 * seed), cover);
+    }
     void main() {
-        vec4 s = texture(leaf_shape, v_uv);
-        if (s.a < 0.42) { discard; }
-        vec4 m = texture(leaf_marks, v_uv);
-        float tint = clamp(v_leaf.x + (v_leaf.w - 0.5) * 0.35, 0.0, 2.0);
-        float t = clamp(tint + (s.g - 0.5) * 0.6 - m.a * 0.5, 0.0, 2.0);
-        vec3 c0 = leaf_tint_color(t) * s.r;
-        // Norway spruce (trees::PARK_SPRUCE): its needles a deep blue-green all year.
-        if (int(bake_d.w + 0.5) == 5) c0 = vec3(0.02, 0.05, 0.03) * (0.7 + 0.6 * s.g) * s.r;
-        vec3 front = mix(c0, c0 * 1.2 + vec3(0.02, 0.02, 0.008), s.b * 0.5);
-        front = mix(mix(front, STALK, m.b), TAR, m.g);
+        vec3 front;
+        if (int(bake_d.w + 0.5) == 5) {
+            vec4 sp = spray(v_uv, v_leaf.w);
+            if (sp.a < 0.5) { discard; }
+            front = sp.rgb;
+        } else {
+            vec4 s = texture(leaf_shape, v_uv);
+            if (s.a < 0.42) { discard; }
+            vec4 m = texture(leaf_marks, v_uv);
+            float tint = clamp(v_leaf.x + (v_leaf.w - 0.5) * 0.35, 0.0, 2.0);
+            float t = clamp(tint + (s.g - 0.5) * 0.6 - m.a * 0.5, 0.0, 2.0);
+            vec3 c0 = leaf_tint_color(t) * s.r;
+            front = mix(c0, c0 * 1.2 + vec3(0.02, 0.02, 0.008), s.b * 0.5);
+            front = mix(mix(front, STALK, m.b), TAR, m.g);
+        }
         float ao = clamp(v_leaf.y * 0.55 + v_leaf.z * 0.45, 0.0, 1.0);
         // Flip normal to face the bake camera so blended multi-view normals never cancel out.
         vec3 n = normalize(v_normal);

@@ -317,6 +317,23 @@ the shadows read gently in the lit picture; the sun term alone shows them plainl
 | outside | 58.8 | 51.3 |
 | chair | 41.3 | 40.7 |
 
+Step 1, the spruce (2026-12-01, the Mac): built whole by `trees::grow_spruce`
+(`tree_spruce.goose`) instead of the broadleaf habit: a leader of 28 segments to a point;
+whorls of 5-7 boughs every 0.03 of the height (closer toward the top), their reach a cone
+0.35 of the height across with the shoots beside them, bare below 0.11; each bough level
+to a little up (more up near the top), sagging to its middle and turning up over its last
+third; under it hanging comb branchlets (longest low in the crown), beside it short level
+shoots; needle sprays (cards of kind `SPRUCE_SPRAY`) along both and the bough's outer part.
+The grove's leaf bake draws a spruce card as a spray worked out in the shader (`spray`: a
+shoot down its middle, needles combed forward either side, narrowing to the tip, the tips
+and outer needles paler), not from the leaf atlas: the needles are under a texel at the
+bake's 3 cm, so no atlas cell was spent on it; a 3D spruce seen close would want a spray
+texture made as the maple's leaves are. Colour a blue-grey green (linear 0.022, 0.042,
+0.034, tips 0.055, 0.082, 0.07). Against the renders (`img/s1-spruce.jpg`): the cone, its
+tiers, the leader and the bare foot read; its top third is still thinner and its spray
+tips less pale than theirs, partly the overcast light (step 3). Bake 410 ms as before;
+outside 52.8 ms, chair 41.7 ms (one run each, the same as after step 0).
+
 ## Acceptance criteria
 
 - [ ] Midground park (12–65 m) shows 12–18 multi-view lit impostors from 4–6 distinct

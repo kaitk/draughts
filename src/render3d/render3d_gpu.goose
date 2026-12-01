@@ -1831,7 +1831,8 @@ fn make_grove(own: Own&, g: render3d::Gpu&) {
         var leaf_count = 0;
         {
             var t = trees::Tree { .. };
-            trees::grow_whole(t, whole, v, sight, false);
+            if sp == trees::PARK_SPRUCE { trees::grow_spruce(t, whole.height, seeds[sp]); }
+            else { trees::grow_whole(t, whole, v, sight, false); }
             let grid = trees::crown_grid(t, density);
             made = trees::wood_mesh(t, density, grid, sun_dir, verts, indices, trees::WoodShape { .. });
             trees::leaf_shapes(cards);
