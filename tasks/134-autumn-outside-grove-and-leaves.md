@@ -368,6 +368,15 @@ low at the sides. Sheet: `img/s1-ash-after.jpg` (the grove's bake with its AO, o
 renders' grey). Bake 388 → 460 ms (more leaves); outside 61.6 → 59.2 ms, chair 45.8 → 43.7
 ms (one run each, within the noise).
 
+Step 1, the Norway maple (2026-12-01, the Mac): 17 m (was 19), the trunk stopping at 0.25 of
+the height so eleven limbs fork from it at 2.6 m (70° low to 30° high) with no leader
+showing; the crown 22 m across (1.3 of the height, was 0.93) and from about 2.5 m, more
+branches and twigs (children 11, 12, 9, 7), leaves 0.17 m in a 3.4 m shell, leafy 0.92.
+Sheet: `img/s1-maple-after.jpg`; from the window (`img/s1-maple-ref.jpg`) the woods on the
+right read fuller and more closed. Bake 460 → 533 ms. The Mac was noisier than in the
+morning: three runs gave outside 56.0-59.8 ms and chair 41.6-45.3 ms before, 60.6-65.5 and
+46.9-49.9 after, so the denser crowns may cost a few ms at the chair.
+
 ## Acceptance criteria
 
 - [ ] Midground park (12–65 m) shows 12–18 multi-view lit impostors from 4–6 distinct

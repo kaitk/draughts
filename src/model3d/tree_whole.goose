@@ -546,28 +546,30 @@ fn park_whole(kind: i64, seed: f32) -> Whole {
             habit:      BIRCH_HABIT,
         };
     }
-    // PARK_MAPLE: broad golden-orange dome.
-    let height = 19.0 * metre;
+    // PARK_MAPLE (after Maxtree's V87, task 134): a broad dome a third wider than tall on a
+    // short trunk forking into eleven limbs, no leader, the crown reaching low at the sides
+    // in a dense shell.
+    let height = 17.0 * metre;
     var h = MAPLE_HABIT;
     h.children[0] = 11;
-    h.children[1] = 10;
-    h.children[2] = 7;
-    h.children[3] = 5;
+    h.children[1] = 12;
+    h.children[2] = 9;
+    h.children[3] = 7;
     return Whole {
         seed:       seed,
         foot:       float3_0,
         height:     height,
-        girth:      0.46 * metre,
-        fork:       2.5 * metre,
-        leader:     0.65,
-        limbs:      float2 { 64.0, 30.0 },
-        crown:      float4 { 8.8 * metre, 8.2 * metre, 8.8 * metre, 8.8 * metre },
-        middle:     float3 { 0.0, 10.8 * metre, 0.0 },
+        girth:      0.5 * metre,
+        fork:       2.6 * metre,
+        leader:     0.25,
+        limbs:      float2 { 70.0, 30.0 },
+        crown:      float4 { 11.0 * metre, 7.3 * metre, 11.0 * metre, 11.0 * metre },
+        middle:     float3 { 0.0, 9.8 * metre, 0.0 },
         house:      -1e6,
-        leaf:       0.21 * metre,
-        leafy:      0.75,
+        leaf:       0.17 * metre,
+        leafy:      0.92,
         autumn:     1.0,
-        shell:      2.8 * metre,
+        shell:      3.4 * metre,
         hang_at:    0.0,
         hang_dir:   float3 { 0.0, 0.0, 1.0 },
         hang:       0.0,
