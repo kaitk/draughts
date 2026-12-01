@@ -41,7 +41,7 @@ FOOT_H = 0.05        # the wood splats below this share of H are the trunk's foo
 
 
 def main():
-    cell_h = float(sys.argv[1]) if len(sys.argv) > 1 else 0.0065
+    cell_h = float(sys.argv[1]) if len(sys.argv) > 1 else 0.011
     sys.path.insert(0, os.path.join(OAK_DIR, "src"))
     import decode  # the local decoder, read-only
 
