@@ -78,8 +78,12 @@ supersampled cards baked from the real 3D tree lighting on season or sun-angle c
   coarse spatial grid over the pre-lit cards).
 - Measure Mac frame times (outside, chair, window close-up) before and after.
 
-### Step 2: Fix grove bake AO, unify bark, and tighten tile framing
+### Step 2: Park +12 m shift, fix grove bake AO, unify bark, and tighten tile framing
 
+- Shift the park layout back by +12 m together (solitary oak 46 → 58 m, road 57 → 69 m,
+  near shore, woods edges, grove trees, and far shore shifted back in step so the oak
+  and woods' front row keep their clearance from the road; keep `view_out.goose`,
+  `outside.goose`, `park_grounding`, and `PARK_REFL_BAKE_FRAG` in sync).
 - Fix `GROVE_WOOD_BAKE_VERT` to pass real `a_light.x` (crown sun transmission) and
   `a_light.y` (crown sky AO) separately instead of `a_light.z` (radius).
 - Unify the bark linear reflectance palette and lighting model across foreground maple,
@@ -113,7 +117,7 @@ supersampled cards baked from the real 3D tree lighting on season or sun-angle c
   trunk shading and 3D crown volume) and against the *Golden Autumn Oak Lawn* reference
   from the chair, window close-up, and outside views.
 
-### Step 4: Authentic oak leaf atlas (*Quercus robur*)
+### Step 4: Authentic oak leaf atlas (*Quercus robur*) and 3D cluster cards
 
 - Add an English/pedunculate oak leaf atlas in `src/model3d/leaf_atlas.goose` (same
   `shape` + `marks` format with Castaño coverage-preserving mips, zero runtime bloat):
@@ -121,6 +125,9 @@ supersampled cards baked from the real 3D tree lighting on season or sun-angle c
   base and short stalk, pinnate midrib and lateral veins into each lobe, paler underside
   response, and an authentic oak autumn tint ramp (deep green → olive-gold → russet-ochre
   → coppery brown, without maple bright reds).
+- Include multi-leaf oak sprig/cluster cards (~0.40–0.50 m across) so the solitary 3D
+  splat oak keeps full 3D geometry and parallax while cutting its leaf cards from 326,763
+  tiny 13 cm leaves (~9–10 ms/frame) down to ~30k–40k cluster cards (~1–1.5 ms/frame).
 - Bind the oak leaf atlas for the solitary 3D oak (`draw_oak`) and for oak species in the
   park card bake (`make_grove` / `sun_tile`).
 
@@ -177,3 +184,5 @@ supersampled cards baked from the real 3D tree lighting on season or sun-angle c
 | Outside | `--plan-eye 4.5,7.4,1.6 --plan-at 4.5,40,2.6 --fov 70` | 68.9 ms | 64.6 ms | −4.3 ms (−6.3%) |
 
 Visual parity verified in `build/notes/task137/index.html` (chair, window close-up, outside, shore lake reflections, and room floor mirror).
+
+Solitary oak A/B (Step 1 build, 3200 × 2000, `--fps-wait`): `--oak splat` (326,763 leaf cards, 600 ms build) ~42.5 ms chair / ~65.2 ms outside vs `--oak habit` (9,423 leaf cards, 27 ms build) ~33.5 ms chair / ~56.1 ms outside (~9–10 ms/frame from the 326k sub-pixel leaf cards alone; to be replaced with ~30k–40k 3D oak-leaf cluster cards in Step 4).
