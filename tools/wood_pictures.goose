@@ -18,10 +18,19 @@ extern fn tuner_jpeg(file: const u8[:], out: u8[:], w: i64, h: i64) -> bool;
 
 let SIDE = 2048;
 let MIPS = 12;
-// By render3d's WOOD_OAK, WOOD_FLOOR, WOOD_TABLE: the folder (from tools/, where the tuner
-// runs) and the side of the wood a picture covers (metres, its meta.json's).
-let DIRS = ["../build/wood-candidates/oak_veneer_01", "../build/wood-candidates/herringbone_parquet",
-            "../build/wood-candidates/sapele_veneer"];
+// Finds the repo root relative to the working directory (repo root, tools/, build/, or
+// build/stable/) so the tuner works from any of them.
+fn repo_prefix() -> const u8[:] {
+    for p in ["", "../", "../../"] {
+        if file_exists(str(p, "AGENTS.md")[..]) { return p; }
+    }
+    return "../";
+}
+
+// By render3d's WOOD_OAK, WOOD_FLOOR, WOOD_TABLE: the folder relative to the repo root
+// and the side of the wood a picture covers (metres, its meta.json's).
+let DIRS = ["build/wood-candidates/oak_veneer_01", "build/wood-candidates/herringbone_parquet",
+            "build/wood-candidates/sapele_veneer"];
 let SIDES: f32[3] = [1.83, 3.4, 0.5];
 // The normal maps' slopes kept, so a picture's relief is as strong as our field's beside it
 // and the two differ in their wood alone: the mean slope of oak_veneer_01's 0.039, the
@@ -34,7 +43,7 @@ var pictured = [float4_0; 3];
 
 fn read_jpeg(dir: const u8[:], name: const u8[:], out: u8[>..]&) -> bool {
     var file: u8[>..] = [];
-    guard read_file(str(dir, "/", name)[..], file) else { return false; }
+    guard read_file(str(repo_prefix(), dir, "/", name)[..], file) else { return false; }
     out.resize(4 * SIDE * SIDE, 0);
     return tuner_jpeg(file[..], out[..], SIDE, SIDE);
 }

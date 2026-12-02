@@ -1325,7 +1325,7 @@ fn report(r: rooms::Room, take: i64, flags: const u8[:]) {
     out.append(flags);
     print(out);
     // Also kept in a file, as a window's tool has no terminal to read.
-    if write_file("../build/light-tune.txt", out[..]) { print("saved in build/light-tune.txt"); }
+    if write_file(str(wood_pictures::repo_prefix(), "build/light-tune.txt")[..], out[..]) { print("saved in build/light-tune.txt"); }
 }
 
 // A square texture's first level as a binary PPM, its alpha left out.
@@ -1951,15 +1951,16 @@ fn tune<O>(r3d: O&) {
     var ceiling = float2 { ceiling4.x, ceiling4.y };
     // The lace's ways (C, --lace): f3 built in, the spare ones read from design/materials/
     // where they are there (not on a phone).
+    let root = wood_pictures::repo_prefix();
     var lace_at: i64[5] = [0; 5];
     for w in 1..LACE_WAYS.len {
-        read_file(str("../design/materials/lace_", LACE_WAYS[w], ".png")[..], spare_laces);
+        read_file(str(root, "design/materials/lace_", LACE_WAYS[w], ".png")[..], spare_laces);
         lace_at[w + 1] = spare_laces.len;
     }
     g.lace_way = pick(argv, "--lace", LACE_WAYS, 0);
     // The engraved mask by default under --light physical (the user, 2026-11-27).
     if pick(argv, "--paper-mask", PAPER_MASKS, if physical { 1 } else { 0 }) == 1 {
-        if !read_file("../design/materials/wallpaper_engraved.png", engraved_paper) { abort("--paper-mask: no design/materials/wallpaper_engraved.png"); }
+        if !read_file(str(root, "design/materials/wallpaper_engraved.png")[..], engraved_paper) { abort("--paper-mask: no design/materials/wallpaper_engraved.png"); }
         render3d::paper_png = engraved_paper[..];
     }
     // The bookcases' books in or out, and how much of their fade shows (1 as made).
