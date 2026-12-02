@@ -27,9 +27,9 @@ let OUTSIDE_VERT = """
         v_uv = a_uv;
         v_mat = a_extra.y;
         gl_Position = view_proj * vec4(pos, 1.0);
-        // The far layers (the park's lawn and far shore, out to some 150 m at an eighth) kept
-        // just inside the far plane: they are ordered by the mesh, not by depth.
-        if (!sky) gl_Position.z = min(gl_Position.z, gl_Position.w * 0.99995);
+        // Pin sky, lawn, band, and far cards to far depth behind the room so early-Z rejects
+        // pixels covered by opaque room geometry while keeping mesh painter order among layers.
+        gl_Position.z = gl_Position.w * 0.99995;
     #ifdef OUTSIDE_BUSH
         // The bushes after the woods' impostors, at their depth, behind the room.
         gl_Position.z = gl_Position.w * 0.9999;
@@ -63,6 +63,8 @@ let OUTSIDE_HEAD = """
     layout(set = 2, binding = 5) uniform sampler2D park_nrm;
     layout(set = 2, binding = 6) uniform sampler2D sun_tiles;
     layout(set = 2, binding = 7) uniform sampler2D sun_map;
+    layout(set = 2, binding = 8) uniform sampler2D park_grounding;
+    layout(set = 2, binding = 9) uniform sampler2D park_refl;
     #endif
     """;
 
@@ -285,29 +287,19 @@ let PARK_FN = """
     const float WOODS_FOOT = 0.8;
     const float OAK_ASPECT = 1.49;
     const float OAK_SINK = 0.03;
-    // The trees' cards (view_out::PARK_TREES, kept equal): x degrees right of straight
-    // out, y metres out, z tall in metres, w its tint in CARD_TINT (or species under PARK_GROVE).
-    #ifdef PARK_GROVE
-    const int CARDS = 46;
-    const vec4 CARD[46] = vec4[46](
-        vec4(6.0, 46.0, 22.0, 1.0), vec4(47.0, 118.7, 25.0, 4.0), vec4(41.9, 109.7, 27.5, 2.0), vec4(49.8, 108.8, 27.4, 3.0),
-        vec4(-45.8, 105.8, 24.3, 1.0), vec4(34.2, 105.7, 26.0, 4.0), vec4(-40.1, 103.9, 23.8, 4.0), vec4(29.1, 100.7, 23.3, 1.0),
-        vec4(-38.0, 100.3, 23.9, 2.0), vec4(-40.1, 100.2, 22.9, 0.0), vec4(36.9, 100.1, 25.5, 7.0), vec4(42.6, 98.8, 24.9, 0.0),
-        vec4(31.5, 97.9, 24.8, 0.0), vec4(-36.1, 97.2, 24.6, 2.0), vec4(-45.6, 97.2, 24.6, 0.0), vec4(29.9, 96.9, 25.0, 7.0),
-        vec4(-34.3, 96.4, 22.6, 7.0), vec4(28.1, 96.3, 23.1, 4.0), vec4(-39.6, 95.0, 24.6, 2.0), vec4(26.1, 94.9, 22.7, 4.0),
-        vec4(27.6, 94.0, 23.6, 3.0), vec4(-35.0, 92.1, 24.7, 4.0), vec4(45.6, 92.1, 31.0, 6.0), vec4(26.1, 91.7, 24.8, 7.0),
-        vec4(39.3, 91.2, 31.0, 4.0), vec4(24.9, 91.0, 24.7, 2.0), vec4(-30.9, 88.9, 24.6, 1.0), vec4(-40.5, 88.5, 26.0, 4.0),
-        vec4(25.6, 87.6, 23.1, 3.0), vec4(-44.7, 87.3, 26.7, 4.0), vec4(24.0, 87.2, 23.3, 7.0), vec4(-27.7, 85.7, 27.4, 4.0),
-        vec4(22.4, 84.5, 23.6, 0.0), vec4(20.9, 84.4, 22.8, 4.0), vec4(-33.0, 84.1, 25.7, 0.0), vec4(42.3, 83.9, 27.0, 5.0),
-        vec4(18.0, 82.8, 24.0, 0.0), vec4(20.1, 82.2, 23.4, 4.0), vec4(37.3, 81.4, 27.0, 5.0), vec4(30.4, 80.9, 28.8, 0.0),
-        vec4(-38.6, 80.6, 28.7, 7.0), vec4(-22.0, 79.6, 26.1, 7.0), vec4(-30.5, 79.5, 26.1, 3.0), vec4(-26.9, 79.2, 24.9, 2.0),
-        vec4(-6.0, 79.0, 18.0, 2.0), vec4(-16.9, 77.4, 27.4, 7.0));
-    #else
+    // The trees' cards (view_out::PARK_TREES, kept equal) for the non-grove park mode; under
+    // PARK_GROVE grounding is read from park_grounding and lake reflections from park_refl.
+    #ifndef PARK_GROVE
     const int CARDS = 7;
     const vec4 CARD[7] = vec4[7](vec4(6.0, 100.0, 16.0, 2.0), vec4(-18.0, 88.0, 18.0, 1.0), vec4(22.0, 70.0, 20.0, 0.0),
                                  vec4(40.0, 48.0, 16.0, 3.0), vec4(-6.0, 50.0, 12.0, 4.0), vec4(30.0, 30.0, 10.0, 5.0),
                                  vec4(-40.0, 18.0, 13.0, 6.0));
     #endif
+    // 2D grounding map bounds (view_out::GROUND_MAP_*).
+    const float GROUND_MAP_X0 = -140.0;
+    const float GROUND_MAP_SPAN_X = 280.0;
+    const float GROUND_MAP_Y0 = 0.0;
+    const float GROUND_MAP_SPAN_Y = 140.0;
     const vec3 CARD_TINT[7] = vec3[7](vec3(1.0, 1.0, 1.0), vec3(0.78, 0.86, 0.66), vec3(0.95, 0.78, 0.60),
                                       vec3(1.04, 0.96, 0.72), vec3(0.86, 0.90, 0.70), vec3(0.98, 0.84, 0.62),
                                       vec3(0.90, 0.88, 0.76));
@@ -591,61 +583,17 @@ let PARK_FN = """
         return vec4(mix(c, haze_c, haze) * t.a, t.a);
     }
 
-    // What the lake mirrors along r from the water at p (the park's frame), over the sky: the
-    // nearest of the woods' trees the ray meets (CARD's planes facing the window, the grove's
-    // albedo lit as park_forest lights it), else the far shore's forest where it meets its
-    // curve (the band's picture, its trees' colours). Both a few mips soft, as the ripples
-    // blur them. Rays leave the eye's way, so only what stands past the water is mirrored.
-    const float REFLECT_SOFT = 2.0;
+    // What the lake mirrors along r from the water at p (the park's frame), over the sky:
+    // sampled from park_refl (baked once per season/sun change by PARK_REFL_BAKE_FRAG with
+    // the far shore and all 45 woods trees composited in linear light).
     vec3 park_reflect(vec3 p, vec3 r, vec3 sky_c, vec3 sky_light, vec3 haze_c, float fw) {
-        vec3 c = sky_c;
-        float hh = max(dot(r.xz, r.xz), 1e-6);
-        // The far shore's forest.
-        float b = dot(p.xz, r.xz);
-        float reach = park_band_r(degrees(atan(p.x, -p.z)));
-        float along = 0.0;
-        vec3 q = p;
-        for (int i = 0; i < 3; i++) {
-            float cc = dot(p.xz, p.xz) - reach * reach;
-            along = (-b + sqrt(max(b * b - hh * cc, 0.0))) / hh;
-            q = p + r * along;
-            reach = park_band_r(degrees(atan(q.x, -q.z)));
-        }
-        float qaz = degrees(atan(q.x, -q.z));
-        if (along > 0.0 && abs(qaz) < BAND_HALF && q.y < BAND_TOP) {
-            float v = min((BAND_TOP - q.y) / (BAND_TOP - BAND_LOW), BAND_FOOT.x);
-            vec4 t = textureLod(band, vec2(park_band_u(qaz), v), REFLECT_SOFT + 1.0);
-            // Hazed for its distance, as the forest's cards are.
-            float haze = HAZE_MAX * (1.0 - exp(-length(q.xz) / HAZE_M));
-            c = mix(c, mix(t.rgb / max(t.a, 1e-3), haze_c, haze), t.a);
-        }
-    #ifdef PARK_GROVE
-        // The woods' trees: the nearest the ray meets.
-        float near = 1e9;
-        vec4 hit = vec4(0.0);
-        for (int k = 1; k < CARDS; k++) {
-            vec4 cd = CARD[k];
-            vec2 n = park_toward(cd.x);
-            float rn = dot(r.xz, n);
-            if (abs(rn) < 1e-4) continue;
-            float a = dot(n * cd.y - p.xz, n) / rn;
-            if (a <= 0.0 || a > near) continue;
-            vec3 qq = p + r * a;
-            float w = cd.z * 1.15;
-            vec2 uv = vec2(dot(qq.xz - n * cd.y, park_toward(cd.x + 90.0)) / w + 0.5, 1.0 - qq.y / (cd.z * 1.1));
-            if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) continue;
-            vec4 t = textureLod(oak, (vec2(1.0, float(int(cd.w + 0.5))) + clamp(uv, 0.02, 0.98)) / vec2(4.0, 8.0), REFLECT_SOFT);
-            if (t.a < 0.25) continue;
-            near = a;
-            hit = t;
-        }
-        if (hit.a > 0.0) {
-            vec3 alb = hit.rgb / hit.a;
-            vec3 lit = alb * (sky_light * FOREST_SKY + SUN_LIGHT * SUN_K * FOREST_SUN);
-            c = mix(c, lit, min(hit.a * 1.2, 1.0));
-        }
-    #endif
-        return c;
+        if (sun_k.z <= 0.0) return sky_c;
+        float az = degrees(atan(r.x, -r.z));
+        float el = degrees(atan(r.y, max(length(r.xz), 1e-4)));
+        vec2 uv = vec2(az / 180.0 + 0.5, el / 32.0);
+        if (uv.x <= 0.0 || uv.x >= 1.0 || uv.y <= 0.0 || uv.y >= 1.0) return sky_c;
+        vec4 t = textureLod(park_refl, uv, 0.0);
+        return t.rgb + sky_c * (1.0 - t.a);
     }
 
     vec4 park_ground(vec2 uv, vec3 dw, float dist_w, float fw, float mat) {
@@ -668,6 +616,7 @@ let PARK_FN = """
             return f;
         }
     #endif
+    #ifndef PARK_GROVE
         if (mat > 15.5) {
             int k = int(CARD[int(mat - 15.5)].w + 0.5);
             vec4 t = texture(oak, uv);
@@ -675,6 +624,7 @@ let PARK_FN = """
             t.rgb = mix(t.rgb, haze_c * t.a, haze);
             return t;
         }
+    #endif
         vec2 at = uv;
     #ifdef PARK_GROVE
         float ground_h = park_rise(at);
@@ -688,20 +638,19 @@ let PARK_FN = """
         // The sun on the ground's slope (s.y on the level).
         float sn = dot(ground_n, s);
         vec3 d = to_park(dw);
-        // Under the crowns and round the trunks' feet.
+        // Under the crowns and round the trunks' feet, read from the baked 2D grounding map.
+        vec2 gmap_uv = vec2((at.x - GROUND_MAP_X0) / GROUND_MAP_SPAN_X, (-at.y - GROUND_MAP_Y0) / GROUND_MAP_SPAN_Y);
+        vec3 gm = (gmap_uv.x >= 0.0 && gmap_uv.x <= 1.0 && gmap_uv.y >= 0.0 && gmap_uv.y <= 1.0)
+                ? textureLod(park_grounding, gmap_uv, 0.0).rgb
+                : vec3(1.0, 1.0, 0.0);
+        float under = gm.b;
+    #ifndef PARK_NO_GROUNDING
+        float sky_kept = gm.r;
+        float ring = gm.g;
+    #else
         float sky_kept = 1.0;
         float ring = 1.0;
-        float under = 0.0;
-        for (int k = 0; k < CARDS; k++) {
-            vec4 c = CARD[k];
-            float dk = distance(at, park_toward(c.x) * c.y);
-            float crown = exp(-pow(dk / (CROWN_R * OAK_ASPECT * c.z), 2.0));
-            under = max(under, crown);
-    #ifndef PARK_NO_GROUNDING
-            sky_kept *= 1.0 - UNDER * crown;
-            ring *= 1.0 - RING_K * exp(-pow(dk / (RING_R * c.z), 2.0));
     #endif
-        }
         // Ground the foreground 3D hero maple's roots and crown shade on the near lawn.
         float hero_d = distance(at, HERO_MAPLE_AT);
     #ifndef PARK_NO_GROUNDING
@@ -1139,5 +1088,143 @@ let GROVE_FRAG = """
         float d = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
         result = vec4((grove_encode(c) + d / 255.0) * alpha * (1.0 - screen.z), alpha);
     #endif
+    }
+    """;
+
+// Bakes the lake's reflection strip (render3d::ParkSunGpu.refl, 512 x 128 RGBA16F) once on
+// season/sun change: far shore + 45 woods trees from p = (0, 0, -82) over az in [-90, +90]
+// and el in [0, 32], stored as premultiplied linear (rgb, a) for a 1-fetch park_reflect.
+let PARK_REFL_BAKE_FRAG = """
+    layout(location = 0) in vec2 v_uv;
+    layout(location = 0) out vec4 result;
+    layout(set = 2, binding = 0) uniform sampler2D refl_band;
+    layout(set = 2, binding = 1) uniform sampler2D refl_grove;
+    const vec3 R_ZENITH = vec3(0.28, 0.44, 0.72);
+    const vec3 R_HOR_COOL = vec3(0.62, 0.70, 0.82);
+    const vec3 R_HOR_WARM = vec3(0.98, 0.82, 0.56);
+    const vec3 R_CORE = vec3(1.0, 0.9529, 0.8392);
+    const vec3 R_LAWN = vec3(0.37, 0.305, 0.09);
+    const float R_BAND_R = 110.0;
+    const float R_BAND_DEEP = 170.0;
+    const float R_BAND_HALF = 64.0;
+    const float R_BAND_MID = -5.0;
+    const float R_BAND_SPAN = 245.74;
+    const float R_BAND_LOW = -14.05;
+    const float R_BAND_TOP = 26.26;
+    const float R_BAND_FOOT_X = 0.611;
+    const vec3 R_SUN_LIGHT = vec3(1.0, 0.78, 0.48);
+    const float R_SUN_K = 1.9;
+    const float R_SKY_K = 0.5;
+    const float R_HAZE_M = 400.0;
+    const float R_HAZE_MAX = 0.4;
+    const float R_HAZE_SKY = 0.6;
+    const float R_FOREST_SKY = 0.45;
+    const float R_FOREST_SUN = 0.12;
+    const float R_SOFT = 2.0;
+    const int REFL_CARDS = 45;
+    const vec4 REFL_CARD[45] = vec4[45](
+        vec4(47.0, 118.7, 25.0, 4.0), vec4(41.9, 109.7, 27.5, 2.0), vec4(49.8, 108.8, 27.4, 3.0),
+        vec4(-45.8, 105.8, 24.3, 1.0), vec4(34.2, 105.7, 26.0, 4.0), vec4(-40.1, 103.9, 23.8, 4.0), vec4(29.1, 100.7, 23.3, 1.0),
+        vec4(-38.0, 100.3, 23.9, 2.0), vec4(-40.1, 100.2, 22.9, 0.0), vec4(36.9, 100.1, 25.5, 7.0), vec4(42.6, 98.8, 24.9, 0.0),
+        vec4(31.5, 97.9, 24.8, 0.0), vec4(-36.1, 97.2, 24.6, 2.0), vec4(-45.6, 97.2, 24.6, 0.0), vec4(29.9, 96.9, 25.0, 7.0),
+        vec4(-34.3, 96.4, 22.6, 7.0), vec4(28.1, 96.3, 23.1, 4.0), vec4(-39.6, 95.0, 24.6, 2.0), vec4(26.1, 94.9, 22.7, 4.0),
+        vec4(27.6, 94.0, 23.6, 3.0), vec4(-35.0, 92.1, 24.7, 4.0), vec4(45.6, 92.1, 31.0, 6.0), vec4(26.1, 91.7, 24.8, 7.0),
+        vec4(39.3, 91.2, 31.0, 4.0), vec4(24.9, 91.0, 24.7, 2.0), vec4(-30.9, 88.9, 24.6, 1.0), vec4(-40.5, 88.5, 26.0, 4.0),
+        vec4(25.6, 87.6, 23.1, 3.0), vec4(-44.7, 87.3, 26.7, 4.0), vec4(24.0, 87.2, 23.3, 7.0), vec4(-27.7, 85.7, 27.4, 4.0),
+        vec4(22.4, 84.5, 23.6, 0.0), vec4(20.9, 84.4, 22.8, 4.0), vec4(-33.0, 84.1, 25.7, 0.0), vec4(42.3, 83.9, 27.0, 5.0),
+        vec4(18.0, 82.8, 24.0, 0.0), vec4(20.1, 82.2, 23.4, 4.0), vec4(37.3, 81.4, 27.0, 5.0), vec4(30.4, 80.9, 28.8, 0.0),
+        vec4(-38.6, 80.6, 28.7, 7.0), vec4(-22.0, 79.6, 26.1, 7.0), vec4(-30.5, 79.5, 26.1, 3.0), vec4(-26.9, 79.2, 24.9, 2.0),
+        vec4(-6.0, 79.0, 18.0, 2.0), vec4(-16.9, 77.4, 27.4, 7.0));
+    vec3 r_decode(vec3 c) {
+        return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
+    }
+    vec3 r_sky_air(vec3 d) {
+        vec3 s = normalize(light_dir.xyz);
+        float el = degrees(asin(clamp(d.y, -1.0, 1.0)));
+        float ang = degrees(acos(clamp(dot(d, s), -1.0, 1.0)));
+        float warm = exp(-(ang / 45.0) * (ang / 45.0));
+        vec3 c = mix(mix(R_HOR_COOL, R_HOR_WARM, warm), R_ZENITH, clamp(el / 40.0, 0.0, 1.0));
+        c += (R_CORE - c) * exp(-(ang / 7.0) * (ang / 7.0));
+        vec3 ground = R_LAWN * (1.0 - 0.35 * clamp(-el / 30.0, 0.0, 1.0));
+        c = mix(c, ground, clamp(-el, 0.0, 1.0));
+        return r_decode(c);
+    }
+    vec2 r_toward(float deg) {
+        float a = radians(deg);
+        return vec2(sin(a), -cos(a));
+    }
+    float r_band_r(float az) {
+        float c = cos(radians(az));
+        c *= c;
+        c *= c;
+        return R_BAND_R + R_BAND_DEEP * c * c;
+    }
+    float r_band_arc(float az) {
+        float x = radians(az);
+        return R_BAND_R * x + R_BAND_DEEP / 128.0 * (35.0 * x + 28.0 * sin(2.0 * x) + 7.0 * sin(4.0 * x)
+                                                     + 4.0 / 3.0 * sin(6.0 * x) + sin(8.0 * x) / 8.0);
+    }
+    float r_band_u(float az) {
+        float u = 0.5 + (r_band_arc(az) - r_band_arc(R_BAND_MID)) / R_BAND_SPAN;
+        return 1.0 - abs(1.0 - abs(u));
+    }
+    void main() {
+        vec2 uv = gl_FragCoord.xy / vec2(512.0, 128.0);
+        float az = (uv.x - 0.5) * 180.0;
+        float el = uv.y * 32.0;
+        float a_rad = radians(az);
+        float e_rad = radians(el);
+        vec3 r = vec3(sin(a_rad) * cos(e_rad), sin(e_rad), -cos(a_rad) * cos(e_rad));
+        vec3 p = vec3(0.0, 0.0, -82.0);
+        vec3 l = normalize(light_dir.xyz);
+        vec3 sky_light = 0.5 * (r_sky_air(vec3(0.0, 1.0, 0.0)) + r_sky_air(normalize(vec3(l.x, 0.0, l.z)))) * R_SKY_K;
+        vec3 dw_hor = normalize(vec3(room_axes.x * r.x + room_axes.z * r.z, 0.0, room_axes.y * r.x + room_axes.w * r.z));
+        vec3 haze_c = R_HAZE_SKY * r_sky_air(dw_hor);
+        vec4 acc = vec4(0.0);
+        float hh = max(dot(r.xz, r.xz), 1e-6);
+        float b = dot(p.xz, r.xz);
+        float reach = r_band_r(degrees(atan(p.x, -p.z)));
+        float along = 0.0;
+        vec3 q = p;
+        for (int i = 0; i < 3; i++) {
+            float cc = dot(p.xz, p.xz) - reach * reach;
+            along = (-b + sqrt(max(b * b - hh * cc, 0.0))) / hh;
+            q = p + r * along;
+            reach = r_band_r(degrees(atan(q.x, -q.z)));
+        }
+        float qaz = degrees(atan(q.x, -q.z));
+        if (along > 0.0 && abs(qaz) < R_BAND_HALF && q.y < R_BAND_TOP) {
+            float v = min((R_BAND_TOP - q.y) / (R_BAND_TOP - R_BAND_LOW), R_BAND_FOOT_X);
+            vec4 t = textureLod(refl_band, vec2(r_band_u(qaz), v), R_SOFT + 1.0);
+            float haze = R_HAZE_MAX * (1.0 - exp(-length(q.xz) / R_HAZE_M));
+            vec3 fc = mix(t.rgb / max(t.a, 1e-3), haze_c, haze);
+            acc = vec4(fc * t.a, t.a);
+        }
+        float near = 1e9;
+        vec4 hit = vec4(0.0);
+        for (int k = 0; k < REFL_CARDS; k++) {
+            vec4 cd = REFL_CARD[k];
+            vec2 n = r_toward(cd.x);
+            float rn = dot(r.xz, n);
+            if (abs(rn) < 1e-4) continue;
+            float d_hit = dot(n * cd.y - p.xz, n) / rn;
+            if (d_hit <= 0.0 || d_hit > near) continue;
+            vec3 qq = p + r * d_hit;
+            float w = cd.z * 1.15;
+            vec2 cuv = vec2(dot(qq.xz - n * cd.y, r_toward(cd.x + 90.0)) / w + 0.5, 1.0 - qq.y / (cd.z * 1.1));
+            if (cuv.x < 0.0 || cuv.x > 1.0 || cuv.y < 0.0 || cuv.y > 1.0) continue;
+            vec4 t = textureLod(refl_grove, (vec2(1.0, float(int(cd.w + 0.5))) + clamp(cuv, 0.02, 0.98)) / vec2(4.0, 8.0), R_SOFT);
+            if (t.a < 0.25) continue;
+            near = d_hit;
+            hit = t;
+        }
+        if (hit.a > 0.0) {
+            vec3 alb = hit.rgb / hit.a;
+            vec3 lit = alb * (sky_light * R_FOREST_SKY + R_SUN_LIGHT * R_SUN_K * R_FOREST_SUN);
+            float wa = min(hit.a * 1.2, 1.0);
+            acc.rgb = lit * wa + acc.rgb * (1.0 - wa);
+            acc.a = wa + acc.a * (1.0 - wa);
+        }
+        result = acc;
     }
     """;

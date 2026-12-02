@@ -420,10 +420,10 @@ struct Gpu {
     // The view out of the shell's windows (model3d::view_out), drawn first in its place of
     // the photograph when on (the tuner's): its mesh, made once, its pipeline, and its two
     // pictures, the far band and the oak, RGBA8 sRGB with no mips.
-    outside_on:        bool,
-    outside:           Pipeline,
+    outside_on: bool,
+    outside:    Pipeline,
     // The oak's mound drawn again after the oak, depth-tested at the oak's depths (draw_mound).
-    outside_mound:     Pipeline,
+    outside_mound: Pipeline,
     // The bushes at the woods' edges drawn after the woods (draw_bushes).
     outside_bush:      Pipeline,
     outside_vb:        Buffer,
@@ -559,10 +559,11 @@ struct Gpu {
     // The manor park's seamless ground tiles (view_out::ground_tiles), RGBA8 with mips,
     // made once when park_ground is on: grass/thatch albedo, Norway maple leaf carpet
     // albedo+coverage, and tangent-space normal/roughness/AO.
-    park_grass:   Texture,
-    park_leaf:    Texture,
-    park_nrm:     Texture,
-    park_tile_ms: f64,
+    park_grass:     Texture,
+    park_leaf:      Texture,
+    park_nrm:       Texture,
+    park_grounding: Texture,
+    park_tile_ms:   f64,
     // Near-ground 3D instanced grass tufts and curled autumn maple leaves (task 134, step 3).
     near_ground: NearGroundGpu,
     books_off:   bool,
@@ -642,7 +643,7 @@ struct TreeGpu {
     leaf_mesh_made:     i64,
     hdr_leaf_mesh_made: i64,
     // The key's slant onto the shadow's map and its layers' depths (TreeBlock's layers).
-    layers:   float4,
+    layers: float4,
     // Its mesh's bounding sphere in its own frame (centre, radius; world units), for its tile
     // in the park's sun map (mesh_bounds).
     bounds:   float4,
@@ -692,23 +693,23 @@ struct OakGpu {
 let GROVE_TILE = 512;
 let GROVE_VIEWS = 4;
 let GROVE_SS = 2;
-let GROVE_YAW: f32 = 6.0;
+let GROVE_YAW:   f32 = 6.0;
 let GROVE_PITCH: f32 = -7.0;
 let GROVE_W = GROVE_TILE * GROVE_VIEWS;
 let GROVE_H = GROVE_TILE * trees::PARK_SPECIES;
 
 struct GroveGpu {
-    alb:       Texture,
-    nd:        Texture,
-    nearest:   Sampler,
+    alb:         Texture,
+    nd:          Texture,
+    nearest:     Sampler,
     bake_wood:   Pipeline,
     bake_ribbon: Pipeline,
     bake_leaf:   Pipeline,
     bake_down:   Pipeline,
-    draw:      Pipeline,
-    hdr_draw:  Pipeline,
-    box_vb:    Buffer,
-    box_ib:    Buffer,
+    draw:        Pipeline,
+    hdr_draw:    Pipeline,
+    box_vb:      Buffer,
+    box_ib:      Buffer,
     // Each species' local bounding sphere (xyz centre, w radius) and grown height (world units).
     species_bounds: float4[trees::PARK_SPECIES],
     species_height: f32[trees::PARK_SPECIES],
@@ -734,6 +735,8 @@ let SUN_MAPLE_TILE = 8;
 let SUN_OAK_TILE = 9;
 let SUN_MAP_W = 4096;
 let SUN_MAP_H = 2048;
+let REFL_MAP_W = 512;
+let REFL_MAP_H = 128;
 // How much sun a crown's covered texel keeps out (its leaves let some through).
 let SUN_DENSITY: f32 = 0.9;
 // The far trees past this many metres cast no shadow the room sees (the horizon's strip).
@@ -751,19 +754,21 @@ fn park_sun_block(g: Gpu&) -> ParkSunBlock {
 struct TreeLeaves { cards: Buffer, count: i64, shape: Texture, marks: Texture }
 
 struct ParkSunGpu {
-    tiles:      Texture,
-    map:        Texture,
-    draw:       Pipeline,
-    down:       Pipeline,
+    tiles:     Texture,
+    map:       Texture,
+    draw:      Pipeline,
+    down:      Pipeline,
+    refl:      Texture,
+    refl_pipe: Pipeline,
     // The sun the species' tiles were baked for (make_grove), in the park's frame.
     species_for: float3,
     // The map's frame (OutsideBlock's sun_x, sun_y, sun_k) and the maple's tile (sun_maple).
-    axes:       float4[3],
-    maple:      float4,
-    oak:        float4,         // the 3D oak's tile as maple's, 0 none
-    made_for:   float4[2],
-    trees:      i64,
-    ms:         f64,
+    axes:     float4[3],
+    maple:    float4,
+    oak:      float4,           // the 3D oak's tile as maple's, 0 none
+    made_for: float4[2],
+    trees:    i64,
+    ms:       f64,
 }
 
 struct NearGroundGpu {
@@ -943,13 +948,13 @@ struct HdrPipelines {
     metals_physical: Pipeline,
     glass:           Pipeline,
     // The antique glass under the physical light (shaders::GLASS_PHYSICAL).
-    glass_physical:  Pipeline,
-    lace:            Pipeline,
-    outside:         Pipeline,
-    outside_mound:   Pipeline,
-    outside_bush:    Pipeline,
-    motes:           Pipeline,
-    tone:            Pipeline,
+    glass_physical: Pipeline,
+    lace:           Pipeline,
+    outside:        Pipeline,
+    outside_mound:  Pipeline,
+    outside_bush:   Pipeline,
+    motes:          Pipeline,
+    tone:           Pipeline,
     // The glow's (glow_pass): its first pick, a level halved, a level widened back up.
     glow_first: Pipeline,
     glow_down:  Pipeline,
@@ -2455,6 +2460,10 @@ fn put_park_ground<O>(o: O&, g: Gpu&) {
         o.gpu_upload(g.park_nrm, level, nrm[at..at + n]);
         at += n;
     }
+    var grounding: u8[>..] = [];
+    view_out::grounding_map(grounding, grove_on);
+    g.park_grounding = o.gpu_sampled(view_out::GROUND_MAP_W, view_out::GROUND_MAP_H, 1, RGBA8);
+    o.gpu_upload(g.park_grounding, 0, grounding[..]);
     g.park_tile_ms = (clock() - t0) * 1000.0;
 }
 

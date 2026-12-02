@@ -122,14 +122,10 @@ fn board_pass(own: Own&, g: Gpu&, target: Texture, size: int2, backdrop: bool, o
     pass.color[0] = if g.aa != AA_OFF && !smaa_later { g.color } else { target };
     if g.aa == AA_MSAA { pass.resolve[0] = target; }
     nx::begin_pass(pass);
-    // The opaque tabletop covers the backdrop at every sample in this view.
-    if !table_covers {
-        if outside {
-            draw_outside(own, g, f);
-            if render3d::tree_card_in_view(g) { draw_tree_card(own, g, f); }
-        } else if backdrop {
-            draw_backdrop(own, g, f, 1.0);
-        }
+    // The opaque tabletop covers the backdrop at every sample in this view; the view out of
+    // the room's windows runs after the opaque room groups for early-Z.
+    if !table_covers && !outside && backdrop {
+        draw_backdrop(own, g, f, 1.0);
     }
 
     let h .= g.hdr_pipes;
@@ -190,6 +186,10 @@ fn board_pass(own: Own&, g: Gpu&, target: Texture, size: int2, backdrop: bool, o
             draw_room_group(g, f, u, h.sill, render3d::GROUP_SILL, ssao, false);
             draw_room_group(g, f, u, h.paint, render3d::GROUP_PAINT, ssao, false);
             draw_room_group(g, f, u, h.metals, render3d::GROUP_METALS, ssao, false);
+            if outside && !table_covers {
+                draw_outside(own, g, f);
+                if render3d::tree_card_in_view(g) { draw_tree_card(own, g, f); }
+            }
             if render3d::tree_drawn(g) { draw_tree(own, g, f); }
             draw_room_group(g, f, u, h.glass, render3d::GROUP_GLASS, ssao, false);
             draw_room_group(g, f, u, h.lace, render3d::GROUP_LACE, ssao, false);
@@ -199,6 +199,10 @@ fn board_pass(own: Own&, g: Gpu&, target: Texture, size: int2, backdrop: bool, o
             draw_room_group(g, f, u, g.room_sill, render3d::GROUP_SILL, ssao, false);
             draw_room_group(g, f, u, g.room_paint, render3d::GROUP_PAINT, ssao, false);
             draw_room_group(g, f, u, g.room_metals, render3d::GROUP_METALS, ssao, false);
+            if outside && !table_covers {
+                draw_outside(own, g, f);
+                if render3d::tree_card_in_view(g) { draw_tree_card(own, g, f); }
+            }
             if render3d::tree_drawn(g) { draw_tree(own, g, f); }
             // The shell's glass and lace over what stands behind them.
             draw_room_group(g, f, u, g.room_glass, render3d::GROUP_GLASS, ssao, false);
@@ -365,7 +369,7 @@ fn make_room(own: Own&, g: Gpu&) {
     guard g.bake_room.id == 0 else { return; }
     g.bake_room = module(embed_file("../../build/ngfx/blobs/r3d_bake_room.blob"));
     g.outside = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_outside.blob"),
-                             ngfx::PipelineDesc { blend: ngfx::BLEND_PREMULTIPLIED });
+                             ngfx::PipelineDesc { depth_test: true, blend: ngfx::BLEND_PREMULTIPLIED });
     g.bloom_pick = module(embed_file("../../build/ngfx/blobs/r3d_glow_pick.blob"));
     g.bloom_blur = module(embed_file("../../build/ngfx/blobs/r3d_glow_blur.blob"));
     g.bloom_add = module(embed_file("../../build/ngfx/blobs/r3d_glow_add.blob"));
@@ -409,12 +413,6 @@ fn planar_pass(own: Own&, g: Gpu&, size: int2, clip: render3d::Frame, plain: ren
     var pass = nx::PassDesc { depth: g.planar_depth, color_value: float4 { 0.0, 0.0, 0.0, 1.0 } };
     pass.color[0] = g.planar_color;
     nx::begin_pass(pass);
-    if render3d::outside_shown(g) {
-        let two: render3d::Frame[1] = [plain];
-        let fp = ngfx::frame_data(bytes_of(two));
-        draw_outside(own, g, fp, true);
-        if render3d::tree_card_in_mirror(g) { draw_tree_card(own, g, fp, true); }
-    }
     if render3d::table_shown(g) && render3d::table_in_room(g) {
         nx::bind(g.planar_table);
         var t = no_root();
@@ -445,6 +443,12 @@ fn planar_pass(own: Own&, g: Gpu&, size: int2, clip: render3d::Frame, plain: ren
     draw_room_group(g, f, u, g.planar_sill, render3d::GROUP_SILL, false, false);
     draw_room_group(g, f, u, g.planar_paint, render3d::GROUP_PAINT, false, false);
     draw_room_group(g, f, u, g.planar_metals, render3d::GROUP_METALS, false, false);
+    if render3d::outside_shown(g) {
+        let two: render3d::Frame[1] = [plain];
+        let fp = ngfx::frame_data(bytes_of(two));
+        draw_outside(own, g, fp, true);
+        if render3d::tree_card_in_mirror(g) { draw_tree_card(own, g, fp, true); }
+    }
     draw_room_group(g, f, u, g.planar_glass, render3d::GROUP_GLASS, false, false);
     draw_room_group(g, f, u, g.planar_lace, render3d::GROUP_LACE, false, false, clip.eye);
     ngfx::end_pass();
@@ -719,7 +723,7 @@ fn make_hdr(own: Own&, g: Gpu&) {
                           else { embed_file("../../build/ngfx/blobs/r3d_hdr_lace.blob") },
                           ngfx::PipelineDesc { depth_test: true, blend: ngfx::BLEND_PREMULTIPLIED });
     h.outside = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_outside.blob"),
-                             ngfx::PipelineDesc { blend: ngfx::BLEND_PREMULTIPLIED });
+                             ngfx::PipelineDesc { depth_test: true, blend: ngfx::BLEND_PREMULTIPLIED });
     h.motes = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_dust.blob"),
                            ngfx::PipelineDesc { depth_test: true, blend: ngfx::BLEND_ADD });
     h.tone = module(embed_file("../../build/ngfx/blobs/r3d_hdr_tone.blob"));
@@ -1049,7 +1053,7 @@ fn tree_card_pass(own: Own&, g: Gpu&, f: render3d::Frame, b: render3d::TreeBlock
                                      ngfx::PipelineDesc { cull: ngfx::CULL_NONE, depth_test: true, blend: ngfx::BLEND_PREMULTIPLIED });
         t.card_leaf = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_tree_card_leaf.blob"),
                                    ngfx::PipelineDesc { cull: ngfx::CULL_NONE, depth_test: true, depth_write: true });
-        let over = ngfx::PipelineDesc { cull: ngfx::CULL_NONE, blend: ngfx::BLEND_PREMULTIPLIED };
+        let over = ngfx::PipelineDesc { cull: ngfx::CULL_NONE, depth_test: true, blend: ngfx::BLEND_PREMULTIPLIED };
         t.card_draw = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_tree_card_draw.blob"), over);
         t.hdr_card_draw = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_tree_card_draw.blob"), over);
     }

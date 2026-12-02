@@ -170,6 +170,7 @@ let CARD_VERT = """
         v_uv = CARD_UV[k];
         vec3 pos = eye.xyz + (w - eye.xyz) * 0.125;
         gl_Position = view_proj * vec4(pos, 1.0);
+        gl_Position.z = gl_Position.w * 0.99994;
     }
     """;
 let CARD_FRAG = """

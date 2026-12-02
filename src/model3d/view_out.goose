@@ -100,8 +100,8 @@ fn shore_at(x: f32) -> f32 {
 let EDGE_L_X0: f32 = -115.0;
 let EDGE_L: f32[20] = [68.4, 69.8, 69.2, 68.8, 68.8, 67.6, 66.6, 65.4, 63.8, 61.6, 59.6, 59.3, 60.4, 61.6, 63.3, 66.7, 71.0, 71.8,
                        71.8, 73.0];
-let EDGE_R_X0: f32 = 30.0;
-let EDGE_R: f32[18] = [75.8, 76.3, 70.6, 64.3, 63.7, 62.9, 62.2, 62.1, 62.6, 62.6, 62.9, 61.7, 60.6, 59.4, 58.6, 57.6, 56.8, 56.8];
+let EDGE_R_X0: f32     = 30.0;
+let EDGE_R:    f32[18] = [75.8, 76.3, 70.6, 64.3, 63.7, 62.9, 62.2, 62.1, 62.6, 62.6, 62.9, 61.7, 60.6, 59.4, 58.6, 57.6, 56.8, 56.8];
 
 fn table_at(t: const f32[:], x0: f32, x: f32) -> f32 {
     let n = t.len;
@@ -129,8 +129,8 @@ fn ground_m(at: float2) -> f32 {
 // little more along MOUND_ROOTS roots; PARK_FN's park_rise adds the same for its light. Its
 // own fine patch (oak_mound) covers the lawn there, drawn again after the oak so its front
 // hides the trunk's foot (render3d's draw_mound).
-let MOUND_M: f32 = 0.3;
-let MOUND_R: f32 = 2.6;
+let MOUND_M:     f32 = 0.3;
+let MOUND_R:     f32 = 2.6;
 let MOUND_ROOTS: f32 = 5.0;
 let MOUND_REACH: f32 = 7.5;
 let MOUND_RINGS = 14;
@@ -204,9 +204,9 @@ let CARD_SINK: f32 = 0.03;
 // world units; `on` when baked. The atlas: GROVE_VIEWS views a species across, a species a
 // row (render3d::GROVE_*).
 struct Forest {
-    on:      bool = false,
+    on:      bool                        = false,
     bounds:  float4[trees::PARK_SPECIES] = [float4_0; trees::PARK_SPECIES],
-    heights: f32[trees::PARK_SPECIES] = [1.0; trees::PARK_SPECIES],
+    heights: f32[trees::PARK_SPECIES]    = [1.0; trees::PARK_SPECIES],
 }
 let FOREST_VIEWS: f32 = 4.0;
 
@@ -471,7 +471,7 @@ fn forest_trees(trees: float4[>..]&) {
         let reach = FOREST_FAR + 40.0 * row;
         let step = degrees(9.0 / reach);
         var az: f32 = -85.0;
-        var k: f32 = 0.0;
+        var k:  f32 = 0.0;
         while az < 85.0 {
             let r = dice(k, 3.0 + row);
             let out = reach + 30.0 * (dice(k, 5.0 + row) - 0.5);
@@ -503,7 +503,7 @@ fn forest_trees(trees: float4[>..]&) {
     for row in 4 {
         let back = 6.0 * (3 - row);
         var az: f32 = -BAND_AZ;
-        var k: f32 = 0.0;
+        var k:  f32 = 0.0;
         while az < BAND_AZ {
             let reach = band_reach(az, true) + back;
             let r = dice(k, 41.0 + row);
@@ -592,4 +592,77 @@ fn grove_foot(centre: float2, t: GroveTree) -> float3 {
     let at = toward(t.az) * t.dist;
     let foot = centre + at * surfaces::METRE;
     return float3 { foot.x, LAWN_Y + ground_m(at) * surfaces::METRE, foot.y };
+}
+
+// 2D grounding map over the park footprint (PARK_FN's park_grounding): baked once when
+// park_ground builds, storing R = sky_kept, G = trunk-foot ring, B = under-crown leaf
+// density (replaces the 46-tree per-pixel loop in park_ground).
+let GROUND_MAP_W = 512;
+let GROUND_MAP_H = 256;
+let GROUND_MAP_X0:     f32 = -140.0;
+let GROUND_MAP_SPAN_X: f32 = 280.0;
+let GROUND_MAP_Y0:     f32 = 0.0;
+let GROUND_MAP_SPAN_Y: f32 = 140.0;
+
+fn grounding_map(out: u8[>..]&, grove: bool) {
+    let oak_aspect: f32 = 1.49;
+    let crown_r:    f32 = 0.34;
+    let under_k:    f32 = 0.7;
+    let ring_r:     f32 = 0.08;
+    let ring_k:     f32 = 0.6;
+    var pos:     float2[..64] = [];
+    var inv_cr2: f32[..64]    = [];
+    var inv_rr2: f32[..64]    = [];
+    if grove {
+        let p0 = toward(SOLITARY_OAK.az) * SOLITARY_OAK.dist;
+        let cr0 = crown_r * oak_aspect * SOLITARY_OAK.height;
+        let rr0 = ring_r * SOLITARY_OAK.height;
+        pos.push(p0);
+        inv_cr2.push(1.0 / (cr0 * cr0));
+        inv_rr2.push(1.0 / (rr0 * rr0));
+        for t in GROVE_TREES {
+            let p = toward(t.az) * t.dist;
+            let cr = crown_r * oak_aspect * t.height;
+            let rr = ring_r * t.height;
+            pos.push(p);
+            inv_cr2.push(1.0 / (cr * cr));
+            inv_rr2.push(1.0 / (rr * rr));
+        }
+    } else {
+        for t in PARK_TREES {
+            let p = toward(t.x) * t.y;
+            let cr = crown_r * oak_aspect * t.z;
+            let rr = ring_r * t.z;
+            pos.push(p);
+            inv_cr2.push(1.0 / (cr * cr));
+            inv_rr2.push(1.0 / (rr * rr));
+        }
+    }
+    let n = pos.len;
+    for iy in GROUND_MAP_H {
+        let ay = -(GROUND_MAP_Y0 + (iy + 0.5) / GROUND_MAP_H * GROUND_MAP_SPAN_Y);
+        for ix in GROUND_MAP_W {
+            let ax = GROUND_MAP_X0 + (ix + 0.5) / GROUND_MAP_W * GROUND_MAP_SPAN_X;
+            var sky_kept: f32 = 1.0;
+            var ring:     f32 = 1.0;
+            var under:    f32 = 0.0;
+            for k in n {
+                let dx = ax - pos[k].x;
+                let dy = ay - pos[k].y;
+                let d2 = dx * dx + dy * dy;
+                let ec = d2 * inv_cr2[k];
+                if ec < 12.0 {
+                    let crown = exp(-ec);
+                    if crown > under { under = crown; }
+                    sky_kept *= 1.0 - under_k * crown;
+                    let er = d2 * inv_rr2[k];
+                    if er < 12.0 { ring *= 1.0 - ring_k * exp(-er); }
+                }
+            }
+            out.push(clamp(sky_kept * 255.0 + 0.5, 0.0, 255.0) as u8);
+            out.push(clamp(ring * 255.0 + 0.5, 0.0, 255.0) as u8);
+            out.push(clamp(under * 255.0 + 0.5, 0.0, 255.0) as u8);
+            out.push(255);
+        }
+    }
 }

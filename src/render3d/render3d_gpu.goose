@@ -138,14 +138,10 @@ fn board_pass(own: Own&, g: render3d::Gpu&, target: Texture, size: int2, backdro
         pass.color[0] = target;
     }
     gfx::begin_pass(pass);
-    // The opaque tabletop covers the backdrop at every sample in this view.
-    if !table_covers {
-        if outside {
-            draw_outside(own, g);
-            if render3d::tree_card_in_view(g) { draw_tree_card(own, g); }
-        } else if backdrop {
-            draw_backdrop(own, g, 1.0);
-        }
+    // The opaque tabletop covers the backdrop at every sample in this view; the view out of
+    // the room's windows runs after the opaque room groups for early-Z.
+    if !table_covers && !outside && backdrop {
+        draw_backdrop(own, g, 1.0);
     }
 
     let h .= g.hdr_pipes;
@@ -227,6 +223,10 @@ fn board_pass(own: Own&, g: render3d::Gpu&, target: Texture, size: int2, backdro
             draw_room_group(g, f, surfaces, h.sill, render3d::GROUP_SILL, ssao, false);
             draw_room_group(g, f, surfaces, h.paint, render3d::GROUP_PAINT, ssao, false);
             draw_room_group(g, f, surfaces, if h.coat { h.metals_physical } else { h.metals }, render3d::GROUP_METALS, ssao, false);
+            if outside && !table_covers {
+                draw_outside(own, g);
+                if render3d::tree_card_in_view(g) { draw_tree_card(own, g); }
+            }
             if render3d::grove_drawn(g) { draw_grove(own, g); }
             if render3d::bushes_drawn(g) { draw_bushes(own, g); }
             if render3d::oak_drawn(g) { draw_oak(own, g); }
@@ -240,6 +240,10 @@ fn board_pass(own: Own&, g: render3d::Gpu&, target: Texture, size: int2, backdro
             draw_room_group(g, f, surfaces, g.room_sill, render3d::GROUP_SILL, ssao, false);
             draw_room_group(g, f, surfaces, g.room_paint, render3d::GROUP_PAINT, ssao, false);
             draw_room_group(g, f, surfaces, g.room_metals, render3d::GROUP_METALS, ssao, false);
+            if outside && !table_covers {
+                draw_outside(own, g);
+                if render3d::tree_card_in_view(g) { draw_tree_card(own, g); }
+            }
             if render3d::grove_drawn(g) { draw_grove(own, g); }
             if render3d::bushes_drawn(g) { draw_bushes(own, g); }
             if render3d::oak_drawn(g) { draw_oak(own, g); }
@@ -584,7 +588,7 @@ fn make_room(own: Own&, g: render3d::Gpu&) {
     g.bake_room = gfx::pipeline(embed_shader("vert", shaders::FULL_VERT), embed_shader("frag", shaders::BAKE_ROOM, shaders::BAKE_FRAG));
     g.outside = gfx::pipeline(embed_shader("vert", shaders::VS_SET, shaders::FRAME, shaders::OUTSIDE_VERT),
                               tuned_or(TUNED_OUTSIDE, embed_shader("frag", shaders::FS_SET, shaders::FRAME, shaders::OUTSIDE_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TONE_FN, shaders::OUTSIDE_FRAG, shaders::OUTSIDE_MAIN)),
-                              gfx::PipelineDesc { cull: gfx::CULL_NONE, blend: gfx::BLEND_PREMULTIPLIED });
+                              gfx::PipelineDesc { cull: gfx::CULL_NONE, depth_test: true, blend: gfx::BLEND_PREMULTIPLIED });
     g.outside_bush = gfx::pipeline(embed_shader("vert", shaders::VS_SET, shaders::FRAME, shaders::OUTSIDE_BUSH, shaders::OUTSIDE_VERT),
                                    tuned_or(TUNED_OUTSIDE, embed_shader("frag", shaders::FS_SET, shaders::FRAME, shaders::OUTSIDE_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TONE_FN, shaders::OUTSIDE_FRAG, shaders::OUTSIDE_MAIN)),
                                    gfx::PipelineDesc { cull: gfx::CULL_NONE, depth_test: true, blend: gfx::BLEND_PREMULTIPLIED });
@@ -693,11 +697,6 @@ fn planar_pass(own: Own&, g: render3d::Gpu&, size: int2, clip: render3d::Frame, 
     pass.color[0] = g.planar_color;
     gfx::begin_pass(pass);
     let kept = g.frame;
-    if render3d::outside_shown(g) {
-        g.frame = plain;
-        draw_outside(own, g, true);
-        if render3d::tree_card_in_mirror(g) { draw_tree_card(own, g, true); }
-    }
     g.frame = clip;
     let surfaces = render3d::mirror_surfaces_block(g);
     if render3d::mirror_cheap_on(g) {
@@ -734,6 +733,12 @@ fn planar_pass(own: Own&, g: render3d::Gpu&, size: int2, clip: render3d::Frame, 
         draw_room_group(g, clip, surfaces, g.planar_sill, render3d::GROUP_SILL, false, false, true);
         draw_room_group(g, clip, surfaces, g.planar_paint, render3d::GROUP_PAINT, false, false, true);
         draw_room_group(g, clip, surfaces, g.planar_metals, render3d::GROUP_METALS, false, false, true);
+    }
+    if render3d::outside_shown(g) {
+        g.frame = plain;
+        draw_outside(own, g, true);
+        if render3d::tree_card_in_mirror(g) { draw_tree_card(own, g, true); }
+        g.frame = clip;
     }
     draw_room_group(g, clip, surfaces, g.planar_glass, render3d::GROUP_GLASS, false, false, true);
     draw_room_group(g, clip, surfaces, g.planar_lace, render3d::GROUP_LACE, false, false, true);
@@ -1184,7 +1189,7 @@ fn make_hdr(own: Own&, g: render3d::Gpu&) {
                             gfx::PipelineDesc { cull: gfx::CULL_NONE, depth_test: true, blend: gfx::BLEND_PREMULTIPLIED });
     h.outside = gfx::pipeline(embed_shader("vert", shaders::VS_SET, shaders::FRAME, shaders::OUTSIDE_VERT),
                               tuned_or(TUNED_OUTSIDE_HDR, embed_shader("frag", shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::OUTSIDE_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TONE_FN, shaders::OUTSIDE_FRAG, shaders::OUTSIDE_MAIN)),
-                              gfx::PipelineDesc { cull: gfx::CULL_NONE, blend: gfx::BLEND_PREMULTIPLIED });
+                              gfx::PipelineDesc { cull: gfx::CULL_NONE, depth_test: true, blend: gfx::BLEND_PREMULTIPLIED });
     h.outside_bush = gfx::pipeline(embed_shader("vert", shaders::VS_SET, shaders::FRAME, shaders::OUTSIDE_BUSH, shaders::OUTSIDE_VERT),
                                    tuned_or(TUNED_OUTSIDE_HDR, embed_shader("frag", shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::OUTSIDE_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TONE_FN, shaders::OUTSIDE_FRAG, shaders::OUTSIDE_MAIN)),
                                    gfx::PipelineDesc { cull: gfx::CULL_NONE, depth_test: true, blend: gfx::BLEND_PREMULTIPLIED });
@@ -1440,6 +1445,8 @@ fn draw_outside(own: Own&, g: render3d::Gpu&, in_mirror: bool = false) {
         let stand_in = render3d::tree_or_stand_in(g);
         gfx::bind_texture(gfx::FRAGMENT, 6, if ps.tiles.id != 0 { ps.tiles } else { stand_in }, g.linear);
         gfx::bind_texture(gfx::FRAGMENT, 7, if ps.map.id != 0 { ps.map } else { stand_in }, g.linear);
+        gfx::bind_texture(gfx::FRAGMENT, 8, if g.park_grounding.id != 0 { g.park_grounding } else { stand_in }, g.planar_sampler);
+        gfx::bind_texture(gfx::FRAGMENT, 9, if ps.refl.id != 0 { ps.refl } else { stand_in }, g.planar_sampler);
     }
     gfx::uniforms(gfx::VERTEX, 0, g.frame);
     gfx::uniforms(gfx::FRAGMENT, 0, g.frame);
@@ -1690,6 +1697,8 @@ fn draw_bushes(own: Own&, g: render3d::Gpu&) {
     gfx::bind_texture(gfx::FRAGMENT, 5, g.park_nrm, g.aniso);
     gfx::bind_texture(gfx::FRAGMENT, 6, if ps.tiles.id != 0 { ps.tiles } else { stand_in }, g.linear);
     gfx::bind_texture(gfx::FRAGMENT, 7, if ps.map.id != 0 { ps.map } else { stand_in }, g.linear);
+    gfx::bind_texture(gfx::FRAGMENT, 8, if g.park_grounding.id != 0 { g.park_grounding } else { stand_in }, g.planar_sampler);
+    gfx::bind_texture(gfx::FRAGMENT, 9, if ps.refl.id != 0 { ps.refl } else { stand_in }, g.planar_sampler);
     gfx::uniforms(gfx::VERTEX, 0, g.frame);
     gfx::uniforms(gfx::FRAGMENT, 0, g.frame);
     gfx::uniforms(gfx::FRAGMENT, 1, render3d::outside_block(g, false));
@@ -1714,6 +1723,8 @@ fn draw_mound(own: Own&, g: render3d::Gpu&) {
     gfx::bind_texture(gfx::FRAGMENT, 5, g.park_nrm, g.aniso);
     gfx::bind_texture(gfx::FRAGMENT, 6, if ps.tiles.id != 0 { ps.tiles } else { stand_in }, g.linear);
     gfx::bind_texture(gfx::FRAGMENT, 7, if ps.map.id != 0 { ps.map } else { stand_in }, g.linear);
+    gfx::bind_texture(gfx::FRAGMENT, 8, if g.park_grounding.id != 0 { g.park_grounding } else { stand_in }, g.planar_sampler);
+    gfx::bind_texture(gfx::FRAGMENT, 9, if ps.refl.id != 0 { ps.refl } else { stand_in }, g.planar_sampler);
     gfx::uniforms(gfx::VERTEX, 0, g.frame);
     gfx::uniforms(gfx::VERTEX, 1, tb.depth);
     gfx::uniforms(gfx::FRAGMENT, 0, g.frame);
@@ -1745,7 +1756,7 @@ fn tree_card_pass(own: Own&, g: render3d::Gpu&, f: render3d::Frame, b: render3d:
                                                           shaders::TONE_FN, shaders::TREE_LIGHT_FN, shaders::TREE_LEAF_FRAG),
                                     gfx::PipelineDesc { cull: gfx::CULL_NONE, depth_test: true, depth_write: true });
         let card_vs = embed_shader("vert", shaders::VS_SET, shaders::FRAME, shaders::CARD_VERT);
-        let over = gfx::PipelineDesc { cull: gfx::CULL_NONE, blend: gfx::BLEND_PREMULTIPLIED };
+        let over = gfx::PipelineDesc { cull: gfx::CULL_NONE, depth_test: true, blend: gfx::BLEND_PREMULTIPLIED };
         t.card_draw = gfx::pipeline(card_vs, embed_shader("frag", shaders::FS_SET, shaders::FRAME, shaders::TONE_FN, shaders::CARD_FRAG), over);
         t.hdr_card_draw = gfx::pipeline(card_vs, embed_shader("frag", shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::TONE_FN,
                                                               shaders::CARD_FRAG), over);
@@ -2177,6 +2188,21 @@ fn make_park_sun(own: Own&, g: render3d::Gpu&) {
     gfx::draw_instanced(6, n);
     gfx::end_pass();
     gfx::generate_mips(ps.map);
+    // Bake the lake reflection strip (far shore + 45 woods trees) in linear RGBA16F.
+    if ps.refl.id == 0 {
+        ps.refl = gfx::render_target(render3d::REFL_MAP_W, render3d::REFL_MAP_H, gfx::RGBA16F);
+        ps.refl_pipe = gfx::pipeline(embed_shader("vert", shaders::FULL_VERT),
+                                     embed_shader("frag", shaders::FS_SET, shaders::FRAME, shaders::PARK_REFL_BAKE_FRAG));
+    }
+    var rpass = gfx::PassDesc { clear_color: false };
+    rpass.color[0] = ps.refl;
+    gfx::begin_pass(rpass);
+    gfx::bind(ps.refl_pipe);
+    gfx::bind_texture(gfx::FRAGMENT, 0, g.outside_band, g.linear);
+    gfx::bind_texture(gfx::FRAGMENT, 1, g.grove.alb, g.linear);
+    gfx::uniforms(gfx::FRAGMENT, 0, g.frame);
+    gfx::draw(3);
+    gfx::end_pass();
     gfx::flush();
     own.gpu_release_storage(trees_sb);
     ps.trees = n;
@@ -2867,7 +2893,8 @@ fn release(own: Own&, g: render3d::Gpu&) {
     release_hdr(own, g);
     for p in [g.depth_room, g.depth_table, g.depth_lace, g.depth_show, g.lit_shell, g.fading_shell, g.window_map_bake] { if p.id != 0 { gfx::release(p); } }
     if g.window_map.id != 0 { gfx::release(g.window_map); }
-    for t in [g.hdr_image, g.scene_depth, g.park_grass, g.park_leaf, g.park_nrm] { if t.id != 0 { gfx::release(t); } }
+    for t in [g.hdr_image, g.scene_depth, g.park_grass, g.park_leaf, g.park_nrm, g.park_grounding, g.park_sun.refl] { if t.id != 0 { gfx::release(t); } }
+    if g.park_sun.refl_pipe.id != 0 { gfx::release(g.park_sun.refl_pipe); }
     for t in g.glow_levels { if t.id != 0 { gfx::release(t); } }
     for t in g.adapt_levels { if t.id != 0 { gfx::release(t); } }
     for b in [g.tree.wood_vb, g.tree.wood_ib, g.tree.leaves, g.oak.wood_vb, g.oak.wood_ib, g.oak.leaves,
