@@ -710,8 +710,10 @@ struct GroveGpu {
     hdr_draw:    Pipeline,
     box_vb:      Buffer,
     box_ib:      Buffer,
-    // Each species' local bounding sphere (xyz centre, w radius) and grown height (world units).
+    // Each species' local bounding sphere (xyz centre, w radius), tight ortho tile
+    // half-extents (half_u, half_v, half_d), and grown height (world units).
     species_bounds: float4[trees::PARK_SPECIES],
+    species_rect:   float4[trees::PARK_SPECIES],
     species_height: f32[trees::PARK_SPECIES],
     season:         i64,        // the season baked (looks::AUTUMN ..), grove_season's
     bakes:          i64,        // how many times baked, for the view out's forest made from it
@@ -788,6 +790,7 @@ struct GroveBakeBlock {
     d:        float4,
     x:        float4,
     y:        float4,
+    half:     float4,
 }
 
 struct GroveDrawBlock {
@@ -797,6 +800,7 @@ struct GroveDrawBlock {
     light:    float4,
     look:     float4,
     haze:     float4,
+    half:     float4,
 }
 
 var grove_on = false;
@@ -833,6 +837,7 @@ fn grove_draw_block(g: Gpu&, idx: i64, in_mirror: bool = false) -> GroveDrawBloc
     let mirror: f32 = if sin(t.yaw * 3.0) < 0.0 { -1.0 } else { 1.0 };
     let right = normalize(cross(float3 { 0.0, 1.0, 0.0 }, fwd)) * mirror;
     let b = g.grove.species_bounds[sp];
+    let rh = g.grove.species_rect[sp];
     let sp_h = max(g.grove.species_height[sp], 1.0);
     let scale = (t.height * surfaces::METRE) / sp_h;
     let center_w = foot_w + right * (b.x * scale) + float3 { 0.0, b.y * scale, 0.0 } + fwd * (b.z * scale);
@@ -848,6 +853,7 @@ fn grove_draw_block(g: Gpu&, idx: i64, in_mirror: bool = false) -> GroveDrawBloc
         light:    tb.light,
         look:     float4 { ob.exposure.x, t.tint, ob.exposure.z, t.dist },
         haze:     float4 { haze_c.x, haze_c.y, haze_c.z, 0.35 },
+        half:     float4 { rh.x * scale, rh.y * scale, rh.z * scale, 0.0 },
     };
 }
 
@@ -2278,6 +2284,7 @@ fn room_surfaces<O>(o: O&, g: Gpu&) {
         var forest = view_out::Forest { on: forest_ready };
         if forest_ready {
             forest.bounds = g.grove.species_bounds;
+            forest.rect = g.grove.species_rect;
             forest.heights = g.grove.species_height;
         }
         g.outside_far_count = view_out::build(verts, indices, view_out::centre_of(room_shell::LIBRARY), park_ground, forest);
@@ -4205,7 +4212,7 @@ fn oak_block(g: Gpu&, samples: i32) -> TreeBlock {
                        float4 { tree_scatter, tree_rough, tree_moss, 0.0 }, float4 { tree_detail, tree_albedo, tree_lichen, tree_spec } };
 }
 
-let OAK_BARK: f32 = 1.3;
+let OAK_BARK: f32 = 1.15;
 
 // Builds the solitary 3D LOD oak once at setup (outside a pass) when grove_on is active.
 fn oak_geometry<O>(o: O&, g: Gpu&) {

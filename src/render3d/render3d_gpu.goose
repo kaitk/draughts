@@ -1934,7 +1934,27 @@ fn make_grove(own: Own&, g: render3d::Gpu&) {
         let c0 = float3 { 0.5 * (bmin.x + bmax.x), 0.5 * (bmin.y + bmax.y), 0.5 * (bmin.z + bmax.z) };
         let half = float3 { 0.5 * (bmax.x - bmin.x), 0.5 * (bmax.y - bmin.y), 0.5 * (bmax.z - bmin.z) };
         let rad = max(length(half) * 1.02, 1.0);
+        // Tight per-species orthographic half-extents across the GROVE_VIEWS camera angles
+        // so tall/narrow species (spruce, lime) fill their 512x512 tiles instead of wasting
+        // 50-70% of texels on empty bounding-sphere margins.
+        let pitch = radians(render3d::GROVE_PITCH);
+        var half_u: f32 = 1.0;
+        var half_v: f32 = 1.0;
+        var half_d: f32 = 1.0;
+        for ix in render3d::GROVE_VIEWS {
+            let yaw = radians(-render3d::GROVE_YAW + 2.0 * render3d::GROVE_YAW * (ix as f32) / ((render3d::GROVE_VIEWS - 1) as f32));
+            let d = float3 { sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch) };
+            let x_ax = normalize(cross(float3 { 0.0, 1.0, 0.0 }, d));
+            let y_ax = cross(d, x_ax);
+            half_u = max(half_u, abs(x_ax.x) * half.x + abs(x_ax.y) * half.y + abs(x_ax.z) * half.z);
+            half_v = max(half_v, abs(y_ax.x) * half.x + abs(y_ax.y) * half.y + abs(y_ax.z) * half.z);
+            half_d = max(half_d, abs(d.x) * half.x + abs(d.y) * half.y + abs(d.z) * half.z);
+        }
+        half_u *= 1.02;
+        half_v *= 1.02;
+        half_d *= 1.02;
         gr.species_bounds[sp] = float4 { c0.x, c0.y, c0.z, rad };
+        gr.species_rect[sp] = float4 { half_u, half_v, half_d, 0.0 };
         gr.species_height[sp] = max(bmax.y - min(bmin.y, 0.0), 1.0);
 
         let wood_vb = gfx::vertex_buffer(bytes_of(verts));
@@ -1942,7 +1962,6 @@ fn make_grove(own: Own&, g: render3d::Gpu&) {
         let leaves_sb = if leaf_count > 0 { own.gpu_storage(bytes_of(cards)) } else { Buffer { 0 } };
 
         let tile = render3d::GROVE_TILE;
-        let pitch = radians(render3d::GROVE_PITCH);
         for ix in render3d::GROVE_VIEWS {
             let yaw = radians(-render3d::GROVE_YAW + 2.0 * render3d::GROVE_YAW * (ix as f32) / ((render3d::GROVE_VIEWS - 1) as f32));
             let d = float3 { sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch) };
@@ -1953,6 +1972,7 @@ fn make_grove(own: Own&, g: render3d::Gpu&) {
                 d:        float4 { d.x, d.y, d.z, sp as f32 },
                 x:        float4 { x_ax.x, x_ax.y, x_ax.z, fine as f32 },
                 y:        float4 { y_ax.x, y_ax.y, y_ax.z, 0.0 },
+                half:     float4 { half_u, half_v, half_d, 0.0 },
             };
             var pass = gfx::PassDesc { depth: depth, color_value: float4_0 };
             pass.color[0] = fine_alb;
@@ -1994,7 +2014,7 @@ fn make_grove(own: Own&, g: render3d::Gpu&) {
             gfx::bind(gr.bake_down);
             gfx::bind_texture(gfx::FRAGMENT, 0, fine_alb, gr.nearest);
             gfx::bind_texture(gfx::FRAGMENT, 1, fine_nd, gr.nearest);
-            let dblk = render3d::GroveBakeBlock { float4 { vx as f32, vy as f32, render3d::GROVE_SS as f32, 0.0 }, float4_0, float4_0, float4_0 };
+            let dblk = render3d::GroveBakeBlock { float4 { vx as f32, vy as f32, render3d::GROVE_SS as f32, 0.0 }, float4_0, float4_0, float4_0, float4_0 };
             gfx::uniforms(gfx::FRAGMENT, 0, dblk);
             gfx::viewport(vx as f32, vy as f32, tile as f32, tile as f32);
             gfx::scissor(vx, vy, tile, tile);
@@ -2008,6 +2028,7 @@ fn make_grove(own: Own&, g: render3d::Gpu&) {
             d:        float4 { sun.x, sun.y, sun.z, sp as f32 },
             x:        float4 { sun_x.x, sun_x.y, sun_x.z, fine as f32 },
             y:        float4 { sun_y.x, sun_y.y, sun_y.z, 0.0 },
+            half:     float4 { rad, rad, rad, 0.0 },
         };
         let lv = render3d::TreeLeaves { leaves_sb, leaf_count, g.tree.leaf_shape, g.tree.leaf_marks };
         sun_tile(own, g, sun_blk, wood_vb, wood_ib, made, lv, fine_alb, fine_nd, depth, sp);
@@ -2087,7 +2108,7 @@ fn sun_tile(own: Own&, g: render3d::Gpu&, blk: render3d::GroveBakeBlock, wood_vb
     gfx::bind(g.park_sun.down);
     gfx::bind_texture(gfx::FRAGMENT, 0, fine_alb, gr.nearest);
     gfx::bind_texture(gfx::FRAGMENT, 1, fine_nd, gr.nearest);
-    let dblk = render3d::GroveBakeBlock { float4 { vx as f32, vy as f32, render3d::GROVE_SS as f32, 0.0 }, float4_0, float4_0, float4_0 };
+    let dblk = render3d::GroveBakeBlock { float4 { vx as f32, vy as f32, render3d::GROVE_SS as f32, 0.0 }, float4_0, float4_0, float4_0, float4_0 };
     gfx::uniforms(gfx::FRAGMENT, 0, dblk);
     gfx::viewport(vx as f32, vy as f32, ts as f32, ts as f32);
     gfx::scissor(vx, vy, ts, ts);
@@ -2108,6 +2129,7 @@ fn drawn_sun_tile(own: Own&, g: render3d::Gpu&, origin: float3, bounds: float4, 
         d:        float4 { sun.x, sun.y, -sun.z, 0.0 },
         x:        float4 { sx.x, sx.y, -sx.z, fine },
         y:        float4 { sy.x, sy.y, -sy.z, 0.0 },
+        half:     float4 { bounds.w, bounds.w, bounds.w, 0.0 },
     };
     sun_tile(own, g, blk, wood_vb, wood_ib, made, lv, fine_alb, fine_nd, depth, tile);
     let k = render3d::tree_park_offset(g, origin);
@@ -2182,7 +2204,7 @@ fn make_park_sun(own: Own&, g: render3d::Gpu&) {
     gfx::bind_storage_buffer(gfx::VERTEX, 0, trees_sb);
     gfx::bind_texture(gfx::FRAGMENT, 0, ps.tiles, g.linear);
     let blk = render3d::GroveBakeBlock { float4 { u0, v0, 1.0 / (u1 - u0), 1.0 / (v1 - v0) }, float4 { sun.x, sun.y, sun.z, 0.0 },
-                                         float4 { sx.x, sx.y, sx.z, 0.0 }, float4 { sy.x, sy.y, sy.z, 0.0 } };
+                                         float4 { sx.x, sx.y, sx.z, 0.0 }, float4 { sy.x, sy.y, sy.z, 0.0 }, float4_0 };
     gfx::uniforms(gfx::VERTEX, 0, blk);
     gfx::uniforms(gfx::FRAGMENT, 0, blk);
     gfx::draw_instanced(6, n);

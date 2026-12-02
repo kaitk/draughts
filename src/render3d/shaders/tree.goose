@@ -673,10 +673,11 @@ let GROVE_RIBBON = "#define GROVE_RIBBON 1\n";
 
 let GROVE_BAKE_HEAD = """
     layout(set = FRAME_SET, binding = 0) uniform GroveBake {
-        vec4 bake_center_r; // xyz local sphere centre, w radius R
+        vec4 bake_center_r; // xyz local centre, w sphere radius R (for sun tiles)
         vec4 bake_d;        // xyz view direction (toward camera), w species index
-        vec4 bake_x;        // xyz right axis
+        vec4 bake_x;        // xyz right axis, w fine tile width (px)
         vec4 bake_y;        // xyz up axis
+        vec4 bake_half;     // xyz tight ortho half-extents (half_u, half_v, half_d), w unused
     };
     """;
 
@@ -688,29 +689,29 @@ let GROVE_WOOD_BAKE_VERT = """
     layout(location = 4) in vec4 a_light;
     layout(location = 0) out vec3 v_normal;
     layout(location = 1) out float v_depth;
-    layout(location = 2) out float v_ao;
+    layout(location = 2) out vec2 v_ao;
     layout(location = 3) out vec2 v_uv;
     layout(location = 4) out vec2 v_hr;
     void main() {
-        float R = bake_center_r.w;
+        vec3 H = bake_half.xyz;
     #ifdef GROVE_RIBBON
         // A twig: its axis widened to its radius, at least GROVE_TWIG of a texel, across the view.
         const float GROVE_TWIG = 0.7;
         vec3 side = normalize(cross(a_along, bake_d.xyz));
-        float wide = max(a_light.z, GROVE_TWIG * R * 2.0 / bake_x.w);
+        float wide = max(a_light.z, GROVE_TWIG * max(H.x, H.y) * 2.0 / bake_x.w);
         vec3 p = a_pos + side * (a_uv.x * wide);
         v_normal = normalize(bake_d.xyz + side * (0.6 * a_uv.x));
-        v_ao = clamp(a_light.x * 0.5 + a_light.y * 0.5, 0.0, 1.0);
     #else
         vec3 p = a_pos;
         v_normal = normalize(a_normal);
-        v_ao = clamp(a_light.y * 0.5 + a_light.z * 0.5, 0.0, 1.0);
     #endif
+        // Real crown sun transmission (a_light.x) and crown sky AO (a_light.y); a_light.z is branch radius.
+        v_ao = clamp(a_light.xy, 0.0, 1.0);
         vec3 q = p - bake_center_r.xyz;
-        float u = dot(q, bake_x.xyz) / R;
-        float v = dot(q, bake_y.xyz) / R;
+        float u = dot(q, bake_x.xyz) / H.x;
+        float v = dot(q, bake_y.xyz) / H.y;
         float h = dot(q, bake_d.xyz);
-        float d01 = clamp((R - h) / (2.0 * R), 0.0, 1.0);
+        float d01 = clamp((H.z - h) / (2.0 * H.z), 0.0, 1.0);
         v_depth = d01;
         v_uv = a_uv;
         // Height over the foot and the branch's radius, metres (the birch's bark).
@@ -722,7 +723,7 @@ let GROVE_WOOD_BAKE_VERT = """
 let GROVE_WOOD_BAKE_FRAG = """
     layout(location = 0) in vec3 v_normal;
     layout(location = 1) in float v_depth;
-    layout(location = 2) in float v_ao;
+    layout(location = 2) in vec2 v_ao;
     layout(location = 3) in vec2 v_uv;
     layout(location = 4) in vec2 v_hr;
     layout(location = 0) out vec4 out_alb;
@@ -746,16 +747,17 @@ let GROVE_WOOD_BAKE_FRAG = """
                    mix(bark_hash(i + vec2(0.0, 1.0)), bark_hash(i + vec2(1.0, 1.0)), u.x), u.y);
     }
     void main() {
-        // Grey-brown bark (the reference's trunks), furrowed along the stem: ridges lighter,
-        // the furrows between them dark, broken every so often across.
+        // Unified linear reflectance bark palette matching TREE_WOOD_FRAG (maple crest 0.067,
+        // furrow 0.018) and oak_block (OAK_BARK = 1.15), keeping species character.
         int sp = int(bake_d.w + 0.5);
-        vec3 ridge = vec3(0.1, 0.088, 0.072);
-        vec3 furrow = vec3(0.03, 0.026, 0.021);
+        vec3 ridge = vec3(0.067, 0.059, 0.051);
+        vec3 furrow = vec3(0.018, 0.015, 0.013);
         float n = bark_noise(vec2(v_uv.x * 7.0, v_uv.y * 1.6)) * 0.65 + bark_noise(vec2(v_uv.x * 19.0, v_uv.y * 4.0)) * 0.35;
-        float ridges = smoothstep(0.38, 0.62, n);
-        if (sp == 1) { ridge = vec3(0.085, 0.078, 0.066); ridges *= 0.85; }    // oak: deeper furrows
-        if (sp == 4) { ridge = vec3(0.12, 0.11, 0.095); }                     // ash: paler, net-like
-        if (sp == 5) { ridge = vec3(0.09, 0.064, 0.045); furrow = vec3(0.04, 0.027, 0.019); } // spruce: red-brown scales
+        float ridges = smoothstep(0.35, 0.65, n);
+        if (sp == 1) { ridge = vec3(0.077, 0.068, 0.059); furrow = vec3(0.020, 0.017, 0.014); ridges *= 0.88; } // oak: deeply fissured grey-brown
+        if (sp == 2 || sp == 6 || sp == 7) { ridge = vec3(0.064, 0.060, 0.054); furrow = vec3(0.022, 0.020, 0.018); } // lime: cooler smooth-fissured dark grey-brown
+        if (sp == 4) { ridge = vec3(0.092, 0.088, 0.078); furrow = vec3(0.028, 0.026, 0.023); }                 // ash: paler net-bark
+        if (sp == 5) { ridge = vec3(0.074, 0.050, 0.036); furrow = vec3(0.026, 0.017, 0.012); }                 // spruce: red-brown scales
         vec3 alb = mix(furrow, ridge, ridges);
         if (sp == 3) {
             // Silver birch: pale papery bark, warm and cool by turns; sparse dark lenticels,
@@ -764,7 +766,7 @@ let GROVE_WOOD_BAKE_FRAG = """
             // cracked bark taking over with pale islands left; thin wood grey-brown.
             vec2 m = vec2(v_uv.x * 0.25, v_uv.y * 0.5);                // metres round and along
             float paper = bark_noise(m * vec2(3.0, 1.2)) * 0.6 + bark_noise(m * vec2(9.0, 3.0)) * 0.4;
-            alb = vec3(0.44, 0.42, 0.38) * (0.88 + 0.24 * paper);
+            alb = vec3(0.38, 0.36, 0.32) * (0.88 + 0.24 * paper);
             vec2 g = m / vec2(0.25, 0.12);
             vec2 c = floor(g);
             vec2 f = fract(g);
@@ -778,14 +780,15 @@ let GROVE_WOOD_BAKE_FRAG = """
             float foot = 1.0 - smoothstep(0.3, 3.0, v_hr.x + 0.8 * (bark_noise(m * vec2(4.0, 1.0) + 9.0) - 0.5));
             float cracks = smoothstep(0.42, 0.55, bark_noise(m * vec2(5.0, 1.4) + 3.0) * 0.6 + bark_noise(m * vec2(14.0, 3.0)) * 0.4);
             float dark = max(max(dash * 0.8, patch * 0.65), foot * mix(0.55, 1.0, cracks));
-            alb = mix(alb, vec3(0.05, 0.045, 0.04), dark);
-            alb = mix(alb, vec3(0.11, 0.09, 0.08), 1.0 - smoothstep(0.03, 0.07, v_hr.y));
+            alb = mix(alb, vec3(0.020, 0.018, 0.015), dark);
+            alb = mix(alb, vec3(0.065, 0.057, 0.049), 1.0 - smoothstep(0.03, 0.07, v_hr.y));
         }
     #ifdef GROVE_RIBBON
-        alb = vec3(0.07, 0.06, 0.05);
+        alb = vec3(0.063, 0.060, 0.052);
     #endif
+        float ao = clamp(v_ao.x * 0.55 + v_ao.y * 0.45, 0.0, 1.0);
         out_alb = vec4(alb, 1.0);
-        out_nd = vec4(oct_enc(normalize(v_normal)), 0.49 * clamp(v_ao, 0.0, 1.0), clamp(v_depth, 0.01, 1.0));
+        out_nd = vec4(oct_enc(normalize(v_normal)), 0.49 * ao, clamp(v_depth, 0.01, 1.0));
     }
     """;
 
@@ -813,11 +816,11 @@ let GROVE_LEAF_BAKE_VERT = """
         vec3 across = cross(n, along.xyz);
         vec3 p = base.xyz + across * (lx * along.w) + along.xyz * (ly * base.w);
         vec3 q = p - bake_center_r.xyz;
-        float R = bake_center_r.w;
-        float u = dot(q, bake_x.xyz) / R;
-        float v = dot(q, bake_y.xyz) / R;
+        vec3 H = bake_half.xyz;
+        float u = dot(q, bake_x.xyz) / H.x;
+        float v = dot(q, bake_y.xyz) / H.y;
         float h = dot(q, bake_d.xyz);
-        float d01 = clamp((R - h) / (2.0 * R), 0.0, 1.0);
+        float d01 = clamp((H.z - h) / (2.0 * H.z), 0.0, 1.0);
         vec2 cell = vec2(float(kind % 4), float(kind / 4)) * 256.0;
         v_uv = (cell + vec2(128.0 + lx * 150.0, 170.0 - ly * 150.0)) / vec2(1024.0, 512.0);
         v_normal = normalize(n);

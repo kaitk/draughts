@@ -162,7 +162,7 @@ supersampled cards baked from the real 3D tree lighting on season or sun-angle c
       from real 3D tree lighting across park azimuth sectors (no horizontal UV flip).
 - [x] `draw_outside` runs after opaque room geometry with early-Z, and the 46-tree
       per-pixel lawn loop and 45-tree lake reflection loop are replaced by baked lookups.
-- [ ] Bark color, value, and cylindrical/canopy shading match across the foreground
+- [x] Bark color, value, and cylindrical/canopy shading match across the foreground
       maple, solitary oak, and background woods (no flat grey trunks, `v_ao` bug fixed).
 - [ ] The solitary 3D oak and oak grove species render with authentic *Quercus robur*
       leaves and oak autumn colors.
@@ -186,3 +186,13 @@ supersampled cards baked from the real 3D tree lighting on season or sun-angle c
 Visual parity verified in `build/notes/task137/index.html` (chair, window close-up, outside, shore lake reflections, and room floor mirror).
 
 Solitary oak A/B (Step 1 build, 3200 × 2000, `--fps-wait`): `--oak splat` (326,763 leaf cards, 600 ms build) ~42.5 ms chair / ~65.2 ms outside vs `--oak habit` (9,423 leaf cards, 27 ms build) ~33.5 ms chair / ~56.1 ms outside (~9–10 ms/frame from the 326k sub-pixel leaf cards alone; to be replaced with ~30k–40k 3D oak-leaf cluster cards in Step 4).
+
+### Step 2 (2026-12-02, Mac, headless 3200 × 2000, `--light physical --season autumn --woods ours --fps-wait --fps-seconds 10`, 2 rounds, steady-state median ms/frame)
+
+| View | Flags | Baseline | Step 1 | Step 2 | Delta vs Step 1 |
+|---|---|---|---|---|---|
+| Chair | `--view table-window` | 59.2 ms | 43.1 ms | 42.7 ms | −0.4 ms (−0.9%) |
+| Window close-up | `--plan-eye 4.5,6.2,1.6 --plan-at 4.5,40,2.2 --fov 55` | 57.1 ms | 44.2 ms | 43.3 ms | −0.9 ms (−2.0%) |
+| Outside | `--plan-eye 4.5,7.4,1.6 --plan-at 4.5,40,2.6 --fov 70` | 68.9 ms | 64.6 ms | 52.9 ms | −11.7 ms (−18.1%) |
+
+Warm bake times (median of 6 runs): park grove 8 species (2048 × 4096) 845 ms; park sun map (714 trees) + lake reflection strip 15.2 ms. Before/after shots (chair, window close-up, outside, shore) appended to `build/notes/task137/index.html`.

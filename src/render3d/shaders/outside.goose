@@ -273,7 +273,7 @@ let PARK_FN = """
     // oak's picture's width over its
     // height and its trunk's foot over the picture's foot as a share of its height.
     const float PARK_METRE = 30.48;
-    const float BAND_R = 110.0;
+    const float BAND_R = 122.0;
     const float BAND_DEEP = 170.0;
     const float BAND_HALF = 64.0;
     // The band's picture laid along the far shore's curve: its middle at BAND_MID degrees
@@ -299,7 +299,7 @@ let PARK_FN = """
     const float GROUND_MAP_X0 = -140.0;
     const float GROUND_MAP_SPAN_X = 280.0;
     const float GROUND_MAP_Y0 = 0.0;
-    const float GROUND_MAP_SPAN_Y = 140.0;
+    const float GROUND_MAP_SPAN_Y = 152.0;
     const vec3 CARD_TINT[7] = vec3[7](vec3(1.0, 1.0, 1.0), vec3(0.78, 0.86, 0.66), vec3(0.95, 0.78, 0.60),
                                       vec3(1.04, 0.96, 0.72), vec3(0.86, 0.90, 0.70), vec3(0.98, 0.84, 0.62),
                                       vec3(0.90, 0.88, 0.76));
@@ -360,13 +360,13 @@ let PARK_FN = """
     // woods' near edges.
     const float SHORE_X0 = -100.0;
     const int SHORE_N = 40;
-    const float SHORE[40] = float[40](100.9, 98.1, 96.3, 95.9, 96.4, 96.3, 96.8, 97.2, 96.9, 96.6, 94.5, 91.8, 87.3, 83.7, 80.2, 77.5, 75.9, 78.0, 79.7, 81.1, 82.1, 82.5, 82.3, 81.8, 81.1, 80.5, 80.6, 83.0, 87.4, 91.6, 94.9, 98.2, 99.7, 100.7, 101.1, 100.7, 100.1, 100.1, 101.1, 101.9);
+    const float SHORE[40] = float[40](112.9, 110.1, 108.3, 107.9, 108.4, 108.3, 108.8, 109.2, 108.9, 108.6, 106.5, 103.8, 99.3, 95.7, 92.2, 89.5, 87.9, 90.0, 91.7, 93.1, 94.1, 94.5, 94.3, 93.8, 93.1, 92.5, 92.6, 95.0, 99.4, 103.6, 106.9, 110.2, 111.7, 112.7, 113.1, 112.7, 112.1, 112.1, 113.1, 113.9);
     const float EDGE_L_X0 = -115.0;
     const int EDGE_L_N = 20;
-    const float EDGE_L[20] = float[20](68.4, 69.8, 69.2, 68.8, 68.8, 67.6, 66.6, 65.4, 63.8, 61.6, 59.6, 59.3, 60.4, 61.6, 63.3, 66.7, 71.0, 71.8, 71.8, 73.0);
+    const float EDGE_L[20] = float[20](80.4, 81.8, 81.2, 80.8, 80.8, 79.6, 78.6, 77.4, 75.8, 73.6, 71.6, 71.3, 72.4, 73.6, 75.3, 78.7, 83.0, 83.8, 83.8, 85.0);
     const float EDGE_R_X0 = 30.0;
     const int EDGE_R_N = 18;
-    const float EDGE_R[18] = float[18](75.8, 76.3, 70.6, 64.3, 63.7, 62.9, 62.2, 62.1, 62.6, 62.6, 62.9, 61.7, 60.6, 59.4, 58.6, 57.6, 56.8, 56.8);
+    const float EDGE_R[18] = float[18](87.8, 88.3, 82.6, 76.3, 75.7, 74.9, 74.2, 74.1, 74.6, 74.6, 74.9, 73.7, 72.6, 71.4, 70.6, 69.6, 68.8, 68.8);
     // The road's half width (7 m wide), and the leaves swept from its middle.
     const vec2 ROAD_HALF = vec2(3.1, 4.0);
     const vec2 ROAD_SWEPT = vec2(2.5, 3.6);
@@ -473,7 +473,7 @@ let PARK_FN = """
     // under the woods, and the mound round the solitary oak's roots.
     const float SWELL_M = 0.0;
     const vec2 WOODS_RISE = vec2(0.8, 0.4);
-    const vec2 OAK_FOOT = vec2(4.8083, -45.7480);
+    const vec2 OAK_FOOT = vec2(6.0627, -57.6823);
     const float MOUND_M = 0.3;
     const float MOUND_R = 2.6;
     const float MOUND_ROOTS = 5.0;
@@ -484,8 +484,8 @@ let PARK_FN = """
         float shore = park_shore(x);
         float dry = 1.0 - smoothstep(shore - 14.0, shore - 3.0, out_m);
         float swell = SWELL_M * (0.6 * sin(x * 0.071 + out_m * 0.043 + 1.3) + 0.4 * sin(-x * 0.038 + out_m * 0.083 + 4.1));
-        float right = smoothstep(52.0, 70.0, out_m) * smoothstep(26.0, 42.0, x);
-        float left = smoothstep(55.0, 72.0, out_m) * (1.0 - smoothstep(-26.0, -14.0, x));
+        float right = smoothstep(64.0, 82.0, out_m) * smoothstep(26.0, 42.0, x);
+        float left = smoothstep(67.0, 84.0, out_m) * (1.0 - smoothstep(-26.0, -14.0, x));
         float woods = right * WOODS_RISE.x * (0.75 + 0.25 * sin(x * 0.21 + out_m * 0.17))
                     + left * WOODS_RISE.y * (0.7 + 0.3 * sin(x * 0.19 - out_m * 0.23));
         vec2 q = at - OAK_FOOT;
@@ -696,10 +696,10 @@ let PARK_FN = """
 
     #ifdef PARK_GROVE
         // The gravel road across the lawn, bent softly away from the house to its furthest
-        // point just behind the solitary oak (57 m out there, 49 m at the window's sides,
+        // point just behind the solitary oak (69 m out there, 61 m at the window's sides,
         // about 4 m wide), as the reference's road is.
         float path_bend = length(vec2(at.x - 6.0, 15.0)) - 15.0;
-        float path_z = -57.0 + 0.16 * path_bend - 0.8 * sin(at.x * 0.03 - 0.45);
+        float path_z = -69.0 + 0.16 * path_bend - 0.8 * sin(at.x * 0.03 - 0.45);
         float path_wob = 0.42 * (park_noise(at * 0.30 + 13.0) - 0.5);
         float path_d = abs(at.y - path_z) + path_wob;
         float path_mask = (1.0 - smoothstep(ROAD_HALF.x, ROAD_HALF.y, path_d)) * (1.0 - woods);
@@ -799,12 +799,13 @@ let PARK_GROVE = "#define PARK 1\n#define PARK_GROVE 1\n";
 // and distance haze.
 let GROVE_HEAD = """
     layout(set = FRAME_SET, binding = 1) uniform GroveDraw {
-        vec4 grove_center_r; // xyz world bounding-sphere centre, w world radius R
+        vec4 grove_center_r; // xyz world centre, w world sphere radius R
         vec4 grove_right_s;  // xyz local +x axis in world (signed by mirror), w unused
-        vec4 grove_fwd_sp;   // xyz local +z axis in world (toward middle window), w species (0..3)
+        vec4 grove_fwd_sp;   // xyz local +z axis in world (toward middle window), w species (0..7)
         vec4 grove_light;    // x sun, y sky, z leaf transmittance, w HG forward-lobe share
         vec4 grove_look;     // x exposure, y tint shift (-0.25..0.25), z mirror exposure, w distance (m)
         vec4 grove_haze;     // rgb horizon haze colour (linear), w haze strength
+        vec4 grove_half;     // xyz world tight ortho half-extents (half_u, half_v, half_d), w unused
     };
     """;
 
@@ -812,7 +813,10 @@ let GROVE_VERT = """
     layout(location = 0) in vec3 a_pos;
     layout(location = 0) out vec3 v_world;
     void main() {
-        vec3 w = grove_center_r.xyz + (grove_right_s.xyz * a_pos.x + vec3(0.0, 1.0, 0.0) * a_pos.y + grove_fwd_sp.xyz * a_pos.z) * grove_center_r.w;
+        vec3 w = grove_center_r.xyz
+               + grove_right_s.xyz * (a_pos.x * grove_half.x)
+               + vec3(0.0, 1.0, 0.0) * (a_pos.y * grove_half.y)
+               + grove_fwd_sp.xyz * (a_pos.z * grove_half.z);
         v_world = w;
         vec4 clip = view_proj * vec4(eye.xyz + (w - eye.xyz) * 0.125, 1.0);
         clip.z = clip.w * 0.9999;
@@ -883,12 +887,12 @@ let GROVE_FRAG = """
         return true;
     }
     // Thin-shell ray-march through a single 512x512 baked view tile: marches along the
-    // bounding-sphere chord, catches grazing trunk-foot exits, refines the hit with
+    // tight bounding-box chord, catches grazing trunk-foot exits, refines the hit with
     // depth-aware bilinear depth (no NEAREST stair-stepping), and samples smooth
     // textureGrad(grove_alb, tuv, ddx, ddy) with plane derivatives.
     float grove_gap(vec2 sp_ofs, vec2 idx, vec3 d, vec3 x, vec3 y, vec3 C, vec3 rd, float den, vec2 inv_sz, float h, out vec2 tuv, out vec4 nd) {
-        vec3 Q = C + rd * ((h - dot(C, d)) / den);
-        vec2 uv = vec2(dot(Q, x) * 0.5 + 0.5, 0.5 - dot(Q, y) * 0.5);
+        vec3 Q = C + rd * ((h * grove_half.z - dot(C, d)) / den);
+        vec2 uv = vec2(dot(Q, x) / (2.0 * grove_half.x) + 0.5, 0.5 - dot(Q, y) / (2.0 * grove_half.y));
         if (uv.x <= 0.004 || uv.y <= 0.004 || uv.x >= 0.996 || uv.y >= 0.996) return 1e3;
         tuv = (sp_ofs + idx + uv) / GROVE_ATLAS;
         nd = textureLod(grove_nd, tuv, 0.0);
@@ -905,8 +909,8 @@ let GROVE_FRAG = """
         float h_surf;
         if (!grove_nd_smooth(tuv, inv_sz, h_surf, nd)) return false;
         if (abs(h_hit - h_surf) > GROVE_THICK) return false;
-        vec3 Q = C + rd * ((h_surf - dot(C, d)) / den);
-        vec2 uv = vec2(dot(Q, x) * 0.5 + 0.5, 0.5 - dot(Q, y) * 0.5);
+        vec3 Q = C + rd * ((h_surf * grove_half.z - dot(C, d)) / den);
+        vec2 uv = vec2(dot(Q, x) / (2.0 * grove_half.x) + 0.5, 0.5 - dot(Q, y) / (2.0 * grove_half.y));
         if (uv.x <= 0.004 || uv.y <= 0.004 || uv.x >= 0.996 || uv.y >= 0.996) return false;
         vec2 tuv_r = (sp_ofs + idx + uv) / GROVE_ATLAS;
         float h_surf2;
@@ -924,7 +928,7 @@ let GROVE_FRAG = """
         float a = 0.0;
         for (int i = 0; i < 3; i++) {
             vec3 Q = C + rd * mix(t0, t1, float(i) * 0.5);
-            vec2 uv = clamp(vec2(dot(Q, x) * 0.5 + 0.5, 0.5 - dot(Q, y) * 0.5), 0.0, 1.0);
+            vec2 uv = clamp(vec2(dot(Q, x) / (2.0 * grove_half.x) + 0.5, 0.5 - dot(Q, y) / (2.0 * grove_half.y)), 0.0, 1.0);
             a += textureLod(grove_alb, (sp_ofs + idx + uv) / GROVE_ATLAS, GROVE_COARSE).a;
         }
         return a;
@@ -932,15 +936,17 @@ let GROVE_FRAG = """
     bool grove_trace(vec2 sp_ofs, vec2 idx, vec3 d, vec3 C, vec3 rd, vec2 ddx, vec2 ddy, vec2 inv_sz, out vec4 alb, out vec4 nd) {
         float den = dot(rd, d);
         if (abs(den) < 1e-4) return false;
-        float b_sph = dot(C, rd);
-        float disc = b_sph * b_sph - (dot(C, C) - 1.0);
-        if (disc <= 0.0) return false;
-        float sq = sqrt(disc);
-        float t0 = max(-b_sph - sq, 0.0);
-        float t1 = -b_sph + sq;
+        vec3 H = grove_half.xyz;
+        vec3 safe_rd = vec3(abs(rd.x) < 1e-6 ? 1e-6 : rd.x, abs(rd.y) < 1e-6 ? 1e-6 : rd.y, abs(rd.z) < 1e-6 ? 1e-6 : rd.z);
+        vec3 t_a = (-H - C) / safe_rd;
+        vec3 t_b = (H - C) / safe_rd;
+        vec3 t_min = min(t_a, t_b);
+        vec3 t_max = max(t_a, t_b);
+        float t0 = max(max(t_min.x, max(t_min.y, t_min.z)), 0.0);
+        float t1 = min(t_max.x, min(t_max.y, t_max.z));
         if (t1 <= t0) return false;
-        float h0 = dot(C + rd * t0, d);
-        float h1 = dot(C + rd * t1, d);
+        float h0 = dot(C + rd * t0, d) / H.z;
+        float h1 = dot(C + rd * t1, d) / H.z;
         vec3 x = normalize(cross(vec3(0.0, 1.0, 0.0), d));
         vec3 y = cross(d, x);
         if (grove_any(sp_ofs, idx, x, y, C, rd, t0, t1) < 0.004) return false;
@@ -988,7 +994,8 @@ let GROVE_FRAG = """
         vec3 rx = grove_right_s.xyz;
         vec3 ry = vec3(0.0, 1.0, 0.0);
         vec3 rz = grove_fwd_sp.xyz;
-        vec3 rel = (eye.xyz - grove_center_r.xyz) / grove_center_r.w;
+        vec3 H = grove_half.xyz;
+        vec3 rel = eye.xyz - grove_center_r.xyz;
         vec3 C = vec3(dot(rel, rx), dot(rel, ry), dot(rel, rz));
         vec3 rd_w = normalize(v_world - eye.xyz);
         vec3 rd = normalize(vec3(dot(rd_w, rx), dot(rd_w, ry), dot(rd_w, rz)));
@@ -998,7 +1005,7 @@ let GROVE_FRAG = """
         vec3 px_ax = normalize(cross(vec3(0.0, 1.0, 0.0), vc));
         vec3 py_ax = cross(vc, px_ax);
         vec3 Qp = C + rd * (-dot(C, vc) / min(dot(rd, vc), -1e-4));
-        vec2 uv_p = vec2(dot(Qp, px_ax) * 0.5, -dot(Qp, py_ax) * 0.5) / GROVE_ATLAS;
+        vec2 uv_p = vec2(dot(Qp, px_ax) / (2.0 * H.x), -dot(Qp, py_ax) / (2.0 * H.y)) / GROVE_ATLAS;
         vec2 ddx = dFdx(uv_p);
         vec2 ddy = dFdy(uv_p);
         // The two views either side of the way to the eye, blended by angle.
@@ -1047,20 +1054,25 @@ let GROVE_FRAG = """
         vec3 l = normalize(light_dir.xyz);
         vec3 v = -rd_w;
         vec3 nf = dot(n, v) < 0.0 ? -n : n;
-        float nl = dot(nf, l);
-        vec3 sky_c = mix(GROVE_GROUND, GROVE_SKY, 0.5 + 0.5 * nf.y) * vec3(1.2, 1.0, 0.75);
-        // The crown's shadow on itself: the hit point (in the tree's sphere, its radius 1:
-        // the ray's crossing of the middle plane, moved along the view by the bake's depth)
-        // and how far toward the sun it is to the sphere's outside. Looking against a low
-        // sun the near side of a crown is in its own shade, its rim toward the sun lit.
-        vec3 q = Qp + vc * (1.0 - 2.0 * accD / max(accA, 1e-4));
+        float nl_leaf = dot(nf, l);
+        float nl_wood = dot(n, l);
+        float nl = mix(nl_wood, nl_leaf, is_leaf);
+        // Unify bark lighting with TREE_WOOD_FRAG: cylindrical normal, neutral sky fill,
+        // white sun, and real crown AO (no warm sky shift or 0.5x sky crush on trunks).
+        vec3 wood_sky = mix(GROVE_GROUND, GROVE_SKY, 0.5 + 0.5 * n.y);
+        vec3 leaf_sky = mix(GROVE_GROUND, GROVE_SKY, 0.5 + 0.5 * nf.y) * vec3(1.2, 1.0, 0.75);
+        vec3 sky_c = mix(wood_sky, leaf_sky, is_leaf);
+        // The crown's shadow on itself: the hit point in normalized ellipsoid coordinates
+        // and how far toward the sun it is to the crown's outside.
+        vec3 q = (Qp + vc * (H.z * (1.0 - 2.0 * accD / max(accA, 1e-4)))) / H;
         vec3 l_loc = vec3(dot(l, rx), dot(l, ry), dot(l, rz));
         float qb = dot(q, l_loc);
         float to_sun = -qb + sqrt(max(qb * qb - (dot(q, q) - 1.0), 0.0));
         float self_lit = exp(-GROVE_SELF * to_sun);
-        float sun_ao = mix(0.15, 1.0, ao) * mix(0.12, 1.0, self_lit);
-        float sky_ao = mix(0.2, 1.0, ao * ao) * 0.5;
-        vec3 sun_col = mix(vec3(1.0), vec3(1.0, 0.72, 0.42), (1.0 - sun_ao) * 0.65) * grove_light.x;
+        float sun_ao = mix(mix(0.08, 1.0, ao) * mix(0.25, 1.0, self_lit),
+                           mix(0.15, 1.0, ao) * mix(0.12, 1.0, self_lit), is_leaf);
+        float sky_ao = mix(mix(0.25, 1.0, ao), mix(0.2, 1.0, ao * ao) * 0.5, is_leaf);
+        vec3 sun_col = mix(vec3(1.0), mix(vec3(1.0), vec3(1.0, 0.72, 0.42), (1.0 - sun_ao) * 0.65), is_leaf) * grove_light.x;
         vec3 c = alb * sky_c * (sky_ao * grove_light.y);
         if (nl >= 0.0) {
             c += alb * sun_col * (nl * sun_ao);
@@ -1104,7 +1116,7 @@ let PARK_REFL_BAKE_FRAG = """
     const vec3 R_HOR_WARM = vec3(0.98, 0.82, 0.56);
     const vec3 R_CORE = vec3(1.0, 0.9529, 0.8392);
     const vec3 R_LAWN = vec3(0.37, 0.305, 0.09);
-    const float R_BAND_R = 110.0;
+    const float R_BAND_R = 122.0;
     const float R_BAND_DEEP = 170.0;
     const float R_BAND_HALF = 64.0;
     const float R_BAND_MID = -5.0;
@@ -1123,18 +1135,18 @@ let PARK_REFL_BAKE_FRAG = """
     const float R_SOFT = 2.0;
     const int REFL_CARDS = 45;
     const vec4 REFL_CARD[45] = vec4[45](
-        vec4(47.0, 118.7, 25.0, 4.0), vec4(41.9, 109.7, 27.5, 2.0), vec4(49.8, 108.8, 27.4, 3.0),
-        vec4(-45.8, 105.8, 24.3, 1.0), vec4(34.2, 105.7, 26.0, 4.0), vec4(-40.1, 103.9, 23.8, 4.0), vec4(29.1, 100.7, 23.3, 1.0),
-        vec4(-38.0, 100.3, 23.9, 2.0), vec4(-40.1, 100.2, 22.9, 0.0), vec4(36.9, 100.1, 25.5, 7.0), vec4(42.6, 98.8, 24.9, 0.0),
-        vec4(31.5, 97.9, 24.8, 0.0), vec4(-36.1, 97.2, 24.6, 2.0), vec4(-45.6, 97.2, 24.6, 0.0), vec4(29.9, 96.9, 25.0, 7.0),
-        vec4(-34.3, 96.4, 22.6, 7.0), vec4(28.1, 96.3, 23.1, 4.0), vec4(-39.6, 95.0, 24.6, 2.0), vec4(26.1, 94.9, 22.7, 4.0),
-        vec4(27.6, 94.0, 23.6, 3.0), vec4(-35.0, 92.1, 24.7, 4.0), vec4(45.6, 92.1, 31.0, 6.0), vec4(26.1, 91.7, 24.8, 7.0),
-        vec4(39.3, 91.2, 31.0, 4.0), vec4(24.9, 91.0, 24.7, 2.0), vec4(-30.9, 88.9, 24.6, 1.0), vec4(-40.5, 88.5, 26.0, 4.0),
-        vec4(25.6, 87.6, 23.1, 3.0), vec4(-44.7, 87.3, 26.7, 4.0), vec4(24.0, 87.2, 23.3, 7.0), vec4(-27.7, 85.7, 27.4, 4.0),
-        vec4(22.4, 84.5, 23.6, 0.0), vec4(20.9, 84.4, 22.8, 4.0), vec4(-33.0, 84.1, 25.7, 0.0), vec4(42.3, 83.9, 27.0, 5.0),
-        vec4(18.0, 82.8, 24.0, 0.0), vec4(20.1, 82.2, 23.4, 4.0), vec4(37.3, 81.4, 27.0, 5.0), vec4(30.4, 80.9, 28.8, 0.0),
-        vec4(-38.6, 80.6, 28.7, 7.0), vec4(-22.0, 79.6, 26.1, 7.0), vec4(-30.5, 79.5, 26.1, 3.0), vec4(-26.9, 79.2, 24.9, 2.0),
-        vec4(-6.0, 79.0, 18.0, 2.0), vec4(-16.9, 77.4, 27.4, 7.0));
+        vec4(43.0, 127.2, 25.0, 4.0), vec4(38.0, 118.9, 27.5, 2.0), vec4(45.3, 116.9, 27.4, 3.0),
+        vec4(30.9, 115.8, 26.0, 4.0), vec4(-41.5, 114.5, 24.3, 1.0), vec4(-36.2, 113.3, 23.8, 4.0), vec4(26.1, 111.3, 23.3, 1.0),
+        vec4(-34.1, 110.0, 23.9, 2.0), vec4(33.1, 109.9, 25.5, 7.0), vec4(-36.1, 109.7, 22.9, 0.0), vec4(28.2, 108.3, 24.8, 0.0),
+        vec4(38.3, 107.9, 24.9, 0.0), vec4(26.7, 107.5, 25.0, 7.0), vec4(-32.3, 107.1, 24.6, 2.0), vec4(25.1, 107.0, 23.1, 4.0),
+        vec4(-30.7, 106.5, 22.6, 7.0), vec4(-41.0, 105.9, 24.6, 0.0), vec4(23.2, 105.8, 22.7, 4.0), vec4(24.6, 104.8, 23.6, 3.0),
+        vec4(-35.4, 104.5, 24.6, 2.0), vec4(23.2, 102.6, 24.8, 7.0), vec4(-31.1, 102.2, 24.7, 4.0), vec4(22.1, 102.0, 24.7, 2.0),
+        vec4(40.7, 100.9, 31.0, 6.0), vec4(35.0, 100.8, 31.0, 4.0), vec4(-27.3, 99.4, 24.6, 1.0), vec4(22.6, 98.6, 23.1, 3.0),
+        vec4(21.2, 98.3, 23.3, 7.0), vec4(-35.9, 97.9, 26.0, 4.0), vec4(-24.4, 96.5, 27.4, 4.0), vec4(-39.7, 96.2, 26.7, 4.0),
+        vec4(18.3, 95.7, 22.8, 4.0), vec4(19.7, 95.7, 23.6, 0.0), vec4(-29.0, 94.4, 25.7, 0.0), vec4(15.7, 94.3, 24.0, 0.0),
+        vec4(17.6, 93.6, 23.4, 4.0), vec4(37.3, 93.1, 27.0, 5.0), vec4(26.6, 91.5, 28.8, 0.0), vec4(32.7, 91.2, 27.0, 5.0),
+        vec4(-5.2, 90.9, 18.0, 2.0), vec4(-19.2, 90.8, 26.1, 7.0), vec4(-33.8, 90.3, 28.7, 7.0), vec4(-23.4, 90.1, 24.9, 2.0),
+        vec4(-26.6, 90.0, 26.1, 3.0), vec4(-14.7, 89.0, 27.4, 7.0));
     vec3 r_decode(vec3 c) {
         return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
     }
@@ -1175,7 +1187,7 @@ let PARK_REFL_BAKE_FRAG = """
         float a_rad = radians(az);
         float e_rad = radians(el);
         vec3 r = vec3(sin(a_rad) * cos(e_rad), sin(e_rad), -cos(a_rad) * cos(e_rad));
-        vec3 p = vec3(0.0, 0.0, -82.0);
+        vec3 p = vec3(0.0, 0.0, -94.0);
         vec3 l = normalize(light_dir.xyz);
         vec3 sky_light = 0.5 * (r_sky_air(vec3(0.0, 1.0, 0.0)) + r_sky_air(normalize(vec3(l.x, 0.0, l.z)))) * R_SKY_K;
         vec3 dw_hor = normalize(vec3(room_axes.x * r.x + room_axes.z * r.z, 0.0, room_axes.y * r.x + room_axes.w * r.z));
@@ -1210,10 +1222,11 @@ let PARK_REFL_BAKE_FRAG = """
             float d_hit = dot(n * cd.y - p.xz, n) / rn;
             if (d_hit <= 0.0 || d_hit > near) continue;
             vec3 qq = p + r * d_hit;
-            float w = cd.z * 1.15;
-            vec2 cuv = vec2(dot(qq.xz - n * cd.y, r_toward(cd.x + 90.0)) / w + 0.5, 1.0 - qq.y / (cd.z * 1.1));
+            int sp = int(cd.w + 0.5);
+            float w = cd.z * (sp == 5 ? 0.48 : 0.95);
+            vec2 cuv = vec2(dot(qq.xz - n * cd.y, r_toward(cd.x + 90.0)) / w + 0.5, 1.0 - qq.y / (cd.z * 1.04));
             if (cuv.x < 0.0 || cuv.x > 1.0 || cuv.y < 0.0 || cuv.y > 1.0) continue;
-            vec4 t = textureLod(refl_grove, (vec2(1.0, float(int(cd.w + 0.5))) + clamp(cuv, 0.02, 0.98)) / vec2(4.0, 8.0), R_SOFT);
+            vec4 t = textureLod(refl_grove, (vec2(1.0, float(sp)) + clamp(cuv, 0.02, 0.98)) / vec2(4.0, 8.0), R_SOFT);
             if (t.a < 0.25) continue;
             near = d_hit;
             hit = t;

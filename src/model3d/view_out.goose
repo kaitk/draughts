@@ -38,18 +38,20 @@ let BAND_SEGMENTS = 64;
 let BAND_LOW: f32 = -14.05;
 let BAND_TOP: f32 = 26.26;
 // With the park on the ground the tree line is the far shore's forest (task 134's layout,
-// 2026-12-01): BAND_M + BAND_DEEP metres out straight behind the lake, coming in to about
-// 120 m at ±45°, where the side woods meet it, and BAND_M at ±BAND_AZ. Its picture stands
-// in true metres, so the far shore looks far; PARK_FN (park_band_u) lays the picture along
-// the curve's length, so its trees keep their shape (park_band_r, kept equal).
-let BAND_DEEP: f32 = 170.0;
+// shifted +12 m in task 137 step 2): PARK_BAND_M + BAND_DEEP metres out straight behind
+// the lake, coming in to about 132 m at ±45°, where the side woods meet it, and
+// PARK_BAND_M at ±BAND_AZ. Its picture stands in true metres, so the far shore looks far;
+// PARK_FN (park_band_u) lays the picture along the curve's length, so its trees keep their
+// shape (park_band_r, kept equal).
+let PARK_BAND_M: f32 = 122.0;
+let BAND_DEEP:   f32 = 170.0;
 
 // How far the tree line stands at `az` degrees, metres.
 fn band_reach(az: f32, park: bool) -> f32 {
     guard park else { return BAND_M; }
     let c = cos(radians(az));
     let c2 = c * c;
-    return BAND_M + BAND_DEEP * c2 * c2 * c2 * c2;
+    return PARK_BAND_M + BAND_DEEP * c2 * c2 * c2 * c2;
 }
 
 // The oak: OAK_M out at OAK_AZ degrees right of straight out, OAK_W wide and OAK_H tall.
@@ -85,9 +87,9 @@ let WOODS_RISE = float2 { 0.8, 0.4 };
 // The lake's near shore (PARK_FN's SHORE, kept equal): metres out every 5 m across from
 // SHORE_X0.
 let SHORE_X0: f32 = -100.0;
-let SHORE: f32[40] = [100.9, 98.1, 96.3, 95.9, 96.4, 96.3, 96.8, 97.2, 96.9, 96.6, 94.5, 91.8, 87.3, 83.7, 80.2, 77.5, 75.9, 78.0,
-                      79.7, 81.1, 82.1, 82.5, 82.3, 81.8, 81.1, 80.5, 80.6, 83.0, 87.4, 91.6, 94.9, 98.2, 99.7, 100.7, 101.1,
-                      100.7, 100.1, 100.1, 101.1, 101.9];
+let SHORE: f32[40] = [112.9, 110.1, 108.3, 107.9, 108.4, 108.3, 108.8, 109.2, 108.9, 108.6, 106.5, 103.8, 99.3, 95.7, 92.2, 89.5, 87.9, 90.0,
+                      91.7, 93.1, 94.1, 94.5, 94.3, 93.8, 93.1, 92.5, 92.6, 95.0, 99.4, 103.6, 106.9, 110.2, 111.7, 112.7, 113.1,
+                      112.7, 112.1, 112.1, 113.1, 113.9];
 
 fn shore_at(x: f32) -> f32 {
     let f = clamp((x - SHORE_X0) / 5.0, 0.0, 39.0);
@@ -98,10 +100,10 @@ fn shore_at(x: f32) -> f32 {
 // The woods' near edges (PARK_FN's EDGE_L and EDGE_R, kept equal): metres out every 5 m
 // across from their X0.
 let EDGE_L_X0: f32 = -115.0;
-let EDGE_L: f32[20] = [68.4, 69.8, 69.2, 68.8, 68.8, 67.6, 66.6, 65.4, 63.8, 61.6, 59.6, 59.3, 60.4, 61.6, 63.3, 66.7, 71.0, 71.8,
-                       71.8, 73.0];
+let EDGE_L: f32[20] = [80.4, 81.8, 81.2, 80.8, 80.8, 79.6, 78.6, 77.4, 75.8, 73.6, 71.6, 71.3, 72.4, 73.6, 75.3, 78.7, 83.0, 83.8,
+                       83.8, 85.0];
 let EDGE_R_X0: f32     = 30.0;
-let EDGE_R:    f32[18] = [75.8, 76.3, 70.6, 64.3, 63.7, 62.9, 62.2, 62.1, 62.6, 62.6, 62.9, 61.7, 60.6, 59.4, 58.6, 57.6, 56.8, 56.8];
+let EDGE_R:    f32[18] = [87.8, 88.3, 82.6, 76.3, 75.7, 74.9, 74.2, 74.1, 74.6, 74.6, 74.9, 73.7, 72.6, 71.4, 70.6, 69.6, 68.8, 68.8];
 
 fn table_at(t: const f32[:], x0: f32, x: f32) -> f32 {
     let n = t.len;
@@ -117,8 +119,8 @@ fn ground_m(at: float2) -> f32 {
     let shore = shore_at(x);
     let dry = 1.0 - model3d::ease(shore - 14.0, shore - 3.0, out);
     let swell = SWELL_M * (0.6 * sin(x * 0.071 + out * 0.043 + 1.3) + 0.4 * sin(-x * 0.038 + out * 0.083 + 4.1));
-    let right = model3d::ease(52.0, 70.0, out) * model3d::ease(26.0, 42.0, x);
-    let left = model3d::ease(55.0, 72.0, out) * (1.0 - model3d::ease(-26.0, -14.0, x));
+    let right = model3d::ease(64.0, 82.0, out) * model3d::ease(26.0, 42.0, x);
+    let left = model3d::ease(67.0, 84.0, out) * (1.0 - model3d::ease(-26.0, -14.0, x));
     let woods = right * WOODS_RISE.x * (0.75 + 0.25 * sin(x * 0.21 + out * 0.17))
               + left * WOODS_RISE.y * (0.7 + 0.3 * sin(x * 0.19 - out * 0.23));
     return (swell + woods) * open * dry;
@@ -200,12 +202,13 @@ let PARK_TREES: float4[PARK_CARDS] = [
 let CARD_SINK: f32 = 0.03;
 
 // The grove's baked species as the forest's cards cut them (render3d::GroveGpu's, after its
-// bake): each one's bounding sphere in its own frame (xyz centre, w radius) and its height,
-// world units; `on` when baked. The atlas: GROVE_VIEWS views a species across, a species a
-// row (render3d::GROVE_*).
+// bake): each one's local centre & bounding sphere (xyz centre, w radius), its tight ortho
+// tile half-extents (rect: x half_w, y half_h, z half_d), and its height, world units; `on`
+// when baked. The atlas: GROVE_VIEWS views a species across, a species a row (render3d::GROVE_*).
 struct Forest {
     on:      bool                        = false,
     bounds:  float4[trees::PARK_SPECIES] = [float4_0; trees::PARK_SPECIES],
+    rect:    float4[trees::PARK_SPECIES] = [float4_0; trees::PARK_SPECIES],
     heights: f32[trees::PARK_SPECIES]    = [1.0; trees::PARK_SPECIES],
 }
 let FOREST_VIEWS: f32 = 4.0;
@@ -345,29 +348,31 @@ fn bushes(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, f: Fore
 fn bush_card(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, f: Forest&, az: f32, out: f32, tall: f32, sp: i64, r: f32) {
     let metre = surfaces::METRE;
     let b = f.bounds[sp];
+    let rh = f.rect[sp];
     let scale = tall * metre / max(f.heights[sp], 1.0);
     let at = toward(az) * out;
     let ground = LAWN_Y + ground_m(at) * metre;
     let foot = centre + at * metre;
     let side = toward(az + 90.0);
     let mid = foot + side * (b.x * scale);
-    let half = b.w * scale;
+    let half_w = rh.x * scale;
+    let half_h = rh.y * scale;
     let col: f32 = if r < 0.5 { 1.0 } else { 2.0 };
     let flip = fract(r * 7.0) < 0.5;
     let u0 = (col + (if flip { 1.0 } else { 0.0 })) / FOREST_VIEWS;
     let u1 = (col + (if flip { 0.0 } else { 1.0 })) / FOREST_VIEWS;
     let v0 = sp as f32 / trees::PARK_SPECIES;
     let v1 = (sp + 1) as f32 / trees::PARK_SPECIES;
-    let top = ground - BUSH_SINK * tall * metre + b.y * scale + half;
-    let low = top - 2.0 * half;
+    let top = ground - BUSH_SINK * tall * metre + b.y * scale + half_h;
+    let low = top - 2.0 * half_h;
     let cut = max(low, ground);
     let v_cut = v0 + (v1 - v0) * (top - cut) / (top - low);
     let first = verts.len;
     for j in 2 {
         let y = if j == 0 { top } else { cut };
         let v = if j == 0 { v0 } else { v_cut };
-        put(verts, float3 { mid.x - side.x * half, y, mid.y - side.y * half }, float2 { u0, v }, MAT_BUSH);
-        put(verts, float3 { mid.x + side.x * half, y, mid.y + side.y * half }, float2 { u1, v }, MAT_BUSH);
+        put(verts, float3 { mid.x - side.x * half_w, y, mid.y - side.y * half_w }, float2 { u0, v }, MAT_BUSH);
+        put(verts, float3 { mid.x + side.x * half_w, y, mid.y + side.y * half_w }, float2 { u1, v }, MAT_BUSH);
     }
     grid(indices, first, 2, 2);
 }
@@ -425,12 +430,14 @@ fn forest_card(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, f:
                tall: f32, sp: i64, r: f32) {
     let metre = surfaces::METRE;
     let b = f.bounds[sp];
+    let rh = f.rect[sp];
     let scale = tall * metre / max(f.heights[sp], 1.0);
     let foot = centre + toward(az) * (out * metre);
     let rise = ground_m(toward(az) * out) * metre;
     let side = toward(az + 90.0);
     let mid = foot + side * (b.x * scale);
-    let half = b.w * scale;
+    let half_w = rh.x * scale;
+    let half_h = rh.y * scale;
     let col: f32 = if r < 0.5 { 1.0 } else { 2.0 };
     let flip = fract(r * 7.0) < 0.5;
     let u0 = (col + (if flip { 1.0 } else { 0.0 })) / FOREST_VIEWS;
@@ -439,10 +446,10 @@ fn forest_card(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, f:
     let v1 = (sp + 1) as f32 / trees::PARK_SPECIES;
     let first = verts.len;
     for j in 2 {
-        let y = LAWN_Y + rise + b.y * scale + (if j == 0 { half } else { -half });
+        let y = LAWN_Y + rise + b.y * scale + (if j == 0 { half_h } else { -half_h });
         let v = if j == 0 { v0 } else { v1 };
-        put(verts, float3 { mid.x - side.x * half, y, mid.y - side.y * half }, float2 { u0, v }, MAT_FOREST);
-        put(verts, float3 { mid.x + side.x * half, y, mid.y + side.y * half }, float2 { u1, v }, MAT_FOREST);
+        put(verts, float3 { mid.x - side.x * half_w, y, mid.y - side.y * half_w }, float2 { u0, v }, MAT_FOREST);
+        put(verts, float3 { mid.x + side.x * half_w, y, mid.y + side.y * half_w }, float2 { u1, v }, MAT_FOREST);
     }
     grid(indices, first, 2, 2);
 }
@@ -529,62 +536,62 @@ fn put_tree(trees: float4[>..]&, az: f32, out: f32, tall: f32, sp: i64, r: f32) 
 struct GroveTree { az: f32, dist: f32, height: f32, yaw: f32, species: i32, tint: f32 }
 
 // Hero solitary oak across the open sunlit lawn (closest midground focal point, lake behind).
-let SOLITARY_OAK = GroveTree { 6.0, 46.0, 22.0, 0.5, 1, 0.08 };
+let SOLITARY_OAK = GroveTree { 6.0, 58.0, 22.0, 0.5, 1, 0.08 };
 
 let GROVE_COUNT = 45;
 let GROVE_TREES: GroveTree[GROVE_COUNT] = [
-    GroveTree { 47.0, 118.7, 25.0, 0.97, 4, 0.04 },
-    GroveTree { 41.9, 109.7, 27.5, 0.33, 2, 0.07 },
-    GroveTree { 49.8, 108.8, 27.4, 0.87, 3, -0.07 },
-    GroveTree { -45.8, 105.8, 24.3, 0.03, 1, 0.06 },
-    GroveTree { 34.2, 105.7, 26.0, 0.04, 4, -0.05 },
-    GroveTree { -40.1, 103.9, 23.8, 1.21, 4, -0.02 },
-    GroveTree { 29.1, 100.7, 23.3, 1.01, 1, -0.03 },
-    GroveTree { -38.0, 100.3, 23.9, 1.93, 2, -0.05 },
-    GroveTree { -40.1, 100.2, 22.9, 0.56, 0, -0.02 },
-    GroveTree { 36.9, 100.1, 25.5, 0.91, 7, 0.08 },
-    GroveTree { 42.6, 98.8, 24.9, 2.16, 0, 0.04 },
-    GroveTree { 31.5, 97.9, 24.8, 2.00, 0, 0.04 },
-    GroveTree { -36.1, 97.2, 24.6, 0.48, 2, -0.07 },
-    GroveTree { -45.6, 97.2, 24.6, 1.24, 0, 0.03 },
-    GroveTree { 29.9, 96.9, 25.0, 2.19, 7, 0.06 },
-    GroveTree { -34.3, 96.4, 22.6, 0.72, 7, 0.05 },
-    GroveTree { 28.1, 96.3, 23.1, 1.20, 4, -0.03 },
-    GroveTree { -39.6, 95.0, 24.6, 2.14, 2, 0.05 },
-    GroveTree { 26.1, 94.9, 22.7, 0.09, 4, 0.05 },
-    GroveTree { 27.6, 94.0, 23.6, 2.87, 3, 0.06 },
-    GroveTree { -35.0, 92.1, 24.7, 0.29, 4, -0.07 },
-    GroveTree { 45.6, 92.1, 31.0, 1.62, 6, 0.08 },
-    GroveTree { 26.1, 91.7, 24.8, 0.39, 7, -0.00 },
-    GroveTree { 39.3, 91.2, 31.0, 1.40, 4, 0.03 },
-    GroveTree { 24.9, 91.0, 24.7, 2.07, 2, 0.02 },
-    GroveTree { -30.9, 88.9, 24.6, 2.85, 1, -0.00 },
-    GroveTree { -40.5, 88.5, 26.0, 0.32, 4, -0.01 },
-    GroveTree { 25.6, 87.6, 23.1, 2.43, 3, -0.01 },
-    GroveTree { -44.7, 87.3, 26.7, 0.47, 4, 0.03 },
-    GroveTree { 24.0, 87.2, 23.3, 0.27, 7, -0.04 },
-    GroveTree { -27.7, 85.7, 27.4, 2.91, 4, 0.00 },
-    GroveTree { 22.4, 84.5, 23.6, 1.10, 0, -0.01 },
-    GroveTree { 20.9, 84.4, 22.8, 1.13, 4, 0.05 },
-    GroveTree { -33.0, 84.1, 25.7, 2.04, 0, 0.07 },
-    GroveTree { 42.3, 83.9, 27.0, 0.37, 5, 0.07 },
-    GroveTree { 18.0, 82.8, 24.0, 2.22, 0, -0.01 },
-    GroveTree { 20.1, 82.2, 23.4, 2.02, 4, 0.04 },
-    GroveTree { 37.3, 81.4, 27.0, 1.60, 5, 0.08 },
-    GroveTree { 30.4, 80.9, 28.8, 1.35, 0, -0.03 },
-    GroveTree { -38.6, 80.6, 28.7, 1.54, 7, -0.04 },
-    GroveTree { -22.0, 79.6, 26.1, 1.40, 7, -0.00 },
-    GroveTree { -30.5, 79.5, 26.1, 2.45, 3, -0.06 },
-    GroveTree { -26.9, 79.2, 24.9, 2.51, 2, 0.04 },
-    GroveTree { -6.0, 79.0, 18.0, 2.83, 2, -0.01 },
-    GroveTree { -16.9, 77.4, 27.4, 1.45, 7, 0.02 },
+    GroveTree { 43.0, 127.2, 25.0, 0.97, 4, 0.04 },
+    GroveTree { 38.0, 118.9, 27.5, 0.33, 2, 0.07 },
+    GroveTree { 45.3, 116.9, 27.4, 0.87, 3, -0.07 },
+    GroveTree { 30.9, 115.8, 26.0, 0.04, 4, -0.05 },
+    GroveTree { -41.5, 114.5, 24.3, 0.03, 1, 0.06 },
+    GroveTree { -36.2, 113.3, 23.8, 1.21, 4, -0.02 },
+    GroveTree { 26.1, 111.3, 23.3, 1.01, 1, -0.03 },
+    GroveTree { -34.1, 110.0, 23.9, 1.93, 2, -0.05 },
+    GroveTree { 33.1, 109.9, 25.5, 0.91, 7, 0.08 },
+    GroveTree { -36.1, 109.7, 22.9, 0.56, 0, -0.02 },
+    GroveTree { 28.2, 108.3, 24.8, 2.00, 0, 0.04 },
+    GroveTree { 38.3, 107.9, 24.9, 2.16, 0, 0.04 },
+    GroveTree { 26.7, 107.5, 25.0, 2.19, 7, 0.06 },
+    GroveTree { -32.3, 107.1, 24.6, 0.48, 2, -0.07 },
+    GroveTree { 25.1, 107.0, 23.1, 1.20, 4, -0.03 },
+    GroveTree { -30.7, 106.5, 22.6, 0.72, 7, 0.05 },
+    GroveTree { -41.0, 105.9, 24.6, 1.24, 0, 0.03 },
+    GroveTree { 23.2, 105.8, 22.7, 0.09, 4, 0.05 },
+    GroveTree { 24.6, 104.8, 23.6, 2.87, 3, 0.06 },
+    GroveTree { -35.4, 104.5, 24.6, 2.14, 2, 0.05 },
+    GroveTree { 23.2, 102.6, 24.8, 0.39, 7, -0.00 },
+    GroveTree { -31.1, 102.2, 24.7, 0.29, 4, -0.07 },
+    GroveTree { 22.1, 102.0, 24.7, 2.07, 2, 0.02 },
+    GroveTree { 40.7, 100.9, 31.0, 1.62, 6, 0.08 },
+    GroveTree { 35.0, 100.8, 31.0, 1.40, 4, 0.03 },
+    GroveTree { -27.3, 99.4, 24.6, 2.85, 1, -0.00 },
+    GroveTree { 22.6, 98.6, 23.1, 2.43, 3, -0.01 },
+    GroveTree { 21.2, 98.3, 23.3, 0.27, 7, -0.04 },
+    GroveTree { -35.9, 97.9, 26.0, 0.32, 4, -0.01 },
+    GroveTree { -24.4, 96.5, 27.4, 2.91, 4, 0.00 },
+    GroveTree { -39.7, 96.2, 26.7, 0.47, 4, 0.03 },
+    GroveTree { 18.3, 95.7, 22.8, 1.13, 4, 0.05 },
+    GroveTree { 19.7, 95.7, 23.6, 1.10, 0, -0.01 },
+    GroveTree { -29.0, 94.4, 25.7, 2.04, 0, 0.07 },
+    GroveTree { 15.7, 94.3, 24.0, 2.22, 0, -0.01 },
+    GroveTree { 17.6, 93.6, 23.4, 2.02, 4, 0.04 },
+    GroveTree { 37.3, 93.1, 27.0, 0.37, 5, 0.07 },
+    GroveTree { 26.6, 91.5, 28.8, 1.35, 0, -0.03 },
+    GroveTree { 32.7, 91.2, 27.0, 1.60, 5, 0.08 },
+    GroveTree { -5.2, 90.9, 18.0, 2.83, 2, -0.01 },
+    GroveTree { -19.2, 90.8, 26.1, 1.40, 7, -0.00 },
+    GroveTree { -33.8, 90.3, 28.7, 1.54, 7, -0.04 },
+    GroveTree { -23.4, 90.1, 24.9, 2.51, 2, 0.04 },
+    GroveTree { -26.6, 90.0, 26.1, 2.45, 3, -0.06 },
+    GroveTree { -14.7, 89.0, 27.4, 1.45, 7, 0.02 },
 ];
 
 // The woods' trees past GROVE_CARD_M metres, their back rows behind the front rows or the
 // shore, are cards of the view out's forest (forest_cards) rather than impostors: 17 of the
 // 45, which took the outside view from 68 to 59 ms on the Mac (task 134 step 7). They keep
 // their shadows and reflections (PARK_FN's CARD).
-let GROVE_CARD_M: f32 = 95.0;
+let GROVE_CARD_M: f32 = 105.5;
 fn grove_impostor(t: GroveTree) -> bool { t.dist <= GROVE_CARD_M }
 
 // A grove tree's trunk foot in the room's frame (u, y, v).
@@ -602,7 +609,7 @@ let GROUND_MAP_H = 256;
 let GROUND_MAP_X0:     f32 = -140.0;
 let GROUND_MAP_SPAN_X: f32 = 280.0;
 let GROUND_MAP_Y0:     f32 = 0.0;
-let GROUND_MAP_SPAN_Y: f32 = 140.0;
+let GROUND_MAP_SPAN_Y: f32 = 152.0;
 
 fn grounding_map(out: u8[>..]&, grove: bool) {
     let oak_aspect: f32 = 1.49;
