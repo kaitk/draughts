@@ -225,10 +225,9 @@ fn board_pass(own: Own&, g: render3d::Gpu&, target: Texture, size: int2, backdro
             draw_room_group(g, f, surfaces, if h.coat { h.metals_physical } else { h.metals }, render3d::GROUP_METALS, ssao, false);
             if outside && !table_covers {
                 draw_outside(own, g);
+                if render3d::park_cards_drawn(g) { draw_park_cards(own, g); }
                 if render3d::tree_card_in_view(g) { draw_tree_card(own, g); }
             }
-            if render3d::grove_drawn(g) { draw_grove(own, g); }
-            if render3d::bushes_drawn(g) { draw_bushes(own, g); }
             if render3d::oak_drawn(g) { draw_oak(own, g); }
             if render3d::mound_drawn(g) { draw_mound(own, g); }
             if render3d::tree_drawn(g) { draw_tree(own, g); }
@@ -242,10 +241,9 @@ fn board_pass(own: Own&, g: render3d::Gpu&, target: Texture, size: int2, backdro
             draw_room_group(g, f, surfaces, g.room_metals, render3d::GROUP_METALS, ssao, false);
             if outside && !table_covers {
                 draw_outside(own, g);
+                if render3d::park_cards_drawn(g) { draw_park_cards(own, g); }
                 if render3d::tree_card_in_view(g) { draw_tree_card(own, g); }
             }
-            if render3d::grove_drawn(g) { draw_grove(own, g); }
-            if render3d::bushes_drawn(g) { draw_bushes(own, g); }
             if render3d::oak_drawn(g) { draw_oak(own, g); }
             if render3d::mound_drawn(g) { draw_mound(own, g); }
             if render3d::tree_drawn(g) { draw_tree(own, g); }
@@ -589,9 +587,6 @@ fn make_room(own: Own&, g: render3d::Gpu&) {
     g.outside = gfx::pipeline(embed_shader("vert", shaders::VS_SET, shaders::FRAME, shaders::OUTSIDE_VERT),
                               tuned_or(TUNED_OUTSIDE, embed_shader("frag", shaders::FS_SET, shaders::FRAME, shaders::OUTSIDE_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TONE_FN, shaders::OUTSIDE_FRAG, shaders::OUTSIDE_MAIN)),
                               gfx::PipelineDesc { cull: gfx::CULL_NONE, depth_test: true, blend: gfx::BLEND_PREMULTIPLIED });
-    g.outside_bush = gfx::pipeline(embed_shader("vert", shaders::VS_SET, shaders::FRAME, shaders::OUTSIDE_BUSH, shaders::OUTSIDE_VERT),
-                                   tuned_or(TUNED_OUTSIDE, embed_shader("frag", shaders::FS_SET, shaders::FRAME, shaders::OUTSIDE_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TONE_FN, shaders::OUTSIDE_FRAG, shaders::OUTSIDE_MAIN)),
-                                   gfx::PipelineDesc { cull: gfx::CULL_NONE, depth_test: true, blend: gfx::BLEND_PREMULTIPLIED });
     g.outside_mound = gfx::pipeline(embed_shader("vert", shaders::VS_SET, shaders::FRAME, shaders::OUTSIDE_MOUND, shaders::OUTSIDE_VERT),
                                     tuned_or(TUNED_OUTSIDE, embed_shader("frag", shaders::FS_SET, shaders::FRAME, shaders::OUTSIDE_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TONE_FN, shaders::OUTSIDE_FRAG, shaders::OUTSIDE_MAIN)),
                                     gfx::PipelineDesc { cull: gfx::CULL_NONE, depth_test: true, blend: gfx::BLEND_PREMULTIPLIED });
@@ -737,6 +732,7 @@ fn planar_pass(own: Own&, g: render3d::Gpu&, size: int2, clip: render3d::Frame, 
     if render3d::outside_shown(g) {
         g.frame = plain;
         draw_outside(own, g, true);
+        if render3d::park_cards_drawn(g) { draw_park_cards(own, g, true); }
         if render3d::tree_card_in_mirror(g) { draw_tree_card(own, g, true); }
         g.frame = clip;
     }
@@ -1190,9 +1186,6 @@ fn make_hdr(own: Own&, g: render3d::Gpu&) {
     h.outside = gfx::pipeline(embed_shader("vert", shaders::VS_SET, shaders::FRAME, shaders::OUTSIDE_VERT),
                               tuned_or(TUNED_OUTSIDE_HDR, embed_shader("frag", shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::OUTSIDE_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TONE_FN, shaders::OUTSIDE_FRAG, shaders::OUTSIDE_MAIN)),
                               gfx::PipelineDesc { cull: gfx::CULL_NONE, depth_test: true, blend: gfx::BLEND_PREMULTIPLIED });
-    h.outside_bush = gfx::pipeline(embed_shader("vert", shaders::VS_SET, shaders::FRAME, shaders::OUTSIDE_BUSH, shaders::OUTSIDE_VERT),
-                                   tuned_or(TUNED_OUTSIDE_HDR, embed_shader("frag", shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::OUTSIDE_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TONE_FN, shaders::OUTSIDE_FRAG, shaders::OUTSIDE_MAIN)),
-                                   gfx::PipelineDesc { cull: gfx::CULL_NONE, depth_test: true, blend: gfx::BLEND_PREMULTIPLIED });
     h.outside_mound = gfx::pipeline(embed_shader("vert", shaders::VS_SET, shaders::FRAME, shaders::OUTSIDE_MOUND, shaders::OUTSIDE_VERT),
                                     tuned_or(TUNED_OUTSIDE_HDR, embed_shader("frag", shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::OUTSIDE_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TONE_FN, shaders::OUTSIDE_FRAG, shaders::OUTSIDE_MAIN)),
                                     gfx::PipelineDesc { cull: gfx::CULL_NONE, depth_test: true, blend: gfx::BLEND_PREMULTIPLIED });
@@ -1683,30 +1676,6 @@ fn draw_oak(own: Own&, g: render3d::Gpu&) {
     }
 }
 
-// The bushes at the woods' edges (view_out::bushes), after the woods' impostors so they stand
-// in front of them, behind the room (OUTSIDE_BUSH).
-fn draw_bushes(own: Own&, g: render3d::Gpu&) {
-    gfx::bind(if g.hdr { g.hdr_pipes.outside_bush } else { g.outside_bush });
-    gfx::bind_texture(gfx::FRAGMENT, 0, g.outside_band, g.linear);
-    gfx::bind_texture(gfx::FRAGMENT, 1, g.grove.alb, g.linear);
-    gfx::bind_texture(gfx::FRAGMENT, 2, render3d::tree_or_stand_in(g), g.linear);
-    let ps = g.park_sun;
-    let stand_in = render3d::tree_or_stand_in(g);
-    gfx::bind_texture(gfx::FRAGMENT, 3, g.park_grass, g.aniso);
-    gfx::bind_texture(gfx::FRAGMENT, 4, g.park_leaf, g.aniso);
-    gfx::bind_texture(gfx::FRAGMENT, 5, g.park_nrm, g.aniso);
-    gfx::bind_texture(gfx::FRAGMENT, 6, if ps.tiles.id != 0 { ps.tiles } else { stand_in }, g.linear);
-    gfx::bind_texture(gfx::FRAGMENT, 7, if ps.map.id != 0 { ps.map } else { stand_in }, g.linear);
-    gfx::bind_texture(gfx::FRAGMENT, 8, if g.park_grounding.id != 0 { g.park_grounding } else { stand_in }, g.planar_sampler);
-    gfx::bind_texture(gfx::FRAGMENT, 9, if ps.refl.id != 0 { ps.refl } else { stand_in }, g.planar_sampler);
-    gfx::uniforms(gfx::VERTEX, 0, g.frame);
-    gfx::uniforms(gfx::FRAGMENT, 0, g.frame);
-    gfx::uniforms(gfx::FRAGMENT, 1, render3d::outside_block(g, false));
-    gfx::bind_vertex_buffer(g.outside_vb);
-    gfx::bind_index_buffer(g.outside_ib, 4);
-    gfx::draw_indexed(view_out::bush_count, 1, view_out::bush_first, 0, 0);
-}
-
 // The lawn's mound round the solitary oak's roots (view_out::oak_mound) drawn again after the
 // oak, its depth the oak's (OUTSIDE_MOUND), so its front hides the trunk's foot and the trunk
 // hides its back.
@@ -1827,16 +1796,21 @@ fn draw_tree_card(own: Own&, g: render3d::Gpu&, in_mirror: bool = false) {
 // Midground grove impostor bake (task 113 / 134): grows 4 park species (maple, oak, lime,
 // birch) and renders each from 4x3 ortho views over the room's angles (yaw ±25°, pitch
 // -30°..+5°) into two 2048x1536 RGBA8 atlases (albedo+coverage, normal+ao+depth).
+// Pre-lit multi-azimuth park card bake (task 137 step 3): grows trees::PARK_SPECIES park
+// species, lights them with the real 3D tree lighting along the park sun across 4 azimuth
+// sectors (-42°, -14°, +14°, +42°), and box-filters 2x supersampled views into a single
+// linear HDR RGBA16F atlas with mipmaps.
 fn make_grove(own: Own&, g: render3d::Gpu&) {
     let gr .= g.grove;
     let sun = render3d::park_sun_dir(g);
     let sun_moved = length(sun - g.park_sun.species_for) > 1e-4;
-    guard gr.alb.id == 0 || gr.season != render3d::grove_season || (sun_moved && !g.bake_held) else { return; }
+    let light_moved = !render3d::same4(render3d::tree_light, gr.light_for);
+    guard gr.alb.id == 0 || gr.season != render3d::grove_season || ((sun_moved || light_moved) && !g.bake_held) else { return; }
     if gr.alb.id != 0 {
         gfx::release(gr.alb);
-        gfx::release(gr.nd);
     }
     gr.season = render3d::grove_season;
+    gr.light_for = render3d::tree_light;
     gr.bakes++;
     let t0 = clock();
     if gr.nearest.id == 0 { gr.nearest = gfx::sampler(gfx::NEAREST, gfx::CLAMP); }
@@ -1850,55 +1824,35 @@ fn make_grove(own: Own&, g: render3d::Gpu&) {
                                      embed_shader("frag", shaders::FS_SET, shaders::GROVE_BAKE_HEAD, shaders::GROVE_LEAF_BAKE_FRAG), solid);
         gr.bake_down = gfx::pipeline(embed_shader("vert", shaders::FULL_VERT),
                                      embed_shader("frag", shaders::FS_SET, shaders::GROVE_BAKE_HEAD, shaders::GROVE_DOWN_FRAG), gfx::PipelineDesc { cull: gfx::CULL_NONE });
-        let box_vs = embed_shader("vert", shaders::VS_SET, shaders::FRAME, shaders::GROVE_HEAD, shaders::GROVE_VERT);
-        // Back faces of the bounding box so the camera never clips inside a near tree;
-        // depth_test true / depth_write false so Early-Z culls behind room & foreground maple,
-        // premultiplied alpha for smooth antialiased foliage edges.
-        let back = gfx::PipelineDesc { cull: gfx::CULL_FRONT, depth_test: true, depth_write: false, blend: gfx::BLEND_PREMULTIPLIED };
-        gr.draw = gfx::pipeline(box_vs, embed_shader("frag", shaders::FS_SET, shaders::FRAME, shaders::GROVE_HEAD, shaders::TONE_FN,
-                                                     shaders::GROVE_FRAG), back);
-        gr.hdr_draw = gfx::pipeline(box_vs, embed_shader("frag", shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::GROVE_HEAD,
-                                                         shaders::TONE_FN, shaders::GROVE_FRAG), back);
-    }
-    if gr.box_vb.id == 0 {
-        let verts: float3[8] = [
-            float3 { -1.0, -1.0, -1.0 }, float3 { 1.0, -1.0, -1.0 }, float3 { 1.0, 1.0, -1.0 }, float3 { -1.0, 1.0, -1.0 },
-            float3 { -1.0, -1.0, 1.0 }, float3 { 1.0, -1.0, 1.0 }, float3 { 1.0, 1.0, 1.0 }, float3 { -1.0, 1.0, 1.0 },
-        ];
-        let inds: u32[36] = [
-            0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7,
-            0, 1, 5, 0, 5, 4, 2, 3, 7, 2, 7, 6,
-            0, 4, 7, 0, 7, 3, 1, 2, 6, 1, 6, 5,
-        ];
-        gr.box_vb = gfx::vertex_buffer(bytes_of(verts));
-        gr.box_ib = gfx::index_buffer(bytes_of(inds));
+        let card_vs = embed_shader("vert", shaders::VS_SET, shaders::FRAME, shaders::PARK_CARD_VERT);
+        let card_desc = gfx::PipelineDesc { cull: gfx::CULL_NONE, depth_test: true, depth_write: false, blend: gfx::BLEND_PREMULTIPLIED };
+        gr.draw = gfx::pipeline(card_vs, embed_shader("frag", shaders::FS_SET, shaders::FRAME, shaders::TONE_FN, shaders::PARK_CARD_FRAG), card_desc);
+        gr.hdr_draw = gfx::pipeline(card_vs, embed_shader("frag", shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::TONE_FN, shaders::PARK_CARD_FRAG), card_desc);
     }
     let w = render3d::GROVE_W;
     let h = render3d::GROVE_H;
-    gr.alb = gfx::texture(gfx::TextureDesc { format: gfx::RGBA8, usage: gfx::COLOR_TARGET | gfx::SAMPLED, width: w as i32,
+    gr.alb = gfx::texture(gfx::TextureDesc { format: gfx::RGBA16F, usage: gfx::COLOR_TARGET | gfx::SAMPLED, width: w as i32,
                                              height: h as i32, mips: 5 });
-    gr.nd = gfx::render_target(w as i32, h as i32, gfx::RGBA8);
-    // A view drawn GROVE_SS times as fine, then box-filtered into its tile.
+    // A view drawn GROVE_SS times as fine in linear HDR RGBA16F, then box-filtered into its tile.
     let fine = (render3d::GROVE_TILE * render3d::GROVE_SS) as i32;
-    let fine_alb = gfx::render_target(fine, fine, gfx::RGBA8);
-    let fine_nd = gfx::render_target(fine, fine, gfx::RGBA8);
+    let fine_lit = gfx::render_target(fine, fine, gfx::RGBA16F);
     let depth = gfx::texture(gfx::TextureDesc { format: gfx::DEPTH16, usage: gfx::DEPTH_TARGET, width: fine, height: fine });
     let ps .= g.park_sun;
     park_sun_tiles(own, g);
     ps.species_for = sun;
     let sun_x, sun_y = render3d::sun_view_axes(sun);
+    let tb = render3d::tree_block(g, 1);
+    let bake_sun = float4 { sun.x, sun.y, sun.z, tb.tint.w };
 
-    // Clear both atlases once before baking the species.
+    // Clear the pre-lit atlas once before baking the species.
     var clear_pass = gfx::PassDesc { color_value: float4_0 };
     clear_pass.color[0] = gr.alb;
-    clear_pass.color[1] = gr.nd;
     gfx::begin_pass(clear_pass);
     gfx::end_pass();
 
     let seeds: f32[trees::PARK_SPECIES] = [17.0, 29.0, 43.0, 61.0, 23.0, 37.0, 53.0, 71.0];
     let v = render3d::tree_view_of(g);
     let sight = trees::Sight { .. };
-    let sun_dir = trees::toward_sun(v);
     for sp in trees::PARK_SPECIES {
         let whole = trees::park_in_season(trees::park_whole(sp, seeds[sp]), sp, render3d::grove_season);
         var verts:   trees::WoodVertex[>..] = [];
@@ -1912,9 +1866,10 @@ fn make_grove(own: Own&, g: render3d::Gpu&) {
             if sp == trees::PARK_SPRUCE { trees::grow_spruce(t, whole.height, seeds[sp]); }
             else { trees::grow_whole(t, whole, v, sight, false); }
             let grid = trees::crown_grid(t, density);
-            made = trees::wood_mesh(t, density, grid, sun_dir, verts, indices, trees::WoodShape { .. });
+            // Trace Beer-Lambert sun transmission along the true park-frame sun vector.
+            made = trees::wood_mesh(t, density, grid, sun, verts, indices, trees::WoodShape { .. });
             trees::leaf_shapes(cards);
-            leaf_count = trees::leaf_cards(t, density, grid, sun_dir, cards, cards.len);
+            leaf_count = trees::leaf_cards(t, density, grid, sun, cards, cards.len);
         }
         var bmin = float3 { 1e9, 1e9, 1e9 };
         var bmax = float3 { -1e9, -1e9, -1e9 };
@@ -1934,16 +1889,15 @@ fn make_grove(own: Own&, g: render3d::Gpu&) {
         let c0 = float3 { 0.5 * (bmin.x + bmax.x), 0.5 * (bmin.y + bmax.y), 0.5 * (bmin.z + bmax.z) };
         let half = float3 { 0.5 * (bmax.x - bmin.x), 0.5 * (bmax.y - bmin.y), 0.5 * (bmax.z - bmin.z) };
         let rad = max(length(half) * 1.02, 1.0);
-        // Tight per-species orthographic half-extents across the GROVE_VIEWS camera angles
-        // so tall/narrow species (spruce, lime) fill their 512x512 tiles instead of wasting
-        // 50-70% of texels on empty bounding-sphere margins.
+        // Tight per-species orthographic half-extents across the 4 park azimuth sectors
+        // (-42°, -14°, +14°, +42°) so tall/narrow species fill their 512x512 tiles.
         let pitch = radians(render3d::GROVE_PITCH);
         var half_u: f32 = 1.0;
         var half_v: f32 = 1.0;
         var half_d: f32 = 1.0;
         for ix in render3d::GROVE_VIEWS {
-            let yaw = radians(-render3d::GROVE_YAW + 2.0 * render3d::GROVE_YAW * (ix as f32) / ((render3d::GROVE_VIEWS - 1) as f32));
-            let d = float3 { sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch) };
+            let az = radians(view_out::GROVE_SECTORS[ix]);
+            let d = float3 { -sin(az) * cos(pitch), sin(pitch), cos(az) * cos(pitch) };
             let x_ax = normalize(cross(float3 { 0.0, 1.0, 0.0 }, d));
             let y_ax = cross(d, x_ax);
             half_u = max(half_u, abs(x_ax.x) * half.x + abs(x_ax.y) * half.y + abs(x_ax.z) * half.z);
@@ -1963,20 +1917,21 @@ fn make_grove(own: Own&, g: render3d::Gpu&) {
 
         let tile = render3d::GROVE_TILE;
         for ix in render3d::GROVE_VIEWS {
-            let yaw = radians(-render3d::GROVE_YAW + 2.0 * render3d::GROVE_YAW * (ix as f32) / ((render3d::GROVE_VIEWS - 1) as f32));
-            let d = float3 { sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch) };
+            let az = radians(view_out::GROVE_SECTORS[ix]);
+            let d = float3 { -sin(az) * cos(pitch), sin(pitch), cos(az) * cos(pitch) };
             let x_ax = normalize(cross(float3 { 0.0, 1.0, 0.0 }, d));
             let y_ax = cross(d, x_ax);
             let blk = render3d::GroveBakeBlock {
                 center_r: float4 { c0.x, c0.y, c0.z, rad },
                 d:        float4 { d.x, d.y, d.z, sp as f32 },
                 x:        float4 { x_ax.x, x_ax.y, x_ax.z, fine as f32 },
-                y:        float4 { y_ax.x, y_ax.y, y_ax.z, 0.0 },
+                y:        float4 { y_ax.x, y_ax.y, y_ax.z, render3d::tree_shade },
                 half:     float4 { half_u, half_v, half_d, 0.0 },
+                sun:      bake_sun,
+                light:    tb.light,
             };
             var pass = gfx::PassDesc { depth: depth, color_value: float4_0 };
-            pass.color[0] = fine_alb;
-            pass.color[1] = fine_nd;
+            pass.color[0] = fine_lit;
             gfx::begin_pass(pass);
             if made.tube_indices > 0 {
                 gfx::bind(gr.bake_wood);
@@ -2004,34 +1959,34 @@ fn make_grove(own: Own&, g: render3d::Gpu&) {
                 gfx::draw_instanced(6, leaf_count);
             }
             gfx::end_pass();
-            // Into the view's tile.
+            // Box-filter the fine pre-lit view into its atlas tile.
             let vx = ix * tile;
             let vy = sp * tile;
             var down = gfx::PassDesc { clear_color: false };
             down.color[0] = gr.alb;
-            down.color[1] = gr.nd;
             gfx::begin_pass(down);
             gfx::bind(gr.bake_down);
-            gfx::bind_texture(gfx::FRAGMENT, 0, fine_alb, gr.nearest);
-            gfx::bind_texture(gfx::FRAGMENT, 1, fine_nd, gr.nearest);
-            let dblk = render3d::GroveBakeBlock { float4 { vx as f32, vy as f32, render3d::GROVE_SS as f32, 0.0 }, float4_0, float4_0, float4_0, float4_0 };
+            gfx::bind_texture(gfx::FRAGMENT, 0, fine_lit, gr.nearest);
+            let dblk = render3d::GroveBakeBlock { float4 { vx as f32, vy as f32, render3d::GROVE_SS as f32, 0.0 }, float4_0, float4_0, float4_0, float4_0, float4_0, float4_0 };
             gfx::uniforms(gfx::FRAGMENT, 0, dblk);
             gfx::viewport(vx as f32, vy as f32, tile as f32, tile as f32);
             gfx::scissor(vx, vy, tile, tile);
             gfx::draw(3);
             gfx::end_pass();
         }
-        // As the sun sees it, unturned (the bake's frame is the park's for a tree straight
-        // out), into its tile of the park's sun map.
+        // As the sun sees it, unturned (the bake's frame is the park's), into its tile of the
+        // park's sun map (half.w = 1.0 writes depth + coverage).
         let sun_blk = render3d::GroveBakeBlock {
             center_r: float4 { c0.x, c0.y, c0.z, rad },
             d:        float4 { sun.x, sun.y, sun.z, sp as f32 },
             x:        float4 { sun_x.x, sun_x.y, sun_x.z, fine as f32 },
-            y:        float4 { sun_y.x, sun_y.y, sun_y.z, 0.0 },
-            half:     float4 { rad, rad, rad, 0.0 },
+            y:        float4 { sun_y.x, sun_y.y, sun_y.z, 1.0 },
+            half:     float4 { rad, rad, rad, 1.0 },
+            sun:      bake_sun,
+            light:    tb.light,
         };
         let lv = render3d::TreeLeaves { leaves_sb, leaf_count, g.tree.leaf_shape, g.tree.leaf_marks };
-        sun_tile(own, g, sun_blk, wood_vb, wood_ib, made, lv, fine_alb, fine_nd, depth, sp);
+        sun_tile(own, g, sun_blk, wood_vb, wood_ib, made, lv, fine_lit, depth, sp);
         gfx::flush();
         gfx::release(wood_vb);
         gfx::release(wood_ib);
@@ -2039,10 +1994,9 @@ fn make_grove(own: Own&, g: render3d::Gpu&) {
     }
     gfx::generate_mips(gr.alb);
     gfx::release(depth);
-    gfx::release(fine_alb);
-    gfx::release(fine_nd);
+    gfx::release(fine_lit);
     gr.bake_ms = (clock() - t0) * 1000.0;
-    print("the park grove baked in ", gr.bake_ms, " ms (", trees::PARK_SPECIES, " species in season ", gr.season, ", ", w, "x", h, ")");
+    print("the park grove baked in ", gr.bake_ms, " ms (", trees::PARK_SPECIES, " species in season ", gr.season, ", ", w, "x", h, " RGBA16F)");
 }
 
 // The park's sun map's tiles (render3d::ParkSunGpu), made the first time.
@@ -2064,14 +2018,13 @@ fn park_sun_tiles(own: Own&, g: render3d::Gpu&) {
 }
 
 // A tree's wood (`made` its counts in wood_vb and wood_ib) and leaves drawn along the sun by
-// the grove's bake pipelines (`blk` its view: the frame, the sun, its right and up) into the
-// fine targets, then its coverage box-filtered into tile `tile` of the park's sun map's tiles.
+// the grove's bake pipelines (`blk` its view with half.w = 1.0) into `fine_lit`, then its
+// coverage and nearest depth box-filtered into tile `tile` of the park's sun map's tiles.
 fn sun_tile(own: Own&, g: render3d::Gpu&, blk: render3d::GroveBakeBlock, wood_vb: Buffer, wood_ib: Buffer, made: trees::WoodMesh,
-            lv: render3d::TreeLeaves, fine_alb: Texture, fine_nd: Texture, depth: Texture, tile: i64) {
+            lv: render3d::TreeLeaves, fine_lit: Texture, depth: Texture, tile: i64) {
     let gr = g.grove;
     var pass = gfx::PassDesc { depth: depth, color_value: float4_0 };
-    pass.color[0] = fine_alb;
-    pass.color[1] = fine_nd;
+    pass.color[0] = fine_lit;
     gfx::begin_pass(pass);
     if made.tube_indices > 0 {
         gfx::bind(gr.bake_wood);
@@ -2106,9 +2059,8 @@ fn sun_tile(own: Own&, g: render3d::Gpu&, blk: render3d::GroveBakeBlock, wood_vb
     down.color[0] = g.park_sun.tiles;
     gfx::begin_pass(down);
     gfx::bind(g.park_sun.down);
-    gfx::bind_texture(gfx::FRAGMENT, 0, fine_alb, gr.nearest);
-    gfx::bind_texture(gfx::FRAGMENT, 1, fine_nd, gr.nearest);
-    let dblk = render3d::GroveBakeBlock { float4 { vx as f32, vy as f32, render3d::GROVE_SS as f32, 0.0 }, float4_0, float4_0, float4_0, float4_0 };
+    gfx::bind_texture(gfx::FRAGMENT, 0, fine_lit, gr.nearest);
+    let dblk = render3d::GroveBakeBlock { float4 { vx as f32, vy as f32, render3d::GROVE_SS as f32, 0.0 }, float4_0, float4_0, float4_0, float4_0, float4_0, float4_0 };
     gfx::uniforms(gfx::FRAGMENT, 0, dblk);
     gfx::viewport(vx as f32, vy as f32, ts as f32, ts as f32);
     gfx::scissor(vx, vy, ts, ts);
@@ -2120,7 +2072,7 @@ fn sun_tile(own: Own&, g: render3d::Gpu&, blk: render3d::GroveBakeBlock, wood_vb
 // along the sun into its tile: the park's frame's sun and axes flipped into the tree's
 // (render3d::tree_park_offset). Its tile's centre in the park's frame and half size, metres.
 fn drawn_sun_tile(own: Own&, g: render3d::Gpu&, origin: float3, bounds: float4, wood_vb: Buffer, wood_ib: Buffer, made: trees::WoodMesh,
-                  lv: render3d::TreeLeaves, fine_alb: Texture, fine_nd: Texture, depth: Texture, tile: i64) -> float4 {
+                  lv: render3d::TreeLeaves, fine_lit: Texture, depth: Texture, tile: i64) -> float4 {
     let sun = render3d::park_sun_dir(g);
     let sx, sy = render3d::sun_view_axes(sun);
     let fine = (render3d::SUN_TILE * render3d::GROVE_SS) as f32;
@@ -2128,10 +2080,12 @@ fn drawn_sun_tile(own: Own&, g: render3d::Gpu&, origin: float3, bounds: float4, 
         center_r: float4 { bounds.x, bounds.y, bounds.z, bounds.w },
         d:        float4 { sun.x, sun.y, -sun.z, 0.0 },
         x:        float4 { sx.x, sx.y, -sx.z, fine },
-        y:        float4 { sy.x, sy.y, -sy.z, 0.0 },
-        half:     float4 { bounds.w, bounds.w, bounds.w, 0.0 },
+        y:        float4 { sy.x, sy.y, -sy.z, 1.0 },
+        half:     float4 { bounds.w, bounds.w, bounds.w, 1.0 },
+        sun:      float4_0,
+        light:    float4_0,
     };
-    sun_tile(own, g, blk, wood_vb, wood_ib, made, lv, fine_alb, fine_nd, depth, tile);
+    sun_tile(own, g, blk, wood_vb, wood_ib, made, lv, fine_lit, depth, tile);
     let k = render3d::tree_park_offset(g, origin);
     let m = surfaces::METRE;
     return float4 { (bounds.x - k.x) / m, (bounds.y - k.y) / m, -(bounds.z - k.z) / m, bounds.w / m };
@@ -2150,8 +2104,7 @@ fn make_park_sun(own: Own&, g: render3d::Gpu&) {
     ps.made_for = key;
     let t0 = clock();
     let fine = (render3d::SUN_TILE * render3d::GROVE_SS) as i32;
-    let fine_alb = gfx::render_target(fine, fine, gfx::RGBA8);
-    let fine_nd = gfx::render_target(fine, fine, gfx::RGBA8);
+    let fine_lit = gfx::render_target(fine, fine, gfx::RGBA16F);
     let depth = gfx::texture(gfx::TextureDesc { format: gfx::DEPTH16, usage: gfx::DEPTH_TARGET, width: fine, height: fine });
     ps.maple = float4_0;
     ps.oak = float4_0;
@@ -2159,20 +2112,19 @@ fn make_park_sun(own: Own&, g: render3d::Gpu&) {
     if t.wood_vb.id != 0 {
         let made = trees::WoodMesh { t.tube_count, t.ribbon_first, t.ribbon_count, 0 };
         let lv = render3d::TreeLeaves { t.leaves, t.leaf_count, t.leaf_shape, t.leaf_marks };
-        ps.maple = drawn_sun_tile(own, g, rooms::tree_origin(g.room), t.bounds, t.wood_vb, t.wood_ib, made, lv, fine_alb, fine_nd, depth,
+        ps.maple = drawn_sun_tile(own, g, rooms::tree_origin(g.room), t.bounds, t.wood_vb, t.wood_ib, made, lv, fine_lit, depth,
                                   render3d::SUN_MAPLE_TILE);
     }
     let oak = g.oak;
     if render3d::oak_drawn(g) {
         let made = trees::WoodMesh { oak.tube_count, oak.ribbon_first, oak.ribbon_count, 0 };
         let lv = render3d::TreeLeaves { oak.leaves, oak.leaf_count, t.leaf_shape, t.leaf_marks };
-        ps.oak = drawn_sun_tile(own, g, render3d::oak_origin(), oak.bounds, oak.wood_vb, oak.wood_ib, made, lv, fine_alb, fine_nd, depth,
+        ps.oak = drawn_sun_tile(own, g, render3d::oak_origin(), oak.bounds, oak.wood_vb, oak.wood_ib, made, lv, fine_lit, depth,
                                 render3d::SUN_OAK_TILE);
     }
     gfx::generate_mips(ps.tiles);
     gfx::flush();
-    gfx::release(fine_alb);
-    gfx::release(fine_nd);
+    gfx::release(fine_lit);
     gfx::release(depth);
     // The map over every tree it casts.
     var list: float4[>..] = [];
@@ -2204,7 +2156,7 @@ fn make_park_sun(own: Own&, g: render3d::Gpu&) {
     gfx::bind_storage_buffer(gfx::VERTEX, 0, trees_sb);
     gfx::bind_texture(gfx::FRAGMENT, 0, ps.tiles, g.linear);
     let blk = render3d::GroveBakeBlock { float4 { u0, v0, 1.0 / (u1 - u0), 1.0 / (v1 - v0) }, float4 { sun.x, sun.y, sun.z, 0.0 },
-                                         float4 { sx.x, sx.y, sx.z, 0.0 }, float4 { sy.x, sy.y, sy.z, 0.0 }, float4_0 };
+                                         float4 { sx.x, sx.y, sx.z, 0.0 }, float4 { sy.x, sy.y, sy.z, 0.0 }, float4_0, float4_0, float4_0 };
     gfx::uniforms(gfx::VERTEX, 0, blk);
     gfx::uniforms(gfx::FRAGMENT, 0, blk);
     gfx::draw_instanced(6, n);
@@ -2232,41 +2184,19 @@ fn make_park_sun(own: Own&, g: render3d::Gpu&) {
     print("the park's sun map made in ", ps.ms, " ms (", n, " trees over ", u1 - u0, " x ", v1 - v0, " m along the sun; sun ", sun.x, " ", sun.y, " ", sun.z, "; maple ", ps.maple.x, " ", ps.maple.y, " ", ps.maple.z, " r ", ps.maple.w, "; oak ", ps.oak.x, " ", ps.oak.y, " ", ps.oak.z, " r ", ps.oak.w, ")");
 }
 
-// Draws the midground grove impostors sorted back-to-front by distance from eye.
-fn draw_grove(own: Own&, g: render3d::Gpu&, in_mirror: bool = false) {
+// Draws all pre-lit park cards (horizon strip, field copses, far-shore forest, all 45 grove
+// trees, and edge bushes) in one sorted back-to-front indexed draw call (1 fetch per pixel).
+fn draw_park_cards(own: Own&, g: render3d::Gpu&, in_mirror: bool = false) {
     let gr = g.grove;
-    var order: i64[view_out::GROVE_COUNT] = [0; view_out::GROVE_COUNT];
-    var dists: f32[view_out::GROVE_COUNT] = [0.0; view_out::GROVE_COUNT];
-    for i in view_out::GROVE_COUNT {
-        order[i] = i;
-        dists[i] = render3d::grove_dist2(g, i);
-    }
-    for i in 1..view_out::GROVE_COUNT {
-        let idx = order[i];
-        let d = dists[i];
-        var j = i;
-        while j > 0 && dists[j - 1] < d {
-            order[j] = order[j - 1];
-            dists[j] = dists[j - 1];
-            j--;
-        }
-        order[j] = idx;
-        dists[j] = d;
-    }
+    let ob = render3d::outside_block(g, in_mirror);
     gfx::bind(if g.hdr && !in_mirror { gr.hdr_draw } else { gr.draw });
     gfx::bind_texture(gfx::FRAGMENT, 0, gr.alb, g.linear);
-    gfx::bind_texture(gfx::FRAGMENT, 1, gr.nd, gr.nearest);
     gfx::uniforms(gfx::VERTEX, 0, g.frame);
     gfx::uniforms(gfx::FRAGMENT, 0, g.frame);
-    gfx::bind_vertex_buffer(gr.box_vb);
-    gfx::bind_index_buffer(gr.box_ib, 4);
-    for i in view_out::GROVE_COUNT {
-        guard view_out::grove_impostor(view_out::GROVE_TREES[order[i]]) else { continue; }
-        let blk = render3d::grove_draw_block(g, order[i], in_mirror);
-        gfx::uniforms(gfx::VERTEX, 1, blk);
-        gfx::uniforms(gfx::FRAGMENT, 1, blk);
-        gfx::draw_indexed(36);
-    }
+    gfx::uniforms(gfx::FRAGMENT, 1, float4 { ob.exposure.x, ob.exposure.z, 0.0, 0.0 });
+    gfx::bind_vertex_buffer(g.outside_vb);
+    gfx::bind_index_buffer(g.outside_ib, 4);
+    gfx::draw_indexed(view_out::cards_count, 1, view_out::cards_first, 0, 0);
 }
 
 // The dust in the sunbeam over the open pass's target, added, hidden by what stands

@@ -663,10 +663,12 @@ let TREE_LEAF_FRAG = """
     }
     """;
 
-// Midground grove impostor bake (task 113 / 134): renders each park species from 4x3 ortho
-// views into two RGBA8 atlases: location 0 = linear albedo + coverage, location 1 =
-// octahedral normal (rg) + bark/leaf flag & crown occlusion (b: 0..0.5 bark, 0.5..1 leaf)
-// + linear depth (a: 0 front at +R, 1 back at -R).
+// Pre-lit multi-azimuth park card bake (task 137 step 3): renders each park species from
+// 4 park azimuth sectors (-42°, -14°, +14°, +42°) with real 3D tree lighting (sun diffuse +
+// crown_grid Beer-Lambert sun transmission, sky fill + crown_grid sky AO, cylindrical shaded
+// trunks with bark relief and canopy shadows, two-sided leaf backlighting + HG lobe) at 2x
+// supersampling into a single linear HDR RGBA16F atlas with mipmaps. When bake_half.w > 0.5
+// (sun_tile), writes depth along the sun into r and coverage into a for the park sun map.
 // The grove's bake of the twigs (GROVE_WOOD_BAKE_VERT and FRAG): ribbons turned to face the
 // view, at least GROVE_TWIG texels wide.
 let GROVE_RIBBON = "#define GROVE_RIBBON 1\n";
@@ -674,10 +676,12 @@ let GROVE_RIBBON = "#define GROVE_RIBBON 1\n";
 let GROVE_BAKE_HEAD = """
     layout(set = FRAME_SET, binding = 0) uniform GroveBake {
         vec4 bake_center_r; // xyz local centre, w sphere radius R (for sun tiles)
-        vec4 bake_d;        // xyz view direction (toward camera), w species index
+        vec4 bake_d;        // xyz view direction (toward camera in park frame), w species index
         vec4 bake_x;        // xyz right axis, w fine tile width (px)
-        vec4 bake_y;        // xyz up axis
-        vec4 bake_half;     // xyz tight ortho half-extents (half_u, half_v, half_d), w unused
+        vec4 bake_y;        // xyz up axis, w shade power (tree_shade)
+        vec4 bake_half;     // xyz tight ortho half-extents (half_u, half_v, half_d), w > 0.5 for sun tile
+        vec4 bake_sun;      // xyz sun direction in park frame, w sun-reddening in crown shade
+        vec4 bake_light;    // x sun, y sky, z leaf transmittance, w HG forward-lobe share
     };
     """;
 
@@ -692,6 +696,7 @@ let GROVE_WOOD_BAKE_VERT = """
     layout(location = 2) out vec2 v_ao;
     layout(location = 3) out vec2 v_uv;
     layout(location = 4) out vec2 v_hr;
+    layout(location = 5) out vec3 v_along;
     void main() {
         vec3 H = bake_half.xyz;
     #ifdef GROVE_RIBBON
@@ -705,6 +710,7 @@ let GROVE_WOOD_BAKE_VERT = """
         vec3 p = a_pos;
         v_normal = normalize(a_normal);
     #endif
+        v_along = normalize(a_along);
         // Real crown sun transmission (a_light.x) and crown sky AO (a_light.y); a_light.z is branch radius.
         v_ao = clamp(a_light.xy, 0.0, 1.0);
         vec3 q = p - bake_center_r.xyz;
@@ -726,14 +732,10 @@ let GROVE_WOOD_BAKE_FRAG = """
     layout(location = 2) in vec2 v_ao;
     layout(location = 3) in vec2 v_uv;
     layout(location = 4) in vec2 v_hr;
-    layout(location = 0) out vec4 out_alb;
-    layout(location = 1) out vec4 out_nd;
-    vec2 oct_enc(vec3 n) {
-        n /= (abs(n.x) + abs(n.y) + abs(n.z) + 1e-6);
-        vec2 p = n.xz;
-        if (n.y < 0.0) p = (1.0 - abs(p.yx)) * vec2(p.x >= 0.0 ? 1.0 : -1.0, p.y >= 0.0 ? 1.0 : -1.0);
-        return p * 0.5 + 0.5;
-    }
+    layout(location = 5) in vec3 v_along;
+    layout(location = 0) out vec4 out_lit;
+    const vec3 GROVE_SKY = vec3(0.526, 0.601, 0.716);
+    const vec3 GROVE_GROUND = vec3(0.17, 0.12, 0.02);
     float bark_hash(vec2 p) {
         vec3 p3 = fract(vec3(p.xyx) * 0.1031);
         p3 += dot(p3, p3.yzx + 33.33);
@@ -747,18 +749,24 @@ let GROVE_WOOD_BAKE_FRAG = """
                    mix(bark_hash(i + vec2(0.0, 1.0)), bark_hash(i + vec2(1.0, 1.0)), u.x), u.y);
     }
     void main() {
+        if (bake_half.w > 0.5) {
+            out_lit = vec4(clamp(v_depth, 0.01, 1.0), 0.0, 0.0, 1.0);
+            return;
+        }
         // Unified linear reflectance bark palette matching TREE_WOOD_FRAG (maple crest 0.067,
         // furrow 0.018) and oak_block (OAK_BARK = 1.15), keeping species character.
         int sp = int(bake_d.w + 0.5);
         vec3 ridge = vec3(0.067, 0.059, 0.051);
         vec3 furrow = vec3(0.018, 0.015, 0.013);
-        float n = bark_noise(vec2(v_uv.x * 7.0, v_uv.y * 1.6)) * 0.65 + bark_noise(vec2(v_uv.x * 19.0, v_uv.y * 4.0)) * 0.35;
-        float ridges = smoothstep(0.35, 0.65, n);
+        float n0_b = bark_noise(vec2(v_uv.x * 7.0, v_uv.y * 1.6)) * 0.65 + bark_noise(vec2(v_uv.x * 19.0, v_uv.y * 4.0)) * 0.35;
+        float n1_b = bark_noise(vec2((v_uv.x + 0.015) * 7.0, v_uv.y * 1.6)) * 0.65 + bark_noise(vec2((v_uv.x + 0.015) * 19.0, v_uv.y * 4.0)) * 0.35;
+        float ridges = smoothstep(0.35, 0.65, n0_b);
         if (sp == 1) { ridge = vec3(0.077, 0.068, 0.059); furrow = vec3(0.020, 0.017, 0.014); ridges *= 0.88; } // oak: deeply fissured grey-brown
         if (sp == 2 || sp == 6 || sp == 7) { ridge = vec3(0.064, 0.060, 0.054); furrow = vec3(0.022, 0.020, 0.018); } // lime: cooler smooth-fissured dark grey-brown
         if (sp == 4) { ridge = vec3(0.092, 0.088, 0.078); furrow = vec3(0.028, 0.026, 0.023); }                 // ash: paler net-bark
         if (sp == 5) { ridge = vec3(0.074, 0.050, 0.036); furrow = vec3(0.026, 0.017, 0.012); }                 // spruce: red-brown scales
         vec3 alb = mix(furrow, ridge, ridges);
+        float cavity = mix(0.55, 1.0, ridges);
         if (sp == 3) {
             // Silver birch: pale papery bark, warm and cool by turns; sparse dark lenticels,
             // short dashes across the stem in no order (cells of 25 x 12 cm, one in four with
@@ -782,13 +790,30 @@ let GROVE_WOOD_BAKE_FRAG = """
             float dark = max(max(dash * 0.8, patch * 0.65), foot * mix(0.55, 1.0, cracks));
             alb = mix(alb, vec3(0.020, 0.018, 0.015), dark);
             alb = mix(alb, vec3(0.065, 0.057, 0.049), 1.0 - smoothstep(0.03, 0.07, v_hr.y));
+            cavity = mix(0.65, 1.0, 1.0 - foot * cracks);
         }
+        vec3 n0 = normalize(v_normal);
     #ifdef GROVE_RIBBON
         alb = vec3(0.063, 0.060, 0.052);
+        cavity = 1.0;
+        vec3 n = n0;
+    #else
+        vec3 t = normalize(v_along);
+        vec3 round_way = cross(n0, t);
+        float relief = (sp == 3) ? 0.12 : 0.35;
+        vec3 n = normalize(n0 - round_way * ((n1_b - n0_b) * relief * 12.0));
     #endif
-        float ao = clamp(v_ao.x * 0.55 + v_ao.y * 0.45, 0.0, 1.0);
-        out_alb = vec4(alb, 1.0);
-        out_nd = vec4(oct_enc(normalize(v_normal)), 0.49 * ao, clamp(v_depth, 0.01, 1.0));
+        // Real 3D wood lighting matching TREE_WOOD_FRAG: cylindrical normal + bark relief,
+        // neutral sky fill * crown sky AO, white sun * crown Beer-Lambert sun transmission.
+        vec3 l = normalize(bake_sun.xyz);
+        float sun_t = pow(max(v_ao.x, 1e-4), bake_y.w);
+        float sky_t = pow(max(v_ao.y, 1e-4), bake_y.w);
+        float ndl = max(dot(n, l), 0.0);
+        float hemi = smoothstep(-0.08, 0.18, dot(n0, l));
+        float grazing = clamp(abs(dot(n, l)) + 2.0 * cavity * cavity - 1.0, 0.0, 1.0);
+        vec3 sky_c = mix(GROVE_GROUND, GROVE_SKY, 0.5 + 0.5 * n.y);
+        vec3 c = alb * (sky_c * (sky_t * bake_light.y * cavity) + vec3(ndl * hemi * grazing * sun_t * bake_light.x));
+        out_lit = vec4(c, 1.0);
     }
     """;
 
@@ -837,10 +862,11 @@ let GROVE_LEAF_BAKE_FRAG = """
     layout(location = 1) in vec2 v_uv;
     layout(location = 2) in vec4 v_leaf;
     layout(location = 3) in float v_depth;
-    layout(location = 0) out vec4 out_alb;
-    layout(location = 1) out vec4 out_nd;
+    layout(location = 0) out vec4 out_lit;
     const vec3 STALK = vec3(0.2, 0.035, 0.015);
     const vec3 TAR = vec3(0.012, 0.01, 0.008);
+    const vec3 GROVE_SKY = vec3(0.526, 0.601, 0.716);
+    const vec3 GROVE_GROUND = vec3(0.17, 0.12, 0.02);
     vec3 leaf_tint_color(float t) {
         vec3 green = vec3(0.045, 0.11, 0.012);
         vec3 lime = vec3(0.3, 0.33, 0.02);
@@ -851,12 +877,6 @@ let GROVE_LEAF_BAKE_FRAG = """
         if (t < 1.0) { return mix(lime, gold, (t - 0.7) / 0.3); }
         if (t < 1.5) { return mix(gold, orange, (t - 1.0) / 0.5); }
         return mix(orange, red, clamp((t - 1.5) / 0.5, 0.0, 1.0));
-    }
-    vec2 oct_enc(vec3 n) {
-        n /= (abs(n.x) + abs(n.y) + abs(n.z) + 1e-6);
-        vec2 p = n.xz;
-        if (n.y < 0.0) p = (1.0 - abs(p.yx)) * vec2(p.x >= 0.0 ? 1.0 : -1.0, p.y >= 0.0 ? 1.0 : -1.0);
-        return p * 0.5 + 0.5;
     }
     // A Norway spruce's needle spray (trees::grow_spruce's cards): the card's own frame
     // from the atlas uv its quad was given (leaf kind 7's cell), the shoot along its middle
@@ -876,55 +896,73 @@ let GROVE_LEAF_BAKE_FRAG = """
     }
     void main() {
         vec3 front;
+        vec3 back;
         if (int(bake_d.w + 0.5) == 5) {
             vec4 sp = spray(v_uv, v_leaf.w);
             if (sp.a < 0.5) { discard; }
+            if (bake_half.w > 0.5) {
+                out_lit = vec4(clamp(v_depth, 0.01, 1.0), 0.0, 0.0, 1.0);
+                return;
+            }
             front = sp.rgb;
+            back = pow(max(front, vec3(1e-4)), vec3(1.35)) * 1.4;
         } else {
             vec4 s = texture(leaf_shape, v_uv);
             if (s.a < 0.42) { discard; }
+            if (bake_half.w > 0.5) {
+                out_lit = vec4(clamp(v_depth, 0.01, 1.0), 0.0, 0.0, 1.0);
+                return;
+            }
             vec4 m = texture(leaf_marks, v_uv);
             float tint = clamp(v_leaf.x + (v_leaf.w - 0.5) * 0.35, 0.0, 2.0);
             float t = clamp(tint + (s.g - 0.5) * 0.6 - m.a * 0.5, 0.0, 2.0);
             vec3 c0 = leaf_tint_color(t) * s.r;
-            front = mix(c0, c0 * 1.2 + vec3(0.02, 0.02, 0.008), s.b * 0.5);
+            front = mix(c0, c0 * 1.25 + vec3(0.03, 0.03, 0.01), s.b * 0.6);
             front = mix(mix(front, STALK, m.b), TAR, m.g);
+            back = pow(max(c0, vec3(1e-4)), vec3(1.35)) * 2.4 * (1.0 - 0.55 * m.r);
+            back = mix(mix(back, STALK * 0.25, m.b), TAR, m.g);
         }
-        float ao = clamp(v_leaf.y * 0.55 + v_leaf.z * 0.45, 0.0, 1.0);
-        // Flip normal to face the bake camera so blended multi-view normals never cancel out.
+        // Real 3D leaf lighting matching TREE_LEAF_FRAG: two-sided diffuse, Beer-Lambert sun
+        // transmission (v_leaf.y), 7-direction sky AO (v_leaf.z), and HG backlit lobe.
+        vec3 l = normalize(bake_sun.xyz);
+        vec3 v = normalize(bake_d.xyz);
         vec3 n = normalize(v_normal);
-        if (dot(n, bake_d.xyz) < 0.0) n = -n;
-        out_alb = vec4(front, 1.0);
-        out_nd = vec4(oct_enc(n), 0.51 + 0.49 * ao, clamp(v_depth, 0.01, 1.0));
+        vec3 nf = dot(n, v) < 0.0 ? -n : n;
+        float nl = dot(nf, l);
+        float sun_t = pow(max(v_leaf.y, 1e-4), bake_y.w);
+        float sky_t = pow(max(v_leaf.z, 1e-4), bake_y.w);
+        vec3 sun_color = mix(vec3(1.0), vec3(1.0, 0.72, 0.42), (1.0 - sun_t) * bake_sun.w) * bake_light.x;
+        vec3 c = front * mix(GROVE_GROUND, GROVE_SKY, 0.5 + 0.5 * nf.y) * (sky_t * bake_light.y);
+        if (nl >= 0.0) {
+            c += front * sun_color * (nl * sun_t);
+        } else {
+            float g = 0.3;
+            float hg = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * dot(-l, v), 1.5);
+            c += back * sun_color * (-nl * sun_t * bake_light.z * mix(1.0, hg, bake_light.w));
+        }
+        out_lit = vec4(c, 1.0);
     }
     """;
 
-// The grove's fine view box-filtered into its atlas tile (render3d::GROVE_SS a side): the
-// albedo, premultiplied by coverage, averaged; the normal, AO and depth the nearest covered
-// texel's, so a leaf's and a branch's never mix. bake_center_r xy the tile's corner, z GROVE_SS.
+// The grove's fine pre-lit view box-filtered into its RGBA16F atlas tile (render3d::GROVE_SS
+// a side): premultiplied linear HDR radiance averaged across the k x k supersampled texels.
+// bake_center_r xy the tile's corner, z GROVE_SS.
 let GROVE_DOWN_FRAG = """
-    layout(set = 2, binding = 0) uniform sampler2D fine_alb;
-    layout(set = 2, binding = 1) uniform sampler2D fine_nd;
+    layout(set = 2, binding = 0) uniform sampler2D fine_lit;
     layout(location = 0) in vec2 v_uv;
-    layout(location = 0) out vec4 out_alb;
-    layout(location = 1) out vec4 out_nd;
+    layout(location = 0) out vec4 out_lit;
     void main() {
         int k = int(bake_center_r.z + 0.5);
         ivec2 at = ivec2(gl_FragCoord.xy - bake_center_r.xy) * k;
         vec4 a = vec4(0.0);
-        vec4 nd = vec4(0.0);
-        float near = 2.0;
         for (int j = 0; j < 4; j++) {
             if (j >= k) break;
             for (int i = 0; i < 4; i++) {
                 if (i >= k) break;
-                a += texelFetch(fine_alb, at + ivec2(i, j), 0);
-                vec4 n = texelFetch(fine_nd, at + ivec2(i, j), 0);
-                if (n.a >= 0.005 && n.a < near) { near = n.a; nd = n; }
+                a += texelFetch(fine_lit, at + ivec2(i, j), 0);
             }
         }
-        out_alb = a / float(k * k);
-        out_nd = nd;
+        out_lit = a / float(k * k);
     }
     """;
 
@@ -932,9 +970,8 @@ let GROVE_DOWN_FRAG = """
 // (render3d::ParkSunGpu): r its coverage, g the nearest covered texel's depth along the sun
 // (the bake's, 0 at the sunward side). bake_center_r xy the tile's corner, z GROVE_SS.
 let SUN_DOWN_FRAG = """
-    layout(set = 2, binding = 0) uniform sampler2D fine_alb;
+    layout(set = 2, binding = 0) uniform sampler2D fine_lit;
     layout(location = 0) in vec2 v_uv;
-    layout(set = 2, binding = 1) uniform sampler2D fine_nd;
     layout(location = 0) out vec4 out_cover;
     void main() {
         int k = int(bake_center_r.z + 0.5);
@@ -945,9 +982,9 @@ let SUN_DOWN_FRAG = """
             if (j >= k) break;
             for (int i = 0; i < 4; i++) {
                 if (i >= k) break;
-                a += texelFetch(fine_alb, at + ivec2(i, j), 0).a;
-                float d = texelFetch(fine_nd, at + ivec2(i, j), 0).a;
-                if (d >= 0.005) near = min(near, d);
+                vec4 s = texelFetch(fine_lit, at + ivec2(i, j), 0);
+                a += s.a;
+                if (s.a > 0.5) near = min(near, s.r);
             }
         }
         out_cover = vec4(a / float(k * k), near, 0.0, 1.0);

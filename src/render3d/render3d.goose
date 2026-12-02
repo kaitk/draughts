@@ -423,9 +423,7 @@ struct Gpu {
     outside_on: bool,
     outside:    Pipeline,
     // The oak's mound drawn again after the oak, depth-tested at the oak's depths (draw_mound).
-    outside_mound: Pipeline,
-    // The bushes at the woods' edges drawn after the woods (draw_bushes).
-    outside_bush:      Pipeline,
+    outside_mound:     Pipeline,
     outside_vb:        Buffer,
     outside_ib:        Buffer,
     outside_count:     i64,
@@ -684,23 +682,19 @@ struct OakGpu {
     ms:           f64,
 }
 
-// The midground grove impostors (task 113 / 134): trees::PARK_SPECIES park species baked
-// once on the GPU, each a row of GROVE_VIEWS views GROVE_TILE texels a side across the
-// room's narrow parallax at 55-120 m (yaw ±GROVE_YAW° about the way to the middle window,
-// one pitch, GROVE_PITCH°), each drawn GROVE_SS times as fine and box-filtered down, into two
-// RGBA8 atlases (`alb` linear albedo premultiplied by coverage with mips, `nd` octahedral
-// normal + leaf/bark AO + depth). Shaders' GROVE_FRAG keeps the same numbers.
+// Pre-lit multi-azimuth park cards (task 137 step 3): trees::PARK_SPECIES park species
+// baked on the GPU across 4 park azimuth sectors (view_out::GROVE_SECTORS: -42°, -14°,
+// +14°, +42° at GROVE_PITCH°), each GROVE_TILE texels a side drawn GROVE_SS times as fine
+// and box-filtered into a single linear HDR RGBA16F atlas (`alb`) with mipmaps.
 let GROVE_TILE = 512;
 let GROVE_VIEWS = 4;
 let GROVE_SS = 2;
-let GROVE_YAW:   f32 = 6.0;
 let GROVE_PITCH: f32 = -7.0;
 let GROVE_W = GROVE_TILE * GROVE_VIEWS;
 let GROVE_H = GROVE_TILE * trees::PARK_SPECIES;
 
 struct GroveGpu {
     alb:         Texture,
-    nd:          Texture,
     nearest:     Sampler,
     bake_wood:   Pipeline,
     bake_ribbon: Pipeline,
@@ -708,13 +702,12 @@ struct GroveGpu {
     bake_down:   Pipeline,
     draw:        Pipeline,
     hdr_draw:    Pipeline,
-    box_vb:      Buffer,
-    box_ib:      Buffer,
     // Each species' local bounding sphere (xyz centre, w radius), tight ortho tile
     // half-extents (half_u, half_v, half_d), and grown height (world units).
     species_bounds: float4[trees::PARK_SPECIES],
     species_rect:   float4[trees::PARK_SPECIES],
     species_height: f32[trees::PARK_SPECIES],
+    light_for:      float4,     // tree_light when baked
     season:         i64,        // the season baked (looks::AUTUMN ..), grove_season's
     bakes:          i64,        // how many times baked, for the view out's forest made from it
     bake_ms:        f64,
@@ -791,16 +784,8 @@ struct GroveBakeBlock {
     x:        float4,
     y:        float4,
     half:     float4,
-}
-
-struct GroveDrawBlock {
-    center_r: float4,
-    right_s:  float4,
-    fwd_sp:   float4,
+    sun:      float4,
     light:    float4,
-    look:     float4,
-    haze:     float4,
-    half:     float4,
 }
 
 var grove_on = false;
@@ -824,48 +809,6 @@ fn room_turned(g: Gpu&, a: float3) -> float3 {
     return float3 { ax.x * a.x + ax.z * a.z, a.y, ax.y * a.x + ax.w * a.z };
 }
 
-// A grove tree's world-space uniform block for draw_grove.
-fn grove_draw_block(g: Gpu&, idx: i64, in_mirror: bool = false) -> GroveDrawBlock {
-    let t = view_out::GROVE_TREES[idx];
-    let sp = t.species as i64;
-    let centre = view_out::centre_of(room_shell::LIBRARY);
-    let foot_r = view_out::grove_foot(centre, t);
-    let win_r = float3 { centre.x, view_out::LAWN_Y, centre.y };
-    let foot_w = room_turned(g, foot_r);
-    let win_w = room_turned(g, win_r);
-    let fwd = normalize(float3 { win_w.x - foot_w.x, 0.0, win_w.z - foot_w.z });
-    let mirror: f32 = if sin(t.yaw * 3.0) < 0.0 { -1.0 } else { 1.0 };
-    let right = normalize(cross(float3 { 0.0, 1.0, 0.0 }, fwd)) * mirror;
-    let b = g.grove.species_bounds[sp];
-    let rh = g.grove.species_rect[sp];
-    let sp_h = max(g.grove.species_height[sp], 1.0);
-    let scale = (t.height * surfaces::METRE) / sp_h;
-    let center_w = foot_w + right * (b.x * scale) + float3 { 0.0, b.y * scale, 0.0 } + fwd * (b.z * scale);
-    let r_world = b.w * scale;
-    let tb = tree_block(g, 1);
-    let ob = outside_block(g, in_mirror);
-    // Horizon haze colour matching PARK_FN's warm autumn horizon sky.
-    let haze_c = float3 { 0.42, 0.38, 0.30 } * ob.sky.x;
-    return GroveDrawBlock {
-        center_r: float4 { center_w.x, center_w.y, center_w.z, r_world },
-        right_s:  float4 { right.x, right.y, right.z, 0.0 },
-        fwd_sp:   float4 { fwd.x, fwd.y, fwd.z, t.species },
-        light:    tb.light,
-        look:     float4 { ob.exposure.x, t.tint, ob.exposure.z, t.dist },
-        haze:     float4 { haze_c.x, haze_c.y, haze_c.z, 0.35 },
-        half:     float4 { rh.x * scale, rh.y * scale, rh.z * scale, 0.0 },
-    };
-}
-
-// A grove tree's squared distance from the camera eye (for back-to-front sorting).
-fn grove_dist2(g: Gpu&, idx: i64) -> f32 {
-    let t = view_out::GROVE_TREES[idx];
-    let centre = view_out::centre_of(room_shell::LIBRARY);
-    let foot_w = room_turned(g, view_out::grove_foot(centre, t));
-    let d = foot_w - float3 { g.frame.eye.x, g.frame.eye.y, g.frame.eye.z };
-    return dot(d, d);
-}
-
 // The sun's direction in the park's frame (PARK_FN's to_park of light_dir): x right looking
 // out, y up, z into the room.
 fn park_sun_dir(g: Gpu&) -> float3 {
@@ -881,10 +824,9 @@ fn sun_view_axes(s: float3) -> float3, float3 {
 }
 
 // The trees the park's sun map casts (ParkSunGpu): two float4s each, the tile's centre in the
-// park's frame (metres) and its half size, then its tile and how dense it is. The woods' trees
-// placed as draw_grove places them (their bounds' middle turned to face the window), the oak,
-// and the far trees short of SUN_FAR_M. The species' tiles are baked unturned and unmirrored,
-// so a tree's shadow is its species' crown, not its own turn of it.
+// park's frame (metres) and its half size, then its tile and how dense it is. The woods' trees,
+// the oak, and the far trees short of SUN_FAR_M. The species' tiles are baked unturned and
+// unmirrored, matching the pre-lit cards.
 fn park_sun_trees(g: Gpu&, out: float4[>..]&) {
     let gr = g.grove;
     var far: float4[>..] = [];
@@ -895,8 +837,7 @@ fn park_sun_trees(g: Gpu&, out: float4[>..]&) {
         put_sun_tree(g, out, t.x, t.y, t.z, sp, 1.0, sp);
     }
     for t in view_out::GROVE_TREES {
-        let mirror: f32 = if sin(t.yaw * 3.0) < 0.0 { -1.0 } else { 1.0 };
-        put_sun_tree(g, out, t.az, t.dist, t.height, t.species as i64, mirror, t.species as i64);
+        put_sun_tree(g, out, t.az, t.dist, t.height, t.species as i64, 1.0, t.species as i64);
     }
     let oak = view_out::SOLITARY_OAK;
     if g.park_sun.oak.w > 0.0 {
@@ -958,7 +899,6 @@ struct HdrPipelines {
     lace:           Pipeline,
     outside:        Pipeline,
     outside_mound:  Pipeline,
-    outside_bush:   Pipeline,
     motes:          Pipeline,
     tone:           Pipeline,
     // The glow's (glow_pass): its first pick, a level halved, a level widened back up.
@@ -2199,8 +2139,9 @@ fn near_trees_left_out(g: Gpu&) -> bool { tree_draw != TREE_OFF }
 // ground, the oak drawn and the mound in the view out's mesh.
 fn mound_drawn(g: Gpu&) -> bool { park_ground && oak_drawn(g) && view_out::mound_count > 0 && g.outside_vb.id != 0 }
 
-// The bushes at the woods' edges drawn after the woods (render3d_gpu's draw_bushes).
-fn bushes_drawn(g: Gpu&) -> bool { grove_drawn(g) && view_out::bush_count > 0 && g.outside_vb.id != 0 }
+// The pre-lit park cards (grove, far-shore forest, field copses, and bushes), drawn in one
+// pass right after draw_outside (render3d_gpu's draw_park_cards).
+fn park_cards_drawn(g: Gpu&) -> bool { grove_drawn(g) && view_out::cards_count > 0 && g.outside_vb.id != 0 }
 
 // How many of the view out's indices to draw (view_out::build's order).
 fn outside_drawn(g: Gpu&, in_mirror: bool) -> i64 {
@@ -2290,8 +2231,9 @@ fn room_surfaces<O>(o: O&, g: Gpu&) {
         g.outside_far_count = view_out::build(verts, indices, view_out::centre_of(room_shell::LIBRARY), park_ground, forest);
         g.outside_forest = forest_bake;
         g.outside_vb, g.outside_ib = o.gpu_mesh(bytes_of(verts), bytes_of(indices));
-        // The bushes at the end, drawn on their own after the woods (draw_bushes).
-        g.outside_count = if view_out::bush_count > 0 { view_out::bush_first } else { indices.len };
+        // With pre-lit park cards baked, draw_outside draws sky + lawn + mound only and
+        // draw_park_cards draws view_out::cards_first..cards_count in one 1-fetch pass.
+        g.outside_count = if forest_ready { g.outside_far_count } else { indices.len };
     }
     // The mesh, in the room's frame (ROOM_VERT turns it with the key): made again only
     // where the shell's parts changed.

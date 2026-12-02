@@ -150,8 +150,8 @@ fn mound_m(at: float2) -> f32 {
     return MOUND_M * exp(-k * k);
 }
 
-fn put(verts: mesh::Vertex[>..]&, p: float3, uv: float2, mat: f32) {
-    verts.push(mesh::Vertex { p, float3_0, uv, 1.0, mat });
+fn put(verts: mesh::Vertex[>..]&, p: float3, uv: float2, mat: f32, extra: f32 = 1.0) {
+    verts.push(mesh::Vertex { p, float3_0, uv, extra, mat });
 }
 
 // The grid of `across` by `up` vertices from `first` as triangles.
@@ -212,16 +212,24 @@ struct Forest {
     heights: f32[trees::PARK_SPECIES]    = [1.0; trees::PARK_SPECIES],
 }
 let FOREST_VIEWS: f32 = 4.0;
+// The 4 park azimuth sectors baked into columns 0..3 of the pre-lit park card atlas:
+// left woods (-42°), left-centre (-14°), right-centre (+14°), right woods (+42°).
+let GROVE_SECTORS: f32[4] = [-42.0, -14.0, 14.0, 42.0];
+fn sector_of(az: f32) -> i64 { clamp(floor((az + 56.0) / 28.0) as i64, 0, 3) }
+
+// The pre-lit park cards' index range in build's mesh (drawn in one pass by draw_park_cards).
+var cards_first: i64 = 0;
+var cards_count: i64 = 0;
 
 // The three layers round `centre`, the middle window's middle on the wall's inner face
 // (u, v); with `park` the lawn between the sky and the band, and the cards in place of
-// the oak; with `forest` baked, the forest's cards in place of the band. Returns how many
-// indices the far layers take (the sky, the lawn and the band or forest), which the near
-// trees' pictures follow: drawn alone where the maple is geometry.
+// the oak; with `forest` baked, the pre-lit park cards follow `far` for draw_park_cards.
+// Returns how many indices the far layers take (the sky, the lawn, and the band if any).
 fn build(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, park: bool = false, forest: Forest = Forest {}) -> i64 {
     let metre = surfaces::METRE;
     mound_count = 0;
-    bush_count = 0;
+    cards_first = 0;
+    cards_count = 0;
     // The sky: each vertex its direction, which the vertex shader puts round the eye.
     var first = verts.len;
     for j in SKY_ROWS + 1 {
@@ -237,12 +245,11 @@ fn build(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, park: bo
         oak_mound(verts, indices, centre);
     }
     if park && forest.on {
-        forest_cards(verts, indices, centre, forest);
         let far = indices.len;
-        for t, k in PARK_TREES {
-            card(verts, indices, centre, t.x, t.y, t.z, MAT_CARD + k);
-        }
+        cards_first = indices.len;
+        forest_cards(verts, indices, centre, forest);
         bushes(verts, indices, centre, forest);
+        cards_count = indices.len - cards_first;
         return far;
     }
     // The tree line, its picture's top row first.
@@ -313,15 +320,11 @@ fn lawn(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2) {
 
 // The understorey at the woods' edges (task 134, step 2): a few bushes just inside both
 // near edges, in twos and threes, each a dense dome species' card (the maple or the wide
-// lime) sunk so its crown sits on the ground and cut there. Drawn after the woods (render3d's
-// draw_bushes), in front of them. Their indices in build's mesh, the first and how many.
-var bush_first: i64 = 0;
-var bush_count: i64 = 0;
+// lime) sunk so its crown sits on the ground and cut there, emitted after the woods' cards.
 let BUSH_STEP: f32 = 4.5;
 let BUSH_SINK: f32 = 0.34;
 
 fn bushes(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, f: Forest&) {
-    bush_first = indices.len;
     for side in 2 {
         let x0: f32 = if side == 0 { -62.0 } else { 31.0 };
         let x1: f32 = if side == 0 { -21.0 } else { 78.0 };
@@ -334,18 +337,17 @@ fn bushes(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, f: Fore
                 let out = edge + 1.0 + 4.0 * dice(k, 103.0 + side);
                 let az = degrees(atan2(x, out));
                 let sp = if dice(k, 107.0 + side) < 0.5 { trees::PARK_MAPLE } else { trees::PARK_LIME_WIDE };
-                bush_card(verts, indices, centre, f, az, length(float2 { x, out }), 3.6 + 2.4 * dice(k, 109.0 + side), sp, dice(k, 113.0 + side));
+                bush_card(verts, indices, centre, f, az, length(float2 { x, out }), 3.6 + 2.4 * dice(k, 109.0 + side), sp, (dice(k, 113.0 + side) - 0.5) * 0.12);
             }
             x += BUSH_STEP * (0.6 + 0.8 * dice(k, 127.0 + side));
             k += 1.0;
         }
     }
-    bush_count = indices.len - bush_first;
 }
 
-// A bush: species `sp`'s card scaled to `tall` metres, sunk BUSH_SINK of it into the ground
-// at `az` degrees, `out` metres, and cut at the ground.
-fn bush_card(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, f: Forest&, az: f32, out: f32, tall: f32, sp: i64, r: f32) {
+// A bush: species `sp`'s pre-lit card scaled to `tall` metres, sunk BUSH_SINK of it into
+// the ground at `az` degrees, `out` metres, and cut at the ground (no horizontal UV flip).
+fn bush_card(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, f: Forest&, az: f32, out: f32, tall: f32, sp: i64, tint: f32) {
     let metre = surfaces::METRE;
     let b = f.bounds[sp];
     let rh = f.rect[sp];
@@ -354,13 +356,15 @@ fn bush_card(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, f: F
     let ground = LAWN_Y + ground_m(at) * metre;
     let foot = centre + at * metre;
     let side = toward(az + 90.0);
-    let mid = foot + side * (b.x * scale);
+    let sec = sector_of(az);
+    let sa = radians(GROVE_SECTORS[sec]);
+    let c_side = b.x * cos(sa) + b.z * sin(sa);
+    let mid = foot + side * (c_side * scale);
     let half_w = rh.x * scale;
     let half_h = rh.y * scale;
-    let col: f32 = if r < 0.5 { 1.0 } else { 2.0 };
-    let flip = fract(r * 7.0) < 0.5;
-    let u0 = (col + (if flip { 1.0 } else { 0.0 })) / FOREST_VIEWS;
-    let u1 = (col + (if flip { 0.0 } else { 1.0 })) / FOREST_VIEWS;
+    let col = sec as f32;
+    let u0 = col / FOREST_VIEWS;
+    let u1 = (col + 1.0) / FOREST_VIEWS;
     let v0 = sp as f32 / trees::PARK_SPECIES;
     let v1 = (sp + 1) as f32 / trees::PARK_SPECIES;
     let top = ground - BUSH_SINK * tall * metre + b.y * scale + half_h;
@@ -371,8 +375,8 @@ fn bush_card(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, f: F
     for j in 2 {
         let y = if j == 0 { top } else { cut };
         let v = if j == 0 { v0 } else { v_cut };
-        put(verts, float3 { mid.x - side.x * half_w, y, mid.y - side.y * half_w }, float2 { u0, v }, MAT_BUSH);
-        put(verts, float3 { mid.x + side.x * half_w, y, mid.y + side.y * half_w }, float2 { u1, v }, MAT_BUSH);
+        put(verts, float3 { mid.x - side.x * half_w, y, mid.y - side.y * half_w }, float2 { u0, v }, MAT_BUSH, tint);
+        put(verts, float3 { mid.x + side.x * half_w, y, mid.y + side.y * half_w }, float2 { u1, v }, MAT_BUSH, tint);
     }
     grid(indices, first, 2, 2);
 }
@@ -424,10 +428,11 @@ fn far_species(r: f32, dark: bool) -> i64 {
     return pick[min((r * 10.0) as i64, 9)];
 }
 
-// One far tree's card: `tall` metres high, standing `out` metres out at `az` degrees,
-// facing the middle window, its species' second or third view (mirrored at random).
+// One pre-lit tree card: `tall` metres high, standing `out` metres out at `az` degrees,
+// facing the middle window, sampling its park azimuth sector without horizontal mirroring
+// so the sunlit side never flips.
 fn forest_card(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, f: Forest&, az: f32, out: f32,
-               tall: f32, sp: i64, r: f32) {
+               tall: f32, sp: i64, tint: f32) {
     let metre = surfaces::METRE;
     let b = f.bounds[sp];
     let rh = f.rect[sp];
@@ -435,37 +440,36 @@ fn forest_card(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, f:
     let foot = centre + toward(az) * (out * metre);
     let rise = ground_m(toward(az) * out) * metre;
     let side = toward(az + 90.0);
-    let mid = foot + side * (b.x * scale);
+    let sec = sector_of(az);
+    let sa = radians(GROVE_SECTORS[sec]);
+    let c_side = b.x * cos(sa) + b.z * sin(sa);
+    let mid = foot + side * (c_side * scale);
     let half_w = rh.x * scale;
     let half_h = rh.y * scale;
-    let col: f32 = if r < 0.5 { 1.0 } else { 2.0 };
-    let flip = fract(r * 7.0) < 0.5;
-    let u0 = (col + (if flip { 1.0 } else { 0.0 })) / FOREST_VIEWS;
-    let u1 = (col + (if flip { 0.0 } else { 1.0 })) / FOREST_VIEWS;
+    let col = sec as f32;
+    let u0 = col / FOREST_VIEWS;
+    let u1 = (col + 1.0) / FOREST_VIEWS;
     let v0 = sp as f32 / trees::PARK_SPECIES;
     let v1 = (sp + 1) as f32 / trees::PARK_SPECIES;
     let first = verts.len;
     for j in 2 {
         let y = LAWN_Y + rise + b.y * scale + (if j == 0 { half_h } else { -half_h });
         let v = if j == 0 { v0 } else { v1 };
-        put(verts, float3 { mid.x - side.x * half_w, y, mid.y - side.y * half_w }, float2 { u0, v }, MAT_FOREST);
-        put(verts, float3 { mid.x + side.x * half_w, y, mid.y + side.y * half_w }, float2 { u1, v }, MAT_FOREST);
+        put(verts, float3 { mid.x - side.x * half_w, y, mid.y - side.y * half_w }, float2 { u0, v }, MAT_FOREST, tint);
+        put(verts, float3 { mid.x + side.x * half_w, y, mid.y + side.y * half_w }, float2 { u1, v }, MAT_FOREST, tint);
     }
     grid(indices, first, 2, 2);
 }
 
-// The far trees, farthest first, as the reference's park goes on past the woods (task
-// 134's layout): the horizon's forest strip some FOREST_FAR metres out, the fields past the
-// woods (copses and single trees from 38° to 85° either side), and the forest on the lake's
-// far shore along band_reach, four rows deep. A few hundred cards, made once.
+// All pre-lit park tree cards, farthest first: the horizon's forest strip, the fields'
+// copses, the far shore's forest along band_reach, and all 45 midground GROVE_TREES.
 let FOREST_FAR: f32 = 900.0;
 fn forest_cards(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, f: Forest&) {
     var trees: float4[>..] = [];
     forest_trees(trees);
-    for t in trees { forest_card(verts, indices, centre, f, t.x, t.y, t.z, t.w as i64, fract(t.w)); }
+    for t in trees { forest_card(verts, indices, centre, f, t.x, t.y, t.z, t.w as i64, (fract(t.w) - 0.5) * 0.14); }
     for t in GROVE_TREES {
-        guard t.dist > GROVE_CARD_M else { continue; }
-        forest_card(verts, indices, centre, f, t.az, t.dist, t.height, t.species as i64, fract(t.yaw * 0.37));
+        forest_card(verts, indices, centre, f, t.az, t.dist, t.height, t.species as i64, t.tint);
     }
 }
 
@@ -586,13 +590,6 @@ let GROVE_TREES: GroveTree[GROVE_COUNT] = [
     GroveTree { -26.6, 90.0, 26.1, 2.45, 3, -0.06 },
     GroveTree { -14.7, 89.0, 27.4, 1.45, 7, 0.02 },
 ];
-
-// The woods' trees past GROVE_CARD_M metres, their back rows behind the front rows or the
-// shore, are cards of the view out's forest (forest_cards) rather than impostors: 17 of the
-// 45, which took the outside view from 68 to 59 ms on the Mac (task 134 step 7). They keep
-// their shadows and reflections (PARK_FN's CARD).
-let GROVE_CARD_M: f32 = 105.5;
-fn grove_impostor(t: GroveTree) -> bool { t.dist <= GROVE_CARD_M }
 
 // A grove tree's trunk foot in the room's frame (u, y, v).
 fn grove_foot(centre: float2, t: GroveTree) -> float3 {

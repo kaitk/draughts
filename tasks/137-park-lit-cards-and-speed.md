@@ -157,7 +157,7 @@ supersampled cards baked from the real 3D tree lighting on season or sun-angle c
 
 ## Acceptance criteria
 
-- [ ] Ray-marched `GROVE_FRAG` impostors and `grove_nd` are removed; midground grove,
+- [x] Ray-marched `GROVE_FRAG` impostors and `grove_nd` are removed; midground grove,
       far-shore forest, field copses, and bushes render as pre-lit 1-fetch cards baked
       from real 3D tree lighting across park azimuth sectors (no horizontal UV flip).
 - [x] `draw_outside` runs after opaque room geometry with early-Z, and the 46-tree
@@ -196,3 +196,13 @@ Solitary oak A/B (Step 1 build, 3200 × 2000, `--fps-wait`): `--oak splat` (326,
 | Outside | `--plan-eye 4.5,7.4,1.6 --plan-at 4.5,40,2.6 --fov 70` | 68.9 ms | 64.6 ms | 52.9 ms | −11.7 ms (−18.1%) |
 
 Warm bake times (median of 6 runs): park grove 8 species (2048 × 4096) 845 ms; park sun map (714 trees) + lake reflection strip 15.2 ms. Before/after shots (chair, window close-up, outside, shore) appended to `build/notes/task137/index.html`.
+
+### Step 3 (2026-12-02, Mac, headless 3200 × 2000, `--light physical --season autumn --woods ours --fps-wait --fps-seconds 10`, 2 rounds, steady-state median ms/frame)
+
+| View | Flags | Baseline | Step 1 | Step 2 | Step 3 | Delta vs Step 2 | Delta vs Baseline |
+|---|---|---|---|---|---|---|---|
+| Chair | `--view table-window` | 59.2 ms | 43.1 ms | 42.7 ms | 39.8 ms | −2.9 ms (−6.8%) | −19.4 ms (−32.8%) |
+| Window close-up | `--plan-eye 4.5,6.2,1.6 --plan-at 4.5,40,2.2 --fov 55` | 57.1 ms | 44.2 ms | 43.3 ms | 38.3 ms | −5.0 ms (−11.5%) | −18.8 ms (−32.9%) |
+| Outside | `--plan-eye 4.5,7.4,1.6 --plan-at 4.5,40,2.6 --fov 70` | 68.9 ms | 64.6 ms | 52.9 ms | 31.5 ms | −21.4 ms (−40.5%) | −37.4 ms (−54.3%) |
+
+Warm bake times (median of 6 runs): park grove 8 species (2048 × 4096 RGBA16F, 4 azimuth sectors `-42°`, `-14°`, `+14°`, `+42°`) 788 ms; park sun map (714 trees) + lake reflection strip 15.8 ms. Before/after shots (chair, window close-up, outside, shore/lake, room) appended to `build/notes/task137/index.html`.
