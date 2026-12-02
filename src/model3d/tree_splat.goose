@@ -13,7 +13,7 @@ import os;
 // A real oak carries a few hundred thousand leaves; the cards' cap for it.
 let MAX_SPLAT_CARDS = 400000;
 
-let SPLAT_OAK_PATH = "../build/notes/tree/oak-splat/oak.txt";
+let SPLAT_OAK_PATH = "build/notes/tree/oak-splat/oak.txt";
 
 // A skeleton node: its place (the foot at 0, y up, a unit the tree's height), its radius
 // by the pipe model, its parent (-1 the root) and its branch order (0 the trunk).
@@ -24,10 +24,10 @@ struct SplatNode { at: float3, radius: f32, parent: i32, order: i32 }
 struct Rosette { at: float3, node: i32, colour: float3, mass: f32 }
 
 root struct SplatOak {
-    nodes:    SplatNode[>..] = [],
-    rosettes: Rosette[>..]   = [],
-    buttress: float2[>..]    = [],     // bearing, swell (Tree's)
-    buttress_h: f32          = 0.0,    // a share of the height
+    nodes:      SplatNode[>..] = [],
+    rosettes:   Rosette[>..]   = [],
+    buttress:   float2[>..]    = [],   // bearing, swell (Tree's)
+    buttress_h: f32            = 0.0,  // a share of the height
 }
 
 // How the splat oak is grown: its height, its turn about the trunk (radians), the leaves
@@ -59,9 +59,17 @@ fn load_splat_oak(oak: SplatOak&, path: const u8[:] = SPLAT_OAK_PATH) -> bool {
     oak.rosettes.clear();
     oak.buttress.clear();
     oak.buttress_h = 0.0;
-    guard file_exists(path) else { return false; }
     var text: u8[>..] = [];
-    guard read_file(path, text) else { return false; }
+    var loaded = read_file(path, text);
+    if !loaded {
+        for p in ["../", "../../"] {
+            if read_file(str(p, path)[..], text) {
+                loaded = true;
+                break;
+            }
+        }
+    }
+    guard loaded else { return false; }
     var at: i64 = 0;
     guard next_word(text, at) == "nodes" else { return false; }
     let n = next_i32(text, at) as i64;
