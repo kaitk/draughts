@@ -671,45 +671,56 @@ struct SprigLeaf {
     lf:    OakLeaf,
 }
 
-// Draws a multi-leaf Quercus robur sprig / terminal rosette (6–7 overlapping oak leaves on
-// a short woody twig) into cell k (4..7). Designed to fill the cell (~1.55 leaf units
-// across) so a ~0.46 m cluster card carries a full natural oak rosette with internal gaps,
-// rounded lobes, and per-leaf light/colour separation.
+// Draws a fine, airy multi-leaf Quercus robur spray (14 small 8–11 cm oak leaves on a
+// delicate branched twig) into cell k (4..7). Individual leaves are ~0.28–0.40 cell units
+// long so on a ~0.44 m 3D cluster card each leaf is authentic ~8–11 cm size with airy sky
+// gaps between clusters.
 fn draw_oak_sprig(k: i64, shape: u8[>..]&, marks: u8[>..]&) {
-    var d = Dice { mixed(k as u64 * 2654435761 + 4242) };
+    var d = Dice { mixed(k as u64 * 2654435761 + 7331) };
     let cx = (k % ACROSS) * CELL;
     let cy = (k / ACROSS) * CELL;
-    let twig_a = float2 { roll_between(d, -0.06, 0.06), -0.44 };
-    let twig_b = float2 { roll_between(d, -0.05, 0.05), 0.24 };
-    var leaves: SprigLeaf[..8] = [];
-    // Back-to-front rosette layout: 2 lower lateral leaves, 1 lower-back accent leaf,
-    // 2 mid-upper lateral leaves, and 2 terminal rosette leaves.
-    let base_angles: f32[7] = [-108.0, 108.0, -64.0, 64.0, -34.0, 32.0, 2.0];
-    let base_t:      f32[7] = [0.30, 0.36, 0.62, 0.66, 0.90, 0.94, 1.00];
-    let base_scales: f32[7] = [0.60, 0.62, 0.72, 0.70, 0.74, 0.72, 0.76];
     let flip: f32 = if k % 2 == 0 { 1.0 } else { -1.0 };
-    for m in 7 {
-        let t = clamp(base_t[m] + roll_between(d, -0.05, 0.05), 0.20, 1.0);
-        let attach = twig_a + (twig_b - twig_a) * t;
-        let ang = radians(flip * base_angles[m] + roll_between(d, -11.0, 11.0));
-        let sc = base_scales[m] * roll_between(d, 0.90, 1.08);
-        let dir = float2 { sin(ang), cos(ang) };
-        let pos = attach + dir * (0.04 * sc);
-        let lt = roll_between(d, 0.86, 1.12);
-        let tn = roll_between(d, -0.18, 0.18);
-        leaves.push(SprigLeaf { pos, ang, sc, lt, tn, oak_leaf_of(k * 13 + m + 17) });
+    // Branched woody twig: main stem plus two short lateral shoots.
+    let stem_a = float2 { roll_between(d, -0.05, 0.05), -0.44 };
+    let stem_m = float2 { roll_between(d, -0.06, 0.06), 0.08 };
+    let stem_b = float2 { roll_between(d, -0.08, 0.08), 0.52 };
+    let side_l = stem_m + float2 { -flip * roll_between(d, 0.28, 0.38), roll_between(d, 0.14, 0.26) };
+    let side_r = float2 { stem_m.x * 0.5 + stem_a.x * 0.5, -0.14 } + float2 { flip * roll_between(d, 0.28, 0.38), roll_between(d, 0.16, 0.28) };
+    let side_r0 = float2 { stem_m.x * 0.5 + stem_a.x * 0.5, -0.14 };
+
+    var leaves: SprigLeaf[..16] = [];
+    // 3 sub-rosettes of small Quercus robur leaves (5 at apex, 5 on left shoot, 4 on right
+    // shoot) so the spray reads as airy, fine-grained foliage rather than giant blobs.
+    let hubs: float2[3] = [stem_b, side_l, side_r];
+    let counts: i64[3] = [5, 5, 4];
+    let hub_dirs: f32[3] = [0.0, -flip * 58.0, flip * 62.0];
+    let fan: f32[5] = [-78.0, 78.0, -36.0, 38.0, 2.0];
+    for h in 3 {
+        let hub = hubs[h];
+        let n = counts[h];
+        for m in n {
+            let ang = radians(hub_dirs[h] + fan[m] + roll_between(d, -14.0, 14.0));
+            let sc = roll_between(d, 0.27, 0.39);
+            let dir = float2 { sin(ang), cos(ang) };
+            let off = roll_between(d, 0.01, 0.07);
+            let pos = hub + dir * off + float2 { roll_between(d, -0.04, 0.04), roll_between(d, -0.04, 0.04) };
+            let lt = roll_between(d, 0.80, 1.14);
+            let tn = roll_between(d, -0.22, 0.22);
+            leaves.push(SprigLeaf { pos, ang, sc, lt, tn, oak_leaf_of(k * 31 + h * 11 + m + 17) });
+        }
     }
     for j in CELL {
         for i in CELL {
             let p = texel_point(i, j);
-            // Short woody twig underneath the rosette.
-            let td = segment_distance(p, twig_a, twig_b);
-            let th = clamp(dot(p - twig_a, twig_b - twig_a) / max(dot(twig_b - twig_a, twig_b - twig_a), 1e-9), 0.0, 1.0);
-            let tw = 0.022 + (0.013 - 0.022) * th;
-            let twig = clamp(0.5 + (tw - td) * SCALE, 0.0, 1.0);
+            // Delicate branched woody twig underneath the leaf clusters.
+            let td0 = segment_distance(p, stem_a, stem_b);
+            let td1 = segment_distance(p, stem_m, side_l);
+            let td2 = segment_distance(p, side_r0, side_r);
+            let td = min(td0, min(td1, td2));
+            let twig = clamp(0.5 + (0.013 - td) * SCALE, 0.0, 1.0);
             var out_cover: f32 = twig;
-            var out_light: f32 = 0.75 * twig;
-            var out_turn:  f32 = 0.5 * twig;
+            var out_light: f32 = 0.72 * twig;
+            var out_turn:  f32 = 0.55 * twig;
             var out_vein:  f32 = 0.0;
             var out_thick: f32 = twig;
             var out_speck: f32 = 0.0;
@@ -726,7 +737,7 @@ fn draw_oak_sprig(k: i64, shape: u8[>..]&, marks: u8[>..]&) {
                 let a = max(blade, stalk);
                 guard a > 0.0 else { continue; }
                 // Subtle contact shadow cast by this leaf onto leaves underneath it.
-                let shadow = 1.0 - 0.22 * blade;
+                let shadow = 1.0 - 0.24 * blade;
                 out_light = out_light * shadow;
                 let l_light = clamp(light * sl.light, 0.0, 1.0);
                 let l_turn = clamp(turn + sl.turn, 0.0, 1.0);
@@ -785,11 +796,11 @@ fn make_oak(shape: u8[>..]&, marks: u8[>..]&) {
 // deep green (0.0) -> olive-gold (0.65) -> russet-ochre (1.15) -> russet-copper (1.60) ->
 // coppery brown (2.0). No maple bright reds.
 fn oak_tint_color(t: f32) -> float3 {
-    let green = float3 { 0.032, 0.088, 0.014 };
-    let olive = float3 { 0.24, 0.23, 0.028 };
-    let ochre = float3 { 0.42, 0.22, 0.025 };
-    let russet = float3 { 0.34, 0.125, 0.020 };
-    let copper = float3 { 0.21, 0.078, 0.018 };
+    let green = float3 { 0.032, 0.082, 0.016 };
+    let olive = float3 { 0.19, 0.18, 0.036 };
+    let ochre = float3 { 0.34, 0.20, 0.042 };
+    let russet = float3 { 0.26, 0.13, 0.038 };
+    let copper = float3 { 0.15, 0.085, 0.036 };
     if t < 0.65 { return lerp(green, olive, t / 0.65); }
     if t < 1.15 { return lerp(olive, ochre, (t - 0.65) / 0.50); }
     if t < 1.60 { return lerp(ochre, russet, (t - 1.15) / 0.45); }

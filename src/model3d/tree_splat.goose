@@ -214,8 +214,10 @@ fn grow_splat_oak(t: Tree&, oak: SplatOak&, sg: SplatGrowth) {
     let golden: f32 = 2.39996;
     for &r in oak.rosettes {
         let want = r.mass * per;
-        let count = clamp(floor(want + roll(d)) as i64, 0, 4);
-        guard count > 0 else { continue; }
+        // Emit crossed 3D spray pairs (2 cards at orthogonal tilt) on active rosettes so
+        // sprays have real 3D volume instead of flat planes facing the camera.
+        let pairs = clamp(floor(want * 0.5 + roll(d)) as i64, 0, 2);
+        guard pairs > 0 else { continue; }
         let p0 = r.at * sg.height;
         let tip = float3 { p0.x * cy - p0.z * sy, p0.y, p0.x * sy + p0.z * cy };
         let nd = r.node as i64;
@@ -223,7 +225,7 @@ fn grow_splat_oak(t: Tree&, oak: SplatOak&, sg: SplatGrowth) {
         var shoot = tip - from;
         let reach = length(shoot);
         let out = normalize(float3 { tip.x, 0.0, tip.z } + up * 0.3);
-        shoot = if reach > 1e-3 { normalize(shoot / reach + out * 0.5 + up * 0.3) } else { out };
+        shoot = if reach > 1e-3 { normalize(shoot / reach + out * 0.35 + up * 0.25) } else { out };
         // The twig to it, a ribbon, where the rosette stands off its node.
         var seg = w[nd].seg_of;
         if reach > 0.6 * sg.leaf {
@@ -233,30 +235,38 @@ fn grow_splat_oak(t: Tree&, oak: SplatOak&, sg: SplatGrowth) {
             t.limbs.push(Limb { s0 as i32, 1, (LEVELS - 1) as i32, w[nd].limb_of, w[nd].seg_of });
             seg = s0 as i32;
         }
-        let tint = hue_tint(r.colour) + sg.tint;
+        // Higher crown rosettes turn drier/browner as in the reference splat.
+        let h_frac = clamp(r.at.y, 0.0, 1.0);
+        let tint = hue_tint(r.colour) + sg.tint + max(h_frac - 0.50, 0.0) * 0.9;
         let round0 = roll(d) * TAU;
-        for k in count {
-            // Multi-leaf oak sprig / cluster cards (~0.40–0.50 m across) centered on the
-            // splat's rosette tip, turned out round the shoot by the golden angle.
-            let foot = tip + shoot * (sg.leaf * 0.08 * k) + roll_ball(d) * (sg.leaf * 0.16);
+        for p_idx in pairs {
+            let foot = tip + shoot * (sg.leaf * 0.10 * p_idx) + roll_ball(d) * (sg.leaf * 0.18);
             let tilt = roll_between(d, 0.55, 1.35);
-            let dir = turned(shoot, tilt, round0 + k * golden);
-            let size = sg.leaf * roll_between(d, 0.82, 1.18);
-            // The sprig faces out and up, each its own way, and sags slightly.
-            var face = normalize(up * 0.65 + out * 0.45 + roll_ball(d) * 0.85);
-            var along = dir + up * -0.22;
-            along = along - face * dot(along, face);
-            let al = length(along);
-            along = if al > 1e-3 { along / al } else { turned(face, PI * 0.5, round0) };
-            if dot(face, up) < -0.2 { face = face * -1.0; }
-            // Offset base so the sprig's rosette hub (y ~0.24 in cell) sits at the shoot tip.
-            let base = foot - along * (0.20 * size);
-            let kind = 4 + min((roll(d) * 4.0) as i64, 3);
-            let leaf_tint = clamp(tint + roll_between(d, -0.1, 0.1), 0.0, 2.0);
-            if t.cards.len < MAX_SPLAT_CARDS {
-                t.cards.push(Card { foot, base, along, face, size, size * sg.width * roll_between(d, 0.9, 1.1), kind as i32, leaf_tint, seg });
-            } else {
-                t.left_out++;
+            let dir = turned(shoot, tilt, round0 + p_idx * golden);
+            let size = sg.leaf * roll_between(d, 0.80, 1.16);
+            // Natural tiered/horizontal oak spray orientation (no camera-facing `out` bias):
+            // first card mostly horizontal catching sky light, second crossed at ~65–80 deg.
+            var face0 = normalize(up * 0.90 + roll_ball(d) * 0.65);
+            if dot(face0, up) < 0.15 { face0 = normalize(up * 0.7 + roll_ball(d) * 0.5); }
+            var along0 = dir + up * -0.15;
+            along0 = along0 - face0 * dot(along0, face0);
+            let al0 = length(along0);
+            along0 = if al0 > 1e-3 { along0 / al0 } else { turned(face0, PI * 0.5, round0) };
+            let side0 = cross(face0, along0);
+            let cross_ang = radians(roll_between(d, 62.0, 82.0)) * (if roll(d) < 0.5 { 1.0 } else { -1.0 });
+            let face1 = normalize(face0 * cos(cross_ang) + side0 * sin(cross_ang));
+            let along1 = normalize(along0 + roll_ball(d) * 0.25 - face1 * dot(along0 + roll_ball(d) * 0.25, face1));
+            for c_idx in 2 {
+                let face = if c_idx == 0 { face0 } else { face1 };
+                let along = if c_idx == 0 { along0 } else { along1 };
+                let base = foot - along * (0.18 * size);
+                let kind = 4 + min((roll(d) * 4.0) as i64, 3);
+                let leaf_tint = clamp(tint + roll_between(d, -0.12, 0.12), 0.0, 2.0);
+                if t.cards.len < MAX_SPLAT_CARDS {
+                    t.cards.push(Card { foot, base, along, face, size, size * sg.width * roll_between(d, 0.9, 1.1), kind as i32, leaf_tint, seg });
+                } else {
+                    t.left_out++;
+                }
             }
         }
     }

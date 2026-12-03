@@ -614,11 +614,11 @@ let TREE_LEAF_FRAG = """
     const vec3 TAR = vec3(0.012, 0.01, 0.008);
     #ifdef TREE_OAK
     vec3 leaf_tint_color(float t) {
-        vec3 green = vec3(0.032, 0.088, 0.014);
-        vec3 olive = vec3(0.24, 0.23, 0.028);
-        vec3 ochre = vec3(0.42, 0.22, 0.025);
-        vec3 russet = vec3(0.34, 0.125, 0.020);
-        vec3 copper = vec3(0.21, 0.078, 0.018);
+        vec3 green = vec3(0.032, 0.082, 0.016);
+        vec3 olive = vec3(0.19, 0.18, 0.036);
+        vec3 ochre = vec3(0.34, 0.20, 0.042);
+        vec3 russet = vec3(0.26, 0.13, 0.038);
+        vec3 copper = vec3(0.15, 0.085, 0.036);
         if (t < 0.65) { return mix(green, olive, t / 0.65); }
         if (t < 1.15) { return mix(olive, ochre, (t - 0.65) / 0.50); }
         if (t < 1.60) { return mix(ochre, russet, (t - 1.15) / 0.45); }
@@ -909,11 +909,11 @@ let GROVE_LEAF_BAKE_FRAG = """
         return mix(orange, red, clamp((t - 1.5) / 0.5, 0.0, 1.0));
     }
     vec3 oak_tint_color(float t) {
-        vec3 green = vec3(0.032, 0.088, 0.014);
-        vec3 olive = vec3(0.24, 0.23, 0.028);
-        vec3 ochre = vec3(0.42, 0.22, 0.025);
-        vec3 russet = vec3(0.34, 0.125, 0.020);
-        vec3 copper = vec3(0.21, 0.078, 0.018);
+        vec3 green = vec3(0.032, 0.082, 0.016);
+        vec3 olive = vec3(0.19, 0.18, 0.036);
+        vec3 ochre = vec3(0.34, 0.20, 0.042);
+        vec3 russet = vec3(0.26, 0.13, 0.038);
+        vec3 copper = vec3(0.15, 0.085, 0.036);
         if (t < 0.65) { return mix(green, olive, t / 0.65); }
         if (t < 1.15) { return mix(olive, ochre, (t - 0.65) / 0.50); }
         if (t < 1.60) { return mix(ochre, russet, (t - 1.15) / 0.45); }
