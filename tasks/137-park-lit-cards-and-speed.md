@@ -131,6 +131,25 @@ supersampled cards baked from the real 3D tree lighting on season or sun-angle c
 - Bind the oak leaf atlas for the solitary 3D oak (`draw_oak`) and for oak species in the
   park card bake (`make_grove` / `sun_tile`).
 
+### Step 4b: Foreground maple leaf and wood speed
+
+Post-Step 4 per-part profiling (3200 × 2000) showed the foreground 3D maple costs 7.6 ms
+in Outside and 3.6 ms in Chair, with `LEAF_MESH_FAN` (78 vertices / 26 triangles per
+instanced leaf, already drawn in one `draw_instanced` call) costing 5.6 ms in Outside and
+1.1 ms in Chair over 6-vertex cards.
+
+- Profile the foreground maple's leaf mesh variants (`fan` 78 verts vs `rows` 24 verts vs
+  tighter low-poly bent blade e.g. 8–12 verts / 4–6 tris vs `card` 6 verts), its leaf
+  instance count, and its wood/ribbon triangle counts (`draw_tree` tubes, leaves, ribbons)
+  in both Chair, Window close-up, and Outside views.
+- Check whether switching the high tier from 78-vert `LEAF_MESH_FAN` to a lean bent mesh
+  (e.g., 4–6 triangles hugging the maple silhouette, or `rows` / distance-LOD by leaf
+  depth/size) and/or trimming unseen back-of-crown leaves/twigs preserves close-up leaf
+  curvature and silhouette parity while reclaiming 4–5+ ms in Outside and 1–2 ms in Chair.
+- Also check if `draw_near_ground` (3D grass tufts + fallen maple leaves, part of the
+  remaining ~6.1 ms in Outside) has an easy overdraw or distance-culling win without
+  changing the window/chair look.
+
 ### Step 5: All four seasons and sun-angle changes
 
 - Make `oak_geometry` key on `grove_season` (and sun direction) so the solitary 3D oak
@@ -216,3 +235,7 @@ Warm bake times (median of 6 runs): park grove 8 species (2048 × 4096 RGBA16F, 
 | Outside | `--plan-eye 4.5,7.4,1.6 --plan-at 4.5,40,2.6 --fov 70` | 68.9 ms | 64.6 ms | 52.9 ms | 31.5 ms | 20.5 ms | −11.0 ms (−34.9%) | −48.4 ms (−70.2%) |
 
 Warm build & bake times (median of 6 runs): solitary 3D oak build 92.8 ms (38,104 *Quercus robur* sprig cluster cards, 6-vertex flat quads, down from 600 ms / 326,763 maple-leaf fans); park grove 8 species (2048 × 4096 RGBA16F) 807 ms; park sun map (714 trees) + lake reflection strip 7.3 ms (down from 15.8 ms). Before/after shots (chair, window close-up, outside, oak close-up, room) appended to `build/notes/task137/index.html`.
+
+Post-Step 4 per-part breakdown (2026-12-03, Mac, 3200 × 2000, `--fps-wait --fps-seconds 8`):
+- **Chair (27.5 ms)**: `--outside off` 19.5 ms (room only); `--tree-draw off` 23.9 ms (−3.6 ms maple); `--tree-leaf-mesh card` 26.4 ms (−1.1 ms vs 78-vert `fan`); `--grove off` 25.4 ms (−2.1 ms all park/oak/near-ground); `--oak splat,0` 26.9 ms (−0.6 ms oak leaves); `--aa off` 23.2 ms (−4.3 ms 4× MSAA).
+- **Outside (24.4 ms)**: `--grove off --tree-draw off` 13.4 ms (sky/lawn/lake/post); `--tree-draw off` 16.8 ms (−7.6 ms maple); `--tree-leaf-mesh card` 18.8 ms (−5.6 ms vs 78-vert `fan`); `--grove off` 15.4 ms (−9.0 ms park/oak/near-ground); `--oak splat,0` 21.5 ms (−2.9 ms oak leaves); `--aa off` 18.0 ms (−6.4 ms 4× MSAA).
