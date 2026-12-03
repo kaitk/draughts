@@ -82,7 +82,7 @@ let MOST_PLATE_LEAVES = 16;
 
 // The mosaic's steps (nudge_apart) and how far a blade may turn from where it grew.
 let NUDGE_STEPS = 16;
-let MOST_TILT:  f32 = 1.536;   // 88°
+let MOST_TILT:  f32 = 1.257;   // 72° (keeps blades from turning edge-on into slivers)
 let NUDGE_TURN: f32 = 0.61;     // 35°
 
 // v turned by `angle` about the unit `axis` (Rodrigues).
@@ -122,13 +122,13 @@ fn plate_pair(leaves: PlateLeaf[..16]&, d: Dice&, w: Whole&, node: float3, shoot
         let stalk_share = 1.0 + 0.45 * -side.y + 0.15 * outer;
         let size = w.leaf * roll_between(d, 0.85, 1.12) * (1.0 + 0.22 * -side.y) * (if tip_pair { 0.85 } else { 1.0 })
                    * (1.0 + 0.25 * deep);
-        let stalk = size * roll_between(d, 0.75, 1.05) * stalk_share * (if lower_pair { 1.15 } else { 1.0 });
+        let stalk = size * roll_between(d, 0.42, 0.60) * stalk_share * (if lower_pair { 1.15 } else { 1.0 });
         var out = side * 0.75 + shoot * (if tip_pair { 0.9 } else { 0.35 });
         out = float3 { out.x, 0.0, out.z };
         if length(out) < 1e-3 { out = float3 { shoot.x, 0.0, shoot.z }; }
         let tilt = if g.tilt.x > 0.0 { drawn_tilt(d, g.tilt.y, height) + radians(g.tilt.z) * (0.6 * deep + 0.4 * (1.0 - height)) }
                    else { radians(roll_between(d, 0.0, 5.0)) };
-        let tilt_way = if roll(d) < 0.5 { 0.0 } else { roll_between(d, -PI, PI) };
+        let tilt_way = if roll(d) < 0.5 { 0.0 } else { roll_between(d, -1.0, 1.0) };
         let angle = atan2(out.z, out.x);
         guard leaves.len < MOST_PLATE_LEAVES else { return; }
         leaves.push(PlateLeaf { node, angle, angle, stalk, stalk, size, 0.25 * side.y, min(tilt, MOST_TILT), tilt_way, deep,

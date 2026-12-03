@@ -770,11 +770,16 @@ struct ParkSunGpu {
     ms:       f64,
 }
 
+let NEAR_SECTORS = 9;
+
 struct NearGroundGpu {
-    grass_buf:   Buffer,
-    leaf_buf:    Buffer,
-    grass_count: i64,
-    leaf_count:  i64,
+    grass_buf:   Buffer[9],
+    leaf_buf:    Buffer[9],
+    grass_count: i64[9],
+    leaf_count:  i64[9],
+    sector_lo:   float3[9],
+    sector_hi:   float3[9],
+    built:       bool,
     grass:       Pipeline,
     hdr_grass:   Pipeline,
     leaf:        Pipeline,
@@ -2204,7 +2209,7 @@ fn room_surfaces<O>(o: O&, g: Gpu&) {
     if g.glass_tile.id == 0 { put_glass_tile(o, g); }
     if g.brass_tile.id == 0 && room_shell::box_window_on { put_brass_tile(o, g); }
     if g.park_grass.id == 0 && park_ground { put_park_ground(o, g); }
-    if park_ground && (g.near_ground.grass_buf.id == 0 || !same2(room_shell::LIBRARY.table, g.near_ground.table_for)) {
+    if park_ground && (!g.near_ground.built || !same2(room_shell::LIBRARY.table, g.near_ground.table_for)) {
         put_near_ground(o, g);
     }
     bake_room_light(o, g);
@@ -2420,24 +2425,147 @@ fn put_park_ground<O>(o: O&, g: Gpu&) {
     g.park_tile_ms = (clock() - t0) * 1000.0;
 }
 
+// Map a near-ground room-frame position into one of NEAR_SECTORS (3 x 3 X/depth grid).
+fn near_sector_of(centre: float2, p: float3) -> i64 {
+    let metre = surfaces::METRE;
+    let ax = (p.x - centre.x) / metre;
+    let out_m = -(p.z - centre.y) / metre;
+    let ix = if ax < -2.6 { 0 } else if ax < 2.6 { 1 } else { 2 };
+    let iz = if out_m < 4.6 { 0 } else if out_m < 8.0 { 1 } else { 2 };
+    return iz * 3 + ix;
+}
+
+// Conservative frustum and (when inside the library) window-wall/sill visibility test for a
+// near-ground sector AABB in room-frame coordinates. Zero per-frame allocation.
+fn near_sector_visible(g: Gpu&, lo: float3, hi: float3) -> bool {
+    guard lo.x <= hi.x else { return false; }
+    let ax = g.frame.room_axes;
+    let vp = g.frame.view_proj;
+    // 1. Conservative 6-plane clip-space frustum cull on all 8 AABB corners.
+    var out_l = true;
+    var out_r = true;
+    var out_b = true;
+    var out_t = true;
+    var out_n = true;
+    var out_f = true;
+    for k in 8 {
+        let rx = if (k & 1) != 0 { hi.x } else { lo.x };
+        let ry = if (k & 2) != 0 { hi.y } else { lo.y };
+        let rz = if (k & 4) != 0 { hi.z } else { lo.z };
+        let wx = ax.x * rx + ax.z * rz;
+        let wz = ax.y * rx + ax.w * rz;
+        let c = vp.c0 * wx + vp.c1 * ry + vp.c2 * wz + vp.c3;
+        if c.x >= -c.w { out_l = false; }
+        if c.x <= c.w { out_r = false; }
+        if c.y >= -c.w { out_b = false; }
+        if c.y <= c.w { out_t = false; }
+        if c.z >= 0.0 { out_n = false; }
+        if c.z <= c.w { out_f = false; }
+    }
+    guard !(out_l || out_r || out_b || out_t || out_n || out_f) else { return false; }
+    // 2. When the camera is inside the room, cull sectors completely below the windowsills
+    //    or completely behind solid wall piers between windows.
+    let s = room_shell::LIBRARY;
+    let metre = surfaces::METRE;
+    let centre = view_out::centre_of(s);
+    let wall_z = centre.y;
+    let eye_w = g.frame.eye;
+    let ex = eye_w.x * ax.x + eye_w.z * ax.y;
+    let ey = eye_w.y;
+    let ez = eye_w.x * ax.z + eye_w.z * ax.w;
+    if ez > wall_z + 0.05 * metre && hi.z < wall_z {
+        var min_sill: f32 = 1e9;
+        for k in s.count {
+            let o = s.openings[k];
+            guard o.kind == room_shell::WINDOW && o.wall == room_shell::WINDOW_WALL else { continue; }
+            min_sill = min(min_sill, surfaces::FLOOR_Y + o.sill * metre);
+        }
+        if ey > hi.y && min_sill < 1e8 {
+            // Highest possible ray from eye to sector crosses the inner wall at z = wall_z
+            // when aiming at the sector's farthest-top edge (lo.z, hi.y).
+            let y_wall = ey + (hi.y - ey) * ((ez - wall_z) / max(ez - lo.z, 1e-3));
+            if y_wall < min_sill - 0.05 * metre { return false; }
+        }
+        // Horizontal projection of sector XZ bounds onto z = wall_z vs the window openings.
+        var x_lo: f32 = 1e9;
+        var x_hi: f32 = -1e9;
+        for k in 4 {
+            let rx = if (k & 1) != 0 { hi.x } else { lo.x };
+            let rz = if (k & 2) != 0 { hi.z } else { lo.z };
+            let xw = ex + (rx - ex) * ((ez - wall_z) / max(ez - rz, 1e-3));
+            x_lo = min(x_lo, xw);
+            x_hi = max(x_hi, xw);
+        }
+        let wall_y = s.walls[room_shell::WINDOW_WALL].a.y;
+        let margin = 0.15 * metre;
+        var hits_window = false;
+        for k in s.count {
+            let o = s.openings[k];
+            guard o.kind == room_shell::WINDOW && o.wall == room_shell::WINDOW_WALL else { continue; }
+            let a = room_shell::room_of(s, float2 { o.mid - 0.5 * o.width, wall_y }).x;
+            let b = room_shell::room_of(s, float2 { o.mid + 0.5 * o.width, wall_y }).x;
+            if x_hi >= min(a, b) - margin && x_lo <= max(a, b) + margin { hits_window = true; break; }
+        }
+        if !hits_window { return false; }
+    }
+    return true;
+}
+
 // Build and upload the near-ground 3D instanced grass tufts and autumn curled maple leaves
-// storage buffers once at room setup (zero per-frame allocation).
+// storage buffers partitioned into NEAR_SECTORS (3 x 3) once at room setup (zero per-frame allocation).
 fn put_near_ground<O>(o: O&, g: Gpu&) {
     let ng .= g.near_ground;
-    if ng.grass_buf.id != 0 {
-        o.gpu_release_storage(ng.grass_buf);
-        if ng.leaf_buf.id != 0 { o.gpu_release_storage(ng.leaf_buf); }
-        ng.grass_buf = Buffer { 0 };
-        ng.leaf_buf = Buffer { 0 };
+    for s in NEAR_SECTORS {
+        if ng.grass_buf[s].id != 0 { o.gpu_release_storage(ng.grass_buf[s]); ng.grass_buf[s] = Buffer { 0 }; }
+        if ng.leaf_buf[s].id != 0 { o.gpu_release_storage(ng.leaf_buf[s]); ng.leaf_buf[s] = Buffer { 0 }; }
+        ng.grass_count[s] = 0;
+        ng.leaf_count[s] = 0;
+        ng.sector_lo[s] = float3 { 1e9, 1e9, 1e9 };
+        ng.sector_hi[s] = float3 { -1e9, -1e9, -1e9 };
     }
     let centre = view_out::centre_of(room_shell::LIBRARY);
     let phone = g.want_side > 0 && g.want_side <= model3d::PHONE_BAKE_SIDE;
+    let margin = 0.35 * surfaces::METRE;
     var grass: float4[>..] = [];
-    ng.grass_count = view_out::near_grass_instances(centre, grass, phone);
-    if ng.grass_count > 0 { ng.grass_buf = o.gpu_storage(bytes_of(grass)); }
+    let grass_n = view_out::near_grass_instances(centre, grass, phone);
     var leaves: float4[>..] = [];
-    ng.leaf_count = view_out::near_leaf_instances(centre, leaves, phone);
-    if ng.leaf_count > 0 { ng.leaf_buf = o.gpu_storage(bytes_of(leaves)); }
+    let leaf_n = view_out::near_leaf_instances(centre, leaves, phone);
+    var sg: float4[>..] = [];
+    var sl: float4[>..] = [];
+    for s in NEAR_SECTORS {
+        sg.clear();
+        sl.clear();
+        var lo = float3 { 1e9, 1e9, 1e9 };
+        var hi = float3 { -1e9, -1e9, -1e9 };
+        for i in grass_n {
+            let p = grass[i * 2];
+            let p3 = float3 { p.x, p.y, p.z };
+            guard near_sector_of(centre, p3) == s else { continue; }
+            sg.push(p);
+            sg.push(grass[i * 2 + 1]);
+            lo = float3 { min(lo.x, p.x), min(lo.y, p.y), min(lo.z, p.z) };
+            hi = float3 { max(hi.x, p.x), max(hi.y, p.y + p.w), max(hi.z, p.z) };
+        }
+        for i in leaf_n {
+            let p = leaves[i * 3];
+            let p3 = float3 { p.x, p.y, p.z };
+            guard near_sector_of(centre, p3) == s else { continue; }
+            sl.push(p);
+            sl.push(leaves[i * 3 + 1]);
+            sl.push(leaves[i * 3 + 2]);
+            lo = float3 { min(lo.x, p.x), min(lo.y, p.y), min(lo.z, p.z) };
+            hi = float3 { max(hi.x, p.x), max(hi.y, p.y + p.w), max(hi.z, p.z) };
+        }
+        ng.grass_count[s] = sg.len / 2;
+        if ng.grass_count[s] > 0 { ng.grass_buf[s] = o.gpu_storage(bytes_of(sg)); }
+        ng.leaf_count[s] = sl.len / 3;
+        if ng.leaf_count[s] > 0 { ng.leaf_buf[s] = o.gpu_storage(bytes_of(sl)); }
+        if lo.x <= hi.x {
+            ng.sector_lo[s] = float3 { lo.x - margin, lo.y - 0.05 * surfaces::METRE, lo.z - margin };
+            ng.sector_hi[s] = float3 { hi.x + margin, hi.y + margin, hi.z + margin };
+        }
+    }
+    ng.built = true;
     ng.table_for = room_shell::LIBRARY.table;
 }
 

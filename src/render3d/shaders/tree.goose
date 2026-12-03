@@ -1099,10 +1099,9 @@ let NEAR_SUN_FN = """
     }
     """;
 
-// Near-ground 3D instanced grass tufts (task 134, step 3; trimmed in task 137 step 4b): 4
-// arching tapered blades per tuft (36 vertices/instance) read from a fixed storage buffer
-// built once at room setup, swaying gently in the wind and clipped with tree_clip for exact
-// depth against the hero maple.
+// Near-ground 3D instanced grass tufts (task 134, step 3): 6 arching tapered blades per
+// tuft (54 vertices/instance) read from a fixed storage buffer built once at room setup,
+// swaying gently in the wind and clipped with tree_clip for exact depth against the hero maple.
 let NEAR_GRASS_VERT = """
     layout(std430, set = 0, binding = 2) readonly buffer GroundGrass { vec4 ground_grass[]; };
     layout(location = 0) out vec3 v_world;
@@ -1126,9 +1125,9 @@ let NEAR_GRASS_VERT = """
         float s = kv.x;
         float t = kv.y;
         float fb = float(blade);
-        float ba = rt.x + fb * 1.5708 + 0.35 * sin(rt.w * 17.0 + fb * 2.3);
+        float ba = rt.x + fb * 1.0472 + 0.35 * sin(rt.w * 17.0 + fb * 2.3);
         float bh = ps.w * (0.72 + 0.44 * fract(rt.w * 11.3 + fb * 0.37));
-        float bw = bh * 0.145 * (1.0 - t * 0.80);
+        float bw = bh * 0.125 * (1.0 - t * 0.80);
         float lean = bh * (0.38 + 0.30 * fract(rt.w * 7.1 + fb * 0.61));
         vec2 dir = vec2(cos(ba), sin(ba));
         vec2 side = vec2(-dir.y, dir.x);

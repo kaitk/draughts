@@ -1620,39 +1620,59 @@ fn draw_tree(own: Own&, g: render3d::Gpu&) {
     gfx::bind_vertex_buffer(t.wood_vb);
     gfx::bind_index_buffer(t.wood_ib, 4);
     gfx::draw_indexed(t.ribbon_count, 1, t.ribbon_first, 0, 0);
-    // Near-ground 3D instanced grass tufts + (autumn-only) curled Norway maple leaves.
+    // Near-ground 3D instanced grass tufts + (autumn-only) curled Norway maple leaves,
+    // partitioned into 3 x 3 sectors and culled per frame by frustum + window-sill visibility.
     let ng = g.near_ground;
-    if render3d::park_ground && ng.grass.id != 0 {
-        let ps = g.park_sun;
-        let stand_in = render3d::tree_or_stand_in(g);
-        let sun_tiles = if ps.tiles.id != 0 { ps.tiles } else { stand_in };
-        let sun_map = if ps.map.id != 0 { ps.map } else { stand_in };
-        let sb = render3d::park_sun_block(g);
-        if ng.grass_count > 0 && ng.grass_buf.id != 0 {
-            gfx::bind(if g.hdr { ng.hdr_grass } else { ng.grass });
-            gfx::bind_storage_buffer(gfx::VERTEX, 0, ng.grass_buf);
-            gfx::bind_texture(gfx::VERTEX, 0, sun_tiles, g.linear);
-            gfx::bind_texture(gfx::VERTEX, 1, sun_map, g.linear);
-            gfx::uniforms(gfx::VERTEX, 2, sb);
-            gfx::uniforms(gfx::VERTEX, 0, g.frame);
-            gfx::uniforms(gfx::FRAGMENT, 0, g.frame);
-            gfx::uniforms(gfx::VERTEX, 1, tb);
-            gfx::uniforms(gfx::FRAGMENT, 1, tb);
-            gfx::draw_instanced(36, ng.grass_count);
+    if render3d::park_ground && ng.grass.id != 0 && ng.built {
+        var vis: bool[9] = [false; 9];
+        var any_grass = false;
+        var any_leaf = false;
+        for s in render3d::NEAR_SECTORS {
+            guard ng.grass_count[s] > 0 || ng.leaf_count[s] > 0 else { continue; }
+            if render3d::near_sector_visible(g, ng.sector_lo[s], ng.sector_hi[s]) {
+                vis[s] = true;
+                if ng.grass_count[s] > 0 && ng.grass_buf[s].id != 0 { any_grass = true; }
+                if ng.leaf_count[s] > 0 && ng.leaf_buf[s].id != 0 { any_leaf = true; }
+            }
         }
-        if render3d::park_leaves_on && ng.leaf_count > 0 && ng.leaf_buf.id != 0 && t.leaf_shape.id != 0 {
-            gfx::bind(if g.hdr { ng.hdr_leaf } else { ng.leaf });
-            gfx::bind_storage_buffer(gfx::VERTEX, 0, ng.leaf_buf);
-            gfx::bind_texture(gfx::VERTEX, 0, sun_tiles, g.linear);
-            gfx::bind_texture(gfx::VERTEX, 1, sun_map, g.linear);
-            gfx::uniforms(gfx::VERTEX, 2, sb);
-            gfx::bind_texture(gfx::FRAGMENT, 0, t.leaf_shape, g.aniso);
-            gfx::bind_texture(gfx::FRAGMENT, 1, t.leaf_marks, g.aniso);
-            gfx::uniforms(gfx::VERTEX, 0, g.frame);
-            gfx::uniforms(gfx::FRAGMENT, 0, g.frame);
-            gfx::uniforms(gfx::VERTEX, 1, tb);
-            gfx::uniforms(gfx::FRAGMENT, 1, tb);
-            gfx::draw_instanced(12, ng.leaf_count);
+        if any_grass || (render3d::park_leaves_on && any_leaf && t.leaf_shape.id != 0) {
+            let ps = g.park_sun;
+            let stand_in = render3d::tree_or_stand_in(g);
+            let sun_tiles = if ps.tiles.id != 0 { ps.tiles } else { stand_in };
+            let sun_map = if ps.map.id != 0 { ps.map } else { stand_in };
+            let sb = render3d::park_sun_block(g);
+            if any_grass {
+                gfx::bind(if g.hdr { ng.hdr_grass } else { ng.grass });
+                gfx::bind_texture(gfx::VERTEX, 0, sun_tiles, g.linear);
+                gfx::bind_texture(gfx::VERTEX, 1, sun_map, g.linear);
+                gfx::uniforms(gfx::VERTEX, 2, sb);
+                gfx::uniforms(gfx::VERTEX, 0, g.frame);
+                gfx::uniforms(gfx::FRAGMENT, 0, g.frame);
+                gfx::uniforms(gfx::VERTEX, 1, tb);
+                gfx::uniforms(gfx::FRAGMENT, 1, tb);
+                for s in render3d::NEAR_SECTORS {
+                    guard vis[s] && ng.grass_count[s] > 0 && ng.grass_buf[s].id != 0 else { continue; }
+                    gfx::bind_storage_buffer(gfx::VERTEX, 0, ng.grass_buf[s]);
+                    gfx::draw_instanced(54, ng.grass_count[s]);
+                }
+            }
+            if render3d::park_leaves_on && any_leaf && t.leaf_shape.id != 0 {
+                gfx::bind(if g.hdr { ng.hdr_leaf } else { ng.leaf });
+                gfx::bind_texture(gfx::VERTEX, 0, sun_tiles, g.linear);
+                gfx::bind_texture(gfx::VERTEX, 1, sun_map, g.linear);
+                gfx::uniforms(gfx::VERTEX, 2, sb);
+                gfx::bind_texture(gfx::FRAGMENT, 0, t.leaf_shape, g.aniso);
+                gfx::bind_texture(gfx::FRAGMENT, 1, t.leaf_marks, g.aniso);
+                gfx::uniforms(gfx::VERTEX, 0, g.frame);
+                gfx::uniforms(gfx::FRAGMENT, 0, g.frame);
+                gfx::uniforms(gfx::VERTEX, 1, tb);
+                gfx::uniforms(gfx::FRAGMENT, 1, tb);
+                for s in render3d::NEAR_SECTORS {
+                    guard vis[s] && ng.leaf_count[s] > 0 && ng.leaf_buf[s].id != 0 else { continue; }
+                    gfx::bind_storage_buffer(gfx::VERTEX, 0, ng.leaf_buf[s]);
+                    gfx::draw_instanced(12, ng.leaf_count[s]);
+                }
+            }
         }
     }
 }
@@ -2875,8 +2895,9 @@ fn release(own: Own&, g: render3d::Gpu&) {
     if g.park_sun.refl_pipe.id != 0 { gfx::release(g.park_sun.refl_pipe); }
     for t in g.glow_levels { if t.id != 0 { gfx::release(t); } }
     for t in g.adapt_levels { if t.id != 0 { gfx::release(t); } }
-    for b in [g.tree.wood_vb, g.tree.wood_ib, g.tree.leaves, g.oak.wood_vb, g.oak.wood_ib, g.oak.leaves,
-              g.near_ground.grass_buf, g.near_ground.leaf_buf] { if b.id != 0 { gfx::release(b); } }
+    for b in [g.tree.wood_vb, g.tree.wood_ib, g.tree.leaves, g.oak.wood_vb, g.oak.wood_ib, g.oak.leaves] { if b.id != 0 { gfx::release(b); } }
+    for b in g.near_ground.grass_buf { if b.id != 0 { gfx::release(b); } }
+    for b in g.near_ground.leaf_buf { if b.id != 0 { gfx::release(b); } }
     for p in [g.tree.tube, g.tree.ribbon, g.tree.hdr_tube, g.tree.hdr_ribbon, g.tree.leaf, g.tree.hdr_leaf, g.tree.card_tube,
               g.tree.card_ribbon, g.tree.card_leaf, g.tree.card_draw, g.tree.hdr_card_draw, g.oak.leaf, g.oak.hdr_leaf,
               g.near_ground.grass, g.near_ground.hdr_grass, g.near_ground.leaf, g.near_ground.hdr_leaf] {
