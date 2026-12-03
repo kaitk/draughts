@@ -149,6 +149,10 @@ instanced leaf, already drawn in one `draw_instanced` call) costing 5.6 ms in Ou
 - Also check if `draw_near_ground` (3D grass tufts + fallen maple leaves, part of the
   remaining ~6.1 ms in Outside) has an easy overdraw or distance-culling win without
   changing the window/chair look.
+- Follow-up: partition foreground maple leaves (`t.cards`) into vertical/horizontal slices
+  (e.g. 4 × 2 X/Y sectors with per-sector tight AABBs padded for wind sway) and apply
+  per-frame frustum + window-opening/head/sill culling in `draw_tree` only (keeping full
+  crown geometry for tabletop and park sun shadow bakes).
 
 ### Step 5: All four seasons and sun-angle changes
 
