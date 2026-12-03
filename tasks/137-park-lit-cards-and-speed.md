@@ -257,3 +257,11 @@ Changes and counts:
 - Near-ground 3D foliage: trimmed grass tufts from 6 blades (54v) to 4 fuller blades (36v, width 0.145) and trimmed mid-distance density (10,552 → ~6,200 tufts; 190k → 74k tris, 2.55× fewer verts & `near_sun` vertex fetches); replaced 24v / 8-tri 2×2 curled fallen leaves with 12v / 4-tri center-fans (25.6k → 12.8k tris, 2× fewer verts & fetches).
 - Before/after full shots and 100%/300% crops appended to `build/notes/task137/index.html`.
 - Follow-up (2026-12-03, 2-round A/B vs `518c7118`): reverted 4-blade fuller grass (measured ~0 ms saving) back to original 6-blade fine grass (10,552 tufts) with 3×3 frustum + windowsill/window-opening sector culling (`near_sector_visible`), and anchored maple leaf stalks (`0.42..0.60`) + outward-droop `tilt_way` (`±57°`, `MOST_TILT = 72°`): Chair **25.50 ms** (−0.80 ms vs `518c7118`), Window close-up **26.10 ms** (+0.55 ms), Outside **18.90 ms** (−0.15 ms).
+- Visibility-culling follow-up (2026-12-03, 2-round alternated A/B vs `d311ad2b`, 3200 × 2000): added whole-outside window-frustum gate (`outside_visible`), whole-oak AABB + inner/outer window-portal cull (`oak_visible`, 5-plane frustum for `tree_clip`), 4×2 foreground maple leaf sector culling (`tree_sector_visible`, 8 wind-padded storage buffers keeping unculled `g.tree.leaves` for shadow/card bakes), and room-zone frustum culling (`floor_in_frustum`, 5 spatial zones per opaque room group, plus glass/lace AABB culls) across both `draughts` and `draughts_ngfx`:
+  - Chair (`--view table-window`): 26.95 → **25.68 ms** (−1.27 ms, −4.7%)
+  - Window close-up (`--plan-eye 4.5,6.2,1.6 --plan-at 4.5,40,2.2 --fov 55`): 26.12 → **26.10 ms** (−0.02 ms, −0.1%)
+  - Outside (`--plan-eye 4.5,7.4,1.6 --plan-at 4.5,40,2.6 --fov 70`): 18.82 → **18.17 ms** (−0.65 ms, −3.5%)
+  - Hall facing away (`--plan-eye 4.5,5.0,1.6 --plan-at 4.5,0.0,1.5`): 26.02 → **25.60 ms** (−0.42 ms, −1.6%)
+  - Side window (`--plan-eye 1.5,5.5,1.6 --plan-at 1.5,40,2.0 --fov 55`): 23.75 → **22.92 ms** (−0.83 ms, −3.5%)
+  - Corner (`--plan-eye 8.4,0.6,1.6 --plan-at 2.0,5.0,0.5`): 25.43 → **25.07 ms** (−0.35 ms, −1.4%)
+  - Pixel parity (`--tree-wind off`): Side window byte-identical (max 0); Room, Corner, Hall 0 px > 8 (max 1–3); Chair/Window/Outside 1–4 single-pixel leaf depth-ties > 32. Appended to `build/notes/task137/index.html`.

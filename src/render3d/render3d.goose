@@ -385,6 +385,14 @@ struct Gpu {
     room_ib:         Buffer,
     room_count:      i64,
     room_from:       i64[ROOM_GROUPS], // where each material group's indices start (by_group)
+    room_zone_first: i64[ROOM_GROUP_ZONES],
+    room_zone_count: i64[ROOM_GROUP_ZONES],
+    room_zone_lo:    float3[ROOM_GROUP_ZONES],
+    room_zone_hi:    float3[ROOM_GROUP_ZONES],
+    glass_lo:        float3,
+    glass_hi:        float3,
+    lace_lo:         float3,
+    lace_hi:         float3,
     cheap_from:      i64,              // the cheap mirror world's indices, after the groups' (mirror_cheap)
     cheap_count:     i64,
     // The floor's four corners as the room's mesh has them (by_group), which its pieces
@@ -615,6 +623,10 @@ struct Gpu {
 // ribbons'; the bark's tile, made once; the pipelines (the tubes', the ribbons', 8-bit and
 // HDR), made when first wanted; what it was grown for (tree_geometry_key) and how long
 // growing, lighting and putting it on the GPU took (measuring).
+let TREE_SECTORS_X = 4;
+let TREE_SECTORS_Y = 2;
+let TREE_SECTORS = TREE_SECTORS_X * TREE_SECTORS_Y;
+
 struct TreeGpu {
     wood_vb:      Buffer,
     wood_ib:      Buffer,
@@ -622,21 +634,25 @@ struct TreeGpu {
     ribbon_first: i64,
     ribbon_count: i64,
     // The maple bark's age layers (trees::bark_maple): height, cavity, and detail.
-    bark_height:    Texture,
-    bark_cavity:    Texture,
-    bark_detail:    Texture,
-    tube:           Pipeline,
-    ribbon:         Pipeline,
-    hdr_tube:       Pipeline,
-    hdr_ribbon:     Pipeline,
-    leaves:         Buffer,     // the leaves' cards (trees::leaf_cards), when all is drawn
-    leaf_count:     i64,
-    leaf_shape:     Texture,    // the maple leaf atlas's two layers (leaf_atlas::make)
-    leaf_marks:     Texture,
-    oak_leaf_shape: Texture,    // the English oak leaf & sprig atlas (leaf_atlas::make_oak)
-    oak_leaf_marks: Texture,
-    leaf:           Pipeline,
-    hdr_leaf:       Pipeline,
+    bark_height:       Texture,
+    bark_cavity:       Texture,
+    bark_detail:       Texture,
+    tube:              Pipeline,
+    ribbon:            Pipeline,
+    hdr_tube:          Pipeline,
+    hdr_ribbon:        Pipeline,
+    leaves:            Buffer,     // full unculled leaf cards (tree_card_pass, park_sun_pass)
+    leaf_count:        i64,
+    leaf_sector:       Buffer[TREE_SECTORS],
+    leaf_sector_count: i64[TREE_SECTORS],
+    sector_lo:         float3[TREE_SECTORS],  // tree-local AABB padded for wind + leaf radius
+    sector_hi:         float3[TREE_SECTORS],
+    leaf_shape:        Texture,    // the maple leaf atlas's two layers (leaf_atlas::make)
+    leaf_marks:        Texture,
+    oak_leaf_shape:    Texture, // the English oak leaf & sprig atlas (leaf_atlas::make_oak)
+    oak_leaf_marks:    Texture,
+    leaf:              Pipeline,
+    hdr_leaf:          Pipeline,
     // Whether the pipelines move the tree in the wind (tree_wind), and the leaves' meshes of
     // the 8-bit and the HDR pipelines (leaf_mesh), as they were made.
     wind_made:          bool,
@@ -682,6 +698,8 @@ struct OakGpu {
     hdr_leaf:     Pipeline,
     layers:       float4,
     bounds:       float4,       // as TreeGpu's
+    room_lo:      float3,       // room-frame AABB padded for wind + mound (oak_visible)
+    room_hi:      float3,
     made_for:     float4[2],
     ms:           f64,
 }
@@ -1829,6 +1847,8 @@ let GROUP_PAINT = 2;
 let GROUP_SILL = 3;
 let GROUP_METALS = 4;
 let ROOM_GROUPS = 5;
+let ROOM_ZONES = 5;
+let ROOM_GROUP_ZONES = ROOM_GROUPS * ROOM_ZONES;
 let GROUP_GLASS = ROOM_GROUPS;
 let GROUP_LACE = ROOM_GROUPS + 1;
 fn window_group(group: i64) -> bool { group == GROUP_GLASS || group == GROUP_LACE }
@@ -1841,19 +1861,62 @@ fn room_group(mat: f32) -> i64 {
     return GROUP_WALLS;
 }
 
-// The room's triangles sorted by group (room_group), each group's in its order: where each
-// group's indices start.
-fn by_group(room: corner_map::RoomVertex[>..]&, indices: u32[>..]&) -> i64[ROOM_GROUPS] {
+// Map a room-frame triangle centroid into one of ROOM_ZONES spatial zones (window wall,
+// hall wall + bookcases, stove wall + stove, far wall, interior/ceiling) for per-zone
+// frustum culling in draw_room_group.
+fn room_zone_of(c: float3) -> i64 {
+    let s = room_shell::LIBRARY;
+    let metre = surfaces::METRE;
+    let px = s.table.x - c.x / metre;
+    let py = s.table.y - c.z / metre;
+    if py >= 6.3 { return 0; }
+    if py <= 1.2 { return 1; }
+    if px <= 1.5 { return 2; }
+    if px >= 7.5 { return 3; }
+    return 4;
+}
+
+// The room's triangles sorted by group (room_group) and within each group by spatial zone
+// (room_zone_of), recording each zone's index range and tight padded room-frame AABB.
+fn by_group(g: Gpu&, room: corner_map::RoomVertex[>..]&, indices: u32[>..]&) -> i64[ROOM_GROUPS] {
     var sorted: u32[>..]         = [];
     var from:   i64[ROOM_GROUPS] = [0; ROOM_GROUPS];
+    let margin = 0.02 * surfaces::METRE;
     for k in ROOM_GROUPS {
         from[k] = sorted.len;
-        var i = 0;
-        while i < indices.len {
-            if room_group(room[indices[i] as i64].mat) == k {
-                for j in 0..3 { sorted.push(indices[i + j]); }
+        for z in ROOM_ZONES {
+            let slot = k * ROOM_ZONES + z;
+            g.room_zone_first[slot] = sorted.len;
+            var lo = float3 { 1e9, 1e9, 1e9 };
+            var hi = float3 { -1e9, -1e9, -1e9 };
+            var i = 0;
+            while i < indices.len {
+                let i0 = indices[i] as i64;
+                if room_group(room[i0].mat) == k {
+                    let i1 = indices[i + 1] as i64;
+                    let i2 = indices[i + 2] as i64;
+                    let mid = (room[i0].pos + room[i1].pos + room[i2].pos) * (1.0 / 3.0);
+                    if room_zone_of(mid) == z {
+                        for j in 0..3 {
+                            let idx = indices[i + j];
+                            sorted.push(idx);
+                            let p = room[idx as i64].pos;
+                            lo = float3 { min(lo.x, p.x), min(lo.y, p.y), min(lo.z, p.z) };
+                            hi = float3 { max(hi.x, p.x), max(hi.y, p.y), max(hi.z, p.z) };
+                        }
+                    }
+                }
+                i += 3;
             }
-            i += 3;
+            let cnt = sorted.len - g.room_zone_first[slot];
+            g.room_zone_count[slot] = cnt;
+            if cnt > 0 {
+                g.room_zone_lo[slot] = lo - float3 { margin, margin, margin };
+                g.room_zone_hi[slot] = hi + float3 { margin, margin, margin };
+            } else {
+                g.room_zone_lo[slot] = float3 { 1e9, 1e9, 1e9 };
+                g.room_zone_hi[slot] = float3 { -1e9, -1e9, -1e9 };
+            }
         }
     }
     for i in 0..indices.len { indices[i] = sorted[i]; }
@@ -1869,15 +1932,34 @@ fn group_end(g: Gpu&, k: i64) -> i64 { if k + 1 < ROOM_GROUPS { g.room_from[k + 
 fn window_indices_by_group(g: Gpu&, verts: corner_map::RoomVertex[>..]&, indices: u32[>..]&) {
     var sorted: u32[>..] = [];
     var lace:   u32[>..] = [];
+    var glo = float3 { 1e9, 1e9, 1e9 };
+    var ghi = float3 { -1e9, -1e9, -1e9 };
+    var llo = float3 { 1e9, 1e9, 1e9 };
+    var lhi = float3 { -1e9, -1e9, -1e9 };
     var i = 0;
     while i < indices.len {
         let mat = verts[indices[i] as i64].mat;
         for j in 0..3 {
-            if mat == surfaces::MAT_GLASS { sorted.push(indices[i + j]); }
-            if mat == surfaces::MAT_LACE { lace.push(indices[i + j]); }
+            let idx = indices[i + j];
+            let p = verts[idx as i64].pos;
+            if mat == surfaces::MAT_GLASS {
+                sorted.push(idx);
+                glo = float3 { min(glo.x, p.x), min(glo.y, p.y), min(glo.z, p.z) };
+                ghi = float3 { max(ghi.x, p.x), max(ghi.y, p.y), max(ghi.z, p.z) };
+            }
+            if mat == surfaces::MAT_LACE {
+                lace.push(idx);
+                llo = float3 { min(llo.x, p.x), min(llo.y, p.y), min(llo.z, p.z) };
+                lhi = float3 { max(lhi.x, p.x), max(lhi.y, p.y), max(lhi.z, p.z) };
+            }
         }
         i += 3;
     }
+    let margin = 0.02 * surfaces::METRE;
+    g.glass_lo = if glo.x <= ghi.x { glo - float3 { margin, margin, margin } } else { glo };
+    g.glass_hi = if glo.x <= ghi.x { ghi + float3 { margin, margin, margin } } else { ghi };
+    g.lace_lo = if llo.x <= lhi.x { llo - float3 { margin, margin, margin } } else { llo };
+    g.lace_hi = if llo.x <= lhi.x { lhi + float3 { margin, margin, margin } } else { lhi };
     g.lace_first = sorted.len;
     lace_order(g, verts, lace, sorted);
     let n = indices.len;
@@ -2265,7 +2347,7 @@ fn room_surfaces<O>(o: O&, g: Gpu&) {
     var room:         corner_map::RoomVertex[>..] = [];
     var room_indices: u32[>..]                    = [];
     corner_map::lay_out(verts, indices, surfaces::METRE, room, room_indices);
-    g.room_from = by_group(room, room_indices);
+    g.room_from = by_group(g, room, room_indices);
     // The cheap mirror world's triangles after the groups': the walls' to the metals' less
     // what is small (mirror_cheap).
     g.cheap_from = room_indices.len;
@@ -2435,19 +2517,18 @@ fn near_sector_of(centre: float2, p: float3) -> i64 {
     return iz * 3 + ix;
 }
 
-// Conservative frustum and (when inside the library) window-wall/sill visibility test for a
-// near-ground sector AABB in room-frame coordinates. Zero per-frame allocation.
-fn near_sector_visible(g: Gpu&, lo: float3, hi: float3) -> bool {
+// Conservative 6-plane (or 5-plane when check_far is false, for tree_clip-squeezed geometry)
+// homogeneous clip-space frustum test for a room-frame AABB. Zero per-frame allocation.
+fn room_box_in_frustum(g: Gpu&, lo: float3, hi: float3, check_far: bool = true) -> bool {
     guard lo.x <= hi.x else { return false; }
     let ax = g.frame.room_axes;
     let vp = g.frame.view_proj;
-    // 1. Conservative 6-plane clip-space frustum cull on all 8 AABB corners.
     var out_l = true;
     var out_r = true;
     var out_b = true;
     var out_t = true;
     var out_n = true;
-    var out_f = true;
+    var out_f = check_far;
     for k in 8 {
         let rx = if (k & 1) != 0 { hi.x } else { lo.x };
         let ry = if (k & 2) != 0 { hi.y } else { lo.y };
@@ -2460,55 +2541,175 @@ fn near_sector_visible(g: Gpu&, lo: float3, hi: float3) -> bool {
         if c.y >= -c.w { out_b = false; }
         if c.y <= c.w { out_t = false; }
         if c.z >= 0.0 { out_n = false; }
-        if c.z <= c.w { out_f = false; }
+        if check_far && c.z <= c.w { out_f = false; }
     }
-    guard !(out_l || out_r || out_b || out_t || out_n || out_f) else { return false; }
-    // 2. When the camera is inside the room, cull sectors completely below the windowsills
-    //    or completely behind solid wall piers between windows.
+    return !(out_l || out_r || out_b || out_t || out_n || out_f);
+}
+
+// Conservative 4-plane (L/R/B/T, ignoring near/far) frustum test for a rectangle on z = rz
+// in room-frame coordinates (window portal intersections). Zero per-frame allocation.
+fn room_rect_in_frustum_lrbt(g: Gpu&, x0: f32, x1: f32, y0: f32, y1: f32, rz: f32) -> bool {
+    let ax = g.frame.room_axes;
+    let vp = g.frame.view_proj;
+    var out_l = true;
+    var out_r = true;
+    var out_b = true;
+    var out_t = true;
+    for k in 4 {
+        let rx = if (k & 1) != 0 { x1 } else { x0 };
+        let ry = if (k & 2) != 0 { y1 } else { y0 };
+        let wx = ax.x * rx + ax.z * rz;
+        let wz = ax.y * rx + ax.w * rz;
+        let c = vp.c0 * wx + vp.c1 * ry + vp.c2 * wz + vp.c3;
+        if c.x >= -c.w { out_l = false; }
+        if c.x <= c.w { out_r = false; }
+        if c.y >= -c.w { out_b = false; }
+        if c.y <= c.w { out_t = false; }
+    }
+    return !(out_l || out_r || out_b || out_t);
+}
+
+// Camera eye in room-frame coordinates.
+fn eye_room_pos(g: Gpu&) -> float3 {
+    let ax = g.frame.room_axes;
+    let e = g.frame.eye;
+    return float3 { e.x * ax.x + e.z * ax.y, e.y, e.x * ax.z + e.z * ax.w };
+}
+
+// Whether a room-frame eye position is strictly inside the enclosed library shell.
+fn eye_inside_library(s: room_shell::Shell, e: float3) -> bool {
+    let metre = surfaces::METRE;
+    let a = room_shell::room_of(s, float2 { 9.0, 7.0 });
+    let b = room_shell::room_of(s, float2 { 0.0, 0.0 });
+    let x0 = min(a.x, b.x) + 0.05 * metre;
+    let x1 = max(a.x, b.x) - 0.05 * metre;
+    let z0 = min(a.y, b.y) + 0.05 * metre;
+    let z1 = max(a.y, b.y) - 0.05 * metre;
+    return e.x > x0 && e.x < x1 && e.z > z0 && e.z < z1
+           && e.y > surfaces::FLOOR_Y && e.y < surfaces::FLOOR_Y + s.ceiling * metre;
+}
+
+// Whole-outside window-frustum gate: when the camera is inside the library and none of the
+// three window openings on WINDOW_WALL intersect the camera frustum, nothing outside can be
+// seen in the main board pass (floor mirror and shadow bakes do not call this).
+fn outside_visible(g: Gpu&) -> bool {
+    guard room_shown(g) else { return true; }
+    let s = room_shell::LIBRARY;
+    let e = eye_room_pos(g);
+    guard eye_inside_library(s, e) else { return true; }
+    let metre = surfaces::METRE;
+    let wall_y = s.walls[room_shell::WINDOW_WALL].a.y;
+    let wall_z = room_shell::room_of(s, float2 { 0.0, wall_y }).y;
+    let margin = 0.06 * metre;
+    for k in s.count {
+        let o = s.openings[k];
+        guard o.kind == room_shell::WINDOW && o.wall == room_shell::WINDOW_WALL else { continue; }
+        let wa = room_shell::room_of(s, float2 { o.mid - 0.5 * o.width, wall_y }).x;
+        let wb = room_shell::room_of(s, float2 { o.mid + 0.5 * o.width, wall_y }).x;
+        let lo = float3 { min(wa, wb) - margin, surfaces::FLOOR_Y + o.sill * metre - margin, wall_z };
+        let hi = float3 { max(wa, wb) + margin, surfaces::FLOOR_Y + (o.sill + o.height + o.rise) * metre + margin, wall_z };
+        if room_box_in_frustum(g, lo, hi, true) { return true; }
+    }
+    return false;
+}
+
+// Conservative frustum and (when inside the library) window-opening/sill/head portal
+// visibility test for an outside room-frame AABB. Set check_far = false for tree_clip
+// depth-squeezed geometry (foreground maple and solitary oak). Zero per-frame allocation.
+fn outside_box_visible(g: Gpu&, lo: float3, hi: float3, check_far: bool) -> bool {
+    guard room_box_in_frustum(g, lo, hi, check_far) else { return false; }
+    guard room_shown(g) else { return true; }
     let s = room_shell::LIBRARY;
     let metre = surfaces::METRE;
-    let centre = view_out::centre_of(s);
-    let wall_z = centre.y;
-    let eye_w = g.frame.eye;
-    let ex = eye_w.x * ax.x + eye_w.z * ax.y;
-    let ey = eye_w.y;
-    let ez = eye_w.x * ax.z + eye_w.z * ax.w;
-    if ez > wall_z + 0.05 * metre && hi.z < wall_z {
-        var min_sill: f32 = 1e9;
-        for k in s.count {
-            let o = s.openings[k];
-            guard o.kind == room_shell::WINDOW && o.wall == room_shell::WINDOW_WALL else { continue; }
-            min_sill = min(min_sill, surfaces::FLOOR_Y + o.sill * metre);
-        }
-        if ey > hi.y && min_sill < 1e8 {
-            // Highest possible ray from eye to sector crosses the inner wall at z = wall_z
-            // when aiming at the sector's farthest-top edge (lo.z, hi.y).
-            let y_wall = ey + (hi.y - ey) * ((ez - wall_z) / max(ez - lo.z, 1e-3));
-            if y_wall < min_sill - 0.05 * metre { return false; }
-        }
-        // Horizontal projection of sector XZ bounds onto z = wall_z vs the window openings.
+    let wall_y = s.walls[room_shell::WINDOW_WALL].a.y;
+    let wall_z = room_shell::room_of(s, float2 { 0.0, wall_y }).y;
+    let e = eye_room_pos(g);
+    if eye_inside_library(s, e) && hi.z < wall_z {
         var x_lo: f32 = 1e9;
         var x_hi: f32 = -1e9;
-        for k in 4 {
+        var y_lo: f32 = 1e9;
+        var y_hi: f32 = -1e9;
+        for k in 8 {
             let rx = if (k & 1) != 0 { hi.x } else { lo.x };
-            let rz = if (k & 2) != 0 { hi.z } else { lo.z };
-            let xw = ex + (rx - ex) * ((ez - wall_z) / max(ez - rz, 1e-3));
+            let ry = if (k & 2) != 0 { hi.y } else { lo.y };
+            let rz = if (k & 4) != 0 { hi.z } else { lo.z };
+            let t = (e.z - wall_z) / max(e.z - rz, 1e-3);
+            let xw = e.x + (rx - e.x) * t;
+            let yw = e.y + (ry - e.y) * t;
             x_lo = min(x_lo, xw);
             x_hi = max(x_hi, xw);
+            y_lo = min(y_lo, yw);
+            y_hi = max(y_hi, yw);
         }
-        let wall_y = s.walls[room_shell::WINDOW_WALL].a.y;
-        let margin = 0.15 * metre;
-        var hits_window = false;
+        let margin = 0.08 * metre;
         for k in s.count {
             let o = s.openings[k];
             guard o.kind == room_shell::WINDOW && o.wall == room_shell::WINDOW_WALL else { continue; }
-            let a = room_shell::room_of(s, float2 { o.mid - 0.5 * o.width, wall_y }).x;
-            let b = room_shell::room_of(s, float2 { o.mid + 0.5 * o.width, wall_y }).x;
-            if x_hi >= min(a, b) - margin && x_lo <= max(a, b) + margin { hits_window = true; break; }
+            let wa = room_shell::room_of(s, float2 { o.mid - 0.5 * o.width, wall_y }).x;
+            let wb = room_shell::room_of(s, float2 { o.mid + 0.5 * o.width, wall_y }).x;
+            let ix_lo = max(x_lo, min(wa, wb) - margin);
+            let ix_hi = min(x_hi, max(wa, wb) + margin);
+            let iy_lo = max(y_lo, surfaces::FLOOR_Y + o.sill * metre - margin);
+            let iy_hi = min(y_hi, surfaces::FLOOR_Y + (o.sill + o.height + o.rise) * metre + margin);
+            guard ix_lo <= ix_hi && iy_lo <= iy_hi else { continue; }
+            guard room_rect_in_frustum_lrbt(g, ix_lo, ix_hi, iy_lo, iy_hi, wall_z) else { continue; }
+            // Also test against the narrower outer opening (o.glass.z deep, o.glass.w wide)
+            // when the box lies completely outside the wall's outer face.
+            let outer_z = wall_z - o.glass.z * metre;
+            if o.glass.w > 0.0 && hi.z < outer_z {
+                var ox_lo: f32 = 1e9;
+                var ox_hi: f32 = -1e9;
+                var oy_lo: f32 = 1e9;
+                var oy_hi: f32 = -1e9;
+                for c in 8 {
+                    let rx = if (c & 1) != 0 { hi.x } else { lo.x };
+                    let ry = if (c & 2) != 0 { hi.y } else { lo.y };
+                    let rz = if (c & 4) != 0 { hi.z } else { lo.z };
+                    let t = (e.z - outer_z) / max(e.z - rz, 1e-3);
+                    let xw = e.x + (rx - e.x) * t;
+                    let yw = e.y + (ry - e.y) * t;
+                    ox_lo = min(ox_lo, xw);
+                    ox_hi = max(ox_hi, xw);
+                    oy_lo = min(oy_lo, yw);
+                    oy_hi = max(oy_hi, yw);
+                }
+                let oa = room_shell::room_of(s, float2 { o.mid - 0.5 * o.glass.w, wall_y }).x;
+                let ob = room_shell::room_of(s, float2 { o.mid + 0.5 * o.glass.w, wall_y }).x;
+                let jx_lo = max(ox_lo, min(oa, ob) - margin);
+                let jx_hi = min(ox_hi, max(oa, ob) + margin);
+                let jy_lo = max(oy_lo, surfaces::FLOOR_Y + o.sill * metre - margin);
+                let jy_hi = min(oy_hi, surfaces::FLOOR_Y + (o.sill + o.height + o.rise) * metre + margin);
+                guard jx_lo <= jx_hi && jy_lo <= jy_hi else { continue; }
+                guard room_rect_in_frustum_lrbt(g, jx_lo, jx_hi, jy_lo, jy_hi, outer_z) else { continue; }
+            }
+            return true;
         }
-        if !hits_window { return false; }
+        return false;
     }
     return true;
+}
+
+// Conservative frustum and (when inside the library) window-wall/sill visibility test for a
+// near-ground sector AABB in room-frame coordinates. Zero per-frame allocation.
+fn near_sector_visible(g: Gpu&, lo: float3, hi: float3) -> bool {
+    return outside_box_visible(g, lo, hi, true);
+}
+
+// Whole-oak AABB visibility test (frustum + window portals; check_far false for tree_clip).
+fn oak_visible(g: Gpu&) -> bool {
+    return outside_box_visible(g, g.oak.room_lo, g.oak.room_hi, false);
+}
+
+// Foreground maple leaf sector visibility test (frustum + window portals; check_far false
+// for tree_clip). Converts the sector's tree-local AABB into room-frame coordinates.
+fn tree_sector_visible(g: Gpu&, s: i64) -> bool {
+    guard g.tree.leaf_sector_count[s] > 0 && g.tree.leaf_sector[s].id != 0 else { return false; }
+    let o = rooms::tree_origin(g.room);
+    let lo = g.tree.sector_lo[s];
+    let hi = g.tree.sector_hi[s];
+    let rlo = float3 { lo.x - o.x, lo.y - o.y, o.z - hi.z };
+    let rhi = float3 { hi.x - o.x, hi.y - o.y, o.z - lo.z };
+    return outside_box_visible(g, rlo, rhi, false);
 }
 
 // Build and upload the near-ground 3D instanced grass tufts and autumn curled maple leaves
@@ -4237,7 +4438,64 @@ fn tree_geometry<O>(o: O&, g: Gpu&) {
         }
     }
     if g.tree.leaves.id != 0 { o.gpu_release_storage(g.tree.leaves); g.tree.leaves = Buffer { 0 }; }
-    if leaf_count > 0 { g.tree.leaves = o.gpu_storage(bytes_of(cards)); }
+    for s in TREE_SECTORS {
+        if g.tree.leaf_sector[s].id != 0 {
+            o.gpu_release_storage(g.tree.leaf_sector[s]);
+            g.tree.leaf_sector[s] = Buffer { 0 };
+        }
+        g.tree.leaf_sector_count[s] = 0;
+        g.tree.sector_lo[s] = float3 { 1e9, 1e9, 1e9 };
+        g.tree.sector_hi[s] = float3 { -1e9, -1e9, -1e9 };
+    }
+    if leaf_count > 0 {
+        g.tree.leaves = o.gpu_storage(bytes_of(cards));
+        let shapes = trees::LEAF_SHAPE_VEC4S;
+        var min_x: f32 = 1e9;
+        var max_x: f32 = -1e9;
+        var min_y: f32 = 1e9;
+        var max_y: f32 = -1e9;
+        for i in leaf_count {
+            let b = cards[shapes + i * 4];
+            min_x = min(min_x, b.x);
+            max_x = max(max_x, b.x);
+            min_y = min(min_y, b.y);
+            max_y = max(max_y, b.y);
+        }
+        let span_x = max(max_x - min_x, 1e-3);
+        let span_y = max(max_y - min_y, 1e-3);
+        let wind_pad = float3 { 0.85 * surfaces::METRE, 0.85 * surfaces::METRE, 0.30 * surfaces::METRE };
+        var sc: float4[>..] = [];
+        for s in TREE_SECTORS {
+            sc.clear();
+            for j in shapes { sc.push(cards[j]); }
+            var lo = float3 { 1e9, 1e9, 1e9 };
+            var hi = float3 { -1e9, -1e9, -1e9 };
+            var cnt = 0;
+            for i in leaf_count {
+                let at = shapes + i * 4;
+                let b = cards[at];
+                var ix = floor(((b.x - min_x) / span_x) * (TREE_SECTORS_X as f32)) as i64;
+                if ix < 0 { ix = 0; }
+                if ix >= TREE_SECTORS_X { ix = TREE_SECTORS_X - 1; }
+                var iy = floor(((b.y - min_y) / span_y) * (TREE_SECTORS_Y as f32)) as i64;
+                if iy < 0 { iy = 0; }
+                if iy >= TREE_SECTORS_Y { iy = TREE_SECTORS_Y - 1; }
+                guard iy * TREE_SECTORS_X + ix == s else { continue; }
+                let along = cards[at + 1];
+                let r = 1.25 * max(b.w, along.w);
+                lo = float3 { min(lo.x, b.x - r), min(lo.y, b.y - r), min(lo.z, b.z - r) };
+                hi = float3 { max(hi.x, b.x + r), max(hi.y, b.y + r), max(hi.z, b.z + r) };
+                for j in 4 { sc.push(cards[at + j]); }
+                cnt++;
+            }
+            g.tree.leaf_sector_count[s] = cnt;
+            if cnt > 0 {
+                g.tree.sector_lo[s] = lo - wind_pad;
+                g.tree.sector_hi[s] = hi + wind_pad;
+                g.tree.leaf_sector[s] = o.gpu_storage(bytes_of(sc));
+            }
+        }
+    }
     g.tree.leaf_count = leaf_count;
     g.tree.bounds = mesh_bounds(verts, cards, leaf_count);
     if g.tree.wood_vb.id != 0 { o.gpu_release_mesh(g.tree.wood_vb, g.tree.wood_ib); }
@@ -4342,6 +4600,27 @@ fn oak_geometry<O>(o: O&, g: Gpu&) {
     if leaf_count > 0 { g.oak.leaves = o.gpu_storage(bytes_of(cards)); }
     g.oak.leaf_count = leaf_count;
     g.oak.bounds = mesh_bounds(verts, cards, leaf_count);
+    // Compute the oak's padded room-frame AABB (including wind sway and mound footprint) for oak_visible.
+    var olo = float3 { -3.5 * surfaces::METRE, -0.6 * surfaces::METRE, -3.5 * surfaces::METRE };
+    var ohi = float3 { 3.5 * surfaces::METRE, 0.5 * surfaces::METRE, 3.5 * surfaces::METRE };
+    for &v in verts {
+        olo = float3 { min(olo.x, v.pos.x), min(olo.y, v.pos.y), min(olo.z, v.pos.z) };
+        ohi = float3 { max(ohi.x, v.pos.x), max(ohi.y, v.pos.y), max(ohi.z, v.pos.z) };
+    }
+    let oshapes = trees::LEAF_SHAPE_VEC4S;
+    for i in leaf_count {
+        let b = cards[oshapes + i * 4];
+        let al = cards[oshapes + i * 4 + 1];
+        let r = 1.25 * max(b.w, al.w);
+        olo = float3 { min(olo.x, b.x - r), min(olo.y, b.y - r), min(olo.z, b.z - r) };
+        ohi = float3 { max(ohi.x, b.x + r), max(ohi.y, b.y + r), max(ohi.z, b.z + r) };
+    }
+    let oak_pad = float3 { 1.2 * surfaces::METRE, 1.2 * surfaces::METRE, 0.5 * surfaces::METRE };
+    olo = olo - oak_pad;
+    ohi = ohi + oak_pad;
+    let oo = oak_origin();
+    g.oak.room_lo = float3 { olo.x - oo.x, olo.y - oo.y, oo.z - ohi.z };
+    g.oak.room_hi = float3 { ohi.x - oo.x, ohi.y - oo.y, oo.z - olo.z };
     if g.oak.wood_vb.id != 0 { o.gpu_release_mesh(g.oak.wood_vb, g.oak.wood_ib); }
     g.oak.wood_vb, g.oak.wood_ib = o.gpu_mesh(bytes_of(verts), bytes_of(indices));
     g.oak.tube_count = made.tube_indices;

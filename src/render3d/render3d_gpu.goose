@@ -215,38 +215,49 @@ fn board_pass(own: Own&, g: render3d::Gpu&, target: Texture, size: int2, backdro
         let planar = render3d::planar_seen_on_floor(g);
         let ssao = g.room_ssao;
         let surfaces = render3d::surfaces_block(g);
+        let floor_vis = render3d::floor_in_frustum(g.frame.view_proj, g.room_frame);
+        let outside_vis = outside && render3d::outside_visible(g);
+        let oak_vis = outside_vis && render3d::oak_drawn(g) && render3d::oak_visible(g);
         if g.hdr {
-            let refl = !planar && h.coat && render3d::floor_refl_only(g);
-            if render3d::floor_pieces_on(g) { draw_floor_pieces(g, f, surfaces, h, ssao, planar, refl); }
-            else { draw_room_group(g, f, surfaces, if planar { h.planar } else if refl { h.floor_refl[render3d::FLOOR_TABLE] } else { h.floor }, render3d::GROUP_FLOOR, ssao, planar, false, refl); }
+            if floor_vis {
+                let refl = !planar && h.coat && render3d::floor_refl_only(g);
+                if render3d::floor_pieces_on(g) { draw_floor_pieces(g, f, surfaces, h, ssao, planar, refl); }
+                else { draw_room_group(g, f, surfaces, if planar { h.planar } else if refl { h.floor_refl[render3d::FLOOR_TABLE] } else { h.floor }, render3d::GROUP_FLOOR, ssao, planar, false, refl); }
+            }
             draw_room_group(g, f, surfaces, h.walls, render3d::GROUP_WALLS, ssao, false);
             draw_room_group(g, f, surfaces, h.sill, render3d::GROUP_SILL, ssao, false);
             draw_room_group(g, f, surfaces, h.paint, render3d::GROUP_PAINT, ssao, false);
             draw_room_group(g, f, surfaces, if h.coat { h.metals_physical } else { h.metals }, render3d::GROUP_METALS, ssao, false);
-            if outside && !table_covers {
+            if outside_vis && !table_covers {
                 draw_outside(own, g);
                 if render3d::park_cards_drawn(g) { draw_park_cards(own, g); }
                 if render3d::tree_card_in_view(g) { draw_tree_card(own, g); }
             }
-            if render3d::oak_drawn(g) { draw_oak(own, g); }
-            if render3d::mound_drawn(g) { draw_mound(own, g); }
-            if render3d::tree_drawn(g) { draw_tree(own, g); }
+            if oak_vis {
+                draw_oak(own, g);
+                if render3d::mound_drawn(g) { draw_mound(own, g); }
+            }
+            if outside_vis && render3d::tree_drawn(g) { draw_tree(own, g); }
             draw_room_group(g, f, surfaces, if h.coat { h.glass_physical } else { h.glass }, render3d::GROUP_GLASS, ssao, false);
             draw_room_group(g, f, surfaces, h.lace, render3d::GROUP_LACE, ssao, false);
         } else {
-            draw_room_group(g, f, surfaces, if planar { g.room_planar } else { g.room_floor }, render3d::GROUP_FLOOR, ssao, planar);
+            if floor_vis {
+                draw_room_group(g, f, surfaces, if planar { g.room_planar } else { g.room_floor }, render3d::GROUP_FLOOR, ssao, planar);
+            }
             draw_room_group(g, f, surfaces, g.room_walls, render3d::GROUP_WALLS, ssao, false);
             draw_room_group(g, f, surfaces, g.room_sill, render3d::GROUP_SILL, ssao, false);
             draw_room_group(g, f, surfaces, g.room_paint, render3d::GROUP_PAINT, ssao, false);
             draw_room_group(g, f, surfaces, g.room_metals, render3d::GROUP_METALS, ssao, false);
-            if outside && !table_covers {
+            if outside_vis && !table_covers {
                 draw_outside(own, g);
                 if render3d::park_cards_drawn(g) { draw_park_cards(own, g); }
                 if render3d::tree_card_in_view(g) { draw_tree_card(own, g); }
             }
-            if render3d::oak_drawn(g) { draw_oak(own, g); }
-            if render3d::mound_drawn(g) { draw_mound(own, g); }
-            if render3d::tree_drawn(g) { draw_tree(own, g); }
+            if oak_vis {
+                draw_oak(own, g);
+                if render3d::mound_drawn(g) { draw_mound(own, g); }
+            }
+            if outside_vis && render3d::tree_drawn(g) { draw_tree(own, g); }
             // The shell's glass and lace over what stands behind them.
             draw_room_group(g, f, surfaces, g.room_glass, render3d::GROUP_GLASS, ssao, false);
             draw_room_group(g, f, surfaces, g.room_lace, render3d::GROUP_LACE, ssao, false);
@@ -288,6 +299,27 @@ fn draw_room_group(g: render3d::Gpu&, f: render3d::Frame, surfaces: render3d::Su
     let window = render3d::window_group(group);
     let first, count = render3d::room_index_range(g, group);
     guard count > 0 else { return; }
+    if !mirror && group == render3d::GROUP_GLASS {
+        guard render3d::room_box_in_frustum(g, g.glass_lo, g.glass_hi, true) else { return; }
+    }
+    if !mirror && group == render3d::GROUP_LACE {
+        guard render3d::room_box_in_frustum(g, g.lace_lo, g.lace_hi, true) else { return; }
+    }
+    var zone_vis: bool[render3d::ROOM_ZONES] = [false; render3d::ROOM_ZONES];
+    let zoned = !mirror && group < render3d::ROOM_GROUPS;
+    if zoned {
+        var any_zone = false;
+        let base = group * render3d::ROOM_ZONES;
+        for z in render3d::ROOM_ZONES {
+            let slot = base + z;
+            guard g.room_zone_count[slot] > 0 else { continue; }
+            if render3d::room_box_in_frustum(g, g.room_zone_lo[slot], g.room_zone_hi[slot], true) {
+                zone_vis[z] = true;
+                any_zone = true;
+            }
+        }
+        guard any_zone else { return; }
+    }
     gfx::bind(p);
     let t = render3d::room_textures(g, group, ssao, planar, mirror, view);
     for i in t.count { gfx::bind_texture(gfx::FRAGMENT, i, t.tex[i], t.smp[i]); }
@@ -296,6 +328,15 @@ fn draw_room_group(g: render3d::Gpu&, f: render3d::Frame, surfaces: render3d::Su
     gfx::uniforms(gfx::FRAGMENT, 1, surfaces);
     gfx::bind_vertex_buffer(if window { g.window_vb } else { g.room_vb });
     gfx::bind_index_buffer(if window { g.window_ib } else { g.room_ib }, 4);
+    if zoned {
+        let base = group * render3d::ROOM_ZONES;
+        for z in render3d::ROOM_ZONES {
+            guard zone_vis[z] else { continue; }
+            let slot = base + z;
+            gfx::draw_indexed(g.room_zone_count[slot], 1, g.room_zone_first[slot], 0, 0);
+        }
+        return;
+    }
     guard group == render3d::GROUP_LACE else {
         gfx::draw_indexed(count, 1, first, 0, 0);
         return;
@@ -1602,15 +1643,29 @@ fn draw_tree(own: Own&, g: render3d::Gpu&) {
     gfx::bind_index_buffer(t.wood_ib, 4);
     gfx::draw_indexed(t.tube_count);
     if t.leaf_count > 0 {
-        gfx::bind(if g.hdr { t.hdr_leaf } else { t.leaf });
-        gfx::bind_storage_buffer(gfx::VERTEX, 0, t.leaves);
-        gfx::bind_texture(gfx::FRAGMENT, 0, t.leaf_shape, g.aniso);
-        gfx::bind_texture(gfx::FRAGMENT, 1, t.leaf_marks, g.aniso);
-        gfx::uniforms(gfx::VERTEX, 0, g.frame);
-        gfx::uniforms(gfx::FRAGMENT, 0, g.frame);
-        gfx::uniforms(gfx::VERTEX, 1, tb);
-        gfx::uniforms(gfx::FRAGMENT, 1, tb);
-        gfx::draw_instanced(render3d::leaf_vertices(if g.hdr { t.hdr_leaf_mesh_made } else { t.leaf_mesh_made }), t.leaf_count);
+        var leaf_vis: bool[render3d::TREE_SECTORS] = [false; render3d::TREE_SECTORS];
+        var any_tree_leaf = false;
+        for s in render3d::TREE_SECTORS {
+            if render3d::tree_sector_visible(g, s) {
+                leaf_vis[s] = true;
+                any_tree_leaf = true;
+            }
+        }
+        if any_tree_leaf {
+            gfx::bind(if g.hdr { t.hdr_leaf } else { t.leaf });
+            gfx::bind_texture(gfx::FRAGMENT, 0, t.leaf_shape, g.aniso);
+            gfx::bind_texture(gfx::FRAGMENT, 1, t.leaf_marks, g.aniso);
+            gfx::uniforms(gfx::VERTEX, 0, g.frame);
+            gfx::uniforms(gfx::FRAGMENT, 0, g.frame);
+            gfx::uniforms(gfx::VERTEX, 1, tb);
+            gfx::uniforms(gfx::FRAGMENT, 1, tb);
+            let lv = render3d::leaf_vertices(if g.hdr { t.hdr_leaf_mesh_made } else { t.leaf_mesh_made });
+            for s in render3d::TREE_SECTORS {
+                guard leaf_vis[s] else { continue; }
+                gfx::bind_storage_buffer(gfx::VERTEX, 0, t.leaf_sector[s]);
+                gfx::draw_instanced(lv, t.leaf_sector_count[s]);
+            }
+        }
     }
     gfx::bind(if g.hdr { t.hdr_ribbon } else { t.ribbon });
     gfx::uniforms(gfx::VERTEX, 0, g.frame);
@@ -2896,6 +2951,7 @@ fn release(own: Own&, g: render3d::Gpu&) {
     for t in g.glow_levels { if t.id != 0 { gfx::release(t); } }
     for t in g.adapt_levels { if t.id != 0 { gfx::release(t); } }
     for b in [g.tree.wood_vb, g.tree.wood_ib, g.tree.leaves, g.oak.wood_vb, g.oak.wood_ib, g.oak.leaves] { if b.id != 0 { gfx::release(b); } }
+    for b in g.tree.leaf_sector { if b.id != 0 { gfx::release(b); } }
     for b in g.near_ground.grass_buf { if b.id != 0 { gfx::release(b); } }
     for b in g.near_ground.leaf_buf { if b.id != 0 { gfx::release(b); } }
     for p in [g.tree.tube, g.tree.ribbon, g.tree.hdr_tube, g.tree.hdr_ribbon, g.tree.leaf, g.tree.hdr_leaf, g.tree.card_tube,

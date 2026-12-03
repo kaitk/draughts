@@ -179,31 +179,37 @@ fn board_pass(own: Own&, g: Gpu&, target: Texture, size: int2, backdrop: bool, o
         let ssao = g.room_ssao;
         let rb: render3d::SurfacesBlock[1] = [render3d::surfaces_block(g)];
         let u = ngfx::frame_data(bytes_of(rb));
+        let floor_vis = render3d::floor_in_frustum(g.frame.view_proj, g.room_frame);
+        let outside_vis = outside && render3d::outside_visible(g);
         if g.hdr {
-            if render3d::floor_pieces_on(g) { draw_floor_pieces(g, f, u, h, ssao, planar); }
-            else { draw_room_group(g, f, u, if planar { h.planar } else { h.floor }, render3d::GROUP_FLOOR, ssao, planar); }
+            if floor_vis {
+                if render3d::floor_pieces_on(g) { draw_floor_pieces(g, f, u, h, ssao, planar); }
+                else { draw_room_group(g, f, u, if planar { h.planar } else { h.floor }, render3d::GROUP_FLOOR, ssao, planar); }
+            }
             draw_room_group(g, f, u, h.walls, render3d::GROUP_WALLS, ssao, false);
             draw_room_group(g, f, u, h.sill, render3d::GROUP_SILL, ssao, false);
             draw_room_group(g, f, u, h.paint, render3d::GROUP_PAINT, ssao, false);
             draw_room_group(g, f, u, h.metals, render3d::GROUP_METALS, ssao, false);
-            if outside && !table_covers {
+            if outside_vis && !table_covers {
                 draw_outside(own, g, f);
                 if render3d::tree_card_in_view(g) { draw_tree_card(own, g, f); }
             }
-            if render3d::tree_drawn(g) { draw_tree(own, g, f); }
+            if outside_vis && render3d::tree_drawn(g) { draw_tree(own, g, f); }
             draw_room_group(g, f, u, h.glass, render3d::GROUP_GLASS, ssao, false);
             draw_room_group(g, f, u, h.lace, render3d::GROUP_LACE, ssao, false);
         } else {
-            draw_room_group(g, f, u, if planar { g.room_planar } else { g.room_floor }, render3d::GROUP_FLOOR, ssao, planar);
+            if floor_vis {
+                draw_room_group(g, f, u, if planar { g.room_planar } else { g.room_floor }, render3d::GROUP_FLOOR, ssao, planar);
+            }
             draw_room_group(g, f, u, g.room_walls, render3d::GROUP_WALLS, ssao, false);
             draw_room_group(g, f, u, g.room_sill, render3d::GROUP_SILL, ssao, false);
             draw_room_group(g, f, u, g.room_paint, render3d::GROUP_PAINT, ssao, false);
             draw_room_group(g, f, u, g.room_metals, render3d::GROUP_METALS, ssao, false);
-            if outside && !table_covers {
+            if outside_vis && !table_covers {
                 draw_outside(own, g, f);
                 if render3d::tree_card_in_view(g) { draw_tree_card(own, g, f); }
             }
-            if render3d::tree_drawn(g) { draw_tree(own, g, f); }
+            if outside_vis && render3d::tree_drawn(g) { draw_tree(own, g, f); }
             // The shell's glass and lace over what stands behind them.
             draw_room_group(g, f, u, g.room_glass, render3d::GROUP_GLASS, ssao, false);
             draw_room_group(g, f, u, g.room_lace, render3d::GROUP_LACE, ssao, false);
@@ -258,10 +264,32 @@ fn make_motes(own: Own&, g: Gpu&) {
 // Draw a material group from the room or window mesh with pipeline p. The screen's maps
 // (ssao) and the floor's mirror (planar) determine its texture bindings
 // (render3d::room_textures), as in the gfx renderer.
-fn draw_room_group(g: Gpu&, f: u64, u: u64, p: nx::Pipeline, group: i64, ssao: bool, planar: bool, eye: float4 = float4_0) {
+fn draw_room_group(g: Gpu&, f: u64, u: u64, p: nx::Pipeline, group: i64, ssao: bool, planar: bool, eye: float4 = float4_0,
+                   mirror: bool = false) {
     let window = render3d::window_group(group);
     let first, count = render3d::room_index_range(g, group);
     guard count > 0 else { return; }
+    if !mirror && group == render3d::GROUP_GLASS {
+        guard render3d::room_box_in_frustum(g, g.glass_lo, g.glass_hi, true) else { return; }
+    }
+    if !mirror && group == render3d::GROUP_LACE {
+        guard render3d::room_box_in_frustum(g, g.lace_lo, g.lace_hi, true) else { return; }
+    }
+    var zone_vis: bool[render3d::ROOM_ZONES] = [false; render3d::ROOM_ZONES];
+    let zoned = !mirror && group < render3d::ROOM_GROUPS;
+    if zoned {
+        var any_zone = false;
+        let base = group * render3d::ROOM_ZONES;
+        for z in render3d::ROOM_ZONES {
+            let slot = base + z;
+            guard g.room_zone_count[slot] > 0 else { continue; }
+            if render3d::room_box_in_frustum(g, g.room_zone_lo[slot], g.room_zone_hi[slot], true) {
+                zone_vis[z] = true;
+                any_zone = true;
+            }
+        }
+        guard any_zone else { return; }
+    }
     nx::bind(p);
     var r = no_root();
     r.frame = f;
@@ -269,6 +297,16 @@ fn draw_room_group(g: Gpu&, f: u64, u: u64, p: nx::Pipeline, group: i64, ssao: b
     r.verts = nx::address(if window { g.window_vb } else { g.room_vb });
     let t = render3d::room_textures(g, group, ssao, planar);
     for i in t.count { slot(r, i, t.tex[i], t.smp[i]); }
+    if zoned {
+        let base = group * render3d::ROOM_ZONES;
+        let root = ngfx::root(r);
+        for z in render3d::ROOM_ZONES {
+            guard zone_vis[z] else { continue; }
+            let slot = base + z;
+            nx::draw_indexed(root, g.room_ib, 4, g.room_zone_count[slot], g.room_zone_first[slot]);
+        }
+        return;
+    }
     guard group == render3d::GROUP_LACE else {
         nx::draw_indexed(ngfx::root(r), if window { g.window_ib } else { g.room_ib }, 4, count, first);
         return;
@@ -439,18 +477,18 @@ fn planar_pass(own: Own&, g: Gpu&, size: int2, clip: render3d::Frame, plain: ren
     // The room less its floor, which lies under the clip plane.
     let rb: render3d::SurfacesBlock[1] = [render3d::mirror_surfaces_block(g)];
     let u = ngfx::frame_data(bytes_of(rb));
-    draw_room_group(g, f, u, g.planar_walls, render3d::GROUP_WALLS, false, false);
-    draw_room_group(g, f, u, g.planar_sill, render3d::GROUP_SILL, false, false);
-    draw_room_group(g, f, u, g.planar_paint, render3d::GROUP_PAINT, false, false);
-    draw_room_group(g, f, u, g.planar_metals, render3d::GROUP_METALS, false, false);
+    draw_room_group(g, f, u, g.planar_walls, render3d::GROUP_WALLS, false, false, float4_0, true);
+    draw_room_group(g, f, u, g.planar_sill, render3d::GROUP_SILL, false, false, float4_0, true);
+    draw_room_group(g, f, u, g.planar_paint, render3d::GROUP_PAINT, false, false, float4_0, true);
+    draw_room_group(g, f, u, g.planar_metals, render3d::GROUP_METALS, false, false, float4_0, true);
     if render3d::outside_shown(g) {
         let two: render3d::Frame[1] = [plain];
         let fp = ngfx::frame_data(bytes_of(two));
         draw_outside(own, g, fp, true);
         if render3d::tree_card_in_mirror(g) { draw_tree_card(own, g, fp, true); }
     }
-    draw_room_group(g, f, u, g.planar_glass, render3d::GROUP_GLASS, false, false);
-    draw_room_group(g, f, u, g.planar_lace, render3d::GROUP_LACE, false, false, clip.eye);
+    draw_room_group(g, f, u, g.planar_glass, render3d::GROUP_GLASS, false, false, float4_0, true);
+    draw_room_group(g, f, u, g.planar_lace, render3d::GROUP_LACE, false, false, clip.eye, true);
     ngfx::end_pass();
     barrier_between_passes();
     var into = nx::PassDesc { clear_color: false };
@@ -1024,14 +1062,27 @@ fn draw_tree(own: Own&, g: Gpu&, f: u64) {
     nx::bind(if g.hdr { t.hdr_tube } else { t.tube });
     nx::draw_indexed(ngfx::root(r), t.wood_ib, 4, t.tube_count);
     if t.leaf_count > 0 {
-        var lr = no_root();
-        lr.frame = f;
-        lr.u = r.u;
-        lr.buf0 = nx::address(t.leaves);
-        slot(lr, 0, t.leaf_shape, g.aniso);
-        slot(lr, 1, t.leaf_marks, g.aniso);
-        nx::bind(if g.hdr { t.hdr_leaf } else { t.leaf });
-        ngfx::draw_instanced(ngfx::root(lr), 6, t.leaf_count);
+        var leaf_vis: bool[render3d::TREE_SECTORS] = [false; render3d::TREE_SECTORS];
+        var any_tree_leaf = false;
+        for s in render3d::TREE_SECTORS {
+            if render3d::tree_sector_visible(g, s) {
+                leaf_vis[s] = true;
+                any_tree_leaf = true;
+            }
+        }
+        if any_tree_leaf {
+            var lr = no_root();
+            lr.frame = f;
+            lr.u = r.u;
+            slot(lr, 0, t.leaf_shape, g.aniso);
+            slot(lr, 1, t.leaf_marks, g.aniso);
+            nx::bind(if g.hdr { t.hdr_leaf } else { t.leaf });
+            for s in render3d::TREE_SECTORS {
+                guard leaf_vis[s] else { continue; }
+                lr.buf0 = nx::address(t.leaf_sector[s]);
+                ngfx::draw_instanced(ngfx::root(lr), 6, t.leaf_sector_count[s]);
+            }
+        }
     }
     nx::bind(if g.hdr { t.hdr_ribbon } else { t.ribbon });
     nx::draw_indexed(ngfx::root(r), t.wood_ib, 4, t.ribbon_count, t.ribbon_first);
@@ -1877,6 +1928,9 @@ fn release(own: Own&, g: Gpu&) {
     for t in g.glow_levels { if t.id != 0 { nx::release(t); } }
     for t in g.adapt_levels { if t.id != 0 { nx::release(t); } }
     for b in [g.tree.wood_vb, g.tree.wood_ib, g.tree.leaves, g.oak.wood_vb, g.oak.wood_ib, g.oak.leaves] { if b.id != 0 { nx::release(b); } }
+    for b in g.tree.leaf_sector { if b.id != 0 { nx::release(b); } }
+    for b in g.near_ground.grass_buf { if b.id != 0 { nx::release(b); } }
+    for b in g.near_ground.leaf_buf { if b.id != 0 { nx::release(b); } }
     for p in [g.tree.tube, g.tree.ribbon, g.tree.hdr_tube, g.tree.hdr_ribbon, g.tree.leaf, g.tree.hdr_leaf, g.tree.card_tube,
               g.tree.card_ribbon, g.tree.card_leaf, g.tree.card_draw, g.tree.hdr_card_draw] {
         if p.id != 0 { nx::release(p); }
