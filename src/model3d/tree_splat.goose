@@ -122,8 +122,9 @@ fn hue_tint(c: float3) -> f32 {
     else if hi == c.y { h = 60.0 * (2.0 + (c.z - c.x) / (hi - lo)); }
     else { h = 60.0 * (4.0 + (c.x - c.y) / (hi - lo)); }
     if h < 0.0 { h += 360.0; }
-    // The splat's leaves run from 55° (olive-gold) to 27° (russet): lime to gold.
-    return clamp(0.5 + (55.0 - h) / 25.0 * 0.45, 0.0, 2.0);
+    // The splat's leaves run from 55° (olive-gold) to 27° (russet): olive-gold to russet-ochre
+    // on the oak autumn ramp (leaf_atlas::oak_tint_color).
+    return clamp(0.55 + (55.0 - h) / 28.0 * 0.60, 0.0, 2.0);
 }
 
 // The splat oak in the tree's frame: the skeleton's chains of one order as limbs (tubes
@@ -213,7 +214,7 @@ fn grow_splat_oak(t: Tree&, oak: SplatOak&, sg: SplatGrowth) {
     let golden: f32 = 2.39996;
     for &r in oak.rosettes {
         let want = r.mass * per;
-        let count = clamp(floor(want + roll(d)) as i64, 0, 14);
+        let count = clamp(floor(want + roll(d)) as i64, 0, 4);
         guard count > 0 else { continue; }
         let p0 = r.at * sg.height;
         let tip = float3 { p0.x * cy - p0.z * sy, p0.y, p0.x * sy + p0.z * cy };
@@ -235,21 +236,22 @@ fn grow_splat_oak(t: Tree&, oak: SplatOak&, sg: SplatGrowth) {
         let tint = hue_tint(r.colour) + sg.tint;
         let round0 = roll(d) * TAU;
         for k in count {
-            // Crowded at the tip, the outer leaves longer.
-            let foot = tip + shoot * (sg.leaf * 0.04 * k) + roll_ball(d) * (sg.leaf * 0.12);
-            let tilt = roll_between(d, 0.7, 1.35);
+            // Multi-leaf oak sprig / cluster cards (~0.40–0.50 m across) centered on the
+            // splat's rosette tip, turned out round the shoot by the golden angle.
+            let foot = tip + shoot * (sg.leaf * 0.08 * k) + roll_ball(d) * (sg.leaf * 0.16);
+            let tilt = roll_between(d, 0.55, 1.35);
             let dir = turned(shoot, tilt, round0 + k * golden);
-            let stalk = sg.leaf * roll_between(d, 0.05, 0.12);
-            let base = foot + dir * stalk;
-            let size = sg.leaf * roll_between(d, 0.75, 1.2);
-            // The blade faces out and up, each its own way, and sags a little.
-            var face = normalize(up * 0.7 + out * 0.4 + roll_ball(d) * 0.8);
-            var along = dir + up * -0.25;
+            let size = sg.leaf * roll_between(d, 0.82, 1.18);
+            // The sprig faces out and up, each its own way, and sags slightly.
+            var face = normalize(up * 0.65 + out * 0.45 + roll_ball(d) * 0.85);
+            var along = dir + up * -0.22;
             along = along - face * dot(along, face);
             let al = length(along);
             along = if al > 1e-3 { along / al } else { turned(face, PI * 0.5, round0) };
             if dot(face, up) < -0.2 { face = face * -1.0; }
-            let kind = min((roll(d) * 6.0) as i64, 5);
+            // Offset base so the sprig's rosette hub (y ~0.24 in cell) sits at the shoot tip.
+            let base = foot - along * (0.20 * size);
+            let kind = 4 + min((roll(d) * 4.0) as i64, 3);
             let leaf_tint = clamp(tint + roll_between(d, -0.1, 0.1), 0.0, 2.0);
             if t.cards.len < MAX_SPLAT_CARDS {
                 t.cards.push(Card { foot, base, along, face, size, size * sg.width * roll_between(d, 0.9, 1.1), kind as i32, leaf_tint, seg });

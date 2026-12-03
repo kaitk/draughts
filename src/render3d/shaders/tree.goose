@@ -10,6 +10,8 @@ namespace shaders;
 let TREE_RIBBON = "#define TREE_RIBBON 1\n";
 // The leaves cut by alpha-to-coverage where the pass has samples (TREE_LEAF_FRAG), gfx's alone.
 let TREE_COVERAGE = "#define TREE_COVERAGE 1\n";
+// English oak (Quercus robur) tint ramp and paler underside response (TREE_LEAF_FRAG).
+let TREE_OAK = "#define TREE_OAK 1\n";
 // The wind on the tree (TREE_FN's tree_moved, WIND_FN): the shadow's field on the
 // geometry, in the standard tier and the high; TREE_FLUTTER each leaf turning about its
 // stalk too, the high tier's alone (render3d::tree_wind).
@@ -608,7 +610,21 @@ let TREE_LEAF_FRAG = """
     layout(location = 3) in vec4 v_leaf;
     layout(location = 0) out vec4 result;
     const vec3 STALK = vec3(0.2, 0.035, 0.015);
+    const vec3 OAK_STALK = vec3(0.085, 0.068, 0.048);
     const vec3 TAR = vec3(0.012, 0.01, 0.008);
+    #ifdef TREE_OAK
+    vec3 leaf_tint_color(float t) {
+        vec3 green = vec3(0.032, 0.088, 0.014);
+        vec3 olive = vec3(0.24, 0.23, 0.028);
+        vec3 ochre = vec3(0.42, 0.22, 0.025);
+        vec3 russet = vec3(0.34, 0.125, 0.020);
+        vec3 copper = vec3(0.21, 0.078, 0.018);
+        if (t < 0.65) { return mix(green, olive, t / 0.65); }
+        if (t < 1.15) { return mix(olive, ochre, (t - 0.65) / 0.50); }
+        if (t < 1.60) { return mix(ochre, russet, (t - 1.15) / 0.45); }
+        return mix(russet, copper, clamp((t - 1.60) / 0.40, 0.0, 1.0));
+    }
+    #else
     vec3 leaf_tint_color(float t) {
         vec3 green = vec3(0.045, 0.11, 0.012);
         vec3 lime = vec3(0.3, 0.33, 0.02);
@@ -620,6 +636,7 @@ let TREE_LEAF_FRAG = """
         if (t < 1.5) { return mix(gold, orange, (t - 1.0) / 0.5); }
         return mix(orange, red, clamp((t - 1.5) / 0.5, 0.0, 1.0));
     }
+    #endif
     void main() {
         vec4 s = texture(leaf_shape, v_uv);
         float a = (s.a - 0.5) / max(fwidth(s.a), 1e-4) + 0.5;
@@ -635,15 +652,27 @@ let TREE_LEAF_FRAG = """
         vec3 c0 = leaf_tint_color(t) * s.r;
         float grey = dot(c0, vec3(0.2126, 0.7152, 0.0722));
         c0 = mix(vec3(grey), c0, tree_tint.y);
+    #ifdef TREE_OAK
+        vec3 stalk_c = OAK_STALK;
+    #else
+        vec3 stalk_c = STALK;
+    #endif
         vec3 front = mix(c0, c0 * 1.25 + vec3(0.03, 0.03, 0.01), s.b * 0.6);
-        front = mix(mix(front, STALK, m.b), TAR, m.g);
-        vec3 back = pow(c0, vec3(1.35)) * 2.4 * (1.0 - 0.55 * m.r);
-        back = mix(mix(back, STALK * 0.25, m.b), TAR, m.g);
+        front = mix(mix(front, stalk_c, m.b), TAR, m.g);
+        vec3 back = pow(max(c0, vec3(1e-4)), vec3(1.35)) * 2.4 * (1.0 - 0.55 * m.r);
+        back = mix(mix(back, stalk_c * 0.25, m.b), TAR, m.g);
         vec3 l = normalize(light_dir.xyz);
         vec3 v = normalize(eye.xyz - v_world);
         vec3 n = normalize(v_normal);
         float nv = dot(n, v);
         vec3 nf = nv < 0.0 ? -n : n;
+    #ifdef TREE_OAK
+        // English oak leaves have a paler, slightly greyer matte underside.
+        if (nv < 0.0) {
+            float lum = dot(front, vec3(0.2126, 0.7152, 0.0722));
+            front = mix(front, vec3(lum) * 1.22 + vec3(0.014, 0.017, 0.011), 0.34);
+        }
+    #endif
         float nl = dot(nf, l);
         float sun = pow(max(v_leaf.y, 1e-4), tree_look.y);
         float sky = pow(max(v_leaf.z, 1e-4), tree_look.y);
@@ -864,6 +893,7 @@ let GROVE_LEAF_BAKE_FRAG = """
     layout(location = 3) in float v_depth;
     layout(location = 0) out vec4 out_lit;
     const vec3 STALK = vec3(0.2, 0.035, 0.015);
+    const vec3 OAK_STALK = vec3(0.085, 0.068, 0.048);
     const vec3 TAR = vec3(0.012, 0.01, 0.008);
     const vec3 GROVE_SKY = vec3(0.526, 0.601, 0.716);
     const vec3 GROVE_GROUND = vec3(0.17, 0.12, 0.02);
@@ -877,6 +907,17 @@ let GROVE_LEAF_BAKE_FRAG = """
         if (t < 1.0) { return mix(lime, gold, (t - 0.7) / 0.3); }
         if (t < 1.5) { return mix(gold, orange, (t - 1.0) / 0.5); }
         return mix(orange, red, clamp((t - 1.5) / 0.5, 0.0, 1.0));
+    }
+    vec3 oak_tint_color(float t) {
+        vec3 green = vec3(0.032, 0.088, 0.014);
+        vec3 olive = vec3(0.24, 0.23, 0.028);
+        vec3 ochre = vec3(0.42, 0.22, 0.025);
+        vec3 russet = vec3(0.34, 0.125, 0.020);
+        vec3 copper = vec3(0.21, 0.078, 0.018);
+        if (t < 0.65) { return mix(green, olive, t / 0.65); }
+        if (t < 1.15) { return mix(olive, ochre, (t - 0.65) / 0.50); }
+        if (t < 1.60) { return mix(ochre, russet, (t - 1.15) / 0.45); }
+        return mix(russet, copper, clamp((t - 1.60) / 0.40, 0.0, 1.0));
     }
     // A Norway spruce's needle spray (trees::grow_spruce's cards): the card's own frame
     // from the atlas uv its quad was given (leaf kind 7's cell), the shoot along its middle
@@ -895,9 +936,10 @@ let GROVE_LEAF_BAKE_FRAG = """
         return vec4(mix(NEEDLES, NEEDLE_TIPS, pale) * (0.85 + 0.3 * seed), cover);
     }
     void main() {
+        int sp_id = int(bake_d.w + 0.5);
         vec3 front;
         vec3 back;
-        if (int(bake_d.w + 0.5) == 5) {
+        if (sp_id == 5) {
             vec4 sp = spray(v_uv, v_leaf.w);
             if (sp.a < 0.5) { discard; }
             if (bake_half.w > 0.5) {
@@ -916,18 +958,25 @@ let GROVE_LEAF_BAKE_FRAG = """
             vec4 m = texture(leaf_marks, v_uv);
             float tint = clamp(v_leaf.x + (v_leaf.w - 0.5) * 0.35, 0.0, 2.0);
             float t = clamp(tint + (s.g - 0.5) * 0.6 - m.a * 0.5, 0.0, 2.0);
-            vec3 c0 = leaf_tint_color(t) * s.r;
+            bool is_oak = sp_id == 1;
+            vec3 c0 = (is_oak ? oak_tint_color(t) : leaf_tint_color(t)) * s.r;
+            vec3 stalk_c = is_oak ? OAK_STALK : STALK;
             front = mix(c0, c0 * 1.25 + vec3(0.03, 0.03, 0.01), s.b * 0.6);
-            front = mix(mix(front, STALK, m.b), TAR, m.g);
+            front = mix(mix(front, stalk_c, m.b), TAR, m.g);
             back = pow(max(c0, vec3(1e-4)), vec3(1.35)) * 2.4 * (1.0 - 0.55 * m.r);
-            back = mix(mix(back, STALK * 0.25, m.b), TAR, m.g);
+            back = mix(mix(back, stalk_c * 0.25, m.b), TAR, m.g);
         }
         // Real 3D leaf lighting matching TREE_LEAF_FRAG: two-sided diffuse, Beer-Lambert sun
         // transmission (v_leaf.y), 7-direction sky AO (v_leaf.z), and HG backlit lobe.
         vec3 l = normalize(bake_sun.xyz);
         vec3 v = normalize(bake_d.xyz);
         vec3 n = normalize(v_normal);
-        vec3 nf = dot(n, v) < 0.0 ? -n : n;
+        float nv = dot(n, v);
+        vec3 nf = nv < 0.0 ? -n : n;
+        if (sp_id == 1 && nv < 0.0) {
+            float lum = dot(front, vec3(0.2126, 0.7152, 0.0722));
+            front = mix(front, vec3(lum) * 1.22 + vec3(0.014, 0.017, 0.011), 0.34);
+        }
         float nl = dot(nf, l);
         float sun_t = pow(max(v_leaf.y, 1e-4), bake_y.w);
         float sky_t = pow(max(v_leaf.z, 1e-4), bake_y.w);

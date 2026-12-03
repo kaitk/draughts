@@ -1873,7 +1873,7 @@ fn release(own: Own&, g: Gpu&) {
     for p in pipelines { if p.id != 0 { nx::release(p); } }
     release_hdr(own, g);
     for p in [g.depth_room, g.depth_table, g.depth_lace, g.depth_show, g.lit_shell, g.fading_shell] { if p.id != 0 { nx::release(p); } }
-    for t in [g.hdr_image, g.scene_depth, g.tree.bark_height, g.tree.bark_cavity, g.tree.bark_detail, g.tree.leaf_shape, g.tree.leaf_marks, g.tree.card] { if t.id != 0 { nx::release(t); } }
+    for t in [g.hdr_image, g.scene_depth, g.tree.bark_height, g.tree.bark_cavity, g.tree.bark_detail, g.tree.leaf_shape, g.tree.leaf_marks, g.tree.oak_leaf_shape, g.tree.oak_leaf_marks, g.tree.card] { if t.id != 0 { nx::release(t); } }
     for t in g.glow_levels { if t.id != 0 { nx::release(t); } }
     for t in g.adapt_levels { if t.id != 0 { nx::release(t); } }
     for b in [g.tree.wood_vb, g.tree.wood_ib, g.tree.leaves, g.oak.wood_vb, g.oak.wood_ib, g.oak.leaves] { if b.id != 0 { nx::release(b); } }

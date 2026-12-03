@@ -164,7 +164,7 @@ supersampled cards baked from the real 3D tree lighting on season or sun-angle c
       per-pixel lawn loop and 45-tree lake reflection loop are replaced by baked lookups.
 - [x] Bark color, value, and cylindrical/canopy shading match across the foreground
       maple, solitary oak, and background woods (no flat grey trunks, `v_ao` bug fixed).
-- [ ] The solitary 3D oak and oak grove species render with authentic *Quercus robur*
+- [x] The solitary 3D oak and oak grove species render with authentic *Quercus robur*
       leaves and oak autumn colors.
 - [ ] Spring, summer, autumn, winter, and shifted sun angles all re-bake cleanly with
       consistent tree lighting, ground shadows, and seasonal ground/leaves.
@@ -206,3 +206,13 @@ Warm bake times (median of 6 runs): park grove 8 species (2048 × 4096) 845 ms; 
 | Outside | `--plan-eye 4.5,7.4,1.6 --plan-at 4.5,40,2.6 --fov 70` | 68.9 ms | 64.6 ms | 52.9 ms | 31.5 ms | −21.4 ms (−40.5%) | −37.4 ms (−54.3%) |
 
 Warm bake times (median of 6 runs): park grove 8 species (2048 × 4096 RGBA16F, 4 azimuth sectors `-42°`, `-14°`, `+14°`, `+42°`) 788 ms; park sun map (714 trees) + lake reflection strip 15.8 ms. Before/after shots (chair, window close-up, outside, shore/lake, room) appended to `build/notes/task137/index.html`.
+
+### Step 4 (2026-12-03, Mac, headless 3200 × 2000, `--light physical --season autumn --woods ours --fps-wait --fps-seconds 10`, 2 rounds, steady-state median ms/frame)
+
+| View | Flags | Baseline | Step 1 | Step 2 | Step 3 | Step 4 | Delta vs Step 3 | Delta vs Baseline |
+|---|---|---|---|---|---|---|---|---|
+| Chair | `--view table-window` | 59.2 ms | 43.1 ms | 42.7 ms | 39.8 ms | 28.6 ms | −11.2 ms (−28.1%) | −30.6 ms (−51.7%) |
+| Window close-up | `--plan-eye 4.5,6.2,1.6 --plan-at 4.5,40,2.2 --fov 55` | 57.1 ms | 44.2 ms | 43.3 ms | 38.3 ms | 28.2 ms | −10.1 ms (−26.4%) | −28.9 ms (−50.6%) |
+| Outside | `--plan-eye 4.5,7.4,1.6 --plan-at 4.5,40,2.6 --fov 70` | 68.9 ms | 64.6 ms | 52.9 ms | 31.5 ms | 20.5 ms | −11.0 ms (−34.9%) | −48.4 ms (−70.2%) |
+
+Warm build & bake times (median of 6 runs): solitary 3D oak build 92.8 ms (38,104 *Quercus robur* sprig cluster cards, 6-vertex flat quads, down from 600 ms / 326,763 maple-leaf fans); park grove 8 species (2048 × 4096 RGBA16F) 807 ms; park sun map (714 trees) + lake reflection strip 7.3 ms (down from 15.8 ms). Before/after shots (chair, window close-up, outside, oak close-up, room) appended to `build/notes/task137/index.html`.

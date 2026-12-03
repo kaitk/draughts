@@ -1462,7 +1462,9 @@ fn make_tree(own: Own&, g: render3d::Gpu&) {
         else { return; }
     if t.tube.id != 0 {
         gfx::flush();
-        for p in [t.tube, t.ribbon, t.hdr_tube, t.hdr_ribbon, t.leaf, t.hdr_leaf] { gfx::release(p); }
+        for p in [t.tube, t.ribbon, t.hdr_tube, t.hdr_ribbon, t.leaf, t.hdr_leaf, g.oak.leaf, g.oak.hdr_leaf] {
+            if p.id != 0 { gfx::release(p); }
+        }
     }
     t.wind_made = render3d::tree_wind;
     t.leaf_mesh_made = mesh;
@@ -1503,6 +1505,15 @@ fn make_tree(own: Own&, g: render3d::Gpu&) {
     t.hdr_leaf = gfx::pipeline(hdr_leaf_vs, embed_shader("frag", shaders::TREE_COVERAGE, shaders::HDR_OUT, shaders::FS_SET,
                                                          shaders::FRAME, shaders::TREE_HEAD, shaders::TONE_FN,
                                                          shaders::TREE_LIGHT_FN, shaders::TREE_LEAF_FRAG), card);
+    // Solitary 3D oak uses 6-vertex flat sprig/cluster cards with the Quercus robur tint ramp
+    // and paler underside response (shaders::TREE_OAK).
+    let oak_leaf_vs = leaf_vertex_shader(render3d::LEAF_MESH_CARD, wind, false);
+    g.oak.leaf = gfx::pipeline(oak_leaf_vs, embed_shader("frag", shaders::TREE_OAK, shaders::TREE_COVERAGE, shaders::FS_SET,
+                                                         shaders::FRAME, shaders::TREE_HEAD, shaders::TONE_FN,
+                                                         shaders::TREE_LIGHT_FN, shaders::TREE_LEAF_FRAG), card);
+    g.oak.hdr_leaf = gfx::pipeline(oak_leaf_vs, embed_shader("frag", shaders::TREE_OAK, shaders::TREE_COVERAGE, shaders::HDR_OUT,
+                                                             shaders::FS_SET, shaders::FRAME, shaders::TREE_HEAD, shaders::TONE_FN,
+                                                             shaders::TREE_LIGHT_FN, shaders::TREE_LEAF_FRAG), card);
     let ng .= g.near_ground;
     if ng.grass.id == 0 {
         let grass_vs = embed_shader("vert", shaders::VS_SET, shaders::FRAME, shaders::TREE_HEAD, shaders::NEAR_SUN_HEAD, shaders::PARK_SUN_FN,
@@ -1654,15 +1665,15 @@ fn draw_oak(own: Own&, g: render3d::Gpu&) {
         gfx::draw_indexed(oak.tube_count);
     }
     if oak.leaf_count > 0 {
-        gfx::bind(if g.hdr { t.hdr_leaf } else { t.leaf });
+        gfx::bind(if g.hdr { oak.hdr_leaf } else { oak.leaf });
         gfx::bind_storage_buffer(gfx::VERTEX, 0, oak.leaves);
-        gfx::bind_texture(gfx::FRAGMENT, 0, t.leaf_shape, g.aniso);
-        gfx::bind_texture(gfx::FRAGMENT, 1, t.leaf_marks, g.aniso);
+        gfx::bind_texture(gfx::FRAGMENT, 0, t.oak_leaf_shape, g.aniso);
+        gfx::bind_texture(gfx::FRAGMENT, 1, t.oak_leaf_marks, g.aniso);
         gfx::uniforms(gfx::VERTEX, 0, g.frame);
         gfx::uniforms(gfx::FRAGMENT, 0, g.frame);
         gfx::uniforms(gfx::VERTEX, 1, tb);
         gfx::uniforms(gfx::FRAGMENT, 1, tb);
-        gfx::draw_instanced(render3d::leaf_vertices(if g.hdr { t.hdr_leaf_mesh_made } else { t.leaf_mesh_made }), oak.leaf_count);
+        gfx::draw_instanced(6, oak.leaf_count);
     }
     if oak.ribbon_count > 0 {
         gfx::bind(if g.hdr { t.hdr_ribbon } else { t.ribbon });
@@ -1915,6 +1926,8 @@ fn make_grove(own: Own&, g: render3d::Gpu&) {
         let wood_ib = gfx::index_buffer(bytes_of(indices));
         let leaves_sb = if leaf_count > 0 { own.gpu_storage(bytes_of(cards)) } else { Buffer { 0 } };
 
+        let l_shape = if sp == trees::PARK_OAK { g.tree.oak_leaf_shape } else { g.tree.leaf_shape };
+        let l_marks = if sp == trees::PARK_OAK { g.tree.oak_leaf_marks } else { g.tree.leaf_marks };
         let tile = render3d::GROVE_TILE;
         for ix in render3d::GROVE_VIEWS {
             let az = radians(view_out::GROVE_SECTORS[ix]);
@@ -1952,8 +1965,8 @@ fn make_grove(own: Own&, g: render3d::Gpu&) {
             if leaf_count > 0 {
                 gfx::bind(gr.bake_leaf);
                 gfx::bind_storage_buffer(gfx::VERTEX, 0, leaves_sb);
-                gfx::bind_texture(gfx::FRAGMENT, 0, g.tree.leaf_shape, g.aniso);
-                gfx::bind_texture(gfx::FRAGMENT, 1, g.tree.leaf_marks, g.aniso);
+                gfx::bind_texture(gfx::FRAGMENT, 0, l_shape, g.aniso);
+                gfx::bind_texture(gfx::FRAGMENT, 1, l_marks, g.aniso);
                 gfx::uniforms(gfx::VERTEX, 0, blk);
                 gfx::uniforms(gfx::FRAGMENT, 0, blk);
                 gfx::draw_instanced(6, leaf_count);
@@ -1985,7 +1998,7 @@ fn make_grove(own: Own&, g: render3d::Gpu&) {
             sun:      bake_sun,
             light:    tb.light,
         };
-        let lv = render3d::TreeLeaves { leaves_sb, leaf_count, g.tree.leaf_shape, g.tree.leaf_marks };
+        let lv = render3d::TreeLeaves { leaves_sb, leaf_count, l_shape, l_marks };
         sun_tile(own, g, sun_blk, wood_vb, wood_ib, made, lv, fine_lit, depth, sp);
         gfx::flush();
         gfx::release(wood_vb);
@@ -2118,7 +2131,7 @@ fn make_park_sun(own: Own&, g: render3d::Gpu&) {
     let oak = g.oak;
     if render3d::oak_drawn(g) {
         let made = trees::WoodMesh { oak.tube_count, oak.ribbon_first, oak.ribbon_count, 0 };
-        let lv = render3d::TreeLeaves { oak.leaves, oak.leaf_count, t.leaf_shape, t.leaf_marks };
+        let lv = render3d::TreeLeaves { oak.leaves, oak.leaf_count, t.oak_leaf_shape, t.oak_leaf_marks };
         ps.oak = drawn_sun_tile(own, g, render3d::oak_origin(), oak.bounds, oak.wood_vb, oak.wood_ib, made, lv, fine_lit, depth,
                                 render3d::SUN_OAK_TILE);
     }
@@ -2845,14 +2858,15 @@ fn release(own: Own&, g: render3d::Gpu&) {
     release_hdr(own, g);
     for p in [g.depth_room, g.depth_table, g.depth_lace, g.depth_show, g.lit_shell, g.fading_shell, g.window_map_bake] { if p.id != 0 { gfx::release(p); } }
     if g.window_map.id != 0 { gfx::release(g.window_map); }
-    for t in [g.hdr_image, g.scene_depth, g.park_grass, g.park_leaf, g.park_nrm, g.park_grounding, g.park_sun.refl] { if t.id != 0 { gfx::release(t); } }
+    for t in [g.hdr_image, g.scene_depth, g.park_grass, g.park_leaf, g.park_nrm, g.park_grounding, g.park_sun.refl,
+              g.tree.leaf_shape, g.tree.leaf_marks, g.tree.oak_leaf_shape, g.tree.oak_leaf_marks] { if t.id != 0 { gfx::release(t); } }
     if g.park_sun.refl_pipe.id != 0 { gfx::release(g.park_sun.refl_pipe); }
     for t in g.glow_levels { if t.id != 0 { gfx::release(t); } }
     for t in g.adapt_levels { if t.id != 0 { gfx::release(t); } }
     for b in [g.tree.wood_vb, g.tree.wood_ib, g.tree.leaves, g.oak.wood_vb, g.oak.wood_ib, g.oak.leaves,
               g.near_ground.grass_buf, g.near_ground.leaf_buf] { if b.id != 0 { gfx::release(b); } }
     for p in [g.tree.tube, g.tree.ribbon, g.tree.hdr_tube, g.tree.hdr_ribbon, g.tree.leaf, g.tree.hdr_leaf, g.tree.card_tube,
-              g.tree.card_ribbon, g.tree.card_leaf, g.tree.card_draw, g.tree.hdr_card_draw,
+              g.tree.card_ribbon, g.tree.card_leaf, g.tree.card_draw, g.tree.hdr_card_draw, g.oak.leaf, g.oak.hdr_leaf,
               g.near_ground.grass, g.near_ground.hdr_grass, g.near_ground.leaf, g.near_ground.hdr_leaf] {
         if p.id != 0 { gfx::release(p); }
     }

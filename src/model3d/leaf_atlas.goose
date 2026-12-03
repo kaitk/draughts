@@ -442,3 +442,356 @@ fn texel_color(s: u8[4], m: u8[4], tint: f32, backlit: bool) -> float3 {
     }
     return lerp(c, tar, core);
 }
+
+// --------------------------------------------------------------------------------------
+// English / pedunculate oak (Quercus robur) leaf atlas (task 137 step 4): same two-layer
+// RGBA8 ATLAS_W × ATLAS_H format and Castaño coverage-preserving mips as the maple atlas.
+//   Row 0 (cells 0..3): single Quercus robur leaves — elongated obovate blade with 5–7
+//     pairs of rounded asymmetric lobes, narrow auriculate base, short stalk, and pinnate
+//     midrib + lateral veins into each lobe.
+//   Row 1 (cells 4..7): multi-leaf oak sprig / terminal rosette clusters (6–7 overlapping
+//     Quercus robur leaves on a short woody twig), used as ~0.40–0.50 m 3D cluster cards
+//     on the solitary 3D oak.
+// --------------------------------------------------------------------------------------
+
+let OAK_SINGLE_COUNT = 4;
+let OAK_SPRIG_FIRST = 4;
+let OAK_SPRIG_COUNT = 4;
+
+struct OakLobe {
+    y0:   f32, // midrib attachment height (0..1)
+    tip:  float2, // lobe tip in the leaf's frame
+    rad:  f32, // rounded lobe tip radius
+}
+
+struct OakLeaf {
+    left:   OakLobe[..8],
+    right:  OakLobe[..8],
+    curve:  f32, // midrib lateral S-bow
+    stalk:  f32, // short pedunculate petiole length (0.08..0.14)
+    bend:   f32, // stalk tip x-offset
+    width:  f32, // overall blade width scale
+    seed:   u64,
+}
+
+fn smax(a: f32, b: f32, k: f32) -> f32 {
+    let h = max(k - abs(a - b), 0.0) / k;
+    return max(a, b) + h * h * k * 0.25;
+}
+
+fn oak_midrib_x(lf: OakLeaf&, y: f32) -> f32 {
+    let t = clamp(y, 0.0, 1.0);
+    return lf.curve * sin(t * PI);
+}
+
+// Smooth obovate envelope for Quercus robur: narrow at the auriculate base, widest at
+// ~62–68% of blade length, tapering into a rounded apex.
+fn oak_obovate(y: f32) -> f32 {
+    let t = clamp(y, 0.0, 1.0);
+    let e: f32 = 0.72;
+    let s = sin(pow(t, e) * PI);
+    let base = clamp(t / 0.35, 0.0, 1.0);
+    let base_s = base * base * (3.0 - 2.0 * base);
+    return s * (0.42 + 0.58 * base_s);
+}
+
+fn oak_leaf_of(k: i64) -> OakLeaf {
+    var d = Dice { mixed(k as u64 * 104729 + 31337) };
+    var lf = OakLeaf {
+        left:  [],
+        right: [],
+        curve: roll_between(d, -0.038, 0.038),
+        stalk: roll_between(d, 0.08, 0.14),
+        bend:  roll_between(d, -0.025, 0.025),
+        width: roll_between(d, 0.90, 1.12),
+        seed:  mixed(k as u64 * 6271 + 911),
+    };
+    // 5 to 7 pairs of asymmetric rounded lobes.
+    let n_left = 5 + ((roll(d) * 3.0) as i64 % 3);
+    let n_right = 5 + ((roll(d) * 3.0) as i64 % 3);
+    for side in 2 {
+        let count = if side == 0 { n_left } else { n_right };
+        let sign: f32 = if side == 0 { -1.0 } else { 1.0 };
+        let stagger = if side == 0 { 0.0 } else { roll_between(d, -0.032, 0.032) };
+        for j in count {
+            let frac = (j as f32 + 0.5) / (count as f32);
+            // Lobes distributed from y ~0.13 to ~0.85, staggered between sides.
+            let y0 = clamp(0.11 + frac * 0.72 + stagger + roll_between(d, -0.022, 0.022), 0.10, 0.85);
+            let env = oak_obovate(y0 + 0.04);
+            let reach = (0.11 + 0.24 * env) * lf.width * roll_between(d, 0.84, 1.16);
+            // Lobes angle outward and forward toward the apex.
+            let fwd = reach * roll_between(d, 0.42, 0.68);
+            let mx = oak_midrib_x(lf, y0);
+            let tip = float2 { mx + sign * reach, min(y0 + fwd, 0.96) };
+            let rad = (0.036 + 0.044 * env) * lf.width * roll_between(d, 0.86, 1.14);
+            let lb = OakLobe { y0, tip, rad };
+            if side == 0 { lf.left.push(lb); } else { lf.right.push(lb); }
+        }
+    }
+    return lf;
+}
+
+// Signed distance inside a single Quercus robur blade (> 0 inside, < 0 outside).
+fn oak_inside(lf: OakLeaf&, p: float2) -> f32 {
+    let y = p.y;
+    let mx = oak_midrib_x(lf, y);
+    let dx = p.x - mx;
+    // Inner obovate core (forms the rounded sinuses between lobes).
+    let env = oak_obovate(y);
+    let core_hw = (0.028 + 0.135 * env) * lf.width;
+    var f = core_hw - abs(dx);
+    // Clip smoothly at the base and apex.
+    let top_d = 0.98 - y;
+    let bot_d = y - 0.015;
+    f = min(f, min(top_d, bot_d));
+    // Rounded terminal lobe at the apex.
+    let apex = float2 { oak_midrib_x(lf, 0.92), 0.91 };
+    let apex_r = 0.068 * lf.width;
+    f = smax(f, apex_r - length(p - apex), 0.028);
+    // Auriculate base: two small rounded ear-lobes right above the short stalk.
+    let aur_r = 0.030 * lf.width;
+    let aur_l = aur_r - length(p - float2 { mx - 0.036 * lf.width, 0.035 });
+    let aur_r2 = aur_r - length(p - float2 { mx + 0.036 * lf.width, 0.035 });
+    f = smax(f, max(aur_l, aur_r2), 0.018);
+    // Rounded asymmetric lateral lobes blended into the core with smooth U-sinuses.
+    for &lb in lf.left {
+        let base = float2 { oak_midrib_x(lf, lb.y0), lb.y0 };
+        let d = segment_distance(p, base, lb.tip);
+        f = smax(f, lb.rad - d, 0.026);
+    }
+    for &lb in lf.right {
+        let base = float2 { oak_midrib_x(lf, lb.y0), lb.y0 };
+        let d = segment_distance(p, base, lb.tip);
+        f = smax(f, lb.rad - d, 0.026);
+    }
+    return f;
+}
+
+// Analytical pinnate vein strength (0..1) at point p in an oak leaf's frame: primary midrib
+// plus one lateral vein into each lobe, scaled by `px_scale` (texels per leaf unit).
+fn oak_vein_at(lf: OakLeaf&, p: float2, px_scale: f32) -> f32 {
+    // Primary midrib in 3 piecewise segments along the curve.
+    var v: f32 = 0.0;
+    let y0: f32 = 0.0;
+    let y1: f32 = 0.33;
+    let y2: f32 = 0.66;
+    let y3: f32 = 0.94;
+    let pts: float2[4] = [
+        float2 { oak_midrib_x(lf, y0), y0 },
+        float2 { oak_midrib_x(lf, y1), y1 },
+        float2 { oak_midrib_x(lf, y2), y2 },
+        float2 { oak_midrib_x(lf, y3), y3 },
+    ];
+    for s in 3 {
+        let a = pts[s];
+        let b = pts[s + 1];
+        let ab = b - a;
+        let h = clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-9), 0.0, 1.0);
+        let d = length(p - a - ab * h);
+        let frac = (s as f32 + h) / 3.0;
+        let w = 0.013 + (0.0025 - 0.013) * frac;
+        v = max(v, clamp(0.5 + (w - d) * px_scale, 0.0, 1.0));
+    }
+    // Lateral veins branching from the midrib into each rounded lobe tip.
+    for &lb in lf.left {
+        let a = float2 { oak_midrib_x(lf, lb.y0), lb.y0 };
+        let b = lb.tip + (a - lb.tip) * 0.12;
+        let ab = b - a;
+        let h = clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-9), 0.0, 1.0);
+        let d = length(p - a - ab * h);
+        let w = 0.0062 + (0.0014 - 0.0062) * h;
+        v = max(v, clamp(0.5 + (w - d) * px_scale, 0.0, 1.0));
+    }
+    for &lb in lf.right {
+        let a = float2 { oak_midrib_x(lf, lb.y0), lb.y0 };
+        let b = lb.tip + (a - lb.tip) * 0.12;
+        let ab = b - a;
+        let h = clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-9), 0.0, 1.0);
+        let d = length(p - a - ab * h);
+        let w = 0.0062 + (0.0014 - 0.0062) * h;
+        v = max(v, clamp(0.5 + (w - d) * px_scale, 0.0, 1.0));
+    }
+    return v;
+}
+
+// Evaluates one oak leaf at point p (its frame): returns (blade_alpha, stalk_alpha, light,
+// turn, vein, freckle).
+fn oak_sample(lf: OakLeaf&, p: float2, px_scale: f32) -> f32, f32, f32, f32, f32, f32 {
+    let dist = oak_inside(lf, p);
+    let blade = clamp(0.5 + dist * px_scale, 0.0, 1.0);
+    let stalk_end = float2 { lf.bend, -lf.stalk };
+    let sd = segment_distance(p, float2 { 0.0, 0.025 }, stalk_end);
+    let stalk = clamp(0.5 + (0.015 - 0.003 * clamp(-p.y / max(lf.stalk, 0.05), 0.0, 1.0) - sd) * px_scale, 0.0, 1.0);
+    guard blade > 0.0 || stalk > 0.0 else { return 0.0, 0.0, 0.0, 0.0, 0.0, 0.0; }
+    let v = oak_vein_at(lf, p, px_scale) * blade;
+    let mx = oak_midrib_x(lf, p.y);
+    let from_mid = abs(p.x - mx);
+    let edge = clamp(1.0 - dist / 0.065, 0.0, 1.0);
+    let light = clamp(0.84 + 0.16 * noise(lf.seed, p, 8.5) - 0.07 * noise(lf.seed ^ 3, p, 36.0) - 0.05 * edge, 0.55, 1.0);
+    let turn = clamp(0.14 + 0.52 * clamp(from_mid / 0.22, 0.0, 1.0) + 0.28 * edge + 0.44 * (noise(lf.seed ^ 9, p, 3.8) - 0.5), 0.0, 1.0);
+    // Subtle natural oak leaf speckling on edges/blotches (no maple tar spots).
+    let speck = smoothstep_f(0.79, 0.90, noise(lf.seed ^ 21, p, 22.0)) * 0.25 * blade;
+    return blade, stalk, light, turn, v, speck;
+}
+
+fn smoothstep_f(e0: f32, e1: f32, x: f32) -> f32 {
+    let t = clamp((x - e0) / max(e1 - e0, 1e-6), 0.0, 1.0);
+    return t * t * (3.0 - 2.0 * t);
+}
+
+// Draws a single Quercus robur leaf into cell k (0..3).
+fn draw_oak_single(k: i64, shape: u8[>..]&, marks: u8[>..]&) {
+    let lf = oak_leaf_of(k);
+    let cx = (k % ACROSS) * CELL;
+    let cy = (k / ACROSS) * CELL;
+    for j in CELL {
+        for i in CELL {
+            let p = texel_point(i, j);
+            let blade, stalk, light, turn, v, speck = oak_sample(lf, p, SCALE);
+            let cover = max(blade, stalk);
+            let at = ((cy + j) * ATLAS_W + cx + i) * 4;
+            shape[at] = byte(light);
+            shape[at + 1] = byte(turn);
+            shape[at + 2] = byte(v);
+            shape[at + 3] = byte(cover);
+            marks[at] = byte(max(v, stalk * (1.0 - blade)));
+            marks[at + 1] = byte(speck);
+            marks[at + 2] = byte(stalk * (1.0 - blade));
+            marks[at + 3] = 0;
+        }
+    }
+}
+
+struct SprigLeaf {
+    pos:   float2, // leaf base in cell frame
+    angle: f32, // clockwise radians from +y
+    scale: f32, // leaf length in cell units
+    light: f32, // per-leaf brightness multiplier
+    turn:  f32, // per-leaf autumn turn shift
+    lf:    OakLeaf,
+}
+
+// Draws a multi-leaf Quercus robur sprig / terminal rosette (6–7 overlapping oak leaves on
+// a short woody twig) into cell k (4..7). Designed to fill the cell (~1.55 leaf units
+// across) so a ~0.46 m cluster card carries a full natural oak rosette with internal gaps,
+// rounded lobes, and per-leaf light/colour separation.
+fn draw_oak_sprig(k: i64, shape: u8[>..]&, marks: u8[>..]&) {
+    var d = Dice { mixed(k as u64 * 2654435761 + 4242) };
+    let cx = (k % ACROSS) * CELL;
+    let cy = (k / ACROSS) * CELL;
+    let twig_a = float2 { roll_between(d, -0.06, 0.06), -0.44 };
+    let twig_b = float2 { roll_between(d, -0.05, 0.05), 0.24 };
+    var leaves: SprigLeaf[..8] = [];
+    // Back-to-front rosette layout: 2 lower lateral leaves, 1 lower-back accent leaf,
+    // 2 mid-upper lateral leaves, and 2 terminal rosette leaves.
+    let base_angles: f32[7] = [-108.0, 108.0, -64.0, 64.0, -34.0, 32.0, 2.0];
+    let base_t:      f32[7] = [0.30, 0.36, 0.62, 0.66, 0.90, 0.94, 1.00];
+    let base_scales: f32[7] = [0.60, 0.62, 0.72, 0.70, 0.74, 0.72, 0.76];
+    let flip: f32 = if k % 2 == 0 { 1.0 } else { -1.0 };
+    for m in 7 {
+        let t = clamp(base_t[m] + roll_between(d, -0.05, 0.05), 0.20, 1.0);
+        let attach = twig_a + (twig_b - twig_a) * t;
+        let ang = radians(flip * base_angles[m] + roll_between(d, -11.0, 11.0));
+        let sc = base_scales[m] * roll_between(d, 0.90, 1.08);
+        let dir = float2 { sin(ang), cos(ang) };
+        let pos = attach + dir * (0.04 * sc);
+        let lt = roll_between(d, 0.86, 1.12);
+        let tn = roll_between(d, -0.18, 0.18);
+        leaves.push(SprigLeaf { pos, ang, sc, lt, tn, oak_leaf_of(k * 13 + m + 17) });
+    }
+    for j in CELL {
+        for i in CELL {
+            let p = texel_point(i, j);
+            // Short woody twig underneath the rosette.
+            let td = segment_distance(p, twig_a, twig_b);
+            let th = clamp(dot(p - twig_a, twig_b - twig_a) / max(dot(twig_b - twig_a, twig_b - twig_a), 1e-9), 0.0, 1.0);
+            let tw = 0.022 + (0.013 - 0.022) * th;
+            let twig = clamp(0.5 + (tw - td) * SCALE, 0.0, 1.0);
+            var out_cover: f32 = twig;
+            var out_light: f32 = 0.75 * twig;
+            var out_turn:  f32 = 0.5 * twig;
+            var out_vein:  f32 = 0.0;
+            var out_thick: f32 = twig;
+            var out_speck: f32 = 0.0;
+            var out_stalk: f32 = twig;
+            for &sl in leaves {
+                let q = p - sl.pos;
+                let ca = cos(sl.angle);
+                let sa = sin(sl.angle);
+                // Rotate into the leaf's local frame (+y along angle) and divide by scale.
+                let lp = float2 { (q.x * ca - q.y * sa) / sl.scale, (q.x * sa + q.y * ca) / sl.scale };
+                // Quick bounding-box reject before evaluating lobes.
+                guard lp.x > -0.62 && lp.x < 0.62 && lp.y > -0.22 && lp.y < 1.10 else { continue; }
+                let blade, stalk, light, turn, v, speck = oak_sample(sl.lf, lp, SCALE * sl.scale);
+                let a = max(blade, stalk);
+                guard a > 0.0 else { continue; }
+                // Subtle contact shadow cast by this leaf onto leaves underneath it.
+                let shadow = 1.0 - 0.22 * blade;
+                out_light = out_light * shadow;
+                let l_light = clamp(light * sl.light, 0.0, 1.0);
+                let l_turn = clamp(turn + sl.turn, 0.0, 1.0);
+                let l_thick = max(v, stalk * (1.0 - blade));
+                let l_stalk = stalk * (1.0 - blade);
+                out_light = out_light * (1.0 - a) + l_light * a;
+                out_turn = out_turn * (1.0 - a) + l_turn * a;
+                out_vein = out_vein * (1.0 - a) + v * a;
+                out_thick = out_thick * (1.0 - a) + l_thick * a;
+                out_speck = out_speck * (1.0 - a) + speck * a;
+                out_stalk = out_stalk * (1.0 - a) + l_stalk * a;
+                out_cover = out_cover + a * (1.0 - out_cover);
+            }
+            let at = ((cy + j) * ATLAS_W + cx + i) * 4;
+            shape[at] = byte(out_light);
+            shape[at + 1] = byte(out_turn);
+            shape[at + 2] = byte(out_vein);
+            shape[at + 3] = byte(out_cover);
+            marks[at] = byte(out_thick);
+            marks[at + 1] = byte(out_speck);
+            marks[at + 2] = byte(out_stalk);
+            marks[at + 3] = 0;
+        }
+    }
+}
+
+// Builds the English oak (Quercus robur) atlas: 4 single leaves (cells 0..3) and 4
+// multi-leaf sprigs (cells 4..7), with Castaño coverage-preserving mips.
+fn make_oak(shape: u8[>..]&, marks: u8[>..]&) {
+    shape.clear();
+    marks.clear();
+    shape.resize(atlas_bytes(), 0);
+    marks.resize(atlas_bytes(), 0);
+    for k in OAK_SINGLE_COUNT { draw_oak_single(k, shape, marks); }
+    for k in OAK_SPRIG_COUNT { draw_oak_sprig(OAK_SPRIG_FIRST + k, shape, marks); }
+    var target: f32[8] = [0.0; 8];
+    for k in LEAVES { target[k] = share_over_half(shape, 0, ATLAS_W, k, CELL, 1.0); }
+    var from = 0;
+    var w = ATLAS_W;
+    var h = ATLAS_H;
+    for level in 1..mips_of(ATLAS_W, ATLAS_H) {
+        let to = from + w * h * 4;
+        shrink(shape, from, to, w, h);
+        shrink(marks, from, to, w, h);
+        w /= 2;
+        h /= 2;
+        let cell = CELL >> level;
+        if cell >= 2 {
+            for k in LEAVES { keep_coverage(shape, to, w, k, cell, target[k]); }
+        }
+        from = to;
+    }
+}
+
+// Authentic English oak (Quercus robur) autumn tint ramp, linear:
+// deep green (0.0) -> olive-gold (0.65) -> russet-ochre (1.15) -> russet-copper (1.60) ->
+// coppery brown (2.0). No maple bright reds.
+fn oak_tint_color(t: f32) -> float3 {
+    let green = float3 { 0.032, 0.088, 0.014 };
+    let olive = float3 { 0.24, 0.23, 0.028 };
+    let ochre = float3 { 0.42, 0.22, 0.025 };
+    let russet = float3 { 0.34, 0.125, 0.020 };
+    let copper = float3 { 0.21, 0.078, 0.018 };
+    if t < 0.65 { return lerp(green, olive, t / 0.65); }
+    if t < 1.15 { return lerp(olive, ochre, (t - 0.65) / 0.50); }
+    if t < 1.60 { return lerp(ochre, russet, (t - 1.15) / 0.45); }
+    return lerp(russet, copper, clamp((t - 1.60) / 0.40, 0.0, 1.0));
+}

@@ -631,8 +631,10 @@ struct TreeGpu {
     hdr_ribbon:  Pipeline,
     leaves:      Buffer,        // the leaves' cards (trees::leaf_cards), when all is drawn
     leaf_count:  i64,
-    leaf_shape:  Texture,       // the leaf atlas's two layers (leaf_atlas::make)
-    leaf_marks:  Texture,
+    leaf_shape:     Texture,    // the maple leaf atlas's two layers (leaf_atlas::make)
+    leaf_marks:     Texture,
+    oak_leaf_shape: Texture,    // the English oak leaf & sprig atlas (leaf_atlas::make_oak)
+    oak_leaf_marks: Texture,
     leaf:        Pipeline,
     hdr_leaf:    Pipeline,
     // Whether the pipelines move the tree in the wind (tree_wind), and the leaves' meshes of
@@ -676,6 +678,8 @@ struct OakGpu {
     ribbon_count: i64,
     leaves:       Buffer,
     leaf_count:   i64,
+    leaf:         Pipeline,     // flat-card oak leaf pipeline (shaders::TREE_OAK)
+    hdr_leaf:     Pipeline,
     layers:       float4,
     bounds:       float4,       // as TreeGpu's
     made_for:     float4[2],
@@ -795,8 +799,8 @@ var grove_season: i64 = looks::AUTUMN;
 // The solitary oak grown from the local oak splat (trees::grow_splat_oak, task 134), when
 // its file is there; the light tuner's --oak splat.
 var oak_splat_on = true; // the splat oak where its local file is (tools/oak_splat.py), else the habit's
-var oak_splat_leaves: i64 = 380000;
-var oak_splat_leaf:   f32 = 0.13;
+var oak_splat_leaves: i64 = 38000;
+var oak_splat_leaf:   f32 = 0.26; // blade unit in metres; sprig quad is 1.706× (~0.44 m across)
 var oak_splat_yaw:    f32 = 90.0; // degrees about the trunk: the splat's front toward the house
 
 fn grove_wanted(g: Gpu&) -> bool { grove_on && outside_shown(g) && g.tree.leaf_shape.id != 0 }
@@ -4091,6 +4095,16 @@ fn tree_geometry<O>(o: O&, g: Gpu&) {
             o.gpu_upload(g.tree.leaf_marks, level, marks[at..at + n]);
             at += n;
         }
+        leaf_atlas::make_oak(shape, marks);
+        g.tree.oak_leaf_shape = o.gpu_sampled(leaf_atlas::ATLAS_W, leaf_atlas::ATLAS_H, mips, RGBA8);
+        g.tree.oak_leaf_marks = o.gpu_sampled(leaf_atlas::ATLAS_W, leaf_atlas::ATLAS_H, mips, RGBA8);
+        at = 0;
+        for level in mips {
+            let n = (leaf_atlas::ATLAS_W >> level) * (leaf_atlas::ATLAS_H >> level) * 4;
+            o.gpu_upload(g.tree.oak_leaf_shape, level, shape[at..at + n]);
+            o.gpu_upload(g.tree.oak_leaf_marks, level, marks[at..at + n]);
+            at += n;
+        }
     }
     if g.tree.leaves.id != 0 { o.gpu_release_storage(g.tree.leaves); g.tree.leaves = Buffer { 0 }; }
     if leaf_count > 0 { g.tree.leaves = o.gpu_storage(bytes_of(cards)); }
@@ -4144,9 +4158,8 @@ fn oak_block(g: Gpu&, samples: i32) -> TreeBlock {
             from = (target_near - z_near * squeeze) / (1.0 - squeeze);
         }
     }
-    // The splat oak's leaves carry their own tint from the splat, browner than the maple's.
-    // Its bark lighter than the maple's, toward the reference's grey-brown trunk (task 134).
-    let oak_tint = if oak_splat_on { float4 { tree_tint.x, tree_tint.y * 0.85, tree_tint.z * OAK_BARK, tree_tint.w } }
+    // The oak's leaves use the authentic Quercus robur ramp (shaders::TREE_OAK) and bark.
+    let oak_tint = if oak_splat_on { float4 { tree_tint.x, tree_tint.y, tree_tint.z * OAK_BARK, tree_tint.w } }
                    else { float4 { tree_tint.x + view_out::SOLITARY_OAK.tint, tree_tint.y, tree_tint.z * OAK_BARK, tree_tint.w } };
     return TreeBlock { model3d::f4(o, samples), tree_light, float4 { g.room.outside, tree_shade, tree_spread, tree_twig_px },
                        float4 { from, squeeze, radians(tree_flutter.x), tree_flutter.y }, oak_tint, g.oak.layers,
@@ -4179,7 +4192,7 @@ fn oak_geometry<O>(o: O&, g: Gpu&) {
             var oak = trees::SplatOak { .. };
             if trees::load_splat_oak(oak) {
                 let sg = trees::SplatGrowth { view_out::SOLITARY_OAK.height * surfaces::METRE, radians(oak_splat_yaw),
-                                              oak_splat_leaves, oak_splat_leaf * surfaces::METRE, 0.55, 0.0 };
+                                              oak_splat_leaves, oak_splat_leaf * surfaces::METRE, 1.0, 0.0 };
                 trees::grow_splat_oak(t, oak, sg);
                 splat = true;
             } else {
