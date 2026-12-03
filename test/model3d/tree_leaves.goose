@@ -78,13 +78,19 @@ fn main() {
             let p = shapes[trees::LEAF_ROW_VEC4S + (kind * trees::LEAF_SHAPES * trees::LEAF_FAN_VERTICES + j) * 2];
             if p.z != 0.0 { raised++; }
         }
+        for j in trees::LEAF_BLADE_VERTICES {
+            let p = shapes[trees::LEAF_BLADE_OFFSET + (kind * trees::LEAF_SHAPES * trees::LEAF_BLADE_VERTICES + j) * 2];
+            if p.z != 0.0 { raised++; }
+        }
     }
     print("leaf shapes: ", shapes.len, " float4s", if shapes.len == trees::LEAF_SHAPE_VEC4S { "" } else { " WRONG" }, ", ", bad,
           " normals not unit, ", raised, " flat vertices off the plane");
     // The leaves' vertex shader repeats the counts (embed_shader takes only a literal).
     let glsl = embed_file("../../src/render3d/shaders/tree.goose");
-    let names = ["TREE_SHAPE_VEC4S", "TREE_ROW_VEC4S", "TREE_ROW_VERTICES", "TREE_FAN_VERTICES", "TREE_SHAPES"];
-    let counts: i64[5] = [trees::LEAF_SHAPE_VEC4S, trees::LEAF_ROW_VEC4S, trees::LEAF_ROW_VERTICES, trees::LEAF_FAN_VERTICES, trees::LEAF_SHAPES];
+    let names = ["TREE_SHAPE_VEC4S", "TREE_ROW_VEC4S", "TREE_BLADE_OFFSET", "TREE_ROW_VERTICES", "TREE_FAN_VERTICES",
+                 "TREE_BLADE_VERTICES", "TREE_SHAPES"];
+    let counts: i64[7] = [trees::LEAF_SHAPE_VEC4S, trees::LEAF_ROW_VEC4S, trees::LEAF_BLADE_OFFSET, trees::LEAF_ROW_VERTICES,
+                          trees::LEAF_FAN_VERTICES, trees::LEAF_BLADE_VERTICES, trees::LEAF_SHAPES];
     var missing = 0;
     for name, k in names {
         let line = str("const int ", name, " = ", counts[k], ";");

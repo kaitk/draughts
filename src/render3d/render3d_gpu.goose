@@ -1550,6 +1550,18 @@ fn leaf_vertex_shader(mesh: i64, wind: bool, flutter: bool) -> const u8[:] {
         return embed_shader("vert", shaders::TREE_LEAF_FAN, shaders::VS_SET, shaders::FRAME, shaders::TREE_HEAD, shaders::TREE_FN,
                             shaders::TREE_LEAF_VERT);
     }
+    if mesh == render3d::LEAF_MESH_BLADE {
+        if flutter {
+            return embed_shader("vert", shaders::TREE_LEAF_BLADE, shaders::TREE_FLUTTER, shaders::VS_SET, shaders::FRAME, shaders::TREE_HEAD,
+                                shaders::WIND_FN, shaders::TREE_FN, shaders::TREE_LEAF_VERT);
+        }
+        if wind {
+            return embed_shader("vert", shaders::TREE_LEAF_BLADE, shaders::TREE_WIND, shaders::VS_SET, shaders::FRAME, shaders::TREE_HEAD,
+                                shaders::WIND_FN, shaders::TREE_FN, shaders::TREE_LEAF_VERT);
+        }
+        return embed_shader("vert", shaders::TREE_LEAF_BLADE, shaders::VS_SET, shaders::FRAME, shaders::TREE_HEAD, shaders::TREE_FN,
+                            shaders::TREE_LEAF_VERT);
+    }
     if mesh == render3d::LEAF_MESH_ROWS {
         if flutter {
             return embed_shader("vert", shaders::TREE_LEAF_ROWS, shaders::TREE_FLUTTER, shaders::VS_SET, shaders::FRAME, shaders::TREE_HEAD,
@@ -1626,7 +1638,7 @@ fn draw_tree(own: Own&, g: render3d::Gpu&) {
             gfx::uniforms(gfx::FRAGMENT, 0, g.frame);
             gfx::uniforms(gfx::VERTEX, 1, tb);
             gfx::uniforms(gfx::FRAGMENT, 1, tb);
-            gfx::draw_instanced(54, ng.grass_count);
+            gfx::draw_instanced(36, ng.grass_count);
         }
         if render3d::park_leaves_on && ng.leaf_count > 0 && ng.leaf_buf.id != 0 && t.leaf_shape.id != 0 {
             gfx::bind(if g.hdr { ng.hdr_leaf } else { ng.leaf });
@@ -1640,7 +1652,7 @@ fn draw_tree(own: Own&, g: render3d::Gpu&) {
             gfx::uniforms(gfx::FRAGMENT, 0, g.frame);
             gfx::uniforms(gfx::VERTEX, 1, tb);
             gfx::uniforms(gfx::FRAGMENT, 1, tb);
-            gfx::draw_instanced(24, ng.leaf_count);
+            gfx::draw_instanced(12, ng.leaf_count);
         }
     }
 }
@@ -1889,7 +1901,7 @@ fn make_grove(own: Own&, g: render3d::Gpu&) {
             bmin = float3 { min(bmin.x, p.x), min(bmin.y, p.y), min(bmin.z, p.z) };
             bmax = float3 { max(bmax.x, p.x), max(bmax.y, p.y), max(bmax.z, p.z) };
         }
-        let shape_n = 7776;
+        let shape_n = trees::LEAF_SHAPE_VEC4S;
         for i in leaf_count {
             let b = cards[shape_n + i * 4];
             let p = float3 { b.x, b.y, b.z };

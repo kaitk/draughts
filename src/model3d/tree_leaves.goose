@@ -301,8 +301,13 @@ let LEAF_ROWS = 4;
 let LEAF_ROW_VERTICES = 24;     // 10 vertices, 8 triangles
 let LEAF_SPOKES = 8;
 let LEAF_FAN_VERTICES = 78;     // 21 vertices, 26 triangles
+let LEAF_BLADE_SPOKES = 6;
+let LEAF_BLADE_VERTICES = 18;   // 7 vertices, 6 triangles
 let LEAF_ROW_VEC4S = LEAF_SHAPES * LEAF_ROW_VERTICES * 2;
-let LEAF_SHAPE_VEC4S = LEAF_ROW_VEC4S + LEAF_KINDS * LEAF_SHAPES * LEAF_FAN_VERTICES * 2;
+let LEAF_FAN_VEC4S = LEAF_KINDS * LEAF_SHAPES * LEAF_FAN_VERTICES * 2;
+let LEAF_BLADE_VEC4S = LEAF_KINDS * LEAF_SHAPES * LEAF_BLADE_VERTICES * 2;
+let LEAF_BLADE_OFFSET = LEAF_ROW_VEC4S + LEAF_FAN_VEC4S;
+let LEAF_SHAPE_VEC4S = LEAF_BLADE_OFFSET + LEAF_BLADE_VEC4S;
 
 // The shapes' angles at the lobes' tips (degrees: the middle lobe, the two big ones, the two
 // small ones; up toward the face positive), where along a lobe the turn starts, how it
@@ -442,6 +447,18 @@ fn fan_spokes(lf: leaf_atlas::Leaf&) -> f32[8] {
     return out;
 }
 
+// The lean 6-spoke blade's rays for leaf k: one along each of the 5 lobes plus one down the
+// stalk, sorted round from -π. Each adjacent pair forms one triangle from the foot.
+fn blade_spokes(lf: leaf_atlas::Leaf&) -> f32[6] {
+    var a: f32[..6] = [];
+    for j in 5 { a.push(atan2(lf.lobes[j].dir.x, lf.lobes[j].dir.y)); }
+    a.push(PI);
+    sort(a) { x, y => x < y };
+    var out: f32[6] = [0.0; 6];
+    for k in LEAF_BLADE_SPOKES { out[k] = a[k]; }
+    return out;
+}
+
 // One vertex of a shape into `out`: the bent point with the flat x, the normal with the flat y.
 fn put_shape_vertex(out: float4[>..]&, p: float2, shape: i64, rows: bool) {
     let b = if rows { bent_row_point(p, shape) } else { bent_point(p, shape) };
@@ -486,6 +503,27 @@ fn leaf_shapes(out: float4[>..]&) {
             let s2 = stalk_end + float2 { stalk_half, 0.0 };
             let s3 = stalk_end - float2 { stalk_half, 0.0 };
             for p in [s0, s1, s2, s0, s2, s3] { put_shape_vertex(out, p, shape, false); }
+        }
+    }
+    // Each leaf's lean 6-triangle bent blade (5 lobes + stalk, single ring).
+    for kind in LEAF_KINDS {
+        let lf = leaf_atlas::leaf_of(kind);
+        let spokes = blade_spokes(lf);
+        var reach: f32[6] = [0.0; 6];
+        for k in LEAF_BLADE_SPOKES {
+            let prev = if k > 0 { spokes[k - 1] } else { spokes[LEAF_BLADE_SPOKES - 1] - TAU };
+            let next = if k + 1 < LEAF_BLADE_SPOKES { spokes[k + 1] } else { spokes[0] + TAU };
+            let half = max(spokes[k] - prev, next - spokes[k]) * 0.5;
+            reach[k] = outline_reach(lf, spokes[k], half);
+            if abs(spokes[k] - PI) < 0.02 { reach[k] = max(reach[k], -leaf_atlas::QUAD.y + 0.06); }
+        }
+        for shape in LEAF_SHAPES {
+            for k in LEAF_BLADE_SPOKES {
+                let k1 = (k + 1) % LEAF_BLADE_SPOKES;
+                let a = float2 { sin(spokes[k]), cos(spokes[k]) } * reach[k];
+                let b = float2 { sin(spokes[k1]), cos(spokes[k1]) } * reach[k1];
+                for p in [float2 { 0.0, 0.0 }, a, b] { put_shape_vertex(out, p, shape, false); }
+            }
         }
     }
 }

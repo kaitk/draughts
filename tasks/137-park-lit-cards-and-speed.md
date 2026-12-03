@@ -239,3 +239,16 @@ Warm build & bake times (median of 6 runs): solitary 3D oak build 92.8 ms (38,10
 Post-Step 4 per-part breakdown (2026-12-03, Mac, 3200 × 2000, `--fps-wait --fps-seconds 8`):
 - **Chair (27.5 ms)**: `--outside off` 19.5 ms (room only); `--tree-draw off` 23.9 ms (−3.6 ms maple); `--tree-leaf-mesh card` 26.4 ms (−1.1 ms vs 78-vert `fan`); `--grove off` 25.4 ms (−2.1 ms all park/oak/near-ground); `--oak splat,0` 26.9 ms (−0.6 ms oak leaves); `--aa off` 23.2 ms (−4.3 ms 4× MSAA).
 - **Outside (24.4 ms)**: `--grove off --tree-draw off` 13.4 ms (sky/lawn/lake/post); `--tree-draw off` 16.8 ms (−7.6 ms maple); `--tree-leaf-mesh card` 18.8 ms (−5.6 ms vs 78-vert `fan`); `--grove off` 15.4 ms (−9.0 ms park/oak/near-ground); `--oak splat,0` 21.5 ms (−2.9 ms oak leaves); `--aa off` 18.0 ms (−6.4 ms 4× MSAA).
+
+### Step 4b (2026-12-03, Mac, headless 3200 × 2000, `--light physical --season autumn --woods ours --fps-wait --fps-seconds 10`, 2 alternated A/B rounds, steady-state median ms/frame)
+
+| View | Flags | Baseline | Step 1 | Step 2 | Step 3 | Step 4 (A) | Step 4b (B) | Delta vs Step 4 | Delta vs Baseline |
+|---|---|---|---|---|---|---|---|---|---|
+| Chair | `--view table-window` | 59.2 ms | 43.1 ms | 42.7 ms | 39.8 ms | 28.70 ms | 25.45 ms | −3.25 ms (−11.3%) | −33.75 ms (−57.0%) |
+| Window close-up | `--plan-eye 4.5,6.2,1.6 --plan-at 4.5,40,2.2 --fov 55` | 57.1 ms | 44.2 ms | 43.3 ms | 38.3 ms | 27.00 ms | 25.85 ms | −1.15 ms (−4.3%) | −31.25 ms (−54.7%) |
+| Outside | `--plan-eye 4.5,7.4,1.6 --plan-at 4.5,40,2.6 --fov 70` | 68.9 ms | 64.6 ms | 52.9 ms | 31.5 ms | 19.70 ms | 17.80 ms | −1.90 ms (−9.6%) | −51.10 ms (−74.2%) |
+
+Changes and counts:
+- Foreground maple (81,828 tube tris, 49,064 ribbon tris, 36,426 leaves): added 6-triangle / 18-vertex bent `LEAF_MESH_BLADE` (5 lobes + stalk hugging the atlas silhouette with full 5-lobe 3D bend and twist) as the high-tier default, cutting maple leaf geometry 4.33× (947k → 219k tris; 2.84 M → 656k verts).
+- Near-ground 3D foliage: trimmed grass tufts from 6 blades (54v) to 4 fuller blades (36v, width 0.145) and trimmed mid-distance density (10,552 → ~6,200 tufts; 190k → 74k tris, 2.55× fewer verts & `near_sun` vertex fetches); replaced 24v / 8-tri 2×2 curled fallen leaves with 12v / 4-tri center-fans (25.6k → 12.8k tris, 2× fewer verts & fetches).
+- Before/after full shots and 100%/300% crops appended to `build/notes/task137/index.html`.

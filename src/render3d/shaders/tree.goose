@@ -510,6 +510,7 @@ let TREE_WOOD_FRAG = """
 // own phase and rate, which the shadow doesn't follow (its middle stays where it was).
 // Still air (the wind's seconds held at 0) turns nothing.
 let TREE_LEAF_ROWS = "#define TREE_LEAF_BENT 1\n#define TREE_LEAF_ROWS 1\n";
+let TREE_LEAF_BLADE = "#define TREE_LEAF_BENT 1\n#define TREE_LEAF_BLADE 1\n";
 let TREE_LEAF_FAN = "#define TREE_LEAF_BENT 1\n#define TREE_LEAF_FAN 1\n";
 let TREE_LEAF_VERT = """
     layout(std430, set = 0, binding = 0) readonly buffer TreeCards { vec4 tree_cards[]; };
@@ -517,10 +518,12 @@ let TREE_LEAF_VERT = """
     layout(location = 1) out vec3 v_normal;
     layout(location = 2) out vec2 v_uv;
     layout(location = 3) out vec4 v_leaf;
-    const int TREE_SHAPE_VEC4S = 7776;
+    const int TREE_SHAPE_VEC4S = 9504;
     const int TREE_ROW_VEC4S = 288;
+    const int TREE_BLADE_OFFSET = 7776;
     const int TREE_ROW_VERTICES = 24;
     const int TREE_FAN_VERTICES = 78;
+    const int TREE_BLADE_VERTICES = 18;
     const int TREE_SHAPES = 6;
     const vec2 LEAF_CORNERS[6] = vec2[6](vec2(-1.0, 0.0), vec2(1.0, 0.0), vec2(1.0, 1.0),
                                          vec2(-1.0, 0.0), vec2(1.0, 1.0), vec2(-1.0, 1.0));
@@ -539,8 +542,13 @@ let TREE_LEAF_VERT = """
         int flat_at = TREE_ROW_VEC4S + (kind * TREE_SHAPES * TREE_FAN_VERTICES + gl_VertexIndex) * 2;
         int bent_at = flat_at + shape * TREE_FAN_VERTICES * 2;
     #else
+    #ifdef TREE_LEAF_BLADE
+        int flat_at = TREE_BLADE_OFFSET + (kind * TREE_SHAPES * TREE_BLADE_VERTICES + gl_VertexIndex) * 2;
+        int bent_at = flat_at + shape * TREE_BLADE_VERTICES * 2;
+    #else
         int flat_at = gl_VertexIndex * 2;
         int bent_at = flat_at + shape * TREE_ROW_VERTICES * 2;
+    #endif
     #endif
         vec4 flat0 = tree_cards[flat_at];
         vec4 flat1 = tree_cards[flat_at + 1];
@@ -852,7 +860,7 @@ let GROVE_LEAF_BAKE_VERT = """
     layout(location = 1) out vec2 v_uv;
     layout(location = 2) out vec4 v_leaf;
     layout(location = 3) out float v_depth;
-    const int TREE_SHAPE_VEC4S = 7776;
+    const int TREE_SHAPE_VEC4S = 9504;
     const vec2 LEAF_CORNERS[6] = vec2[6](vec2(-1.0, 0.0), vec2(1.0, 0.0), vec2(1.0, 1.0),
                                          vec2(-1.0, 0.0), vec2(1.0, 1.0), vec2(-1.0, 1.0));
     void main() {
@@ -1091,9 +1099,10 @@ let NEAR_SUN_FN = """
     }
     """;
 
-// Near-ground 3D instanced grass tufts (task 134, step 3): 6 arching tapered blades per
-// tuft (54 vertices/instance) read from a fixed storage buffer built once at room setup,
-// swaying gently in the wind and clipped with tree_clip for exact depth against the hero maple.
+// Near-ground 3D instanced grass tufts (task 134, step 3; trimmed in task 137 step 4b): 4
+// arching tapered blades per tuft (36 vertices/instance) read from a fixed storage buffer
+// built once at room setup, swaying gently in the wind and clipped with tree_clip for exact
+// depth against the hero maple.
 let NEAR_GRASS_VERT = """
     layout(std430, set = 0, binding = 2) readonly buffer GroundGrass { vec4 ground_grass[]; };
     layout(location = 0) out vec3 v_world;
@@ -1117,9 +1126,9 @@ let NEAR_GRASS_VERT = """
         float s = kv.x;
         float t = kv.y;
         float fb = float(blade);
-        float ba = rt.x + fb * 1.0472 + 0.35 * sin(rt.w * 17.0 + fb * 2.3);
+        float ba = rt.x + fb * 1.5708 + 0.35 * sin(rt.w * 17.0 + fb * 2.3);
         float bh = ps.w * (0.72 + 0.44 * fract(rt.w * 11.3 + fb * 0.37));
-        float bw = bh * 0.125 * (1.0 - t * 0.80);
+        float bw = bh * 0.145 * (1.0 - t * 0.80);
         float lean = bh * (0.38 + 0.30 * fract(rt.w * 7.1 + fb * 0.61));
         vec2 dir = vec2(cos(ba), sin(ba));
         vec2 side = vec2(-dir.y, dir.x);
@@ -1185,24 +1194,20 @@ let NEAR_GRASS_FRAG = """
     }
     """;
 
-// Near-ground 3D curled autumn Norway maple leaves (task 134, step 3): 2x2 curled quad
-// grid (24 vertices/instance) read from a fixed storage buffer and paired directly with
-// TREE_LEAF_FRAG to reuse leaf_shape / leaf_marks, alpha-to-coverage, and physical lighting.
+// Near-ground 3D curled autumn Norway maple leaves (task 134, step 3; 4-tri center-fan in
+// task 137 step 4b): 12 vertices/instance read from a fixed storage buffer and paired directly
+// with TREE_LEAF_FRAG to reuse leaf_shape / leaf_marks, alpha-to-coverage, and physical lighting.
 let NEAR_LEAF_VERT = """
     layout(std430, set = 0, binding = 2) readonly buffer GroundLeaves { vec4 ground_leaves[]; };
     layout(location = 0) out vec3 v_world;
     layout(location = 1) out vec3 v_normal;
     layout(location = 2) out vec2 v_uv;
     layout(location = 3) out vec4 v_leaf;
-    const vec2 LEAF_GRID[24] = vec2[24](
-        vec2(-1.0, 0.0), vec2(0.0, 0.0), vec2(0.0, 0.5),
-        vec2(-1.0, 0.0), vec2(0.0, 0.5), vec2(-1.0, 0.5),
-        vec2(0.0, 0.0), vec2(1.0, 0.0), vec2(1.0, 0.5),
-        vec2(0.0, 0.0), vec2(1.0, 0.5), vec2(0.0, 0.5),
-        vec2(-1.0, 0.5), vec2(0.0, 0.5), vec2(0.0, 1.0),
-        vec2(-1.0, 0.5), vec2(0.0, 1.0), vec2(-1.0, 1.0),
-        vec2(0.0, 0.5), vec2(1.0, 0.5), vec2(1.0, 1.0),
-        vec2(0.0, 0.5), vec2(1.0, 1.0), vec2(0.0, 1.0));
+    const vec2 LEAF_GRID[12] = vec2[12](
+        vec2(0.0, 0.5), vec2(-1.0, 0.0), vec2(1.0, 0.0),
+        vec2(0.0, 0.5), vec2(1.0, 0.0), vec2(1.0, 1.0),
+        vec2(0.0, 0.5), vec2(1.0, 1.0), vec2(-1.0, 1.0),
+        vec2(0.0, 0.5), vec2(-1.0, 1.0), vec2(-1.0, 0.0));
     vec3 near_leaf_world(vec3 a) {
         vec2 xz = room_axes.xy * a.x + room_axes.zw * a.z;
         return vec3(xz.x, a.y, xz.y);

@@ -384,8 +384,8 @@ fn near_grass_instances(centre: float2, out: float4[>..]&, phone: bool = false) 
     var seed: u64 = 31337;
     var placed = 0;
     // 1. Dense continuous close-up meadow across all three windows (x: -7.5..+7.5 m, out: 1.5..6.8 m).
-    let near_cols = if phone { 52 } else { 132 };
-    let near_rows = if phone { 22 } else { 54 };
+    let near_cols = if phone { 44 } else { 104 };
+    let near_rows = if phone { 20 } else { 44 };
     let x0: f32 = -7.5;
     let x1: f32 = 7.5;
     let z0: f32 = 1.5;
@@ -409,13 +409,13 @@ fn near_grass_instances(centre: float2, out: float4[>..]&, phone: bool = false) 
             placed++;
         }
     }
-    // 2. Mid-transition lawn (x: -7.8..+7.8 m, out: 6.8..12.5 m), tapering smoothly into the tile.
-    let mid_cols = if phone { 32 } else { 84 };
-    let mid_rows = if phone { 14 } else { 36 };
+    // 2. Mid-transition lawn (x: -7.8..+7.8 m, out: 6.8..11.5 m), tapering smoothly into the tile.
+    let mid_cols = if phone { 26 } else { 60 };
+    let mid_rows = if phone { 12 } else { 22 };
     let mx0: f32 = -7.8;
     let mx1: f32 = 7.8;
     let mz0: f32 = 6.8;
-    let mz1: f32 = 12.5;
+    let mz1: f32 = 11.5;
     let mdx = (mx1 - mx0) / (mid_cols as f32);
     let mdz = (mz1 - mz0) / (mid_rows as f32);
     for r in mid_rows {
@@ -436,7 +436,7 @@ fn near_grass_instances(centre: float2, out: float4[>..]&, phone: bool = false) 
         }
     }
     // 3. Extra root-collar tufts tightly wrapping the hero maple trunk flare (0.45..1.8 m).
-    let collar = if phone { 120 } else { 420 };
+    let collar = if phone { 100 } else { 320 };
     for i in collar {
         let ang = near_roll(seed) * TAU;
         let u = near_roll(seed);

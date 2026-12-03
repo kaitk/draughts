@@ -622,21 +622,21 @@ struct TreeGpu {
     ribbon_first: i64,
     ribbon_count: i64,
     // The maple bark's age layers (trees::bark_maple): height, cavity, and detail.
-    bark_height: Texture,
-    bark_cavity: Texture,
-    bark_detail: Texture,
-    tube:        Pipeline,
-    ribbon:      Pipeline,
-    hdr_tube:    Pipeline,
-    hdr_ribbon:  Pipeline,
-    leaves:      Buffer,        // the leaves' cards (trees::leaf_cards), when all is drawn
-    leaf_count:  i64,
+    bark_height:    Texture,
+    bark_cavity:    Texture,
+    bark_detail:    Texture,
+    tube:           Pipeline,
+    ribbon:         Pipeline,
+    hdr_tube:       Pipeline,
+    hdr_ribbon:     Pipeline,
+    leaves:         Buffer,     // the leaves' cards (trees::leaf_cards), when all is drawn
+    leaf_count:     i64,
     leaf_shape:     Texture,    // the maple leaf atlas's two layers (leaf_atlas::make)
     leaf_marks:     Texture,
     oak_leaf_shape: Texture,    // the English oak leaf & sprig atlas (leaf_atlas::make_oak)
     oak_leaf_marks: Texture,
-    leaf:        Pipeline,
-    hdr_leaf:    Pipeline,
+    leaf:           Pipeline,
+    hdr_leaf:       Pipeline,
     // Whether the pipelines move the tree in the wind (tree_wind), and the leaves' meshes of
     // the 8-bit and the HDR pipelines (leaf_mesh), as they were made.
     wind_made:          bool,
@@ -3906,23 +3906,25 @@ fn whole_tree_of(g: Gpu&) -> trees::Whole {
 // four rows bent along its midrib, or a fan hugging the leaf's outline, bent; by the tier, with
 // the bent shapes on (tree_growth.bend), the high tier's (HDR) the fan and the standard's the
 // rows, else cards (a phone draws the tree's card, never its leaves). The light tuner's
-// --tree-leaf-mesh tier|card|rows|fan.
-let TREE_LEAF_MESHES = ["tier", "card", "rows", "fan"];
+// --tree-leaf-mesh tier|card|rows|blade|fan.
+let TREE_LEAF_MESHES = ["tier", "card", "rows", "blade", "fan"];
 let LEAF_MESH_TIER = 0;
 let LEAF_MESH_CARD = 1;
 let LEAF_MESH_ROWS = 2;
-let LEAF_MESH_FAN = 3;
+let LEAF_MESH_BLADE = 3;
+let LEAF_MESH_FAN = 4;
 var tree_leaf_mesh = LEAF_MESH_TIER;
 
 fn leaf_mesh(hdr: bool) -> i64 {
     if tree_leaf_mesh != LEAF_MESH_TIER { return tree_leaf_mesh; }
     guard tree_growth.bend.x > 0.0 else { return LEAF_MESH_CARD; }
-    return if hdr { LEAF_MESH_FAN } else { LEAF_MESH_ROWS };
+    return if hdr { LEAF_MESH_BLADE } else { LEAF_MESH_ROWS };
 }
 
 // The vertices a leaf draws with its mesh (as triangle lists).
 fn leaf_vertices(mesh: i64) -> i64 {
     if mesh == LEAF_MESH_ROWS { return trees::LEAF_ROW_VERTICES; }
+    if mesh == LEAF_MESH_BLADE { return trees::LEAF_BLADE_VERTICES; }
     if mesh == LEAF_MESH_FAN { return trees::LEAF_FAN_VERTICES; }
     return 6;
 }
@@ -4002,7 +4004,7 @@ fn mesh_bounds(verts: trees::WoodVertex[>..]&, cards: float4[>..]&, leaf_count: 
         lo = float3 { min(lo.x, v.pos.x), min(lo.y, v.pos.y), min(lo.z, v.pos.z) };
         hi = float3 { max(hi.x, v.pos.x), max(hi.y, v.pos.y), max(hi.z, v.pos.z) };
     }
-    let shapes = 7776;
+    let shapes = trees::LEAF_SHAPE_VEC4S;
     for i in leaf_count {
         let b = cards[shapes + i * 4];
         lo = float3 { min(lo.x, b.x - b.w), min(lo.y, b.y - b.w), min(lo.z, b.z - b.w) };

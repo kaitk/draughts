@@ -42,7 +42,7 @@
 //       [--tree-elbows FEWEST,MOST,TURN_LO,TURN_HI (0,0,30,50) --tree-gravity S (1) --tree-shed LIGHT,STUBS (0.3,0.5)
 //        --tree-plates ON,SPURS,NUDGE (1,3,0) --tree-tilt ON,SEASON,SAG (1,2,8) --tree-bend SHARE,TWIST (1,25)
 //       --tree-elbow-plane ON (0) --tree-limb-angle ON,DOWN,DOWN_V (0,110,80) --tree-hanging-twigs ON,ATTRACTION,LEVEL,TWIGS (0,-1.5,0.45,0.3)
-//       --tree-leaf-mesh tier|card|rows|fan (the leaves' meshes; tier)
+//       --tree-leaf-mesh tier|card|rows|blade|fan (the leaves' meshes; tier)
 //       --tree-wind off|on (the shadow's wind on the geometry, the leaves fluttering in HDR; on when drawn) --tree-flutter DEG,RATE (6,9)
 //       --tree-card off|on|main (the tree drawn once into a card: in the floor's mirror, or the main view too; off)
 //       --tree-relief K (1) --tree-scatter W (0, the shoots' wrap, none on old bark) --tree-rough S (0.82) --tree-moss K (0.65)
