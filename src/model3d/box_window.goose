@@ -552,11 +552,12 @@ fn box_casement_mesh(verts: mesh::Vertex[>..]&, indices: u32[>..]&, glass: mesh:
                 let v0 = (qy0 - vy0) / ph;
                 let v1 = (qy1 - vy0) / ph;
                 let pane_info = floor(pw * 200.0 + 0.5) + clamp(ph * 0.25, 0.001, 0.999);
+                let glass_mat = if inner { surfaces::MAT_GLASS + 0.25 } else { surfaces::MAT_GLASS };
                 surfaces::quad(glass, glass_indices, b,
                                [float3 { qx0, qy0, gz } * k, float3 { qx1, qy0, gz } * k,
                                 float3 { qx1, qy1, gz } * k, float3 { qx0, qy1, gz } * k],
                                [float2 { u0, v0 }, float2 { u1, v0 }, float2 { u1, v1 }, float2 { u0, v1 }],
-                               [pane_info, pane_info, pane_info, pane_info], surfaces::MAT_GLASS);
+                               [pane_info, pane_info, pane_info, pane_info], glass_mat);
             }
         }
     }

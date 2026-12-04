@@ -1872,36 +1872,37 @@ let ROOM_FRAG = """
 
     // Smooth per-pane hand-blown cylinder-glass normal perturbation in pane-local metres `pm`
     // (pane dimensions `psize`, pixel footprint in metres `fp_m`). Analytic gradient of three
-    // low-frequency swells plus a gentle per-pane seating tilt and broad bow, attenuated when
-    // wavelengths approach the pixel footprint so motion and room-distance views stay calm.
+    // low-frequency swells (dominated by the primary cylinder roll, ~0.2–0.9° surface slope)
+    // plus a gentle per-pane seating tilt and broad bow, attenuated when wavelengths approach
+    // the pixel footprint so motion and room-distance views stay calm.
     vec3 glass_wave_normal(vec2 pm, vec2 psize, vec3 nf, vec3 u_axis, vec3 seeds, float fp_m) {
-        // Gentle per-pane seating tilt (±0.5°), so neighboring panes catch slightly different
+        // Gentle per-pane seating tilt (±0.34°), so neighboring panes catch slightly different
         // grazing reflections as in hand-glazed antique windows.
-        vec2 tilt = (seeds.xy - 0.5) * 0.017;
+        vec2 tilt = (seeds.xy - 0.5) * 0.012;
         // Very slight kiln-flattening bow across the pane.
         vec2 centered = pm / max(psize, vec2(0.05)) - 0.5;
-        vec2 bow = centered * 0.012;
+        vec2 bow = centered * 0.008;
         // Primary near-vertical cylinder roll (wavelength ~0.22–0.32 m).
         float a1 = (seeds.x - 0.5) * 0.40;
         vec2 d1 = vec2(cos(a1), sin(a1));
         float k1 = 2.0 * PI / (0.22 + 0.10 * seeds.y);
         float p1 = dot(pm, d1) * k1 + seeds.z * 2.0 * PI;
         float w1 = smoothstep(0.06, 0.015, fp_m);
-        vec2 g1 = d1 * (0.030 * cos(p1) * w1);
+        vec2 g1 = d1 * (0.015 * cos(p1) * w1);
         // Secondary gentle oblique swell (wavelength ~0.17–0.26 m).
         float a2 = a1 + 0.85 + 0.55 * seeds.z;
         vec2 d2 = vec2(cos(a2), sin(a2));
         float k2 = 2.0 * PI / (0.17 + 0.09 * seeds.x);
         float p2 = dot(pm, d2) * k2 + seeds.y * 2.0 * PI;
         float w2 = smoothstep(0.045, 0.012, fp_m);
-        vec2 g2 = d2 * (0.019 * cos(p2) * w2);
+        vec2 g2 = d2 * (0.006 * cos(p2) * w2);
         // Broad gentle diagonal undulation (wavelength ~0.13–0.19 m), faded at room distance.
         float a3 = a1 - 0.70 - 0.45 * seeds.y;
         vec2 d3 = vec2(cos(a3), sin(a3));
         float k3 = 2.0 * PI / (0.13 + 0.06 * seeds.z);
         float p3 = dot(pm, d3) * k3 + seeds.x * 2.0 * PI;
         float w3 = smoothstep(0.032, 0.008, fp_m);
-        vec2 g3 = d3 * (0.011 * cos(p3) * w3);
+        vec2 g3 = d3 * (0.003 * cos(p3) * w3);
         vec2 slope = tilt + bow + g1 + g2 + g3;
         return normalize(nf + u_axis * slope.x + vec3(0.0, 1.0, 0.0) * slope.y);
     }
@@ -1927,19 +1928,15 @@ let ROOM_FRAG = """
         return vec3(film_edge, speck_density, mix(tl.a, tl.r, 0.35));
     }
 
-    vec3 glass_sun(vec3 p, vec3 v, vec4 tl, vec3 dust) {
-        vec3 l = light_dir.xyz;
-        float ahead = clamp(dot(v, -l), -1.0, 1.0);
-        float near_sun = smoothstep(GLASS_SUN_FAR, GLASS_SUN_FAR + 0.12, ahead);
-        if (near_sun <= 0.0) return vec3(0.0);
-        float sun = window_open(p) * near_sun;
+    vec3 glass_sun(float ahead, float near_sun, float glass_open, vec4 tl, vec3 dust, float pane_film) {
+        float sun = glass_open * near_sun;
         if (sun < 0.001) return vec3(0.0);
         float hg = 0.4375 / pow(1.5625 - 1.5 * ahead, 1.5);
         // Calm broad age film + stronger warm forward-scatter in the dusty putty-edge band.
-        float film = window_view.z * GLASS_FILM * (1.35 * dust.z + 2.6 * dust.x) * hg / (4.0 * PI);
+        float film = window_view.z * pane_film * GLASS_FILM * (1.35 * dust.z + 2.6 * dust.x) * hg / (4.0 * PI);
         // Fine sunlit dust specks and ultra-faint sparse age micro-wisps (replacing modern wiping arcs).
-        float specks = window_view.z * GLASS_SPECK_SUN * dust.y * hg / (4.0 * PI);
-        float wisps = window_view.w * GLASS_WISP_SUN * tl.b * hg / (4.0 * PI);
+        float specks = window_view.z * pane_film * GLASS_SPECK_SUN * dust.y * hg / (4.0 * PI);
+        float wisps = window_view.w * mix(0.35, 1.0, pane_film) * GLASS_WISP_SUN * tl.b * hg / (4.0 * PI);
         return room_sun_color(room_sun.x) * light_dir.w * sun * (film + specks + wisps);
     }
     // Light added over what the glass shows, in the picture's units: linear in the mirror and
@@ -2102,17 +2099,24 @@ let ROOM_FRAG = """
         vec3 refl_c = sh_eval(refl_dir) * params.z;
     #endif
         float refl_a = clamp(0.65 * fres, 0.0, 0.54);
+        // Outer casement faces weather/pollen and carries most of the dust film; the sheltered
+        // inner casement (MAT_GLASS + 0.25) is regularly wiped and keeps only a faint trace.
+        float pane_film = own > 0.125 ? 0.30 : 1.0;
         // Restrained organic dust & putty-edge film near the bevelled putty fillet and corners.
         vec3 dust = glass_dust_factors(pm, psize, has_pane, tl);
-        float dust_a = clamp((0.085 * dust.x + 0.075 * dust.y) * window_view.z, 0.0, 0.18);
+        float dust_a = clamp((0.055 * dust.x + 0.050 * dust.y) * window_view.z * pane_film, 0.0, 0.11);
+        float ahead = clamp(dot(v, -light_dir.xyz), -1.0, 1.0);
+        float near_sun = smoothstep(GLASS_SUN_FAR, GLASS_SUN_FAR + 0.12, ahead);
+        bool need_dust_sun = window_view.z > 0.0 && (dust.x + dust.y) > 0.02;
+        bool need_glass_sun = (window_view.z + window_view.w) > 0.0 && near_sun > 0.0;
+        float glass_open = (need_dust_sun || need_glass_sun) ? window_open(p) : 0.0;
         // Warm ambient light on the dusty putty-edge film (subtle milky-warm scatter in the
-        // niche's light, catching warm sun when directly lit).
+        // niche's light, catching warm sun and tree shadows when directly lit).
         vec3 dust_col = vec3(0.86, 0.80, 0.70) * (sh_eval(nf) * params.z + 0.16 * lace_light.rgb);
-        float dust_sun = window_view.z > 0.0 && (dust.x + dust.y) > 0.02 ? window_open(p) : 0.0;
-        dust_col += vec3(0.95, 0.86, 0.72) * room_sun_color(room_sun.x) * light_dir.w * dust_sun * (0.06 * dust.x + 0.10 * dust.y) / PI;
-        a = clamp(refl_a + dust_a * (1.0 - refl_a), 0.0, 0.58);
+        dust_col += vec3(0.95, 0.86, 0.72) * room_sun_color(room_sun.x) * light_dir.w * glass_open * (0.075 * dust.x + 0.12 * dust.y) / PI;
+        a = clamp(refl_a + dust_a * (1.0 - refl_a), 0.0, 0.56);
         c = a > 1e-4 ? (refl_c * refl_a + dust_col * dust_a * (1.0 - refl_a)) / a : refl_c;
-        if (window_view.z + window_view.w > 0.0) added = glass_sun(p, v, tl, dust);
+        if (need_glass_sun) added = glass_sun(ahead, near_sun, glass_open, tl, dust, pane_film);
     #else
         // The lace: its coverage, denser where the eye looks through it at a slant (the
         // folds' flanks); lit from the room's side, and through from the window's: the
