@@ -45,7 +45,7 @@ fn make_volumes() {
         let o = wins[k];
         let w = 0.5 * o.width;
         var v = Volume { float3 { o.mid - w, face + o.glass.x + room_shell::pane_in(), o.sill },
-                         float3 { o.mid + w, face + o.glass.y + room_shell::pane_in(), o.sill + o.height },
+                         float3 { o.mid + w, face + o.glass.y + room_shell::pane_out(), o.sill + o.height },
                          cavity_across, 1, cavity_up, 0.0, k, 0, 0 };
         if column + v.nx * v.nh > ATLAS_W {
             column = 0;
@@ -168,7 +168,7 @@ fn outer_sky(sun: Sun, o: room_shell::Opening, q: float3, n: float3) -> float3 {
     let high = o.sill + o.height + o.rise - GLAZED_HIGH;
     let dx = 2.0 * GLAZED_HALF / SKY_X;
     let dh = (high - low) / SKY_Y;
-    let gy = wall_face() + o.glass.y + room_shell::pane_in();
+    let gy = wall_face() + o.glass.y + room_shell::pane_out();
     let sky_scale = 1.0 / PI;
     var e = float3_0;
     for j in SKY_Y {
@@ -202,7 +202,7 @@ fn cavity_light(sun: Sun, tree: const f32[:]) {
     var outer: room_shell::Member[..room_shell::MEMBERS] = [];
     members_split(wins[0], inner, outer);
     if !outer_lets_made {
-        make_lets(outer_lets[..], outer, -(wins[0].glass.y + room_shell::pane_in()));
+        make_lets(outer_lets[..], outer, -(wins[0].glass.y + room_shell::pane_out()));
         outer_lets_made = true;
     }
     let d = float3_0 - sun.toward;
@@ -223,7 +223,7 @@ fn cavity_light(sun: Sun, tree: const f32[:]) {
             let high = o.sill + o.height + o.rise - GLAZED_HIGH;
             let dx = 2.0 * GLAZED_HALF / RAYS_X;
             let dh = (high - low) / RAYS_Y;
-            let z_out = -(o.glass.y + room_shell::pane_in());
+            let z_out = -(o.glass.y + room_shell::pane_out());
             let t_pane = (-(o.glass.x + room_shell::pane_in()) - z_out) / v.z;
             let each = sun.light * ((dx * dh / (s * s)) * -d.y * PANE);
             for j in RAYS_Y {
@@ -311,7 +311,7 @@ fn cavity_probe(sun: Sun, bounce: Bounce&, patches: Patch[BINS]&, count: i64, pa
     let high = o.sill + o.height + o.rise - GLAZED_HIGH;
     let dx = 2.0 * GLAZED_HALF / SKY_X;
     let dh = (high - low) / SKY_Y;
-    let gy = wall_face() + o.glass.y + room_shell::pane_in();
+    let gy = wall_face() + o.glass.y + room_shell::pane_out();
     let sky_scale = 1.0 / PI;
     for j in SKY_Y {
         for i in SKY_X {

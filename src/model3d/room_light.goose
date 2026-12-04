@@ -1771,7 +1771,7 @@ fn member_rel(o: room_shell::Opening, w: i64, e: float3) -> i64 {
 }
 // The inner pane's depth and the outer's (the window's z).
 fn pane_depths(o: room_shell::Opening) -> float2 {
-    float2 { -(o.glass.x + room_shell::pane_in()), -(o.glass.y + room_shell::pane_in()) }
+    float2 { -(o.glass.x + room_shell::pane_in()), -(o.glass.y + room_shell::pane_out()) }
 }
 // The nearest member along w from p (t > 0): its distance (1e9 none), its index, the face's normal.
 fn member_hit(boxes: room_shell::Member[..room_shell::MEMBERS]&, p: float3, w: float3) -> f32, i64, float3 {

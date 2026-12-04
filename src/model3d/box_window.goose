@@ -66,8 +66,10 @@ let PART_LIP = 3;
 let PART_WALL = 4;
 
 // How far past its glass plane (o.glass.x, .y) a casement's glass lies, metres into the
-// wall: the box window's before it, in its proud leaves; window B's 18 mm behind it.
+// wall: the inner box casement's before it (its leaves protrude roomward by BOX_REBATE),
+// the outer's behind it (recessed outward by BOX_REBATE); window B's 18 mm behind it.
 fn pane_in() -> f32 { if box_window_on { -(BOX_FRAME_FACE + BOX_REBATE - BOX_GLASS_IN) } else { 0.018 } }
+fn pane_out() -> f32 { if box_window_on { -(BOX_FRAME_FACE - BOX_REBATE - BOX_GLASS_IN) } else { 0.018 } }
 
 // A light: where it meets the frame, the mullion or the other leaf (x0, y0, x1, y1), its
 // members' widths round it (x0's side, x1's, the foot, the head), its panes across and up
