@@ -571,24 +571,34 @@ let TREE_LEAF_VERT = """
         vec3 n = face.xyz;
         vec3 across = cross(n, along.xyz);
         vec4 light = tree_cards[at + 3];
+        vec3 mid = base.xyz + along.xyz * (0.5 * base.w);
+    #ifdef TREE_WIND
+        vec2 map_m = tree_on_map(mid);
+        vec3 leaf_shift = vec3(tree_layer_move(map_m, tree_layer_of(mid.z)), 0.0);
+    #else
+        vec3 leaf_shift = vec3(0.0);
+    #endif
     #ifdef TREE_FLUTTER
+        float gust_f = tree.x > 0.0 ? wind_at(map_m).y : 0.0;
         float seed = light.w;
         float rate = tree_depth.w * (0.8 + 0.4 * fract(seed * 7.13));
         float phase = seed * 6.2832;
         float t = wind.z * wind.y;
-        float turn = tree_depth.z * clamp(wind.x / 0.06, 0.0, 2.0) * (sin(t * rate + phase) - sin(phase));
+        // Mostly stable in calm air; smoothly rocks and flutters when a gust passes through.
+        float rock = 0.08 * sin(t * (0.35 * rate) + phase)
+                   + gust_f * (0.65 * sin(t * (0.55 * rate) + phase) + 0.35 * sin(t * rate + phase * 1.7));
+        float turn = tree_depth.z * clamp(wind.x / 0.06, 0.0, 2.0) * (rock - 0.08 * sin(phase));
         float c = cos(turn);
         float s = sin(turn);
         vec3 turned_across = across * c + n * s;
         n = n * c - across * s;
         across = turned_across;
     #endif
-        vec3 mid = base.xyz + along.xyz * (0.5 * base.w);
     #ifdef TREE_LEAF_BENT
-        vec3 p = base.xyz + across * (q.x * along.w) + along.xyz * (q.y * base.w) + n * (q.z * base.w) + tree_leaf_move(mid);
+        vec3 p = base.xyz + across * (q.x * along.w) + along.xyz * (q.y * base.w) + n * (q.z * base.w) + leaf_shift;
         n = normalize(across * qn.x + along.xyz * qn.y + n * qn.z);
     #else
-        vec3 p = base.xyz + across * (lx * along.w) + along.xyz * (ly * base.w) + tree_leaf_move(mid);
+        vec3 p = base.xyz + across * (lx * along.w) + along.xyz * (ly * base.w) + leaf_shift;
     #endif
         vec3 pos = tree_world(p);
         vec2 cell = vec2(float(kind % 4), float(kind / 4)) * 256.0;

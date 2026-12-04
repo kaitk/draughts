@@ -715,8 +715,8 @@ fn wind_at(r: Room, seconds: f32, size: float2) -> Wind {
     let gust = gust_at(r.gust, t);
     let change = (gust_at(r.gust, t - 10.0 * lag) - gust_at(r.gust, t + 10.0 * lag)) / 20.0;
     // Each channel's rate and seed: the limbs, the near, middle and far leaves.
-    let along_rate:  f64[4] = [0.22, 0.35, 0.42, 0.5];
-    let across_rate: f64[4] = [0.17, 0.3, 0.37, 0.45];
+    let along_rate:  f64[4] = [0.12, 0.16, 0.19, 0.22];
+    let across_rate: f64[4] = [0.09, 0.13, 0.16, 0.19];
     let along_seed:  f64[4] = [73.1, 0.0, 17.3, 41.9];
     let across_seed: f64[4] = [91.3, 29.7, 53.1, 7.9];
     // How far each layer sways in world units: the limbs a tenth of the leaves.
@@ -731,14 +731,14 @@ fn wind_at(r: Room, seconds: f32, size: float2) -> Wind {
     let unit_y = if size.y > 0.0 { 1.0 / size.y } else { 0.0 };
     let strength = r.gust.x;
     for i in 4 {
-        // In calm air, and what a full gust of strength 1 adds (the turbulence up by 0.8, a
-        // push of 2).
-        var calm = dir * sway + cross_dir * sway_across;
+        // In calm air the canopy is mostly stable with a gentle slow rock; a gust pushes it
+        // smoothly along the wind (the turbulence up by 0.8, a push of 2).
+        var calm = (dir * sway + cross_dir * sway_across) * 0.25;
         var pushed = dir * 1.5;
         if i > 0 {
             let along = wind_noise(t * along_rate[i] + along_seed[i]) as f32;
             let across = wind_noise(t * across_rate[i] + across_seed[i]) as f32;
-            calm = calm + dir * (0.6 * along) + cross_dir * (0.3 * across);
+            calm = calm + dir * (0.15 * along) + cross_dir * (0.08 * across);
             pushed = dir * (2.0 + 0.8 * along) + cross_dir * (0.4 * across);
         }
         let kx = reach[i] * unit_x;

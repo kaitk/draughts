@@ -174,7 +174,7 @@ fn board_pass(own: Own&, g: Gpu&, target: Texture, size: int2, backdrop: bool, o
 
     // The room round the table, behind what stands in it: each material group with its own
     // pipeline, the floor's seeing the mirror where it is drawn.
-    if render3d::room_shown(g) {
+    if render3d::room_shown(g) && !table_covers {
         let planar = render3d::planar_seen_on_floor(g);
         let ssao = g.room_ssao;
         let rb: render3d::SurfacesBlock[1] = [render3d::surfaces_block(g)];

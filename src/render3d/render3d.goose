@@ -261,6 +261,7 @@ struct Gpu {
     table_vb:        Buffer,
     table_ib:        Buffer,
     table_count:     i64,
+    table_top_count: i64,
     // The two chairs at the table (mesh::chairs) in its mesh: wanted (a tuner's, where the
     // room shows; the game never), and as made, with the rug under their feet or not.
     chairs:          bool,
@@ -902,11 +903,13 @@ fn tree_park_offset(g: Gpu&, origin: float3) -> float3 {
 // drawn (make_hdr), and again for other pieces or the light tuner's switches of the paint and
 // the sills, which they were made for.
 struct HdrPipelines {
-    lit:    Pipeline,
-    fading: Pipeline,
-    table:  Pipeline,
-    floor:  Pipeline,
-    planar: Pipeline,
+    lit:       Pipeline,
+    lit_board: Pipeline,
+    fading:    Pipeline,
+    table:     Pipeline,
+    table_top: Pipeline,
+    floor:     Pipeline,
+    planar:    Pipeline,
     // The floor's pieces (SunDerived), by kind: without the sun, without the table's map.
     floor_kinds:  Pipeline[2],
     planar_kinds: Pipeline[2],
@@ -947,6 +950,7 @@ struct HdrPipelines {
     volumes:      bool,     // the paint's, sills' and metals' with shaders::PROBE_VOLUMES (room_light::volumes_on)
     coat:         bool,     // the walls' and floor's with shaders::PHYSICAL_COAT (physical_coat)
     board_probes: bool,     // the board's with shaders::PROPS_LIGHT (board_probes)
+    env_pano:     bool,     // the table's with shaders::TABLE_ENV_PANO (env_pano[0].w > 4.5)
 }
 
 // The plain fade behind the 3D game: dimmed to 0.8, as the flat game's background is.
@@ -1009,7 +1013,7 @@ fn table_mesh<O>(o: O&, g: Gpu&) {
     else { return; }
     var verts:   mesh::Vertex[>..] = [];
     var indices: u32[>..]          = [];
-    mesh::table(verts, indices, e, r, surfaces::FLOOR_Y);
+    let top_count = mesh::table_parts(verts, indices, e, r, surfaces::FLOOR_Y);
     if g.table_turn != 0.0 {
         let a = radians(g.table_turn);
         let c = cos(a);
@@ -1032,6 +1036,7 @@ fn table_mesh<O>(o: O&, g: Gpu&) {
     if g.table_vb.id != 0 { o.gpu_release_mesh(g.table_vb, g.table_ib); }
     g.table_vb, g.table_ib = o.gpu_mesh(bytes_of(verts), bytes_of(indices));
     g.table_count = indices.len;
+    g.table_top_count = top_count;
     g.props_baked = false;
     if props_light { bake_props_open(o, g, verts[..], indices[..]); }
     g.chairs_made = g.chairs;
@@ -4296,7 +4301,7 @@ var tree_wood = trees::WoodShape { junctions: true, roots: true, .. };
 // fast (radians a second of the wind), the tuner's --tree-flutter.
 let TREE_WINDS = ["off", "on"];
 var tree_wind = false;
-var tree_flutter = float2 { 6.0, 9.0 };
+var tree_flutter = float2 { 4.5, 4.0 };
 
 // The tree's block (shaders::TREE_HEAD), for a pass of `samples` samples a pixel.
 struct TreeBlock { origin: float4, light: float4, look: float4, depth: float4, tint: float4, layers: float4, bark: float4, matte: float4,

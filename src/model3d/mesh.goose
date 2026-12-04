@@ -44,8 +44,8 @@ let MAT_TABLE: f32 = 3.0;
 // whatever the top's size.
 let TABLE_R:     f32 = 14.48;
 let TABLE_MAP_R: f32 = 16.0;
-let TABLE_TOP: f32 = -0.703;
-let TABLE_Z:   f32 = -4.5;
+let TABLE_TOP:   f32 = -0.703;
+let TABLE_Z:     f32 = -4.5;
 let TABLE_SEGMENTS = 128;
 
 // Laid out as the shaders read it: four locations of 32-bit floats.
@@ -295,13 +295,18 @@ fn board(verts: Vertex[>..]&, indices: u32[>..]&) {
 
 // The table under the board with its `edge` (tables::Table.edge) and its top's radius,
 // standing on its base (table_base) on the floor at `floor_y`, one mesh.
-fn table(verts: Vertex[>..]&, indices: u32[>..]&, edge: float4, radius: f32, floor_y: f32) {
+fn table_parts(verts: Vertex[>..]&, indices: u32[>..]&, edge: float4, radius: f32, floor_y: f32) -> i64 {
     var prof: Profile = [];
     table_profile(prof, edge, radius);
     var path: Path = [];
     lathe_path(path, TABLE_SEGMENTS, float2 { 0.0, TABLE_Z });
     sweep(verts, indices, prof, path, MAT_TABLE);
+    let top_count = indices.len;
     table_base(verts, indices, floor_y);
+    return top_count;
+}
+fn table(verts: Vertex[>..]&, indices: u32[>..]&, edge: float4, radius: f32, floor_y: f32) {
+    let _ = table_parts(verts, indices, edge, radius, floor_y);
 }
 
 // A point on a Catmull-Rom curve through b and c, t from 0 at b to 1 at c.

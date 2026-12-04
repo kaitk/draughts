@@ -8,6 +8,8 @@ namespace shaders;
 let PIECES_WOOD = "#define PIECES_WOOD 1\n";
 let PIECES_WINTER = "#define PIECES_WINTER 1\n";
 let PIECES_MINERAL = "#define PIECES_MINERAL 1\n";
+let LIT_BOARD = "#define LIT_BOARD 1\n";
+let LIT_PIECES = "#define LIT_PIECES 1\n";
 
 // The board (one mesh) and the pieces (one lathe mesh, per instance from a storage
 // buffer of two vec4s: the foot and scale; dark, crown, selected or stacked, seed).
@@ -535,18 +537,6 @@ let LIT_FRAG = """
         return normalize(abs(det) * n - grad);
     }
 
-    #ifdef PROPS_LIGHT
-    // A finish's light along r for its lobe's alpha, as the table's polish takes it: the
-    // probes' (grid_light) while the lobe is wide, the room's box seen sharply as it narrows
-    // (props_look.w). The view's light over params.x: the room's exposure is the board's
-    // under --light physical.
-    vec3 room_reflection(vec3 p, vec3 r, float alpha, float nov) {
-        vec3 wide = grid_light(p, r);
-        float sharp = (1.0 - smoothstep(0.08, 0.45, alpha)) * props_look.w;
-        return sharp < 0.001 ? wide : mix(wide, props_seen_at(p, r, alpha, nov, params.x), sharp);
-    }
-    #endif
-
     vec3 tonemap(vec3 c) {
         // Khronos PBR Neutral: hue kept, highlights eased; its toe halved, as the
         // references' darks keep their color.
@@ -586,6 +576,10 @@ let LIT_FRAG = """
         float relief = 0.0;
         float coat = 0.0;
         float coat_rough = 0.16;
+    #ifdef LIT_PIECES
+        {
+            vec3 lp = v_local;
+    #else
         if (mat < 0.5) {
             // The field: the baked plan, seen from above.
             vec2 uv = (p.xz + INNER) / (2.0 * INNER);
@@ -597,6 +591,7 @@ let LIT_FRAG = """
             pieces_occ = texture(field_occ, uv).r;
             ao *= pieces_occ * wall_occlusion(p);
             #ifdef SHADOW_MANY
+            #ifndef PIECES_WOOD
             if (frame_map.w > 0.0) {
                 // The light that leaves the body: the albedo blurred over half the
                 // radius and seen a little below the surface, at half the radius deep
@@ -630,6 +625,7 @@ let LIT_FRAG = """
                 sss_f = clamp(frame_map.w * (1.0 + 0.6 * pocket), 0.0, 1.0);
                 sss_radius = radius * (1.0 + 0.8 * pocket);
             }
+            #endif
             #endif
         } else if (mat < 1.5) {
             // The frame, mapped from where the point is, so the figure runs on unbroken
@@ -694,6 +690,7 @@ let LIT_FRAG = """
                 if ((along_x && p.z < 0.0) || (!along_x && p.x > 0.0)) bit = -bit;
             }
             #ifdef SHADOW_MANY
+            #ifndef PIECES_WOOD
             if (frame_map.w > 0.0) {
                 // The frame's body as the field's (its thin cracks are painted: they
                 // keep their pigment and carry no light of their own). Light that
@@ -719,6 +716,7 @@ let LIT_FRAG = """
                             * mix(body, travelled, clamp(depth / radius, 0.0, 1.0));
                 }
             }
+            #endif
             #endif
             // The wax (frame_wax): a clear coat over the smooth shape, fading in on the
             // sides as far as w says; the sides' relief softened under it, as wax fills
@@ -753,8 +751,13 @@ let LIT_FRAG = """
             rough = mix(rough, 0.4, scribe * edge_line.a);
             // Darker toward the underside, where the board's own shade gathers.
             ao *= mix(0.4, 1.0, smoothstep(BOTTOM, FRAME_TOP - 0.1, p.y));
-        } else {
+        }
+    #ifndef LIT_BOARD
+        else {
             vec3 lp = v_local;
+    #endif
+    #endif
+    #ifndef LIT_BOARD
             bool dark = v_kind.x > 0.5;
             vec4 m = dark ? dark_piece : light_piece;
             rough = m.a;
@@ -905,6 +908,7 @@ let LIT_FRAG = """
             ao *= mix(0.6, 1.0, smoothstep(0.0, 0.035, h));
             if (v_kind.z > 1.5) ao *= mix(1.0, 0.65, smoothstep(HEIGHT - 0.05, HEIGHT, lp.y));
         }
+    #endif
 
         // The coat lies smooth over the shape; the wood under it takes the relief: a
         // piece's shape as worked out above, the frame's mesh normal.
@@ -942,21 +946,36 @@ let LIT_FRAG = """
         // pieces' grooves, tiny triangles near the terminator turned it into specks. Not
         // from the pieces' occlusion of the field: the shadow map shades where they block
         // the sun, and a low sun darkened a halo on their lit side.
+    #ifndef LIT_BOARD
         if (mat > 1.5 && disc_n.x > 0.5) ao *= discs_occlusion(p);
+    #endif
         float micro = clamp(nl * inversesqrt(1.0 - min(ao / max(pieces_occ, 0.01), 0.9999)), 0.0, 1.0);
         micro = nol > 0.0 && mat < 0.5 ? micro * micro : 1.0;
         // A piece's lip and groove are finer than a shadow texel: its lookups start a
         // little toward the light, so they leave them to the baked occlusion.
+    #ifdef LIT_BOARD
+        float center = shadow(p, n);
+    #else
         float center = shadow(mat > 1.5 ? p + l * 0.03 : p, n);
+    #endif
         float vis = center * micro;
         vec3 light = light_color.rgb * light_dir.w;
         vec3 direct;
         // The photograph's light: diffuse from the harmonics, specular from them along
         // the reflection, through the DFG fit, under the occlusion.
     #ifdef PROPS_LIGHT
-        // In the room: the probes' light where the pixel is, as the table's (render3d::board_probes).
-        vec3 irr = grid_light(p, n);
-        vec3 env = room_reflection(p, reflect(-v, n), a, nov);
+        // In the room: the probes' light where the pixel is, shared between diffuse and
+        // wide specular in one pass over the 7 strips; the sharp room reflection is traced
+        // once and blended by each lobe's roughness (base and clear coat).
+        vec3 r_env = reflect(-v, n);
+        vec3 irr, wide_env;
+        grid_light_pair(p, n, r_env, irr, wide_env);
+        float sharp_env = (1.0 - smoothstep(0.08, 0.45, a)) * props_look.w;
+        float ac = coat > 0.0 ? coat_rough * coat_rough : a;
+        if (coat > 0.0) ac = sqrt(clamp(ac * ac + min(0.3 * (dot(cu, cu) + dot(cv, cv)) + (on_frame ? 0.0 : top_var), 0.3), 0.0, 1.0));
+        float sharp_coat = coat > 0.0 ? (1.0 - smoothstep(0.08, 0.45, ac)) * props_look.w : 0.0;
+        vec3 seen_env = max(sharp_env, sharp_coat) < 0.001 ? wide_env : props_seen_at(p, r_env, min(a, ac), nov, params.x);
+        vec3 env = mix(wide_env, seen_env, sharp_env);
     #else
         vec3 irr = sh_eval(n) * params.z;
         vec3 env = sh_eval(reflect(-v, n)) * params.z;
@@ -964,6 +983,7 @@ let LIT_FRAG = """
         float spec_ao = clamp(pow(nov + ao, exp2(-16.0 * a - 1.0)) - 1.0 + ao, 0.0, 1.0);
         vec3 ambient;
         #ifdef SHADOW_MANY
+        #ifndef PIECES_WOOD
         if (sss_f > 0.0) {
             // The board's scattering: a fraction of the diffuse leaves the body in its
             // color, lit over the geometric normal (the relief softened) with the
@@ -987,6 +1007,7 @@ let LIT_FRAG = """
         #endif
         } else
         #endif
+        #endif
         {
             direct = (albedo * ((diff + v_scatter) / PI) + spec) * light * vis;
             ambient = albedo * irr * ao + env * env_brdf(f0, rough, nov) * spec_ao;
@@ -998,14 +1019,16 @@ let LIT_FRAG = """
             float novc = max(dot(n_coat, v), 1e-4);
             float nohc = clamp(dot(n_coat, hv), 0.0, 1.0);
             // A piece's step spreads the coat's normals too; the frame's relief is under it.
+        #ifndef PROPS_LIGHT
             float ac = coat_rough * coat_rough;
             ac = sqrt(clamp(ac * ac + min(0.3 * (dot(cu, cu) + dot(cv, cv)) + (on_frame ? 0.0 : top_var), 0.3), 0.0, 1.0));
+        #endif
             float fc = coat * f_schlick(vec3(0.04), voh).x;
             float fe = coat * env_brdf(vec3(0.04), coat_rough, novc).x;
             vec3 spec_c = vec3(d_ggx(nohc, ac) * v_smith(novc, nlc, ac) * fc * nlc);
             direct = direct * (1.0 - fc) + spec_c * light * vis;
         #ifdef PROPS_LIGHT
-            ambient = ambient * (1.0 - fe) + room_reflection(p, reflect(-v, n_coat), ac, novc) * fe * spec_ao;
+            ambient = ambient * (1.0 - fe) + mix(wide_env, seen_env, sharp_coat) * fe * spec_ao;
         #else
             ambient = ambient * (1.0 - fe) + sh_eval(reflect(-v, n_coat)) * params.z * fe * spec_ao;
         #endif
