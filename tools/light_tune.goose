@@ -1707,7 +1707,7 @@ fn tune<O>(r3d: O&) {
         render3d::tone_toe = float4 { 2.0, 2.0, 2.0, render3d::tone_toe.w };
         render3d::camera_toe = pick(argv, "--camera-toe", TOES, CAMERA_TOE) as f32;
         render3d::camera_ev = number(argv, "--camera-ev", 0.0);
-        render3d::board_meter = pick(argv, "--board-meter", OFF_ON, 0) == 1;
+        render3d::board_meter = pick(argv, "--board-meter", OFF_ON, 1) == 1;
     }
     if graded { render3d::grade = graded_as(season, exposure); }
     if physical {

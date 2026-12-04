@@ -5636,8 +5636,9 @@ fn meter_of(b: room_light::Bounce&, gain: f32) -> f32 {
 // the camera's ease changes it without a step (task 122, 2026-11-27).
 var board_meter = false;
 var board_light: f32 = 0.0;
-let BOARD_KEY: f32 = 1.5;
-let BOARD_SHARE = float2 { 0.03, 0.25 };
+let BOARD_KEY: f32 = 3.25;
+let BOARD_POWER: f32 = 1.0;
+let BOARD_SHARE = float2 { 0.08, 0.25 };
 fn board_light_of(sun: room_light::Sun, b: room_light::Bounce&) -> f32 {
     let r = mesh::FIELD * 1.128 / surfaces::METRE;     // the field's area as a disc
     let l = b.seen[room_light::TABLE_C] + room_light::board_sun(sun, light_tree[..], r) * (sun.bounce_gain / PI);
@@ -5716,10 +5717,12 @@ fn camera_exposure(g: Gpu&) -> f32 {
 fn hdr_tone_of(g: Gpu&) -> HdrTone {
     let glow = glow_shown(g);
     let k = camera_exposure(g);
+    let bw = if camera_toe > 2.5 && board_meter && board_light > 0.0 { board_weight(g) } else { 0.0 };
+    let power = if grade.power < BOARD_POWER { grade.power + (BOARD_POWER - grade.power) * bw } else { grade.power };
     var t = HdrTone { float4 { if glow { hdr_glow.look.x } else { 0.0 }, 1.0 / g.size.x, 1.0 / g.size.y, tone_probe },
                       float4_0, sun_look.veil, float4 { 0.0, 0.0, camera_toe, k },
                       float4 { grade.white.x, grade.white.y, grade.white.z, grade.saturation },
-                      float4 { grade.slope, grade.offset, grade.power, 0.0 }, adapt_of(g) };
+                      float4 { grade.slope, grade.offset, power, 0.0 }, adapt_of(g) };
     t.veil.x = sun_look.veil.x / k;
     guard sun_look.veil.x > 0.0 else { return t; }
     let m = g.frame.view_proj;

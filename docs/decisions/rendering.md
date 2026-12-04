@@ -2842,6 +2842,18 @@ to be is in tasks 042, 059, 071, 081, and 086.
   sRGB outside textures at `0.241 × sun` over-brightened the park while the 1/32-res
   bilateral upsample drew stepped halos along the blurred tree line. Default non-physical
   app look is unchanged. Page `build/notes/physical-look-cmp/index.html`.
+- The board and pieces under `--light physical` (`PROPS_LIGHT`) calibrate their display-tuned
+  albedos (`pow(albedo, 1.15) * 0.65`), use Lambertian diffuse (`props_look.y` wrap), drop the
+  double-counted piece-side `bounce`, tighten `sharp_env` (`smoothstep(0.04, 0.20, a)`) so matte
+  squares don't catch a window reflection veil, and re-enable `--board-meter on` by default with
+  `BOARD_SHARE = 0.08..0.25`, `BOARD_KEY = 3.25`, and `board_weight`-blended AgX power (`0.78`
+  to `1.0`) (2026-12-04; `src/render3d/shaders/board.goose`, `src/render3d/render3d.goose`,
+  `tools/light_tune.goose`). Updates `--board-meter off` in the 2026-11-30 entry above: under
+  the room's single physical sun and `-4.9 EV` / `power 0.78` grade, the sunlit board's
+  old-lighting albedos read bleached (`81.9%, 62.2%, 47.2%` mean sRGB against the old renderer's
+  `55.3%, 30.7%, 13.4%`); with these changes it reads `49.7%, 29.4%, 13.5%`, while wide room
+  views (`room`, `table-window`) keep `board_weight = 0` and unchanged room lighting, and the
+  non-physical renderer is pixel-identical.
 - Open: at rest the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3 (task 042).
 

@@ -910,6 +910,18 @@ let LIT_FRAG = """
         }
     #endif
 
+    #ifdef PROPS_LIGHT
+        // Under the physical light, bring the board's and pieces' display-calibrated
+        // albedos into physical wood/stone reflectance range (matching the mahogany table
+        // beside them) and deepen saturation slightly against AgX's highlight roll-off.
+        albedo = pow(max(albedo, vec3(1e-4)), vec3(1.15)) * 0.65;
+        if (sss_f > 0.0) {
+            body = pow(max(body, vec3(1e-4)), vec3(1.15)) * 0.65;
+            travelled = pow(max(travelled, vec3(1e-4)), vec3(1.15)) * 0.65;
+            through *= 0.65;
+        }
+    #endif
+
         // The coat lies smooth over the shape; the wood under it takes the relief: a
         // piece's shape as worked out above, the frame's mesh normal.
         // Derivatives outside the branch: a quad straddling a piece's edge stays defined.
@@ -940,7 +952,11 @@ let LIT_FRAG = """
         vec3 spec = d_ggx(noh, a) * v_smith(nov, nl, a) * f_schlick(f0, voh) * nl;
         // Under a varnish the wood's own sheen is the softer one (the coat's below).
         spec *= 1.0 - 0.6 * coat;
+    #ifdef PROPS_LIGHT
+        float wrap = props_look.y;
+    #else
         float wrap = 0.2;
+    #endif
         float diff = clamp((nol + wrap) / (1.0 + wrap), 0.0, 1.0) / (1.0 + wrap);
         // Filament's micro-shadowing from the occlusion, on the field only: on the
         // pieces' grooves, tiny triangles near the terminator turned it into specks. Not
@@ -970,7 +986,7 @@ let LIT_FRAG = """
         vec3 r_env = reflect(-v, n);
         vec3 irr, wide_env;
         grid_light_pair(p, n, r_env, irr, wide_env);
-        float sharp_env = (1.0 - smoothstep(0.08, 0.45, a)) * props_look.w;
+        float sharp_env = (1.0 - smoothstep(0.04, 0.20, a)) * props_look.w;
         float ac = coat > 0.0 ? coat_rough * coat_rough : a;
         if (coat > 0.0) ac = sqrt(clamp(ac * ac + min(0.3 * (dot(cu, cu) + dot(cv, cv)) + (on_frame ? 0.0 : top_var), 0.3), 0.0, 1.0));
         float sharp_coat = coat > 0.0 ? (1.0 - smoothstep(0.08, 0.45, ac)) * props_look.w : 0.0;
@@ -1033,12 +1049,14 @@ let LIT_FRAG = """
             ambient = ambient * (1.0 - fe) + sh_eval(reflect(-v, n_coat)) * params.z * fe * spec_ao;
         #endif
         }
+    #ifndef PROPS_LIGHT
         if (mat > 1.5) {
             // The lit board's light on a piece's side: what faces down and out sees the
             // board round it, lit by the key from above.
             float down = clamp(0.5 - 0.5 * n.y, 0.0, 1.0);
             ambient += albedo * bounce.rgb * (light * l.y / PI) * bounce.a * down * ao;
         }
+    #endif
         vec3 color = (direct + ambient) * params.x;
     #ifdef HDR_OUT
         // Into the scenic views' HDR target: the light with tonemap's toe alone taken off,
