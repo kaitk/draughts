@@ -162,6 +162,10 @@ On the screen (2026-11-14, prototyped and chosen):
 
 - Home's Puzzles row shows today's dots, a check once all are solved; before Today
   opens, the puzzles solved in the player's draughts, not stars.
+- The library's theme rows count the puzzles solved, a check once all are, as How to play
+  counts its steps (2026-12-04, replacing their count of stars won): a child chased the
+  last stars of a theme by solving its puzzles again and again. A puzzle's own tile keeps
+  its stars.
 - No streak of days anywhere: it makes a missed day a loss, which pushes a child rather
   than inviting one.
 - Today's puzzles are tiles inside a Today row heading the library, each its level's

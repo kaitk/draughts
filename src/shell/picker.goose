@@ -219,21 +219,15 @@ fn mark(g: gui::Gui&, r: float4, theme: i64, size: f32, opened: bool) {
     gui::glyph_icon(g, gui::center(badge, 18.0 * u, 18.0 * u), gui::LOCK, gui::PLAIN, 0.0, 1.0);
 }
 
-// The stars won in a theme's puzzles.
-fn stars_won(stars: const u8[:], theme: i64) -> i64 {
-    var n = 0;
-    for p in puzzles::all.list { if p.theme == theme { n += stars[p.id]; } }
-    return n;
-}
-
 // "n / total" of a theme, into out.
 fn count_of(stars: const u8[:], theme: i64, out: u8[..64]&) {
     strings::fill_in(out, strings::PUZZLES_STARS, [solved(stars, theme), puzzles::theme_count(puzzles::all, theme)]);
 }
 
-// A theme's row in the library: its mark, name, stars won (a star, "n / total"), and a bar
-// of them, or for a shut theme how
-// many more Learn wants. True when tapped while open.
+// A theme's row in the library: its mark, name, puzzles solved ("n / total", a check once
+// all are), and a bar of them, or for a shut theme how many more Learn wants. Puzzles,
+// not stars: a count of stars sends a child back over solved puzzles for the last ones.
+// True when tapped while open.
 fn theme_row(g: gui::Gui&, r: float4, theme: i64, stars: const u8[:], phone: bool) -> bool {
     let u = g.scale;
     let opened = open(stars, theme);
@@ -255,17 +249,19 @@ fn theme_row(g: gui::Gui&, r: float4, theme: i64, stars: const u8[:], phone: boo
     gui::cut_top(b, 10.0 * u);
     let name = strings::get(NAMES[theme]);
     if opened {
-        // The stars won of those there are, a star before them, and the bar under the name
-        // as far as the stars go.
-        let won = stars_won(stars, theme);
-        let all = 3 * puzzles::theme_count(puzzles::all, theme);
+        // The puzzles solved of those there are, a check before them once all are, and the
+        // bar under the name as far as they go, as How to play's row.
+        let won = solved(stars, theme);
+        let all = puzzles::theme_count(puzzles::all, theme);
         var n: u8[..64] = [];
         strings::fill_in(n, strings::PUZZLES_STARS, [won, all]);
         let w = gui::text_width(g, gui::BODY, n[..]);
         gui::text(g, gui::BODY, gui::cut_right(top, w), n[..], 0.66, 0.0, gui::RIGHT);
-        gui::cut_right(top, 6.0 * u);
-        let star = 22.0 * u;
-        gui::glyph_icon(g, gui::center(gui::cut_right(top, star), star, star), gui::STAR, gui::ON, 0.0, 1.0);
+        if won >= all && all > 0 {
+            gui::cut_right(top, 6.0 * u);
+            let k = 22.0 * u;
+            gui::glyph_icon(g, gui::center(gui::cut_right(top, k), k, k), gui::CHECK, gui::ON, 0.0, 1.0);
+        }
         gui::cut_right(top, gui::PAD * u);
         let bar = gui::cut_top(b, 8.0 * u);
         gui::rounded_rect(g, bar, float4 { 1.0, 1.0, 1.0, 0.14 }, 4.0 * u);

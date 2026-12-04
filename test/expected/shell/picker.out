@@ -1,5 +1,5 @@
 the tablet, landscape:
-  the library: 11 tiles, lit 1, locks 6, stars 1, 5 rows, all in place
+  the library: 11 tiles, lit 1, locks 6, stars 0, 5 rows, all in place
   learn: 13 tiles, lit 1, locks 0, stars 0, 3 rows, all in place
   captures: 11 tiles, lit 1, locks 0, stars 0, 3 rows, all in place
   crowning: 13 tiles, lit 1, locks 0, stars 0, 3 rows, all in place
@@ -7,7 +7,7 @@ the tablet, landscape:
   king-shots: 11 tiles, lit 1, locks 0, stars 0, 3 rows, all in place
   safe-move: 15 tiles, lit 1, locks 0, stars 0, 3 rows, all in place
 the tablet, portrait:
-  the library: 11 tiles, lit 1, locks 6, stars 1, 8 rows, all in place
+  the library: 11 tiles, lit 1, locks 6, stars 0, 8 rows, all in place
   learn: 13 tiles, lit 1, locks 0, stars 0, 3 rows, all in place
   captures: 11 tiles, lit 1, locks 0, stars 0, 3 rows, all in place
   crowning: 13 tiles, lit 1, locks 0, stars 0, 3 rows, all in place
@@ -15,7 +15,7 @@ the tablet, portrait:
   king-shots: 11 tiles, lit 1, locks 0, stars 0, 3 rows, all in place
   safe-move: 15 tiles, lit 1, locks 0, stars 0, 4 rows, all in place
 a 20:9 phone at 480 dp, landscape:
-  the library: 11 tiles, lit 1, locks 6, stars 1, 5 rows, 2 below the foot (the list scrolls), all in place
+  the library: 11 tiles, lit 1, locks 6, stars 0, 5 rows, 2 below the foot (the list scrolls), all in place
   learn: 13 tiles, lit 1, locks 0, stars 0, 3 rows, all in place
   captures: 11 tiles, lit 1, locks 0, stars 0, 3 rows, all in place
   crowning: 13 tiles, lit 1, locks 0, stars 0, 3 rows, all in place
@@ -23,7 +23,7 @@ a 20:9 phone at 480 dp, landscape:
   king-shots: 11 tiles, lit 1, locks 0, stars 0, 3 rows, all in place
   safe-move: 15 tiles, lit 1, locks 0, stars 0, 3 rows, all in place
 a 20:9 phone at 480 dp, portrait:
-  the library: 11 tiles, lit 1, locks 6, stars 1, 8 rows, all in place
+  the library: 11 tiles, lit 1, locks 6, stars 0, 8 rows, all in place
   learn: 13 tiles, lit 1, locks 0, stars 0, 3 rows, all in place
   captures: 11 tiles, lit 1, locks 0, stars 0, 3 rows, all in place
   crowning: 13 tiles, lit 1, locks 0, stars 0, 3 rows, all in place
@@ -31,7 +31,7 @@ a 20:9 phone at 480 dp, portrait:
   king-shots: 11 tiles, lit 1, locks 0, stars 0, 3 rows, all in place
   safe-move: 15 tiles, lit 1, locks 0, stars 0, 5 rows, all in place
 the tablet, half of Learn solved:
-  the library: 11 tiles, lit 1, locks 1, stars 6, 5 rows, all in place
+  the library: 11 tiles, lit 1, locks 1, stars 0, 5 rows, all in place
   learn: 13 tiles, lit 1, locks 0, stars 18, 3 rows, all in place
   captures: 11 tiles, lit 1, locks 0, stars 0, 3 rows, all in place
   crowning: 13 tiles, lit 1, locks 0, stars 0, 3 rows, all in place

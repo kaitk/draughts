@@ -432,8 +432,8 @@ first time it opens, the rest each frame it shows.
 
 **The puzzles** (`prototypes/puzzles.html`): a library of themes and a theme's page. The
 library has back, the title, the draughts switch (the setup's choice, one setting), and a
-glass row per theme with its mark, stars, and a bar; locked themes show what unlocks them.
-How to play's row, and Today's row once open, head the list
+glass row per theme with its mark, its puzzles solved (a check once all are), and a bar;
+locked themes show what unlocks them. How to play's row, and Today's row once open, head the list
 ([daily puzzles](puzzles.md#daily-puzzles)). Today's row holds a tile per puzzle, and the
 row itself is a tile round them that opens the first unsolved, or the first once all are
 (`picker::today_row`). Rows are one column in portrait and two in
