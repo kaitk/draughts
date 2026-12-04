@@ -127,7 +127,8 @@
 //       ours where they aren't there); tuned, the floor's herringbone tuned toward the parquet's; ours,today,tuned)]
 //       [--casement-depth on|off (--light physical: the sun through the casements' members with their depth, in the bake
 //       and on every surface, rooms::Room's panes.w; on)] [--stove on|off]
-//       [--glazed-case on|off (task 138)]
+//       [--glazed-case on|off (task 138)] [--glazed-wood today|new (its walnut: task 139's first, or the finer one with its
+//       figure kept at a distance, render3d::glazed_new; new)]
 //       [--volumes on|off (--light physical: the probe volumes, room_light::volumes_on, the windows' spaces between
 //       the panes; on)] [--cavity-up N --cavity-across N (their probes up and across, room_light::cavity_up and
 //       cavity_across; 20, 7)] [--niche-light on|off (--light physical: the niche's light, room_light::niche_light, the
@@ -266,6 +267,8 @@ fn park_frag(part: i64, hdr: bool) -> const u8[:] {
 let BASE_WOODS = ["today", "own"];
 let PROPS_WAYS = ["off", "on", "kept"];
 let LIGHT_WAYS = ["today", "physical"];
+// --glazed-wood: the glazed case's walnut (render3d::glazed_new).
+let GLAZED_WOODS = ["today", "new"];
 // --woods (render3d::Wood's ways), by render3d's WOOD_OAK, WOOD_FLOOR, WOOD_TABLE; the flag and the
 // panel take them as the wainscot, the table and chairs, the floor.
 let WOOD_WAYS = ["today", "ours", "picks"];
@@ -1993,6 +1996,8 @@ fn tune<O>(r3d: O&) {
     room_shell::stove_on = !(flag_value(argv, "--stove") > 0 && argv[flag_value(argv, "--stove")] == "off");
     // The glazed bookcase on the stove's end wall (task 138).
     room_shell::glazed_on = !(flag_value(argv, "--glazed-case") > 0 && argv[flag_value(argv, "--glazed-case")] == "off");
+    // Its walnut (task 139): today's first one, or the new.
+    render3d::glazed_new = pick(argv, "--glazed-wood", GLAZED_WOODS, 1) == 1;
     render3d::paint_relief = number(argv, "--paint-relief", 1.0);
     var book_fade = number(argv, "--book-fade", 1.0);
     // --tree-grow shadow|whole: the shell's tree's shadow from the first tree or the old
@@ -2610,6 +2615,7 @@ fn tune<O>(r3d: O&) {
             }
             if section(c, open, BOOKS) {
                 switch(c, "Books (B)", books_on, ["off", "on"]);
+                switch(c, "Glazed case's walnut", render3d::glazed_new, GLAZED_WOODS);
                 slider(c, "Their fade", book_fade, 0.0, 3.0);
                 ui::layout_row_dynamic(c, ROW + 4.0, 1);
                 if ui::button_label(c, "As made") { book_fade = 1.0; }
@@ -2934,7 +2940,8 @@ fn tune<O>(r3d: O&) {
                    if render3d::haze.half { "half" } else { "full" });
             flag_four(line, "--haze-look", float4 { render3d::haze.g, render3d::haze.even, render3d::haze.taps, render3d::haze.soft });
             format(line, " --books ", on_off(books_on), " --rug ", on_off(rug_on), " --chairs ", on_off(chairs_on), " --props-light ",
-                   (if !props_on { "off" } else if props_shade { "kept" } else { "on" }), " --book-fade ", book_fade, " --shutters ", on_off(shutters_on), " --box-window ", on_off(room_shell::box_window_on), " --lace-hang ", lace_hang);
+                   (if !props_on { "off" } else if props_shade { "kept" } else { "on" }), " --book-fade ", book_fade, " --glazed-wood ",
+                   GLAZED_WOODS[if render3d::glazed_new { 1 } else { 0 }], " --shutters ", on_off(shutters_on), " --box-window ", on_off(room_shell::box_window_on), " --lace-hang ", lace_hang);
             if room_shell::box_window_on { flag_four(line, "--window-metal", room_shell::window_metal); }
             if st.halo.x > 0.0 || st.halo.y > 0.0 { format(line, " --halo ", st.halo.x, " --halo-reach ", st.halo.y); }
             let wv = render3d::window_view;

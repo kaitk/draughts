@@ -977,9 +977,14 @@ meeting at an astragal, with long escutcheons and a key, and a frieze and cornic
 them; the cornice and the frieze scale with the case's height (`GLAZED_TOP`), and the
 other heights follow from it. Five shelves run the whole width, densely filled with sets of leather books from
 `books`. It is part of the shell's mesh, its wood in the oak group with the material's
-fraction in two bands that `ROOM_FRAG` draws as walnut (`walnut`): straight grain on the
-frame, figured cathedral veneer on the doors' fields and the drawers' fronts, each board a
-tone of its own, under a clear coat in the physical light.
+fraction in two bands that `ROOM_FRAG` draws as walnut (`walnut_new`): fine straight grain
+on the frame, crown-cut veneer book-matched on the doors' fields and the drawers' fronts with
+its rings in arches and darker runs of years, pores, and streaks of the heartwood's colour,
+each term filtered by its own span over the pixel so the figure holds across the room; each
+board a tone of its own, under a clear coat in the physical light. The coat reflects along
+the normal faded toward the case's face where the flutes, beads and arrises turn within a
+pixel, its lobe widened by their spread, so they don't break into bright dashes. The first
+walnut (`walnut`) stays behind the light tuner's `--glazed-wood today`.
 
 The panes are a material group of their own (`GROUP_CASE_GLASS`) in the window mesh, drawn
 blended before the windows' glass with a `CASE_GLASS` pipeline per tier. They reflect the

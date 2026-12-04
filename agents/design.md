@@ -211,6 +211,14 @@ pieces; the design boards still set the layout, glass, and controls.
   6.5,1.0,0.95 --plan-at 0,5.2,0.95 --fov 46`. Measure its wood against the close-up's
   shaded lower door (crop 640,1060–820,1260 of `ref/closeup.png` in
   `build/notes/glazed-case-2/`): mean sRGB and the luminance's spread over its mean.
+  Its walnut (`--glazed-wood today|new`, the Bookcases and books section) and its
+  aliasing (`build/notes/glazed-walnut/`): `build/glazed-walnut/shots.sh EXE TAG [NAMES]`
+  shoots the cameras above and the corner and room views; judge a filter against the same
+  build at 3× the size box-filtered down in linear light (`alias.py`, its error by region;
+  `detail.py`, the detail a region keeps), and shimmer by `motion.sh EXE TAG [3]` (the
+  front view, the eye stepped 0.5 mm, about a quarter pixel at the case, eight times) and
+  `flicker.py` (frame-to-frame change). A mean error alone misleads: a fix that drops the
+  flutes' lines can read worse than the shimmer it cures.
   In zsh a loop's `set -- $v` doesn't split words: write shot loops for bash.
   The shell's own light (task 107's light round): `--shell-sun X,Y` (penumbra's widening,
   the sun on the room over the board's), `--baked SKY,BOUNCE,HARMONICS,SHADE` (the probes'

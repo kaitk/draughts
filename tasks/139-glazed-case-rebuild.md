@@ -46,7 +46,31 @@ comparison and the shots: `build/notes/glazed-case-2/` (local).
   other apps were drawing, three rounds: 31.87 (±1.95) / 26.27 (±7.80) ms. No measurable cost.
 - gfx and ngfx (`tools/light_tune_ngfx.goose`) match at the default light.
 
+## The walnut's shimmer and blur, and a new walnut (2026-12-04)
+
+The user saw the upper case's flutes and arrises shimmer in bright dashes under the physical
+light, and the doors blurry at distances where the wainscot and the table stay sharp
+(`build/notes/glazed-walnut/`, local; `docs/decisions/rendering.md`).
+
+- The shimmer: sub-pixel facets each reflecting the windows on their own. The coat now
+  reflects along `walnut_normal` (faded toward the case's face by up to 70% where the
+  normal turns a quarter radian a pixel or more) with its lobe widened by the spread; both
+  walnuts. The pilaster at the front view, eight quarter-pixel steps of the eye: the worst
+  change between frames (99th percentile) 9.1 levels before, 4.9 after, 6.3 supersampled
+  3×.
+- The blur: `walnut` faded its rings by the field's span against a ring's radial width,
+  ignoring the cut's stretch of them: a lower door's field kept 1.5% detail against 5.6%
+  supersampled. `walnut_new` filters each term by its own span (`fwidth`): 6.5% against
+  7.3%.
+- The new walnut (`walnut_new`) is the default; `--glazed-wood today` (the tuner's switch
+  under Bookcases and books, printed by P) shows the first for the user to choose. Its mean
+  is today's within 2%.
+- Speed (`mac_room_bench.py`, 3840 × 2160, the physical light, three rounds A B A B, bf8dfb81 /
+  this): the case view 28.30 / 26.70 ms with the new walnut, 26.90 / 27.53 ms with today's;
+  the corner 26.23 / 27.60 ms. Rounds spread 1 to 3 ms either way: no measurable cost.
+
 ## Left
 
 - The tablet over USB.
+- The user's pick between today's walnut and the new one (`--glazed-wood`).
 - The baked light (`room_light`) doesn't see the case (from 138).

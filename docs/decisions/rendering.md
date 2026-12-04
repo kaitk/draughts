@@ -868,6 +868,43 @@ to be is in tasks 042, 059, 071, 081, and 086.
   (2026-12-04, task 139, `build/notes/glazed-case-3/`, the user's pick of five variants),
   replacing the 2.35 × 1.25 m in the corner: its middle 5.83 m from the hall wall, its
   side 0.33 m from the window wall's cap, 1.99 m clear of the salon door's architrave.
+- The glazed case's walnut: its shimmer, its blur at a distance, and a new walnut
+  (2026-12-04, task 139, `build/notes/glazed-walnut/`), changing the previous entries' wood:
+  - The shimmer: the pilasters' flutes (8 mm, three to a 40 mm shaft), the beads and the
+    stiles' arrises turn their normals through 50 to 90° within a pixel or two from across
+    the room; the pixel's middle meets one facet, and the facets facing the windows reflect
+    them in the coat, so the flutes broke into bright dashes that crawled as the eye moved.
+    Widening the coat's lobe by the normals' spread (as the base's lobe already was) alone
+    hardly helped: even at roughness 0.74 those facets reflect the windows. So the coat
+    reflects along `walnut_normal`: the vertex normal faded toward the face it stands on
+    (the case's front where it faces it at all, else its side or top) by up to 70%, from a
+    quarter radian a pixel to one, and its lobe widens by the spread. The diffuse light keeps
+    the vertex normal, so the flutes still read. Measured at the front view: the pilaster's
+    worst frame-to-frame change over eight quarter-pixel steps (99th percentile) 9.1 levels
+    before, 4.9 after, 6.3 for the same build supersampled 3×. Close up, where the flutes
+    span many pixels, nothing changes (the lower door's view within a level). Rejected: the full
+    fade (calm, but the flutes lost all their lines, the shaft 2.6 levels under the
+    supersampled picture against 0.8), and fading the coat's grazing Fresnel by a facet's
+    cover of the pixel (no measurable change). Both walnuts take it.
+  - The blur: `walnut` faded its rings by the field's span of a pixel against a ring's width
+    in radius, from a quarter of a ring. A cut across the rings stretches them on the face,
+    five to fifteen times near a cathedral's crown, so the figure a pixel could still hold
+    went flat first, and the fields kept only the long streaks: at the front view a lower
+    door's field kept 1.5% detail (the luminance's spread about a 5 px blur, over its mean)
+    against 5.6% in the same walnut supersampled.
+  - The new walnut (`walnut_new`, the default; `render3d::glazed_new`, the light tuner's
+    `--glazed-wood today|new` and its switch under Bookcases and books): each term filtered
+    by its own span over the pixel (`fwidth`, exact for the late wood's band,
+    `band_cover`), so it fades only when a pixel really spans it; the frame's rings finer
+    and nearer quarter-sawn; the fields and drawers crown-cut leaves book-matched about
+    their middle, the log tilted to the knife so the rings rise in arches; every few rings a
+    darker or paler run of years, which still shows across the room; pores in dashes,
+    more in the early wood; broad and fine streaks of the heartwood's colour, warmer in the
+    light ones and greyer in the dark, a few dark mineral streaks. Its mean is today's
+    (`WALNUT`, which the mirror and the cheap passes keep): the close-up's view's lower door
+    0.314, 0.160, 0.080 against 0.308, 0.155, 0.078. The field keeps 6.5% detail against
+    7.3% supersampled, and doesn't flicker more than the supersampled picture. Today's
+    walnut stays selectable for the user to compare.
   Style-01's case measured again is only 1.0–1.15 m wide and 2.1 m high (by its door
   leaves and its wainscot), but it reads wider there: furniture hides its lower third, and
   it stands about as far from the camera as the door, while ours stands 4 m farther along
