@@ -142,11 +142,13 @@ fn fade_at(sh: Shelf, s: f32, k: i64) -> f32 {
 // of its volumes (now and then whole, running on as far as it goes); then odd volumes to
 // the shelf's fill; now and then a book
 // out and its neighbour leaning into the gap. What is left at the end: the last book
-// leaning on the side, or the row pushed to the other side, or a plain gap.
-fn fill(sh: Shelf, uses: Uses&) -> Row {
+// leaning on the side, or the row pushed to the other side, or a plain gap. `dense`, a
+// glazed case's shelf: 95 to 98% full, the leather sets first and in longer runs (six to
+// twelve volumes, whole half the time), no book out in the row.
+fn fill(sh: Shelf, uses: Uses&, dense: bool = false) -> Row {
     var row: Row = [];
     let width = sh.s1 - sh.s0;
-    var target = width * (0.88 + 0.06 * hash(sh.seed, 1));
+    var target = width * (if dense { 0.95 + 0.03 * hash(sh.seed, 1) } else { 0.88 + 0.06 * hash(sh.seed, 1) });
     // The pile: two to four quartos, octavos or duodecimos that fit lying flat.
     var pile:   i64[..4] = [];
     var pile_w: f32      = 0.0;
@@ -176,7 +178,9 @@ fn fill(sh: Shelf, uses: Uses&) -> Row {
         let own = sh.first & bit != 0;
         guard own || sh.also & bit != 0 else { continue; }
         guard c.height / 1000.0 <= sh.clear - 0.015 else { continue; }
-        let key = (if own { 0.0 } else { 2500.0 }) + 1000.0 * uses[set] - 0.3 * c.height + 120.0 * hash(sh.seed + set, 2);
+        let leather = c.binding <= 1;
+        let key = (if own { 0.0 } else { 2500.0 }) + 1000.0 * uses[set] - 0.3 * c.height + 120.0 * hash(sh.seed + set, 2)
+                  + (if dense && !leather { 600.0 } else { 0.0 });
         order.push(float2 { key, set });
     }
     sort(order) { a, b => a.x < b.x };
@@ -189,8 +193,8 @@ fn fill(sh: Shelf, uses: Uses&) -> Row {
             // A long set comes as a run of two to eight of its volumes, now and then whole.
             var v0 = 0;
             var v1 = vols;
-            let most = 2 + ((hash(sh.seed + set, 11) * 7.0) as i64) % 7;
-            if vols > most && hash(sh.seed + set, 12) > 0.15 {
+            let most = if dense { 6 + ((hash(sh.seed + set, 11) * 7.0) as i64) % 7 } else { 2 + ((hash(sh.seed + set, 11) * 7.0) as i64) % 7 };
+            if vols > most && hash(sh.seed + set, 12) > (if dense { 0.5 } else { 0.15 }) {
                 v0 = ((hash(sh.seed + set, 13) * (vols - most + 1)) as i64) % (vols - most + 1);
                 v1 = v0 + most;
             }
@@ -213,7 +217,7 @@ fn fill(sh: Shelf, uses: Uses&) -> Row {
                 guard x + t <= target + 0.01 && row.len < MAX_ON_SHELF - 4 else { break; }
                 var lean: f32 = 0.0;
                 var at = x;
-                if !gap_done && row.len > 3 && hash(sh.seed * 31 + i, 3) < 0.025 {
+                if !dense && !gap_done && row.len > 3 && hash(sh.seed * 31 + i, 3) < 0.025 {
                     let a = 0.12 + 0.12 * hash(sh.seed + i, 4);
                     let h = c.height / 1000.0;
                     let foot = t * cos(a) + h * sin(a);

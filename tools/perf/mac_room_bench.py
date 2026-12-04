@@ -43,7 +43,7 @@ VIEWS = {
     "room":   "--view room",
     "menu":   "--view table-window",
     "table":  "--plan-eye 4.4,3.6,1.4 --plan-at 4.4,5.8,0.5",
-    "case":   "--plan-eye 4.2,4.5,1.6 --plan-at 0.0,4.5,1.5",
+    "case":   "--plan-eye 3.6,6.0,1.45 --plan-at 0.0,6.2,1.3",
 }
 FULL_VIEWS = ["down", "corner", "room", "menu"]
 FULL_SIZES = ["3840x2160", "5120x2880"]

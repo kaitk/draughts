@@ -34,8 +34,8 @@ let TEXEL:  f32 = 0.02;
 let FINEST: f32 = 0.0025;
 let ACROSS: f32 = 16.0;
 let MAX_CHART = 262144;
-let MAX_CHARTS = 49152;
-let MAX_TRIANGLES = 98304;
+let MAX_CHARTS = 65536;
+let MAX_TRIANGLES = 131072;   // the shell 98,114 with the glazed case (task 139)
 
 // The shell's planes and the shade's strength and reach, as ROOM_FRAG's block has them
 // (render3d::SurfacesBlock).
@@ -306,17 +306,19 @@ fn shade(c: Planes&, lp: float3, ln: float3) -> f32 {
         stove_hides = max(stove_hides, b.x);
         lit *= b.y;
     }
-    // The glazed bookcase standing on the stove's end (room_shell's glazed_case): its base and
-    // its upper case as boxes off the wall, in the same frame (x along from the salon door),
-    // placed from the hall wall's face.
-    if room_shell::glazed_on && d_stove < (room_shell::GLAZED_GAP + room_shell::GLAZED_BASE_D + 0.03) * m + reach {
-        let x0 = box.w - doors.z - (room_shell::GLAZED_MID + 0.5 * room_shell::GLAZED_WIDTH + 0.026) * m;
-        let x1 = box.w - doors.z - (room_shell::GLAZED_MID - 0.5 * room_shell::GLAZED_WIDTH - 0.026) * m;
+    // The glazed bookcase standing on the stove's end (room_shell's glazed_case): its base to
+    // the ledge's lip, and its upper case to its doors' face and its top,
+    // as boxes off the wall, in the same frame (x along from the salon door), placed from the
+    // hall wall's face.
+    if room_shell::glazed_on && d_stove < (room_shell::GLAZED_GAP + room_shell::GLAZED_BASE_D) * m + reach {
+        let x0 = box.w - doors.z - (room_shell::GLAZED_MID + 0.5 * room_shell::GLAZED_WIDTH) * m;
+        let x1 = box.w - doors.z - (room_shell::GLAZED_MID - 0.5 * room_shell::GLAZED_WIDTH) * m;
+        let inset = room_shell::GLAZED_UPPER_IN * m;
         let z0 = room_shell::GLAZED_GAP * m;
-        let low = box_hides(sq, sn, float3 { x0, 0.0, z0 }, float3 { x1, room_shell::BASE_TOP * m, z0 + (room_shell::GLAZED_BASE_D + 0.026) * m },
+        let low = box_hides(sq, sn, float3 { x0, 0.0, z0 }, float3 { x1, room_shell::BASE_TOP * m, z0 + room_shell::GLAZED_BASE_D * m },
                             s, reach);
-        let high = box_hides(sq, sn, float3 { x0, room_shell::BASE_TOP * m, z0 }, float3 { x1, room_shell::GLAZED_TOP * m, z0 + (room_shell::GLAZED_UPPER_D + 0.03) * m },
-                             s, reach);
+        let high = box_hides(sq, sn, float3 { x0 + inset, room_shell::BASE_TOP * m, z0 },
+                             float3 { x1 - inset, room_shell::GLAZED_TOP * m, z0 + room_shell::GLAZED_UPPER_D * m }, s, reach);
         stove_hides = max(stove_hides, max(low.x, high.x));
         lit *= low.y * high.y;
     }

@@ -502,9 +502,9 @@ let ROOM_FRAG = """
     const vec2 RUG_TEX = vec2(3.0, 2.0);
     const float RUG_IN = 0.1;
     const float RUG_THICK = 0.008;
-    // The glazed bookcase's mahogany over the panelling's oak (room_shell's GLAZED_OWN band):
-    // redder and darker, as library-autumn-02's case.
-    const vec3 MAHOGANY = vec3(0.74, 0.52, 0.40);
+    // The glazed bookcase's walnut (room_shell's GLAZED_OWN and GLAZED_VENEER bands, task
+    // 139): its mean linear albedo, chocolate with a restrained red, as the close-up's case.
+    const vec3 WALNUT = vec3(0.071, 0.025, 0.0098);
     // The stove's glaze (room_shell's stove.goose and stove_relief.goose): the body's colour
     // under its clear coat and the lime grout's (sRGB), a tile (metres), a tile's tilt at most
     // (its tangent, 1.2°), how far in from a joint it rolls over, the coat's roughness, the
@@ -604,6 +604,57 @@ let ROOM_FRAG = """
         vec2 u = f * f * (3.0 - 2.0 * f);
         return mix(mix(h12(i), h12(i + vec2(1, 0)), u.x),
                    mix(h12(i + vec2(0, 1)), h12(i + vec2(1, 1)), u.x), u.y);
+    }
+
+    // The glazed bookcase's walnut at field place f (world units: x across the grain, y along
+    // it, each piece of the case a place of its own, room_shell's piece_map), `own` its
+    // band and tone, fp a pixel's span in the field; its substrate's roughness out. Growth
+    // rings round a pith axis per board: the frame's boards cut far from the pith, so their
+    // rings run as fine lines near straight, drifting and wavering a little along the board;
+    // the veneer's leaves (the doors' fields, the drawers' fronts) near it, their middle on a
+    // multiple of two boards (room_shell's veneer_map), so their rings rise in quiet
+    // cathedrals. Over them long soft streaks, dark pores along the grain, and each board's
+    // tone and redness; all low in contrast (the close-up's fine, barely there grain), the
+    // rings and pores fading to their mean where a pixel spans them.
+    vec3 walnut(vec2 f, float own, float fp, out float rough) {
+        float m = shell.w;
+        vec2 q = f / m;
+        bool figured = own > 0.9115;
+        float tone = clamp((own - (figured ? 0.912 : 0.901)) / 0.010, 0.0, 1.0);
+        float board = floor(f.x / 8.0);
+        float h1 = h12(vec2(board, 3.7));
+        float h2 = h12(vec2(board, 9.1));
+        float h3 = h12(vec2(board, 17.3));
+        float x;
+        float depth;
+        if (figured) {
+            float leaf = floor((f.x + 8.0) / 16.0);
+            x = (mod(f.x + 8.0, 16.0) - 8.0) / m;
+            // Rising and falling over about half a metre, so each field holds an arch or two.
+            float ph = 6.28 * h12(vec2(leaf, 2.3));
+            depth = 0.012 + 0.008 * h12(vec2(leaf, 5.1)) + 0.03 * (0.5 + 0.5 * sin(q.y * 11.0 + ph)) + 0.008 * sin(q.y * 23.0 + 2.0 * ph);
+        } else {
+            x = (fract(f.x / 8.0) - 0.5) * 8.0 / m + (0.12 + 0.25 * h1) * (h2 < 0.5 ? -1.0 : 1.0);
+            depth = 0.2 + 0.3 * h3 + 0.02 * q.y;
+        }
+        float r = sqrt(x * x + depth * depth) + 0.003 * (vnoise(vec2(q.x * 18.0, q.y * 3.0) + board) - 0.5)
+                + 0.0012 * (vnoise(vec2(q.x * 60.0, q.y * 6.0) + 7.0 * h1) - 0.5)
+                + 0.0006 * sin(q.y * 9.0 + 13.0 * h2);
+        float w = (0.0028 + 0.0016 * h2) * (0.8 + 0.4 * vnoise(vec2(r * 220.0, board)));
+        float t = fract(r / w);
+        float late = smoothstep(0.6, 0.9, t) * (1.0 - smoothstep(0.92, 1.0, t));
+        float across = fp / m;
+        late = mix(0.24, late, 1.0 - smoothstep(0.25, 0.6, across / w));
+        float pore = smoothstep(0.74, 0.92, vnoise(vec2(q.x * 900.0, q.y * 40.0) + 31.0 * h3));
+        pore = mix(0.06, pore, 1.0 - smoothstep(0.3, 0.8, across * 900.0));
+        float streak = vnoise(vec2(q.x * 32.0 + 7.0 * board, q.y * 1.2));
+        float mottle = vnoise(q * 7.0 + 3.0 * h1);
+        float v = 1.0 + 0.5 * (streak - 0.5) + 0.22 * (mottle - 0.5) + 0.34 * (h3 - 0.5) + 0.2 * (tone - 0.5);
+        float lines = 1.0 - (figured ? 0.32 : 0.3) * late - 0.35 * pore;
+        vec3 a = WALNUT * v * lines;
+        a.r *= 1.0 + 0.12 * (h1 - 0.5);
+        rough = 0.42 + 0.06 * pore;
+        return a;
     }
 
     // How much of a line `half_w` either side of 0 a pixel `fp` wide at distance d covers
@@ -1746,19 +1797,26 @@ let ROOM_FRAG = """
     }
 
     // The glazed bookcase's shade on the sun (room_shell's glazed_case, with book_cases.w),
-    // in plan metres placed from the room's box (x from the stove's end, y along it from the
-    // hall wall, z up): its base, its upper case to the doors' face and its cornice as boxes;
-    // a point outside them lit where the ray to the sun misses all three, a centimetre's
-    // penumbra over the length it would run inside; a point inside the upper case (its
-    // shelves, books, sides and back) lit only where the ray leaves by the glass between the
-    // sides' stiles under the doors' head, under the shelf over it at the shelves' front, and
-    // on its own side of the middle upright. GLAZED_AT: its back off the wall, its middle
-    // along it, its half width with the top's lip, the base's top; GLAZED_DEEP: the base's
-    // doors' face, the upper doors' face, the cornice's front; GLAZED_TOPS the upper
-    // compartments' tops (glazed_case.goose's GLAZED_CLEAR).
-    const vec4 GLAZED_AT = vec4(0.095, 4.5, 0.826, 0.985);
-    const vec3 GLAZED_DEEP = vec3(0.50, 0.36, 0.426);
-    const float GLAZED_TOPS[5] = float[5](1.35, 1.632, 1.899, 2.161, 2.38);
+    // in plan metres placed from the room's box (x out from the stove's end, y along it from
+    // the hall wall, z up): its base to its doors' face, its ledge to the lip, its upper case
+    // to its doors' face and its cornice as boxes; a point outside them lit where the ray to
+    // the sun misses all four, a centimetre's penumbra over the length it would run inside; a
+    // point inside the upper case (its shelves, books, sides and back) lit only where the ray
+    // leaves by a pane (the glass's window either side of the meeting stiles), under the
+    // shelf over it at the shelves' front. The numbers are room_shell's (glazed_case.goose),
+    // checked by test/model3d/glazed.goose. GLAZED_AT: its back off the wall, its middle along
+    // it, its half width, the upper case's inset each side; GLAZED_DEEP: the base's doors'
+    // face, the ledge's lip, the upper doors' face, the cornice's front; GLAZED_UP: the
+    // ledge's foot, the base's top, the cornice's foot, the top; GLAZED_IN: the glass, the
+    // shelves' front, the back, the inside's half width; GLAZED_PANE: the panes' window,
+    // from the middle in and out, low and high; GLAZED_TOPS: the inside's floor and the five
+    // compartments' tops.
+    const vec4 GLAZED_AT = vec4(0.095, 6.27, 0.625, 0.05);
+    const vec4 GLAZED_DEEP = vec4(0.4, 0.42, 0.32, 0.365);
+    const vec4 GLAZED_UP = vec4(0.845, 0.9, 2.288, 2.35);
+    const vec4 GLAZED_IN = vec4(0.308, 0.292, 0.012, 0.553);
+    const vec4 GLAZED_PANE = vec4(0.0535, 0.4703, 0.9897, 2.1533);
+    const float GLAZED_TOPS[6] = float[6](0.968, 1.213, 1.47, 1.722, 1.969, 2.205);
     float glazed_chord(vec3 q, vec3 inv, vec3 lo, vec3 hi) {
         vec3 t0 = (lo - q) * inv;
         vec3 t1 = (hi - q) * inv;
@@ -1772,27 +1830,30 @@ let ROOM_FRAG = """
         vec3 q = vec3((room_box.y - lp.x) / m, (room_box.w - lp.z) / m, (lp.y - shell.z) / m);
         vec3 d = vec3(-dot(l.xz, axes.xy), -dot(l.xz, axes.zw), l.y);
         float gap = GLAZED_AT.x;
-        if ((d.x > 0.0 && q.x > gap + GLAZED_DEEP.x + 0.01) || q.z > 2.65) return 1.0;
+        if ((d.x > 0.0 && q.x > gap + GLAZED_DEEP.y + 0.01) || q.z > GLAZED_UP.w + 0.01) return 1.0;
         float off = q.y - GLAZED_AT.y;
         float half_w = GLAZED_AT.z;
-        if (q.x > gap + 0.012 && q.x < gap + 0.348 && abs(off) < half_w - 0.06 && q.z > 1.06 && q.z < 2.38) {
+        if (q.x > gap + GLAZED_IN.z && q.x < gap + GLAZED_IN.x && abs(off) < GLAZED_IN.w && q.z > GLAZED_TOPS[0] && q.z < GLAZED_TOPS[5]) {
             if (d.x < 1e-3) return 0.0;
-            float to_glass = (gap + 0.348 - q.x) / d.x;
-            float to_shelf = max(gap + 0.328 - q.x, 0.0) / d.x;
-            int k = 4;
-            for (int i = 3; i >= 0; i--) if (q.z < GLAZED_TOPS[i]) k = i;
-            float o = off + d.y * to_glass;
-            float lit = smoothstep(0.0, 0.01, GLAZED_TOPS[k] - (q.z + d.z * to_shelf))
-                      * smoothstep(0.0, 0.01, half_w - 0.061 - abs(o)) * smoothstep(0.0, 0.01, 2.38 - (q.z + d.z * to_glass));
-            if (abs(off) > 0.012) lit *= smoothstep(-0.01, 0.0, o * sign(off) - 0.012);
-            return lit;
+            float to_glass = (gap + GLAZED_IN.x - q.x) / d.x;
+            float to_shelf = max(gap + GLAZED_IN.y - q.x, 0.0) / d.x;
+            int k = 5;
+            for (int i = 4; i >= 1; i--) if (q.z < GLAZED_TOPS[i]) k = i;
+            float o = abs(off + d.y * to_glass);
+            float zg = q.z + d.z * to_glass;
+            return smoothstep(0.0, 0.01, GLAZED_TOPS[k] - (q.z + d.z * to_shelf))
+                 * smoothstep(0.0, 0.01, GLAZED_PANE.y - o) * smoothstep(0.0, 0.01, o - GLAZED_PANE.x)
+                 * smoothstep(0.0, 0.01, GLAZED_PANE.w - zg) * smoothstep(0.0, 0.01, zg - GLAZED_PANE.z);
         }
         vec3 inv = vec3(abs(d.x) < 1e-5 ? 1e5 : 1.0 / d.x, abs(d.y) < 1e-5 ? 1e5 : 1.0 / d.y, abs(d.z) < 1e-5 ? 1e5 : 1.0 / d.z);
         float y0 = GLAZED_AT.y - half_w;
         float y1 = GLAZED_AT.y + half_w;
-        float c = glazed_chord(q, inv, vec3(gap, y0, 0.0), vec3(gap + GLAZED_DEEP.x, y1, GLAZED_AT.w))
-                + glazed_chord(q, inv, vec3(gap, y0, GLAZED_AT.w), vec3(gap + GLAZED_DEEP.y, y1, 2.5))
-                + glazed_chord(q, inv, vec3(gap, y0 - 0.04, 2.5), vec3(gap + GLAZED_DEEP.z, y1 + 0.04, 2.64));
+        float u0 = y0 + GLAZED_AT.w;
+        float u1 = y1 - GLAZED_AT.w;
+        float c = glazed_chord(q, inv, vec3(gap, y0, 0.0), vec3(gap + GLAZED_DEEP.x, y1, GLAZED_UP.x))
+                + glazed_chord(q, inv, vec3(gap, y0, GLAZED_UP.x), vec3(gap + GLAZED_DEEP.y, y1, GLAZED_UP.y))
+                + glazed_chord(q, inv, vec3(gap, u0, GLAZED_UP.y), vec3(gap + GLAZED_DEEP.z, u1, GLAZED_UP.z))
+                + glazed_chord(q, inv, vec3(gap, y0, GLAZED_UP.z), vec3(gap + GLAZED_DEEP.w, y1, GLAZED_UP.w));
         return 1.0 - smoothstep(0.0, 0.01, c);
     }
     float case_shade(vec3 lp, vec3 l) { return open_case_shade(lp, l) * glazed_shade(lp, l); }
@@ -2574,6 +2635,8 @@ let ROOM_FRAG = """
             // The panelling: the wall's field at the piece's place,
             // the normal by the field's frame worked out from the derivatives.
             vec2 fuv = v_uv / place.w;
+            // A pixel's span in the field (world units), for the walnut's fine grain.
+            float uv_fp = max(length(dFdx(v_uv)), length(dFdy(v_uv)));
         #ifdef PHYSICAL_COAT
             // A picture of its own (render3d::Wood's way 2): its tile on the piece's uv, as
             // Cycles lays it.
@@ -2601,15 +2664,17 @@ let ROOM_FRAG = """
                 albedo *= vec3(1.45, 1.38, 1.25);
                 rough *= 0.8;
             } else if (own > 0.9005) {
-                // The glazed bookcase's mahogany (room_shell's GLAZED_OWN band): the oak's
-                // figure quietened toward its grey, reddened and darkened, each piece a tone of
-                // its own; French polished, smoother than the waxed oak.
-                float tone = (own - 0.901) / 0.022;
-                albedo = mix(vec3(dot(albedo, vec3(0.3, 0.5, 0.2))), albedo, 0.45) * MAHOGANY * (0.88 + 0.24 * tone);
-                rough *= 0.55;
+                // The glazed bookcase's walnut (room_shell's glazed_case): a grain of its own,
+                // not the panelling's, under a shellac coat; its face flat under the coat.
+                albedo = walnut(v_uv, own, uv_fp, rough);
+                n4.xy = vec2(0.5);
+            #ifndef PHYSICAL_COAT
+                // No coat in this light: the polish as a smoother substrate.
+                rough *= 0.6;
+            #endif
             #ifdef PHYSICAL_COAT
-                coat_w = max(coat_w, 0.8);
-                coat_r = coat_w > 0.0 ? min(coat_r, 0.12) : 0.12;
+                coat_w = 0.85;
+                coat_r = 0.17;
             #endif
             }
             vec3 dpx = dFdx(p);
@@ -3538,7 +3603,7 @@ let ROOM_FRAG = """
             albedo = textureLod(own_albedo, vec2(0.5), 20.0).rgb * (1.0 + 0.16 * (own - 0.5));
             if (table.z > 0.0) albedo = tinted(albedo, table.zw);
             if (own > 0.925) albedo *= vec3(1.45, 1.38, 1.25);
-            else if (own > 0.9005) albedo *= MAHOGANY;
+            else if (own > 0.9005) albedo = WALNUT;
             albedo *= mix(0.55, 1.0, smoothstep(0.5, 1.0, ao));
         } else if (kind < 6.5) {
             albedo = mix(srgb(paper.rgb), srgb(gold.rgb), textureLod(paper_mask, vec2(0.5), 20.0).r);
