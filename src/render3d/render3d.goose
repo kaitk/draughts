@@ -377,10 +377,12 @@ struct Gpu {
     window_ib:       Buffer,
     window_count:    i64,
     lace_first:      i64,
+    case_first:      i64,            // the glazed bookcase's glass, after the windows' (GROUP_CASE_GLASS)
     lace_back:       i64,            // the lace's columns the other way along its grids, after window_count
     lace_grids:      LaceGrid[LACE_GRIDS],
     lace_grid_count: i64,
     room_glass:      Pipeline,
+    room_case_glass: Pipeline,
     room_lace:       Pipeline,
     room_vb:         Buffer,
     room_ib:         Buffer,
@@ -394,6 +396,8 @@ struct Gpu {
     glass_hi:        float3,
     lace_lo:         float3,
     lace_hi:         float3,
+    case_lo:         float3,
+    case_hi:         float3,
     cheap_from:      i64,              // the cheap mirror world's indices, after the groups' (mirror_cheap)
     cheap_count:     i64,
     // The floor's four corners as the room's mesh has them (by_group), which its pieces
@@ -926,6 +930,9 @@ struct HdrPipelines {
     glass:           Pipeline,
     // The antique glass under the physical light (shaders::GLASS_PHYSICAL).
     glass_physical: Pipeline,
+    // The glazed bookcase's glass (shaders::CASE_GLASS), as made and under the physical light.
+    case_glass:          Pipeline,
+    case_glass_physical: Pipeline,
     lace:           Pipeline,
     outside:        Pipeline,
     outside_mound:  Pipeline,
@@ -1856,7 +1863,11 @@ let ROOM_ZONES = 5;
 let ROOM_GROUP_ZONES = ROOM_GROUPS * ROOM_ZONES;
 let GROUP_GLASS = ROOM_GROUPS;
 let GROUP_LACE = ROOM_GROUPS + 1;
-fn window_group(group: i64) -> bool { group == GROUP_GLASS || group == GROUP_LACE }
+// The glazed bookcase's glass (room_shell's glazed_case): in the window mesh after the windows'
+// glass, drawn before it by a shader of its own (shaders::CASE_GLASS), not in the mirrors.
+let GROUP_CASE_GLASS = ROOM_GROUPS + 2;
+fn window_group(group: i64) -> bool { group == GROUP_GLASS || group == GROUP_LACE || group == GROUP_CASE_GLASS }
+fn glass_group(group: i64) -> bool { group == GROUP_GLASS || group == GROUP_CASE_GLASS }
 fn room_group(mat: f32) -> i64 {
     let kind = floor(mat + 0.001);
     if kind < surfaces::MAT_FLOOR + 0.5 { return GROUP_FLOOR; }
@@ -1937,6 +1948,9 @@ fn group_end(g: Gpu&, k: i64) -> i64 { if k + 1 < ROOM_GROUPS { g.room_from[k + 
 fn window_indices_by_group(g: Gpu&, verts: corner_map::RoomVertex[>..]&, indices: u32[>..]&) {
     var sorted: u32[>..] = [];
     var lace:   u32[>..] = [];
+    var cases:  u32[..192] = [];
+    var clo = float3 { 1e9, 1e9, 1e9 };
+    var chi = float3 { -1e9, -1e9, -1e9 };
     var glo = float3 { 1e9, 1e9, 1e9 };
     var ghi = float3 { -1e9, -1e9, -1e9 };
     var llo = float3 { 1e9, 1e9, 1e9 };
@@ -1952,6 +1966,11 @@ fn window_indices_by_group(g: Gpu&, verts: corner_map::RoomVertex[>..]&, indices
                 glo = float3 { min(glo.x, p.x), min(glo.y, p.y), min(glo.z, p.z) };
                 ghi = float3 { max(ghi.x, p.x), max(ghi.y, p.y), max(ghi.z, p.z) };
             }
+            if mat == room_shell::MAT_CASE_GLASS {
+                cases.push(idx);
+                clo = float3 { min(clo.x, p.x), min(clo.y, p.y), min(clo.z, p.z) };
+                chi = float3 { max(chi.x, p.x), max(chi.y, p.y), max(chi.z, p.z) };
+            }
             if mat == surfaces::MAT_LACE {
                 lace.push(idx);
                 llo = float3 { min(llo.x, p.x), min(llo.y, p.y), min(llo.z, p.z) };
@@ -1965,6 +1984,10 @@ fn window_indices_by_group(g: Gpu&, verts: corner_map::RoomVertex[>..]&, indices
     g.glass_hi = if glo.x <= ghi.x { ghi + float3 { margin, margin, margin } } else { ghi };
     g.lace_lo = if llo.x <= lhi.x { llo - float3 { margin, margin, margin } } else { llo };
     g.lace_hi = if llo.x <= lhi.x { lhi + float3 { margin, margin, margin } } else { lhi };
+    g.case_lo = if clo.x <= chi.x { clo - float3 { margin, margin, margin } } else { clo };
+    g.case_hi = if clo.x <= chi.x { chi + float3 { margin, margin, margin } } else { chi };
+    g.case_first = sorted.len;
+    for idx in cases { sorted.push(idx); }
     g.lace_first = sorted.len;
     lace_order(g, verts, lace, sorted);
     let n = indices.len;
@@ -2102,7 +2125,8 @@ fn lace_ranges(g: Gpu&, eye: float3) -> LaceRanges {
 }
 
 fn room_index_range(g: Gpu&, group: i64) -> i64, i64 {
-    if group == GROUP_GLASS { return 0, g.lace_first; }
+    if group == GROUP_GLASS { return 0, g.case_first; }
+    if group == GROUP_CASE_GLASS { return g.case_first, g.lace_first - g.case_first; }
     if group == GROUP_LACE { return g.lace_first, g.window_count - g.lace_first; }  // in one way only (lace_ranges)
     let first = g.room_from[group];
     return first, group_end(g, group) - first;
@@ -2154,7 +2178,7 @@ fn room_textures(g: Gpu&, group: i64, ssao: bool, planar: bool, mirror: bool = f
     if g.room_boxed && !ssao && !planar && !mirror && (group == GROUP_FLOOR || group == GROUP_METALS) {
         add_texture(t, g.box_map, g.linear);
     }
-    if group == GROUP_GLASS { add_texture(t, if g.glass_tile.id != 0 { g.glass_tile } else { g.crown_map }, g.aniso); }
+    if glass_group(group) { add_texture(t, if g.glass_tile.id != 0 { g.glass_tile } else { g.crown_map }, g.aniso); }
     if ssao {
         add_texture(t, ssao_or_stand_in(g), g.linear);
         if !window_group(group) { add_texture(t, pre_place_or_stand_in(g), g.linear); }
@@ -2162,7 +2186,7 @@ fn room_textures(g: Gpu&, group: i64, ssao: bool, planar: bool, mirror: bool = f
     }
     // The room's reflection on the floor, walls, metals, and antique glass under the physical
     // light (refl_map), else a stand-in.
-    if (group == GROUP_FLOOR || group == GROUP_WALLS || group == GROUP_METALS || group == GROUP_GLASS) && ssao && !planar && !mirror && physical_coat {
+    if (group == GROUP_FLOOR || group == GROUP_WALLS || group == GROUP_METALS || glass_group(group)) && ssao && !planar && !mirror && physical_coat {
         add_texture(t, if g.refl_map.id != 0 { g.refl_map } else { g.crown_map }, g.planar_sampler);
         // The floor's view out: FLOOR_REFL's floor its map (view), the others the outside's.
         let v = if view { g.floor_view } else { g.outside_map };
@@ -3253,7 +3277,7 @@ fn surfaces_block(g: Gpu&) -> SurfacesBlock {
         let c = s.openings[k];
         guard c.kind == room_shell::BOOKCASE else { continue; }
         let door = room_shell::door_mid(s, c.wall);
-        b.book_cases = float4 { abs(c.mid - door) * metre, 0.5 * c.width * metre, c.height, 0.0 };
+        b.book_cases = float4 { abs(c.mid - door) * metre, 0.5 * c.width * metre, c.height, if room_shell::glazed_on { 1.0 } else { 0.0 } };
     }
     if g.refl_map.id != 0 && refl_on && physical_coat {
         let p = refl_probe_of(b);

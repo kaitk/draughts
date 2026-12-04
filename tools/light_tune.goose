@@ -127,6 +127,7 @@
 //       ours where they aren't there); tuned, the floor's herringbone tuned toward the parquet's; ours,today,tuned)]
 //       [--casement-depth on|off (--light physical: the sun through the casements' members with their depth, in the bake
 //       and on every surface, rooms::Room's panes.w; on)] [--stove on|off]
+//       [--glazed-case on|off (task 138)]
 //       [--volumes on|off (--light physical: the probe volumes, room_light::volumes_on, the windows' spaces between
 //       the panes; on)] [--cavity-up N --cavity-across N (their probes up and across, room_light::cavity_up and
 //       cavity_across; 20, 7)] [--niche-light on|off (--light physical: the niche's light, room_light::niche_light, the
@@ -1990,6 +1991,8 @@ fn tune<O>(r3d: O&) {
     room_shell::window_metal = four(argv, "--window-metal", if physical { room_shell::WINDOW_METAL_PHYSICAL } else { room_shell::WINDOW_METAL_OFF });
     // The stove in its corner.
     room_shell::stove_on = !(flag_value(argv, "--stove") > 0 && argv[flag_value(argv, "--stove")] == "off");
+    // The glazed bookcase on the stove's end wall (task 138).
+    room_shell::glazed_on = !(flag_value(argv, "--glazed-case") > 0 && argv[flag_value(argv, "--glazed-case")] == "off");
     render3d::paint_relief = number(argv, "--paint-relief", 1.0);
     var book_fade = number(argv, "--book-fade", 1.0);
     // --tree-grow shadow|whole: the shell's tree's shadow from the first tree or the old

@@ -28,6 +28,7 @@ import .relief;
 import .limestone;
 import .brass_tile;
 import .bookcases;
+import .glazed_case;
 import .books;
 import .book_cells;
 import .curtains;

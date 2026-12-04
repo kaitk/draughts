@@ -195,6 +195,7 @@ fn board_pass(own: Own&, g: Gpu&, target: Texture, size: int2, backdrop: bool, o
                 if render3d::tree_card_in_view(g) { draw_tree_card(own, g, f); }
             }
             if outside_vis && render3d::tree_drawn(g) { draw_tree(own, g, f); }
+            draw_room_group(g, f, u, h.case_glass, render3d::GROUP_CASE_GLASS, ssao, false);
             draw_room_group(g, f, u, h.glass, render3d::GROUP_GLASS, ssao, false);
             draw_room_group(g, f, u, h.lace, render3d::GROUP_LACE, ssao, false);
         } else {
@@ -211,6 +212,7 @@ fn board_pass(own: Own&, g: Gpu&, target: Texture, size: int2, backdrop: bool, o
             }
             if outside_vis && render3d::tree_drawn(g) { draw_tree(own, g, f); }
             // The shell's glass and lace over what stands behind them.
+            draw_room_group(g, f, u, g.room_case_glass, render3d::GROUP_CASE_GLASS, ssao, false);
             draw_room_group(g, f, u, g.room_glass, render3d::GROUP_GLASS, ssao, false);
             draw_room_group(g, f, u, g.room_lace, render3d::GROUP_LACE, ssao, false);
         }
@@ -274,6 +276,9 @@ fn draw_room_group(g: Gpu&, f: u64, u: u64, p: nx::Pipeline, group: i64, ssao: b
     }
     if !mirror && group == render3d::GROUP_LACE {
         guard render3d::room_box_in_frustum(g, g.lace_lo, g.lace_hi, true) else { return; }
+    }
+    if group == render3d::GROUP_CASE_GLASS {
+        guard render3d::room_box_in_frustum(g, g.case_lo, g.case_hi, true) else { return; }
     }
     var zone_vis: bool[render3d::ROOM_ZONES] = [false; render3d::ROOM_ZONES];
     let zoned = !mirror && group < render3d::ROOM_GROUPS;
@@ -342,7 +347,7 @@ fn make_room_tier(own: Own&, g: Gpu&) {
     let props = render3d::props_light && ssao;
     guard g.room_walls.id == 0 || g.room_ssao != ssao || g.room_props != props else { return; }
     if g.room_walls.id != 0 {
-        for p in [g.room_floor, g.room_walls, g.room_paint, g.room_sill, g.room_metals, g.room_glass, g.room_lace, g.table_room] { nx::release(p); }
+        for p in [g.room_floor, g.room_walls, g.room_paint, g.room_sill, g.room_metals, g.room_glass, g.room_case_glass, g.room_lace, g.table_room] { nx::release(p); }
         if g.room_planar.id != 0 {
             for p in [g.room_planar, g.planar_walls, g.planar_paint, g.planar_sill, g.planar_metals, g.planar_glass, g.planar_lace, g.planar_table] {
                 nx::release(p);
@@ -369,6 +374,7 @@ fn make_room_tier(own: Own&, g: Gpu&) {
         g.room_sill = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_room_sill.blob"), opaque);
         g.room_metals = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_room_metals.blob"), opaque);
         g.room_glass = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_room_glass.blob"), blended);
+        g.room_case_glass = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_room_case_glass.blob"), blended);
         g.room_lace = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_room_lace.blob"), blended);
         g.table_room = if props { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_table_room_props.blob"), table_desc) }
                        else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_table_room.blob"), table_desc) };
@@ -379,6 +385,7 @@ fn make_room_tier(own: Own&, g: Gpu&) {
         g.room_sill = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_room_sill_phone.blob"), opaque);
         g.room_metals = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_room_metals_phone.blob"), opaque);
         g.room_glass = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_room_glass_phone.blob"), blended);
+        g.room_case_glass = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_room_case_glass_phone.blob"), blended);
         g.room_lace = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_room_lace_phone.blob"), blended);
         g.table_room = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_table_room_phone.blob"), table_desc);
         return;
@@ -757,6 +764,8 @@ fn make_hdr(own: Own&, g: Gpu&) {
                else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_metals.blob"), opaque) };
     h.glass = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_glass.blob"),
                            ngfx::PipelineDesc { depth_test: true, blend: ngfx::BLEND_PREMULTIPLIED });
+    h.case_glass = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_case_glass.blob"),
+                                ngfx::PipelineDesc { depth_test: true, blend: ngfx::BLEND_PREMULTIPLIED });
     h.lace = nx::pipeline(if room_light::lace_described { embed_file("../../build/ngfx/blobs/r3d_hdr_lace_described.blob") }
                           else { embed_file("../../build/ngfx/blobs/r3d_hdr_lace.blob") },
                           ngfx::PipelineDesc { depth_test: true, blend: ngfx::BLEND_PREMULTIPLIED });
@@ -779,7 +788,7 @@ fn make_hdr(own: Own&, g: Gpu&) {
 // The HDR target's pipelines given back (make_hdr, release).
 fn release_hdr(own: Own&, g: Gpu&) {
     let h = g.hdr_pipes;
-    for p in [h.lit, h.fading, h.table, h.floor, h.planar, h.walls, h.paint, h.sill, h.metals, h.glass, h.lace, h.outside, h.motes, h.tone,
+    for p in [h.lit, h.fading, h.table, h.floor, h.planar, h.walls, h.paint, h.sill, h.metals, h.glass, h.case_glass, h.lace, h.outside, h.motes, h.tone,
               h.glow_first, h.glow_down, h.glow_up, h.adapt_first, h.adapt_down, h.haze_cross, h.haze, h.haze_full, h.haze_add,
               h.floor_kinds[0], h.floor_kinds[1], h.planar_kinds[0], h.planar_kinds[1]] {
         if p.id != 0 { nx::release(p); }
@@ -1917,7 +1926,7 @@ fn release(own: Own&, g: Gpu&) {
     for s in samplers { if s.id != 0 { nx::release(s); } }
     let pipelines = [g.lit, g.fading, g.shadow, g.backdrop, g.catcher, g.glow, g.pulse, g.depth_only, g.copy, g.show,
                      g.occ, g.kept, g.bake, g.bake_slab, g.bake_table, g.shrink, g.blur, own.mip, own.down, g.smaa_edges, g.smaa_weights,
-                     g.smaa_blend, g.table_lit, g.table_room, g.motes, g.room_floor, g.room_walls, g.room_metals, g.bake_room, g.room_glass, g.room_lace, g.outside, g.bloom_pick,
+                     g.smaa_blend, g.table_lit, g.table_room, g.motes, g.room_floor, g.room_walls, g.room_metals, g.bake_room, g.room_glass, g.room_case_glass, g.room_lace, g.outside, g.bloom_pick,
                      g.bloom_blur, g.bloom_add, g.pre_room, g.pre_table, g.pre_lit, g.ssao, g.ssao_blur, g.gtao, g.room_planar, g.planar_walls,
                      g.planar_metals, g.planar_glass, g.planar_lace, g.planar_table, g.planar_resolve, g.planar_show, g.planar_mip,
                      g.upscale, g.upscale_cubic];

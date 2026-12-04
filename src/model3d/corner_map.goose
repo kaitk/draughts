@@ -306,6 +306,20 @@ fn shade(c: Planes&, lp: float3, ln: float3) -> f32 {
         stove_hides = max(stove_hides, b.x);
         lit *= b.y;
     }
+    // The glazed bookcase standing on the stove's end (room_shell's glazed_case): its base and
+    // its upper case as boxes off the wall, in the same frame (x along from the salon door),
+    // placed from the hall wall's face.
+    if room_shell::glazed_on && d_stove < (room_shell::GLAZED_GAP + room_shell::GLAZED_BASE_D + 0.03) * m + reach {
+        let x0 = box.w - doors.z - (room_shell::GLAZED_MID + 0.5 * room_shell::GLAZED_WIDTH + 0.026) * m;
+        let x1 = box.w - doors.z - (room_shell::GLAZED_MID - 0.5 * room_shell::GLAZED_WIDTH - 0.026) * m;
+        let z0 = room_shell::GLAZED_GAP * m;
+        let low = box_hides(sq, sn, float3 { x0, 0.0, z0 }, float3 { x1, room_shell::BASE_TOP * m, z0 + (room_shell::GLAZED_BASE_D + 0.026) * m },
+                            s, reach);
+        let high = box_hides(sq, sn, float3 { x0, room_shell::BASE_TOP * m, z0 }, float3 { x1, room_shell::GLAZED_TOP * m, z0 + (room_shell::GLAZED_UPPER_D + 0.03) * m },
+                             s, reach);
+        stove_hides = max(stove_hides, max(low.x, high.x));
+        lit *= low.y * high.y;
+    }
     // The window wall: the nearest niche a hole in its face, open to the sky.
     let window_hides = holed_wall(float3 { wx, floor_up, d_window }, ln, proud, half_w, niche_at.y * m,
                                   (spring + niche_at.w) * m, -1.0, reach);

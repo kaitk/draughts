@@ -971,6 +971,8 @@ fn build(verts: mesh::Vertex[>..]&, indices: u32[>..]&, glass: mesh::Vertex[>..]
     }
     // The stove in the corner of the hall wall and the stove's end (stove.goose).
     stove(verts, indices, s);
+    // The glazed bookcase on the stove's end wall (glazed_case.goose).
+    glazed_case(verts, indices, glass, glass_indices, s, books_on, uses);
     // The ceiling, one plaster field over the room, facing down.
     let y = s.ceiling;
     let c0 = float2 { min(low.x, high.x), min(low.y, high.y) };

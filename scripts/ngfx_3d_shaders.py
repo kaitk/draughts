@@ -49,6 +49,7 @@ ROOMS = [
     ("r3d_room_sill", ["ROOM_SILL"]),
     ("r3d_room_metals", ["ROOM_METALS", "SHARP_BOX"]),
     ("r3d_room_glass", ["ROOM_GLASS"]),
+    ("r3d_room_case_glass", ["CASE_GLASS", "ROOM_GLASS"]),
     ("r3d_room_lace", ["ROOM_LACE"]),
     ("r3d_room_floor_phone", ["ROOM_FLOOR", "SHARP_BOX", "NO_SSAO"]),
     ("r3d_room_walls_phone", ["ROOM_WALLS", "NO_SSAO"]),
@@ -56,6 +57,7 @@ ROOMS = [
     ("r3d_room_sill_phone", ["ROOM_SILL", "NO_SSAO"]),
     ("r3d_room_metals_phone", ["ROOM_METALS", "SHARP_BOX", "NO_SSAO"]),
     ("r3d_room_glass_phone", ["ROOM_GLASS", "NO_SSAO"]),
+    ("r3d_room_case_glass_phone", ["CASE_GLASS", "ROOM_GLASS", "NO_SSAO"]),
     ("r3d_room_lace_phone", ["ROOM_LACE", "NO_SSAO"]),
     ("r3d_mirror_walls", ["ROOM_WALLS", "MIRROR_PASS"]),
     ("r3d_mirror_paint", ["ROOM_PAINT", "MIRROR_PASS"]),
@@ -84,6 +86,7 @@ ROOMS = [
     ("r3d_hdr_planar_no_table_coat", ["PHYSICAL_COAT", "ROOM_FLOOR", "FLOOR_NO_TABLE", "PLANAR_FLOOR", "HDR_OUT"]),
     ("r3d_hdr_walls_coat", ["PHYSICAL_COAT", "ROOM_WALLS", "HDR_OUT"]),
     ("r3d_hdr_glass", ["ROOM_GLASS", "HDR_OUT"]),
+    ("r3d_hdr_case_glass", ["CASE_GLASS", "ROOM_GLASS", "HDR_OUT"]),
     ("r3d_hdr_lace", ["ROOM_LACE", "HDR_OUT"]),
     ("r3d_hdr_lace_described", ["ROOM_LACE", "LACE_DESCRIBED", "HDR_OUT"]),
 ]

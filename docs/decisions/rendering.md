@@ -801,6 +801,30 @@ to be is in tasks 042, 059, 071, 081, and 086.
   Rejected: the tiles as geometry (four times the triangles, and a tile's tilt and roll
   are what the shader does better), and a material group of its own for the glaze (more
   pipelines per tier and in the mirror for a few percent of one view's pixels).
+- The stove wall's bookcase is a freestanding glazed mahogany case, as the concepts
+  library-autumn-02 and style-01 have it (2026-12-04, task 138, the user's choice over the
+  2026-11-25 plan's built-in oak case; `room_shell::glazed_case`, `glazed_case.goose`): 1.6 m
+  wide, 2.64 m to its cornice's top, its back 9.5 cm off the wall with its middle 4.5 m
+  from the hall wall; a base 0.50 m deep of two drawers over two panelled doors, an upper
+  case 0.36 m deep of two glazed doors over five compartments a side, books from `books`
+  behind the glass. Part of the shell's mesh, its wood the oak group's with a mahogany band
+  of the material's fraction (0.901 to 0.923, above the panelling's 0.9 and below the
+  thresholds' 0.95), so it adds no group for the wood. The panes are a material group of
+  their own, `GROUP_CASE_GLASS`, in the window mesh after the window glass, drawn blended
+  before it with its own pipeline per tier (`CASE_GLASS` over `ROOM_GLASS`), culled by its
+  own box. The glass is a room's glass, not the windows': it reflects the room box-projected
+  from the reflection map under the physical light, or, without the map, the box's surface
+  the ray meets (ceiling, panelling, paper, floor) lit by the room's SH times its albedo;
+  where the reflected ray meets a window's face it sees the view out through the casement's
+  bars. Fresnel with a pane's two faces, a slight tilt and waviness per pane, and a faint
+  film; no glass tile, no sun glint, no refraction of the books. The sun's shade is analytic
+  in `case_shade` (three boxes, and inside the upper case the light only through the
+  glass under the shelf above), the floor and walls' contact shade in the corners' map. The
+  mirror and the refl bake leave the case's panes out. Rejected: the built-in oak case (the
+  user wanted the concepts' furniture), the windows' glass shader for the panes (its view
+  out and glass tile don't belong to glass seen in a room, and it costs more), and a
+  rendered reflection (a probe or a planar pass for a few percent of one view's pixels).
+  The baked light doesn't see the case yet.
 - The games table's chairs are oval medallion side chairs of the 1860s (2026-11-25, task
   107, `build/notes/chairs-2/` and `-build/`, the user's choice of its six
   recommendations; `mesh::chairs`), as `library-autumn-02` has them, measured from ChatGPT's

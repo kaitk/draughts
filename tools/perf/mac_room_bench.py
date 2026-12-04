@@ -2,17 +2,18 @@
 """Times light tuner builds on the Mac, headless, before and after alternated.
 
     python3 tools/perf/mac_room_bench.py BEFORE AFTER [MORE ...]
-        [--views table,corner] [--sizes 3840x2160] [--rounds 2] [--seconds 6]
+        [--views table,corner] [--sizes 3840x2160] [--rounds 2] [--seconds 20]
         [--extra "--aa off"] [--full] [--who TAG] [--out FILE.json]
 
-The quick check (the default, about a minute for two builds) is for a small change such as
+The quick check (the default, about three minutes for two builds) is for a small change such as
 a new prop: one view with the object in it, the corner only if the change can reach it
 (`--views table,corner`), one size, two rounds of A B A B. --full is the long batch for
 optimizing work: agents/perf.md's four views at both of the user's screens, two rounds,
-about ten minutes for two builds.
+about half an hour for two builds.
 
 Each run is the tuner with `--fps-seconds`, which prints the frame time each half second
-and quits. The first three lines hold the start and the GPU filling, so a run's figure is
+and quits. Its seconds count from the program's start, which took over 6 s by 2026-12-04
+(the room's builds and bakes), so a run of 6 printed nothing: runs are 20 s. The first three lines hold the start and the GPU filling, so a run's figure is
 the median of the rest. A fresh binary's first runs are slow all through (26 to 38 ms
 against 12.6 warm, 2026-11-25), so each build first runs 3 s at 640 x 360 in the first
 view, which warms it. Holds build/perf/quiet.lock (agents/perf.md, "Measuring") for the whole
@@ -34,13 +35,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 LOCK = Path("/Users/kaitkasak/projects/personal/draughts/build/perf/quiet.lock")
 
-# agents/perf.md's views, and the games table's front, where the props stand.
+# agents/perf.md's views, the games table's front, where the props stand, and the glazed
+# bookcase's front.
 VIEWS = {
     "down":   "--plan-eye 6.0,3.0,1.7 --plan-at 6.0,3.05,0",
     "corner": "--plan-eye 8.4,0.6,1.6 --plan-at 2.0,5.0,0.5",
     "room":   "--view room",
     "menu":   "--view table-window",
     "table":  "--plan-eye 4.4,3.6,1.4 --plan-at 4.4,5.8,0.5",
+    "case":   "--plan-eye 4.2,4.5,1.6 --plan-at 0.0,4.5,1.5",
 }
 FULL_VIEWS = ["down", "corner", "room", "menu"]
 FULL_SIZES = ["3840x2160", "5120x2880"]
@@ -92,7 +95,7 @@ def main():
     ap.add_argument("--views", help="names from VIEWS, comma-separated (quick: table)")
     ap.add_argument("--sizes", help="comma-separated (quick: 3840x2160)")
     ap.add_argument("--rounds", type=int, default=2)
-    ap.add_argument("--seconds", type=float, help="of frames a run (quick 6, full 5)")
+    ap.add_argument("--seconds", type=float, help="a run, from the program's start (20)")
     ap.add_argument("--extra", default="", help="flags for every run")
     ap.add_argument("--full", action="store_true", help="the long batch: four views, two sizes")
     ap.add_argument("--who", default="mac-room-bench", help="the lock's tag")
@@ -108,7 +111,7 @@ def main():
         if v not in VIEWS:
             sys.exit(f"no view {v}: {', '.join(VIEWS)}")
     sizes = args.sizes.split(",") if args.sizes else FULL_SIZES if args.full else ["3840x2160"]
-    seconds = args.seconds or (5 if args.full else 6)
+    seconds = args.seconds or 20
     names = [b.name for b in builds]
     if len(set(names)) < len(names):
         names = [str(b) for b in builds]

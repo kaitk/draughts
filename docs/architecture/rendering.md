@@ -964,6 +964,26 @@ glaze darker in their hollows. The room's baked light
 sees the stove as its pale albedo on the two walls behind it (`room_light::STOVE_ALBEDO`).
 The light tuner's `--stove off` leaves the stove out.
 
+### The stove wall's glazed bookcase
+
+A freestanding mahogany bookcase stands against the stove's end wall, 4.5 m from the hall
+wall and 9.5 cm off the wall (`room_shell::glazed_case`, `glazed_case.goose`): a plinth
+with a torus, a base of two drawers with brass knobs over two panelled doors, a moulded
+top, an upper case of two glazed doors (two panes each), five compartments of books a
+side, and a cavetto cornice, 1.6 m wide and 2.64 m high. It is part of the shell's mesh,
+its wood in the oak group with the material's fraction in a band that `ROOM_FRAG` reads as
+mahogany: darker and redder, smoother, and under the physical light a clear coat. Its
+books come from `books`, as the hall cases' do.
+
+The panes are a material group of their own (`GROUP_CASE_GLASS`) in the window mesh, drawn
+blended before the windows' glass with a `CASE_GLASS` pipeline per tier. They reflect the
+room, not the outdoors: box-projected from the reflection map under the physical light,
+otherwise the room box's surface the ray meets lit by the room's light. A reflected ray that
+reaches a window sees the view out through its bars. Each pane is tilted a little and
+waves a little, so the reflection breaks pane by pane. The sun's shade on and in the case is
+analytic (`case_shade`), and the corners' map shades the floor and the walls round it. The
+light tuner's `--glazed-case off` leaves it out.
+
 ### The chairs at the games table
 
 Two oval medallion side chairs of the 1860s stand at the games table, one on the board's
