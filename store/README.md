@@ -52,6 +52,15 @@ All images stay outside git in `~/Downloads/draughts-store/`. Upload from its `u
 the sets flattened to 24-bit RGB, since both stores refuse alpha, with
 `magick IN -background black -alpha remove -alpha off -type TrueColor OUT`.
 
+The App Store's set for 0.9.4, from `main` at `f03173a8`, is in `2026-11-27/`:
+`app-store/iphone-6.9/` (and `-raw/`) and `app-store/ipad-13-landscape/`, with `upload/`
+(the iPhone 6.3" set among them), contact sheets, `check.txt`, and `scripts/` with a
+README. After App Review's second 5.6 rejection (0.9.0, 2026-11-23), it shows only what a
+reviewer reaches in minutes from a fresh install: a player with 5 of the 12 Learn puzzles
+solved, so the other themes and the daily puzzles show locked; each scene a season, as
+0.9.0's, all four chosen in Settings, Look, as the review notes say (an all-winter take is
+kept in `winter-only/`, not for upload). Play keeps the 0.9.0 set below.
+
 The set for 0.9.0, from `main` at `e77693f`, is in `2026-11-16/`: `play/phone/`,
 `play/tablet/`, `app-store/iphone-6.9/` (and `-raw/`), and `app-store/ipad-13-landscape/`,
 with its own `upload/` (the iPhone 6.3" set among them), a contact sheet per device type,
@@ -110,7 +119,7 @@ The values to put in place of these wherever they are left in this folder:
 
 | Placeholder | Value |
 | --- | --- |
-| `{DEVELOPER}` | Gideonic: the developer name on Play; on the App Store an individual's legal name is shown instead |
+| `{DEVELOPER}` | Gideonic: the developer name on Play; on the App Store an individual's legal name is shown instead, and is the copyright's (`app-store.md`) |
 | `{CONTACT_EMAIL}` | kaitkasak@proton.me: the contact address both stores show or ask for, also the Play developer account's login |
 | `{PRIVACY_URL}` | https://kaitk.github.io/draughts/privacy/ (from the `gh-pages` branch) |
 | `{SUPPORT_URL}` | https://kaitk.github.io/draughts/ (the App Store's support page, `gh-pages`) |

@@ -40,8 +40,8 @@ NoGraphicsAPI's ideas, inside SDL_GPU:
 
 ### Two renderers
 
-The build holding goose-ngfx too (`src/main/draughts_ngfx.goose`) ships on macOS, iOS, and
-Windows, gfx alone on Android and Linux; it draws the same frames through either, chosen at start (`--renderer auto|gfx|ngfx`). The drawers (`draw`,
+The build holding goose-ngfx too (`src/main/draughts_ngfx.goose`) ships on macOS, iOS,
+Windows, and Linux (where `auto` takes gfx), gfx alone on Android; it draws the same frames through either, chosen at start (`--renderer auto|gfx|ngfx`). The drawers (`draw`,
 `scene`, `widgets`, `draw3d`, `render3d`) are shared: each records through a backend
 handed to it, `be`, calling the few calls every drawer makes on it (`be.flush()`,
 `be.begin_pass(...)`) and its own recorder on a field (`be.draw.board(...)`,
@@ -447,8 +447,8 @@ first time it opens, the rest each frame it shows.
 
 **The puzzles** (`prototypes/puzzles.html`): a library of themes and a theme's page. The
 library has back, the title, the draughts switch (the setup's choice, one setting), and a
-glass row per theme with its mark, stars, and a bar; locked themes show what unlocks them.
-How to play's row, and Today's row once open, head the list
+glass row per theme with its mark, its puzzles solved (a check once all are), and a bar;
+locked themes show what unlocks them. How to play's row, and Today's row once open, head the list
 ([daily puzzles](puzzles.md#daily-puzzles)). Today's row holds a tile per puzzle, and the
 row itself is a tile round them that opens the first unsolved, or the first once all are
 (`picker::today_row`). Rows are one column in portrait and two in

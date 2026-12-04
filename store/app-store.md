@@ -35,7 +35,7 @@ The counts are Python's `len`, and bytes for the keywords, as Apple counts them;
 | Secondary category | | None |
 | Age rating | | 4+ (below) |
 | Content rights | | No third-party content: the pictures (made with AI, ChatGPT) are the app's own, and the fonts are under the OFL |
-| Copyright | | `2026 Gideonic` (Apple adds the ©); for an individual account the seller shown is the legal name |
+| Copyright | | `2026 Kait Kasak` (Apple adds the ©): the legal name, as the seller an individual account shows, so the owner and the seller agree (Guideline 5.6.2; was `2026 Gideonic` until 0.9.4, 2026-11-27) |
 | Privacy Policy URL | required | `https://kaitk.github.io/draughts/privacy/` |
 | Support URL | required | `https://kaitk.github.io/draughts/` (a support page with the contact email, live 2026-11-09) |
 | Marketing URL | optional | None, or the same site |
@@ -46,11 +46,14 @@ read 2026-11-09: name 2 to 30 characters, subtitle 30, promotional text 170 (cha
 without a new version), description 4000, keywords 100 bytes with each keyword over 2
 characters, What's New 4000 (from the second version), review notes 4000 bytes.
 
-### Promotional text (158 of 170)
+### Promotional text (166 of 170)
 
 ```text
-Play draughts on a 2D or 3D board against the computer or a friend, and solve puzzles: a course of 216, then new ones each day at your level. No ads, offline.
+Play draughts on a flat or 3D board against the computer or a friend, and learn with puzzles: themes open as you solve Learn, then new ones each day. No ads, offline.
 ```
+
+Since 0.9.4 (2026-11-27) it says up front that the themes and the daily puzzles open as Learn is
+solved, after two rejections under 5.6 for features hidden during review.
 
 ### Keywords (88 of 100 bytes)
 
@@ -207,17 +210,36 @@ release build (`docs/development.md`, "Run on iOS").
 ```text
 Draughts is a board game for all ages, simple enough for young children. It is open source (MIT or Apache 2.0), written by one developer in Goose, a small systems language, with the code at https://github.com/kaitk/draughts.
 
-It has no network code, no accounts, no ads, no purchases, no links out of the app, and no third-party SDKs; everything a player makes (an optional name, settings, stars, saved and past games) stays in the app's container. Nothing is switched on remotely and nothing is hidden: every part is reached from the home screen, as below.
+It has no network code, no accounts, no ads, no purchases, no links out of the app, and no third-party SDKs; everything a player makes (an optional name, settings, stars, saved and past games) stays in the app's container. Every part is reached from the home screen, as below; some open as the player goes on, as said.
 
 - First start: the app asks "Do you know how to play?"; "Show me" starts a short lesson played on the board. It is also under Puzzles, "How to play".
 - New game: the computer at three levels, or a friend on the same device; the kind of draughts, your pieces, and a clock.
 - Continue: the game in progress. Once a game has ended, "Replay" takes its place.
 - Results: past games and a rating against the computer; each game replays move by move.
 - Puzzles: "Learn" is open from the start, 12 short puzzles of one or two moves for each kind of draughts. The other themes open once half of Learn is solved, and "Today's puzzles" (the daily puzzles) once all 12 are solved in any one kind of draughts.
-- Settings (the gear on the home screen): the 3D board (Board), the picture (Theme), Sound, move hints, and the language.
+- Settings (the gear on the home screen), Look: Theme picks the season's picture and board (Winter, Spring, Summer, Autumn, or By date), Board picks the flat 2D board or a 3D one (Raised, Wood, Stone, Carved), and Background the photograph or a plain colour. The screenshots show these looks, each chosen there. Below them: Sound, move hints, and the language.
 
 Two things change by design. The background's season follows the date unless a season is chosen in Settings, Theme, so the picture depends on the day. Sound is off until turned up in Settings, Sound.
+
+Drawing adapts to the device (Metal 4 on iOS 26 with a recent GPU, otherwise Metal through SDL), with the same look either way. A keyboard only moves and confirms the focus (arrows, Tab, Enter, Escape); there are no shortcuts. This build reads no launch arguments or environment variables: the development options used to make screenshots and run tests are left out of it. Its exact source is tagged ios-0.9.4 (https://github.com/kaitk/draughts/tree/ios-0.9.4), and docs/development.md there says how to build it ("Run on iOS"; the App Store's build is scripts/ios.py --release, on a Mac with Xcode).
 ```
+
+The tag names the commit each upload was built from (`ios-0.9.4` at the commit of 0.9.4 (7),
+uploaded 2026-11-27; 0.9.4 (6), uploaded first, kept the A key and Vulkan), so the notes' link shows the very source reviewed; `v0.9.4` stays on
+the desktop and Android release.
+
+### Rejections
+
+- **0.8.0, 2026-11-16, Guideline 5.6** (Developer Code of Conduct): "features that appear
+  to have been intentionally hidden during the review process", none named. The listing
+  still showed 0.3's screenshots and led with the daily puzzles, which open only after
+  Learn. Answered with screenshots from the build and these notes, resubmitted as 0.9.0.
+- **0.9.0, 2026-11-23, Guideline 5.6**, the same text, the reply's question (which
+  feature) unanswered. The screenshots, from the build, still show a player's unlocked
+  puzzles and all four seasons; the shipped binary read about 50 launch flags that open
+  any screen or puzzle, play taps, and set ratings. From 0.9.4 the release build reads
+  none and holds none of their names (`docs/decisions/layout.md`); the notes drop
+  "nothing is hidden".
 
 ## Builds and the account
 
@@ -235,6 +257,10 @@ Two things change by design. The background's season follows the date unless a s
   app with no income is "unlikely" a trader, and a non-trader shows no contact details
   ([DSA trader requirements](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements),
   read 2026-11-09).
+- **Not on Macs or Apple Vision Pro** (2026-11-27): Pricing and Availability's "iPhone and
+  iPad Apps on Apple Silicon Macs" and "... on Apple Vision Pro" are off, as the app was never
+  tested in those compatibility modes; a Mac version would be its own macOS platform on this
+  app record later.
 - **iPhone and iPad** (2026-11-09): the Info.plist offers both (`UIDeviceFamily` 1, 2),
   so iPad screenshots are required. `UIRequiresFullScreen` is deprecated in iPadOS 26
   and will be ignored, so the app follows a resized window instead.

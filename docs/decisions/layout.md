@@ -118,7 +118,7 @@ split is in [the code's layout](README.md#the-codes-layout).
 - macOS, iOS, and Windows ship `src/main/draughts_ngfx.goose`, both renderers, chosen at
   start with gfx to fall back on ([rendering](../architecture/rendering.md#two-renderers));
   Android and Linux ship `src/main/draughts.goose`: goose-ngfx has no Android build, and
-  on Linux gfx measured faster (task 065). This replaces gfx shipping everywhere, with the
+  on Linux gfx measured faster (task 065; Linux ships both since 2026-11-24, below). This replaces gfx shipping everywhere, with the
   ngfx root a development build that every `--release` refused (above).
 - With no program, each platform script builds the app as it ships there, and
   `--release` builds the same; `--gfx-only` builds the gfx root in its place, to compare
@@ -126,6 +126,15 @@ split is in [the code's layout](README.md#the-codes-layout).
   program, for tools and benches. A release takes no program, so it is always the app.
   This replaces passing `src/main/draughts_ngfx.goose` to get both renderers (above).
   Rejected: `--gfx`, which reads as if the default lacked gfx.
+
+## Linux ships both renderers (2026-11-24, 0.9.4)
+
+- Linux ships `src/main/draughts_ngfx.goose` as macOS, iOS, and Windows do, so
+  `--renderer ngfx` can try NoGraphicsAPI on a Linux driver nobody here has measured
+  (NVIDIA's). `auto` still takes gfx there (RADV ran ngfx 13% slower, task 065). This
+  replaces Linux shipping gfx alone (above). The executable now links the Vulkan loader
+  (`libvulkan.so.1`) and libstdc++, which every Linux with a Vulkan driver has. Rejected:
+  a second Linux download with ngfx, which gives one platform two builds to keep apart.
 - The iOS Simulator builds gfx alone, as its SDK lacks Metal 4's types
   (`MTL4CommandBuffer`); `scripts/ios.py` builds both renderers for `--device` and
   `--release`, and refuses the ngfx root for the Simulator.
@@ -154,6 +163,27 @@ split is in [the code's layout](README.md#the-codes-layout).
 - Rejected: choosing the suite from the changed files (`git diff`), which guesses against
   what is staged, merged, or pushed; and smaller perft depths or fewer random games,
   as perft takes 0.2 s a variant and the games run at once.
+
+## The App Store's build reads no development flags (2026-11-27)
+
+- `scripts/ios.py --release` builds with `DRAUGHTS_STORE` (`platform/ios/CMakeLists.txt`):
+  `draughts_dev_args()` (`src/native/launch.c`) returns 0, so the app never parses its
+  launch arguments (`src/app/flags.goose`, `dev.goose`), `--renderer` stays `auto`, and the
+  renderer's test variables (`DRAUGHTS_RENDERER_TEST`, `DRAUGHTS_AUTO_NGFX`) change nothing.
+  Link-time optimization, on for that build alone, folds the 0 in and leaves the parser
+  and the flags' names out of the executable (none of `--screen`, `--puzzle`, `--tap`
+  in `strings`, 2026-11-27). Simulator and device builds read flags as before.
+- The same build leaves out the A key's MSAA and SMAA switch (`host::aa_key`), a
+  development key no screen shows, and every iOS build leaves out SDL's Vulkan
+  (`SDL_VULKAN` off in `platform/ios/CMakeLists.txt`), so the binary names no Vulkan
+  loader or MoltenVK to load at run time (0.9.4 (7), 2026-11-27).
+- Why: App Review rejected 0.8.0 and 0.9.0 under Guideline 5.6 for features "intentionally
+  hidden during the review process" without naming one; launch arguments that open any
+  screen or locked puzzle, play scripted taps, or set ratings were the one part of the
+  shipped app no screen reaches (`store/app-store.md`, "App Review").
+- Rejected: a pre-unlocked player for review, which behaves differently during review,
+  what 5.6 forbids; ignoring the arguments at run time alone, which keeps every flag's
+  name in the binary.
 
 ## Rejected (2026-11-18)
 
