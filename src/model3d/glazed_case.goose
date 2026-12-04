@@ -1,7 +1,7 @@
 // The glazed bookcase on the stove's end wall (tasks 138 and 139): a freestanding walnut
-// library case of about 1900 in the corner by the window wall, as library-autumn-02 and
-// style-01 place it, its form and detail after the close-up (build/notes/glazed-case/ref/)
-// at the spec's size (2.35 × 1.25 × 0.42 m, the user's choice, 2026-12-04). A base of two
+// library case of about 1900 near the corner by the window wall, as library-autumn-02 and
+// style-01 place it, its form and detail after the close-up (build/notes/glazed-case/ref/),
+// 2.50 × 1.50 × 0.42 m (the user's choice, build/notes/glazed-case-3/, 2026-12-04). A base of two
 // beaded drawers with bail pulls over two raised-panel doors, on a plinth cut to two
 // bracket feet, under a ledge with a rounded lip; an upper case of two glazed doors, one
 // pane each behind beads with an astragal at their meeting, five compartments of books with
@@ -18,10 +18,14 @@ import math;
 
 // Where it stands: its middle along the stove's end wall (the plan's y), its width over the
 // cornice and the ledge, and how far its back stands off the wall (the wainscot's cap is
-// 9 cm out). Its side toward the window wall stands 1.5 cm clear of that wall's cap.
-let GLAZED_MID:   f32 = 6.27;
-let GLAZED_WIDTH: f32 = 1.25;
+// 9 cm out). Its side toward the window wall stands 0.33 m clear of that wall's cap.
+let GLAZED_MID:   f32 = 5.83;
+let GLAZED_WIDTH: f32 = 1.5;
 let GLAZED_GAP:   f32 = 0.095;
+// Its height to the cornice's top; the cornice and the frieze grow with it from the
+// spec's 2.35 m, the base stays, the rest goes to the glazed doors and the shelves.
+let GLAZED_TOP:   f32 = 2.5;
+let GLAZED_SIZE:  f32 = GLAZED_TOP / 2.35;
 // The base (metres, z out from the case's back): its carcass's inset from the width each
 // side, its front's depth (the doors' and the frame's faces), the ledge's lip, the plinth's
 // face; heights over the floor: the plinth's board and its moulding's top, the doors'
@@ -53,10 +57,9 @@ let GLAZED_GLASS:    f32 = 0.308;
 let GLAZED_SHELF:    f32 = 0.292;
 let GLAZED_SIDE:     f32 = 0.022;
 let DOORS_LOW:       f32 = 0.905;
-let DOORS_HIGH:      f32 = 2.228;
-let FRIEZE_LOW:      f32 = 2.232;
-let CORNICE_LOW:     f32 = 2.288;
-let GLAZED_TOP:      f32 = 2.35;
+let CORNICE_LOW:     f32 = GLAZED_TOP - 0.062 * GLAZED_SIZE;
+let FRIEZE_LOW:      f32 = CORNICE_LOW - 0.056 * GLAZED_SIZE;
+let DOORS_HIGH:      f32 = FRIEZE_LOW - 0.004;
 let INNER_LOW:       f32 = 0.968;
 // The glazed doors (metres): the outer stiles, the meeting stiles, the top and bottom rails,
 // their thickness, the gap round each door; the astragal's width.
@@ -68,8 +71,10 @@ let GDOOR_THICK: f32 = 0.022;
 let GDOOR_GAP:   f32 = 0.0025;
 let ASTRAGAL:    f32 = 0.016;
 // The compartments' clear heights, bottom up, filling INNER_LOW to the top board's
-// underside (2.205) with four shelves between. ROOM_FRAG's GLAZED_TOPS has their tops.
-let GLAZED_CLEAR: f32[5] = [0.245, 0.235, 0.23, 0.225, 0.214];
+// underside (23 mm under the doors' top) with four shelves between, each a fifth of the
+// height over the spec's. ROOM_FRAG's GLAZED_TOPS has their tops.
+let SHELF_MORE:   f32 = 0.2 * (DOORS_HIGH - 2.228);
+let GLAZED_CLEAR: f32[5] = [0.245 + SHELF_MORE, 0.235 + SHELF_MORE, 0.23 + SHELF_MORE, 0.225 + SHELF_MORE, 0.214 + SHELF_MORE];
 // The books' spines stand this far behind the glass at most (the shelf's front for books).
 let BOOKS_BACK: f32 = 0.036;
 // The walnut's bands of an oak piece's own random (ROOM_FRAG's ROOM_WALLS: the frame from
@@ -673,7 +678,9 @@ fn glazed_upper(verts: mesh::Vertex[>..]&, indices: u32[>..]&, glass: mesh::Vert
     let s1 = w - GLAZED_UPPER_IN;
     let mid = 0.5 * w;
     // The cornice along the front and both sides, its top back to the wall.
-    profiled(verts, indices, moved(b, s0 * k, 0.0), s1 - s0, d, GLAZED_CORNICE_P[..], CORNICE_LOW * 100.0, seed);
+    var cornice = GLAZED_CORNICE_P;
+    for i in cornice.len { cornice[i] = float3 { cornice[i].x * GLAZED_SIZE, cornice[i].y * GLAZED_SIZE, cornice[i].z }; }
+    profiled(verts, indices, moved(b, s0 * k, 0.0), s1 - s0, d, cornice[..], CORNICE_LOW * 100.0, seed);
     flat(verts, indices, b, s0, s1, GLAZED_TOP, 0.0, d, 1.0, 1.0, seed);
     // The sides, out.
     oak_box(verts, indices, b, float3 { s0, BASE_TOP, 0.0 }, float3 { s0 + GLAZED_SIDE, CORNICE_LOW, d }, FACE_LEFT, 0.95, 0.92, seed);
@@ -768,7 +775,7 @@ fn glazed_shade_numbers() -> float4[5], f32[6] {
     let pane_edge = GLAZE_P[GLAZE_P.len - 1].x - 0.002;
     let v: float4[5] = [
         float4 { GLAZED_GAP, GLAZED_MID, half, GLAZED_UPPER_IN },
-        float4 { BASE_FRONT, GLAZED_BASE_D, GLAZED_UPPER_D, GLAZED_UPPER_D + 0.01 * GLAZED_CORNICE_P[18].x },
+        float4 { BASE_FRONT, GLAZED_BASE_D, GLAZED_UPPER_D, GLAZED_UPPER_D + 0.01 * GLAZED_SIZE * GLAZED_CORNICE_P[18].x },
         float4 { GLAZED_LEDGE_LOW, BASE_TOP, CORNICE_LOW, GLAZED_TOP },
         float4 { GLAZED_GLASS, GLAZED_SHELF, CASE_BACK, half - GLAZED_UPPER_IN - GLAZED_SIDE },
         float4 { 0.5 * GDOOR_GAP + GDOOR_MEET + pane_edge, half - GLAZED_UPPER_IN - PILASTER - GDOOR_GAP - GDOOR_STILE - pane_edge,

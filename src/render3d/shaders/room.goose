@@ -1811,12 +1811,12 @@ let ROOM_FRAG = """
     // shelves' front, the back, the inside's half width; GLAZED_PANE: the panes' window,
     // from the middle in and out, low and high; GLAZED_TOPS: the inside's floor and the five
     // compartments' tops.
-    const vec4 GLAZED_AT = vec4(0.095, 6.27, 0.625, 0.05);
-    const vec4 GLAZED_DEEP = vec4(0.4, 0.42, 0.32, 0.365);
-    const vec4 GLAZED_UP = vec4(0.845, 0.9, 2.288, 2.35);
-    const vec4 GLAZED_IN = vec4(0.308, 0.292, 0.012, 0.553);
-    const vec4 GLAZED_PANE = vec4(0.0535, 0.4703, 0.9897, 2.1533);
-    const float GLAZED_TOPS[6] = float[6](0.968, 1.213, 1.47, 1.722, 1.969, 2.205);
+    const vec4 GLAZED_AT = vec4(0.095, 5.83, 0.75, 0.05);
+    const vec4 GLAZED_DEEP = vec4(0.4, 0.42, 0.32, 0.3679);
+    const vec4 GLAZED_UP = vec4(0.845, 0.9, 2.434, 2.5);
+    const vec4 GLAZED_IN = vec4(0.308, 0.292, 0.012, 0.678);
+    const vec4 GLAZED_PANE = vec4(0.0534, 0.5953, 0.9897, 2.2958);
+    const float GLAZED_TOPS[6] = float[6](0.968, 1.2415, 1.527, 1.8075, 2.083, 2.3475);
     float glazed_chord(vec3 q, vec3 inv, vec3 lo, vec3 hi) {
         vec3 t0 = (lo - q) * inv;
         vec3 t1 = (hi - q) * inv;

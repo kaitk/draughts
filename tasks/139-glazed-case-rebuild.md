@@ -9,9 +9,14 @@ comparison and the shots: `build/notes/glazed-case-2/` (local).
 
 ## Decided (2026-12-04)
 
-- Size: the spec's 2.35 × 1.25 m with a 0.90 m base (the user's choice; library-autumn-02
-  shows about 3.0 × 1.55 m, style-01 the spec's size).
-- Place: the window corner, as both concepts have it; the corner is free in our room.
+- Size: 2.50 × 1.50 m with a 0.90 m base (the user's pick of five variants,
+  `build/notes/glazed-case-3/`, replacing the spec's 2.35 × 1.25 m). The cornice and the
+  frieze scale with the height; the rest goes to the glazed doors and the shelves.
+- Place: near the window corner, as both concepts have it: its middle 5.83 m from the hall
+  wall, 0.33 m clear of the window wall's cap, 1.99 m clear of the door's architrave
+  (first 6.27 m, tight against the cap).
+- Style-01's case measured again: 1.0–1.15 m wide and 2.1 m high. It reads wider because
+  its lower third is hidden and it stands as far from the camera as the door.
 - Wood: walnut after the close-up, replacing 138's mahogany (`docs/decisions/rendering.md`).
 
 ## Built
@@ -29,8 +34,9 @@ comparison and the shots: `build/notes/glazed-case-2/` (local).
 
 ## Measured
 
-- The case: 3,218 triangles without books, 177 books; the shell 98,114 triangles with
-  books (138: 96,510), 89,972 without (87,998).
+- The case: 3,218 triangles without books, 216 books (177 at 2.35 × 1.25 m); the shell
+  98,696 triangles with books (98,114 at the first size; 138: 96,510), 89,972 without
+  (87,998).
 - Shelves 92–95% full, spines 38–48 mm behind the glass, none too tall or deep (the test).
 - Colour against the close-up's shaded lower door: sRGB 0.246, 0.127, 0.067 against
   0.248, 0.127, 0.064; luminance spread 15–19% of the mean against its 22%.

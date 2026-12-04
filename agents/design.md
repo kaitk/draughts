@@ -199,11 +199,14 @@ pieces; the design boards still set the layout, glass, and controls.
   The games table's base (`mesh::table_base`, task 107): its top 0.95 m across; shots by
   `build/games-table-build/shots.sh EXE TAG` (`build/notes/games-table-build/`), the
   base's close-up `--plan-eye 5.75,4.75,0.62 --plan-at 4.5,5.8,0.36 --fov 42`.
-  The glazed case (task 139, in the window corner, middle at y 6.27): its front `--plan-eye
-  3.6,6.0,1.45 --plan-at 0.0,6.2,1.3 --fov 50`, the close-up's view (816 × 1088)
-  `--plan-eye 3.2,6.1,1.3 --plan-at 0,6.27,1.25 --fov 48`, its base `--plan-eye
-  1.2,5.9,0.95 --plan-at 0.0,6.2,0.6 --fov 40`, a lower door's field `--plan-eye
-  1.0,6.0,0.55 --plan-at 0.0,6.0,0.42 --fov 40`; library-autumn-02's view (1536 × 1024)
+  The glazed case (task 139, near the window corner, middle at y 5.83 since
+  `build/notes/glazed-case-3/`; its size and place are `GLAZED_MID`, `GLAZED_WIDTH` and
+  `GLAZED_TOP`, and `build/glazed-case-3/set_variant.py` writes them with the shader's
+  copy): its front `--plan-eye 3.6,5.56,1.45 --plan-at 0.0,5.76,1.3 --fov 50`, the
+  close-up's view (816 × 1088) `--plan-eye 3.2,5.66,1.3 --plan-at 0,5.83,1.25 --fov 48`,
+  its base `--plan-eye 1.2,5.46,0.95 --plan-at 0.0,5.76,0.6 --fov 40`, a lower door's
+  field `--plan-eye 1.0,5.56,0.55 --plan-at 0.0,5.56,0.42 --fov 40` (until
+  glazed-case-3, each at y 0.44 more); library-autumn-02's view (1536 × 1024)
   `--plan-eye 7.0,3.6,1.3 --plan-at 0,5.0,1.45 --fov 62`, style-01's `--plan-eye
   6.5,1.0,0.95 --plan-at 0,5.2,0.95 --fov 46`. Measure its wood against the close-up's
   shaded lower door (crop 640,1060–820,1260 of `ref/closeup.png` in

@@ -1,6 +1,6 @@
-the case: 1.25 m wide, 2.35 m high, 0.42 m deep, along the stove's end from 5.645 to 6.895 m
-  clear of the window wall's cap by 0.015 m
-  clear of the door's architrave by 2.555 m
+the case: 1.5 m wide, 2.5 m high, 0.42 m deep, along the stove's end from 5.08 to 6.58 m
+  clear of the window wall's cap by 0.33 m
+  clear of the door's architrave by 1.99 m
   its front 0.515 m out, the near window's band from 0.77 m
 the shader read: true
   GLAZED_AT matches the model
@@ -9,10 +9,10 @@ the shader read: true
   GLAZED_IN matches the model
   GLAZED_PANE matches the model
   GLAZED_TOPS matches the model
-  shelf 0: 34 books, 92.0% full, 39.0 to 48.0 mm behind the glass
-  shelf 1: 34 books, 95.0% full, 38.0 to 48.0 mm behind the glass
-  shelf 2: 34 books, 93.0% full, 38.0 to 48.0 mm behind the glass
-  shelf 3: 32 books, 95.0% full, 38.0 to 48.0 mm behind the glass
-  shelf 4: 43 books, 93.0% full, 38.0 to 48.0 mm behind the glass, 1 leaning
-177 books behind the glass
+  shelf 0: 38 books, 94.0% full, 39.0 to 48.0 mm behind the glass
+  shelf 1: 39 books, 93.0% full, 38.0 to 48.0 mm behind the glass
+  shelf 2: 41 books, 93.0% full, 38.0 to 48.0 mm behind the glass
+  shelf 3: 41 books, 94.0% full, 39.0 to 48.0 mm behind the glass
+  shelf 4: 57 books, 92.0% full, 38.0 to 48.0 mm behind the glass
+216 books behind the glass
 the case's triangles without its books: 3218, its panes' 4

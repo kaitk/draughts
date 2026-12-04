@@ -863,6 +863,20 @@ to be is in tasks 042, 059, 071, 081, and 086.
     the shader to check they agree; the corners' map takes the model's constants directly.
   - The corners' map holds 131,072 triangles and 65,536 charts (from 98,304 and 49,152):
     the shell is 98,114 triangles with the case's books.
+  - Its size and place are replaced by the next entry.
+- The glazed case made 2.50 m high and 1.50 m wide and moved away from the window corner
+  (2026-12-04, task 139, `build/notes/glazed-case-3/`, the user's pick of five variants),
+  replacing the 2.35 × 1.25 m in the corner: its middle 5.83 m from the hall wall, its
+  side 0.33 m from the window wall's cap, 1.99 m clear of the salon door's architrave.
+  Style-01's case measured again is only 1.0–1.15 m wide and 2.1 m high (by its door
+  leaves and its wainscot), but it reads wider there: furniture hides its lower third, and
+  it stands about as far from the camera as the door, while ours stands 4 m farther along
+  the wall. In style-01 it takes 45% of the wall from the window's corner to the door's
+  architrave; 1.50 m was the user's pick for that look, over 1.32, 1.40 and 1.40 × 2.65 m.
+  The base stays 0.90 m; the cornice and the frieze scale with the height (`GLAZED_TOP` /
+  2.35); the rest of the height goes to the glazed doors and the five compartments, a fifth
+  each; pilasters, stiles, rails and mouldings keep their sizes. 216 books; the shell is
+  98,696 triangles with books, 89,972 without.
 - The games table's chairs are oval medallion side chairs of the 1860s (2026-11-25, task
   107, `build/notes/chairs-2/` and `-build/`, the user's choice of its six
   recommendations; `mesh::chairs`), as `library-autumn-02` has them, measured from ChatGPT's
