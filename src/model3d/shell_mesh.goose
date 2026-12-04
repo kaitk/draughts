@@ -560,9 +560,9 @@ fn sill_slab(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder
                   [rt, rt, rt, rt], [float2 { NO_LINE, NO_LINE }; 4], ec1, end_mat);
     // Main sill top board inside the reveal (split at inner frame face z = -0.365 m so tight
     // crevice dust & contact AO sit cleanly right along the recessed lower frame rail).
-    let z_frame: f32 = -(o.glass.x - BOX_FRAME_FACE);
-    let top_ao: f32[4] = [0.64, 0.64, 0.96, 0.96];
-    let cav_ao: f32[4] = [0.72, 0.72, 0.68, 0.68];
+    let z_frame: f32    = -(o.glass.x - BOX_FRAME_FACE);
+    let top_ao:  f32[4] = [0.64, 0.64, 0.96, 0.96];
+    let cav_ao:  f32[4] = [0.72, 0.72, 0.68, 0.68];
     paint_quad_ao(verts, indices, b,
                   [float3 { -w, y1, z_frame }, float3 { w, y1, z_frame }, float3 { w, y1, 0.0 }, float3 { -w, y1, 0.0 }],
                   [up, up, up, up],
@@ -862,6 +862,11 @@ fn door(verts: mesh::Vertex[>..]&, indices: u32[>..]&, wb: surfaces::Builder, o:
     let rows: float2[3] = [float2 { 0.25, 0.85 }, float2 { 0.99, 2.07 }, float2 { 2.18, 2.58 }];
     let y0 = 0.02 + j;
     let y1 = h - j;
+    // Rebated meeting-stile backing right behind the center joint so the 3 mm gap reads as a
+    // crisp painted shadow rebate rather than a 40 mm pitch-black chasm that dashes from afar.
+    let rebate = -(DOOR_FACE + 0.004);
+    quad_m(verts, indices, b, [float3 { -j, y0, rebate }, float3 { j, y0, rebate }, float3 { j, y1, rebate }, float3 { -j, y1, rebate }],
+           paint, float3 { 0.0, 0.0, 1.0 }, 0.72);
     let spans: float2[2] = [float2 { -w + j, -0.5 * j }, float2 { 0.5 * j, w - j }];
     for x in spans {
         painted_quiet(verts, indices, lb, x.x * k, x.y * k, y0, y1, 0.12, rows[..], DOOR_LEAF, EDGES, LEFT | RIGHT | TOP, false,

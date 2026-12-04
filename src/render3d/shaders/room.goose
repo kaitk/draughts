@@ -765,7 +765,8 @@ let ROOM_FRAG = """
         float k0 = floor(g.y);
         vec3 baked = block_light(vec4(0.0, 0.0, light_grid.x, light_grid.y), g, k0, min(k0 + 1.0, hi.y), g.y - k0, ln);
         // Each volume whose box holds lp takes over from what is before it in the table by
-        // how far in lp lies (its fade; a centimetre's slack for the table's half floats).
+        // how far in lp lies (its fade; 2 mm slack for the table's half floats, tight enough
+        // to stay behind the recessed upper window's room face 5 mm in front of the glass).
         int row = int(3.0 * light_grid.y);
         for (int v = 0; v < int(light_grid.w); v++) {
             vec4 low = texelFetch(light_volume, ivec2(3 * v, row), 0);
@@ -773,7 +774,7 @@ let ROOM_FRAG = """
             vec3 q = lp - low.xyz;
             vec3 inside = min(q, extent.xyz - q);
             float d = min(inside.x, min(inside.y, inside.z));
-            if (d < -0.3) continue;
+            if (d < -0.06) continue;
             vec4 probes = texelFetch(light_volume, ivec2(3 * v + 2, row), 0);
             vec3 spacing = extent.xyz / probes.xyz;
             vec3 gv = clamp((q + ln * (0.5 * spacing)) / spacing - 0.5, vec3(0.0), probes.xyz - 1.0);
@@ -2534,26 +2535,8 @@ let ROOM_FRAG = """
         // A fillet's normal turns through 90° over a millimetre, so read at a pixel's middle
         // past the strip's edge it runs on far beyond: held within 46° of the strip's own
         // plane, or the arrises shade in dashes.
-        vec3 flat_n = normalize(cross(dFdx(p), dFdy(p)));
-        flat_n = dot(flat_n, ng) < 0.0 ? -flat_n : flat_n;
-        float held = dot(ng, flat_n);
-        if (held < 0.7) n = normalize(flat_n * 0.7 + normalize(ng - flat_n * held) * 0.714);
-        // Under a few pixels (the mesh's normal turning sharply within a pixel, e.g. a
-        // 0.9 mm window fillet or a narrow bevel) the strip is only a fraction of a pixel
-        // wide: lit, it dashes and crawls along the edge as the eye moves. Blend both n
-        // and ng toward the face of the two that faces the eye more so both diffuse probe
-        // lookup and specular resolve as a clean edge; up close it stays curved.
         vec3 nx = dFdx(v_normal);
         vec3 ny = dFdy(v_normal);
-        float under = smoothstep(0.35, 1.1, length(nx) + length(ny));
-        if (under > 0.0) {
-            vec3 dn = dot(nx, nx) > dot(ny, ny) ? nx : ny;
-            vec3 across = normalize(dn - flat_n * dot(dn, flat_n));
-            vec3 eye_dir = normalize(eye.xyz - p);
-            vec3 face_n = normalize(flat_n + (dot(across, eye_dir) > 0.0 ? across : -across));
-            n = normalize(mix(n, face_n, under));
-            ng = normalize(mix(ng, face_n, under));
-        }
         // The shutters' fronts (own's half, joinery::paint_mat) keep the screen's occlusion off.
         float no_screen = step(0.495, own);
         float on_window = step(0.195, own - 0.5 * no_screen);
