@@ -1,6 +1,6 @@
 # 138: The stove wall's glazed bookcase
 
-Status: built; the tablet left to check
+Status: replaced by 139 (the model, its size and place, and the wood rebuilt); the glass stands
 
 The first piece of furniture filling the room after the light fixes (epic 107): a
 freestanding glazed mahogany bookcase on the stove's end wall, as in the concepts
@@ -47,4 +47,4 @@ program's start, which now takes longer than that. Its default is 20 s.
   albedo there, as the hall cases' `CASE_ALBEDO` does.
 - ngfx has no physical light, so at `--light physical` it differs from gfx everywhere,
   not only at the case. At the default light the two match.
-- The base doors' grain runs across them.
+- The base doors' grain runs across them (fixed in 139).

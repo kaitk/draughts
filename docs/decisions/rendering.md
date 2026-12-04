@@ -824,7 +824,45 @@ to be is in tasks 042, 059, 071, 081, and 086.
   user wanted the concepts' furniture), the windows' glass shader for the panes (its view
   out and glass tile don't belong to glass seen in a room, and it costs more), and a
   rendered reflection (a probe or a planar pass for a few percent of one view's pixels).
-  The baked light doesn't see the case yet.
+  The baked light doesn't see the case yet. Its size, place, model and mahogany are
+  replaced by the next entry (task 139); its glass, pipelines and shading stand.
+- The glazed case rebuilt to the close-up and the spec (2026-12-04, task 139,
+  `build/notes/glazed-case-2/`), replacing task 138's size, place, model and mahogany:
+  - Size and place: 2.35 m high, 1.25 m wide, a base 0.90 m high and 0.42 m deep under an
+    upper case 0.32 m deep, as the spec and style-01 have it (the user's choice over
+    library-autumn-02's 3 m case); in the window corner as both concepts put it, its middle
+    6.27 m from the hall wall, 1.5 cm short of the window wall's wainscot cap.
+  - Model to the close-up: a bracket-foot plinth returned along the sides; raised-panel
+    lower doors; two cock-beaded drawers with brass bails and keyhole plates; a stepped
+    ledge; fluted pilasters with stepped capitals and feet; a frieze and a four-part
+    cornice; one pane a door in a rebate behind a bead, a meeting astragal, no middle
+    upright, so the five shelves run the whole width; two long escutcheons and a ring-bow
+    key at the meeting, butt hinges on the outer edges. The brass is the window hardware's.
+    3,218 triangles without the books.
+  - Wood: walnut, as the close-up's case is (chocolate with a restrained red), not
+    mahogany. Task 138's wood was the panelling's oak retinted, so it kept the oak's ray
+    fleck and its large cathedral rings, its grain ran across the lower doors, and it was
+    too light and orange: that read as childish. The walnut is procedural in `ROOM_FRAG`
+    (`walnut`), its own bands of the oak group's fraction (0.901 to 0.911 the frame, 0.912
+    to 0.922 the figured veneer): growth rings round a pith per board, near straight on
+    the frame (rails across, stiles up) and in quiet cathedrals on the doors' fields and
+    the drawers' fronts, bookmatched on two-board leaves; long streaks, pores along the
+    grain, each board's tone and redness; the rings and pores faded where a pixel spans
+    them. Its face is flat under the coat (no oak relief); under `--light physical` a
+    shellac coat (weight 0.85, roughness 0.17) over a substrate of roughness 0.42, else
+    the substrate at 0.6 of that. Tuned against the close-up: a shaded lower door measures
+    sRGB 0.246, 0.127, 0.067 against its 0.248, 0.127, 0.064. Rejected: a walnut texture
+    (a map to make and ship for one case), and keeping mahogany (the close-up sets the
+    finish).
+  - Books: `books::fill`'s dense mode for the case (92 to 95% of each shelf filled, runs of
+    matching leather sets, no lean mid-row), the spines 38 to 48 mm behind the glass.
+  - The sun's shade (`glazed_shade`) is four boxes (base, ledge, upper case, cornice) and
+    inside the upper case only the pane's window under the shelf over it. Its numbers
+    (`GLAZED_AT`, `_DEEP`, `_UP`, `_IN`, `_PANE`, `_TOPS`) repeat the model's,
+    `room_shell::glazed_shade_numbers`, and `test/model3d/glazed.goose` reads them out of
+    the shader to check they agree; the corners' map takes the model's constants directly.
+  - The corners' map holds 131,072 triangles and 65,536 charts (from 98,304 and 49,152):
+    the shell is 98,114 triangles with the case's books.
 - The games table's chairs are oval medallion side chairs of the 1860s (2026-11-25, task
   107, `build/notes/chairs-2/` and `-build/`, the user's choice of its six
   recommendations; `mesh::chairs`), as `library-autumn-02` has them, measured from ChatGPT's

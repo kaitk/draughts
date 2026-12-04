@@ -966,14 +966,18 @@ The light tuner's `--stove off` leaves the stove out.
 
 ### The stove wall's glazed bookcase
 
-A freestanding mahogany bookcase stands against the stove's end wall, 4.5 m from the hall
-wall and 9.5 cm off the wall (`room_shell::glazed_case`, `glazed_case.goose`): a plinth
-with a torus, a base of two drawers with brass knobs over two panelled doors, a moulded
-top, an upper case of two glazed doors (two panes each), five compartments of books a
-side, and a cavetto cornice, 1.6 m wide and 2.64 m high. It is part of the shell's mesh,
-its wood in the oak group with the material's fraction in a band that `ROOM_FRAG` reads as
-mahogany: darker and redder, smoother, and under the physical light a clear coat. Its
-books come from `books`, as the hall cases' do.
+A freestanding walnut bookcase stands in the corner of the stove's end wall and the
+window wall, 9.5 cm off the stove's end and its middle 6.27 m from the hall wall
+(`room_shell::glazed_case`, `glazed_case.goose`), 2.35 m high and 1.25 m wide. Its base,
+0.90 m high and 0.42 m deep, stands on a plinth cut out into bracket feet and holds two
+cock-beaded drawers with brass bails over two raised-panel doors, under a stepped ledge.
+The upper case, 0.32 m deep between fluted pilasters, has two glazed doors of one pane each
+meeting at an astragal, with long escutcheons and a key, and a frieze and cornice over
+them. Five shelves run the whole width, densely filled with sets of leather books from
+`books`. It is part of the shell's mesh, its wood in the oak group with the material's
+fraction in two bands that `ROOM_FRAG` draws as walnut (`walnut`): straight grain on the
+frame, figured cathedral veneer on the doors' fields and the drawers' fronts, each board a
+tone of its own, under a clear coat in the physical light.
 
 The panes are a material group of their own (`GROUP_CASE_GLASS`) in the window mesh, drawn
 blended before the windows' glass with a `CASE_GLASS` pipeline per tier. They reflect the
@@ -981,7 +985,8 @@ room, not the outdoors: box-projected from the reflection map under the physical
 otherwise the room box's surface the ray meets lit by the room's light. A reflected ray that
 reaches a window sees the view out through its bars. Each pane is tilted a little and
 waves a little, so the reflection breaks pane by pane. The sun's shade on and in the case is
-analytic (`case_shade`), and the corners' map shades the floor and the walls round it. The
+analytic (`case_shade`), its numbers checked against the model by
+`test/model3d/glazed.goose`, and the corners' map shades the floor and the walls round it. The
 light tuner's `--glazed-case off` leaves it out.
 
 ### The chairs at the games table

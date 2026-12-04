@@ -199,6 +199,16 @@ pieces; the design boards still set the layout, glass, and controls.
   The games table's base (`mesh::table_base`, task 107): its top 0.95 m across; shots by
   `build/games-table-build/shots.sh EXE TAG` (`build/notes/games-table-build/`), the
   base's close-up `--plan-eye 5.75,4.75,0.62 --plan-at 4.5,5.8,0.36 --fov 42`.
+  The glazed case (task 139, in the window corner, middle at y 6.27): its front `--plan-eye
+  3.6,6.0,1.45 --plan-at 0.0,6.2,1.3 --fov 50`, the close-up's view (816 × 1088)
+  `--plan-eye 3.2,6.1,1.3 --plan-at 0,6.27,1.25 --fov 48`, its base `--plan-eye
+  1.2,5.9,0.95 --plan-at 0.0,6.2,0.6 --fov 40`, a lower door's field `--plan-eye
+  1.0,6.0,0.55 --plan-at 0.0,6.0,0.42 --fov 40`; library-autumn-02's view (1536 × 1024)
+  `--plan-eye 7.0,3.6,1.3 --plan-at 0,5.0,1.45 --fov 62`, style-01's `--plan-eye
+  6.5,1.0,0.95 --plan-at 0,5.2,0.95 --fov 46`. Measure its wood against the close-up's
+  shaded lower door (crop 640,1060–820,1260 of `ref/closeup.png` in
+  `build/notes/glazed-case-2/`): mean sRGB and the luminance's spread over its mean.
+  In zsh a loop's `set -- $v` doesn't split words: write shot loops for bash.
   The shell's own light (task 107's light round): `--shell-sun X,Y` (penumbra's widening,
   the sun on the room over the board's), `--baked SKY,BOUNCE,HARMONICS,SHADE` (the probes'
   two sources and what the room keeps of the old ambient; `0,0,1,1` the old light),
@@ -481,6 +491,9 @@ caught twice (the cornice, the cap's nose).
   The 2D board stays simple; rich materials and lighting belong to the 3D board.
 - Visible wood grain, and any regular stripe in it (sines), which bands when the board
   is seen from afar: the close-up's grain is smooth, irregular, and barely there.
+- Another wood made by retinting the panelling's oak (task 138's mahogany case): it kept
+  the oak's ray fleck and its ring scale and read as a toy. A wood of its own grain, as
+  the walnut's `walnut` in `ROOM_FRAG` (task 139), with the rings' scale to the piece's.
 - On the 3D board, grain as noise drawn out along it read as soft streaks beside the 3D
   reference; growth rings from a pith axis per piece, with pores, read as wood and don't
   band from afar. Crop the frame's front and a square of each at 300% beside the
