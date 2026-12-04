@@ -1207,7 +1207,12 @@ let ROOM_FRAG = """
         }
         float half_w = shell_niche.x;
         float deep = dot(p.xz, nw) - shell.y;
-        niche_ref = max(room_irradiance(lp, in_room), lace_back.rgb * 0.25);
+        // Hardware inside the sunlit window cavity (outer casement, deep > 0.38 m) sits in the
+        // bright cavity probe volume, but its room-facing side still reflects the dim room
+        // through the inner glass (as in Cycles). Anchor niche_ref on the room side of the inner
+        // glass so outer brass keeps readable antique gold/bronze contrast against white paint.
+        vec3 lp_room = vec3(lp.x, lp.y, max(lp.z, room_box.z - 0.35 * metre));
+        niche_ref = max(room_irradiance(lp_room, in_room), lace_back.rgb * 0.25);
         if (shell.x < 0.5 || deep <= 0.0 || abs(along - mid) >= half_w * metre) {
             niche_ref = irr;
             vec3 room_c = refl_seen(p, dom, max(alpha, 0.10));
@@ -2545,7 +2550,9 @@ let ROOM_FRAG = """
         float tone = (piece - 0.1 * along) / 0.099;
         float fw_u = fwidth(v_uv.x);
         float fw_v = fwidth(v_uv.y);
-        float joint = line_cover(v_uv.x, 0.00018, fw_u);
+        bool wide_seam = v_uv.x < -0.5;
+        float j_dist = wide_seam ? (-v_uv.x - 1.0) : v_uv.x;
+        float joint = line_cover(j_dist, wide_seam ? 0.0014 : 0.00018, fw_u);
         // The doors' panels and architraves step by a few mm, under the screen's occlusion's
         // half-size texel, so its lines crawl along them as the eye moves: off within 2 cm of
         // a recess (all of a panel's ring), back by 4.5; the ring's own occlusion and the dirt
@@ -2577,18 +2584,20 @@ let ROOM_FRAG = """
         // Subtle hand-planed board waviness on the horizontal timber sill top so satin window
         // reflections undulate gently across the painted board as well as the brush grooves.
         slope += (broad.xy * 255.0 - 128.0) / 127.0 * (RELIEF_SLOPE * 0.42 * sill_top * strength);
-        // Subtle normal step along rail/stile joints so seams catch grazing light instead
-        // of reading only as flat painted lines.
+        // Subtle normal step along rail/stile joints and flush meeting seams so seams catch
+        // light up close without sparkling at grazing angles or dashing from afar.
         vec3 j_dx = dFdx(p);
         vec3 j_dy = dFdy(p);
         float j_gx = dFdx(v_uv.x);
         float j_gy = dFdy(v_uv.x);
-        vec3 j_grad = (cross(j_dy, ng) * j_gx + cross(ng, j_dx) * j_gy) * sign(dot(ng, cross(j_dx, j_dy)));
+        vec3 j_grad = (cross(j_dy, ng) * j_gx + cross(ng, j_dx) * j_gy) * sign(dot(ng, cross(j_dx, j_dy)))
+                    * (wide_seam ? -1.0 : 1.0);
         float j_len = length(j_grad);
-        vec3 j_tilt = (j_len > 1e-7 && joint > 0.01) ? (j_grad / j_len) * (0.35 * joint) : vec3(0.0);
+        float j_tilt_k = wide_seam ? 0.18 * (1.0 - smoothstep(0.0008, 0.0035, fw_u)) : 0.35;
+        vec3 j_tilt = (j_len > 1e-7 && joint > 0.01) ? (j_grad / j_len) * (j_tilt_k * joint) : vec3(0.0);
         // Very sparse, sharp-edged micro-wear/chips along moulding quirks, mitres, window trim
         // edges and the sill's front rounded arris (< 1% area), with a slight paint-edge tilt.
-        float near_edge = max(max(1.0 - smoothstep(0.0, 0.0028 + fw_v, v_uv.y), 1.0 - smoothstep(0.0, 0.0025 + fw_u, v_uv.x)), sill_arris);
+        float near_edge = max(max(1.0 - smoothstep(0.0, 0.0028 + fw_v, v_uv.y), 1.0 - smoothstep(0.0, 0.0025 + fw_u, j_dist)), sill_arris);
         float wear_noise = relief.z * relief.z * (0.35 + 0.65 * broad.z);
         float wear_vis = 1.0 - smoothstep(0.0022, 0.008, max(fw_u, fw_v));
         float micro_wear = smoothstep(0.52, 0.58, wear_noise) * near_edge * wear_vis * 0.72;
@@ -2610,7 +2619,7 @@ let ROOM_FRAG = """
         albedo = srgb(paint.rgb) * (1.0 + 0.025 * (tone - 0.5) + tone_mottle);
         albedo = mix(albedo, albedo * vec3(0.68, 0.56, 0.42), micro_wear);
         albedo *= 1.0 - 0.68 * dirt * (vec3(1.0) - vec3(0.68, 0.62, 0.52));
-        albedo *= 1.0 - 0.48 * joint;
+        albedo *= 1.0 - (wide_seam ? 0.72 : 0.48) * joint;
         // Satin timber sill top (level_face, !on_window) reflects the bright window softly
         // (rough ~0.23 ± 0.12 across brush bands and local polish), matching the sill spec.
         rough = mix(paint_quiet.x, paint_quiet.y, on_window) - 0.13 * sill_top - 0.03 * sill_arris

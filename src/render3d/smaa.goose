@@ -113,8 +113,36 @@ let EDGES_FRAG = """
     layout(location = 3) in vec4 v_o2;
     layout(location = 0) out vec4 result;
     void main() {
-        vec4 offset[3] = vec4[3](v_o0, v_o1, v_o2);
-        result = vec4(SMAALumaEdgeDetectionPS(v_uv, offset, 0), 0.0, 0.0);
+        // Color edge detection with a dark-end adaptive threshold so dark-on-dark geometric
+        // silhouettes (e.g. shadow under the window sill bullnose against dark oak wainscot)
+        // are smoothed without lowering the midtone/bright threshold on interior textures.
+        vec3 c = SMAASamplePoint(colorTex, v_uv).rgb;
+        vec3 c_left = SMAASamplePoint(colorTex, v_o0.xy).rgb;
+        vec3 c_top = SMAASamplePoint(colorTex, v_o0.zw).rgb;
+        vec3 lw = vec3(0.2126, 0.7152, 0.0722);
+        float lc = dot(c, lw);
+        vec2 thr = mix(vec2(0.042), vec2(SMAA_THRESHOLD),
+                       smoothstep(vec2(0.04), vec2(0.22), vec2(max(lc, dot(c_left, lw)), max(lc, dot(c_top, lw)))));
+        vec3 t = abs(c - c_left);
+        vec4 delta;
+        delta.x = max(max(t.r, t.g), t.b);
+        t = abs(c - c_top);
+        delta.y = max(max(t.r, t.g), t.b);
+        vec2 edges = step(thr, delta.xy);
+        if (dot(edges, vec2(1.0, 1.0)) == 0.0) discard;
+        t = abs(c - SMAASamplePoint(colorTex, v_o1.xy).rgb);
+        delta.z = max(max(t.r, t.g), t.b);
+        t = abs(c - SMAASamplePoint(colorTex, v_o1.zw).rgb);
+        delta.w = max(max(t.r, t.g), t.b);
+        vec2 max_delta = max(delta.xy, delta.zw);
+        t = abs(c - SMAASamplePoint(colorTex, v_o2.xy).rgb);
+        delta.z = max(max(t.r, t.g), t.b);
+        t = abs(c - SMAASamplePoint(colorTex, v_o2.zw).rgb);
+        delta.w = max(max(t.r, t.g), t.b);
+        max_delta = max(max_delta, delta.zw);
+        float final_delta = max(max_delta.x, max_delta.y);
+        edges *= step(final_delta, SMAA_LOCAL_CONTRAST_ADAPTATION_FACTOR * delta.xy);
+        result = vec4(edges, 0.0, 0.0);
     }
     """;
 

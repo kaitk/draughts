@@ -862,16 +862,12 @@ fn door(verts: mesh::Vertex[>..]&, indices: u32[>..]&, wb: surfaces::Builder, o:
     let rows: float2[3] = [float2 { 0.25, 0.85 }, float2 { 0.99, 2.07 }, float2 { 2.18, 2.58 }];
     let y0 = 0.02 + j;
     let y1 = h - j;
-    // Rebated meeting-stile backing right behind the center joint so the 3 mm gap reads as a
-    // crisp painted shadow rebate rather than a 40 mm pitch-black chasm that dashes from afar.
-    let rebate = -(DOOR_FACE + 0.004);
-    quad_m(verts, indices, b, [float3 { -j, y0, rebate }, float3 { j, y0, rebate }, float3 { j, y1, rebate }, float3 { -j, y1, rebate }],
-           paint, float3 { 0.0, 0.0, 1.0 }, 0.72);
-    let spans: float2[2] = [float2 { -w + j, -0.5 * j }, float2 { 0.5 * j, w - j }];
-    for x in spans {
-        painted_quiet(verts, indices, lb, x.x * k, x.y * k, y0, y1, 0.12, rows[..], DOOR_LEAF, EDGES, LEFT | RIGHT | TOP, false,
-                      0.6, true, seed);
-    }
+    // The two leaves meet flush at x = 0 with a screen-space-filtered meeting seam in ROOM_PAINT
+    // (no 3 mm physical slit or meeting-stile fillet that aliases into bright/dark vertical dashes).
+    painted_quiet(verts, indices, lb, (-w + j) * k, 0.0, y0, y1, 0.12, rows[..], DOOR_LEAF, LEFT | BOTTOM | TOP, LEFT | TOP,
+                  false, 0.6, true, seed, RIGHT);
+    painted_quiet(verts, indices, lb, 0.0, (w - j) * k, y0, y1, 0.12, rows[..], DOOR_LEAF, RIGHT | BOTTOM | TOP, RIGHT | TOP,
+                  false, 0.6, true, seed, LEFT);
     // The hinges on the outer jambs, the lever and its escutcheon on the right leaf.
     for sx in SIDES {
         for y in DOOR_HINGES {

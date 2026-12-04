@@ -52,10 +52,10 @@ let BOX_BAR_LOWER: f32 = 0.032;
 // The rounded step from a member's face down to the glass round every pane (its radius).
 let BOX_STEP: f32 = 0.006;
 // The active (left) leaf's cover astragal (lip) over the meeting: overlap, width on own leaf,
-// and thickness.
+// and thickness (flush at 0 so the meeting seam is screen-space filtered instead of a sub-pixel step).
 let BOX_LIP_OVER: f32 = 0.012;
 let BOX_LIP_ON:   f32 = 0.044;
-let BOX_LIP_DEEP: f32 = 0.007;
+let BOX_LIP_DEEP: f32 = 0.0;
 
 // What a member is, for the mesh: the frame's, a light's edge, a bar, the lip, the
 // lunette over the casements (the wall's, for the light only).
@@ -200,9 +200,11 @@ fn box_members(c: BoxCasement, out: Member[..MEMBERS]&) {
             out.push(member(float3 { a.x, y - hw, zb }, float3 { a.z, y + hw, gz }, PART_BAR, k));
         }
     }
-    let lo = c.lights[0];
-    let z1 = c.sash_z.x;
-    out.push(member(float3 { -BOX_LIP_OVER, lo.box.y, z1 }, float3 { BOX_LIP_ON, lo.box.w, z1 + BOX_LIP_DEEP }, PART_LIP, 0));
+    if BOX_LIP_DEEP > 0.0 {
+        let lo = c.lights[0];
+        let z1 = c.sash_z.x;
+        out.push(member(float3 { -BOX_LIP_OVER, lo.box.y, z1 }, float3 { BOX_LIP_ON, lo.box.w, z1 + BOX_LIP_DEEP }, PART_LIP, 0));
+    }
 }
 
 // A leaf's hinges' axis (x, z) and their middles' heights: Variant C cranked 3-screw
@@ -309,7 +311,8 @@ fn pane_ring(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder
                 let a = turn[k];
                 n[c] = normalize(float3 { -o.x * sin(a), -o.y * sin(a), cos(a) });
                 let dd = if k == 0 { outer_dirt } else { ring_dirt[k] };
-                uv[c] = float2 { NO_LINE, dd };
+                let meeting = stile_face && ((s == 0 && abs(cell.x) < 0.0001) || (s == 1 && abs(cell.z) < 0.0001));
+                uv[c] = float2 { if meeting { -1.0 - abs(q.x) } else { NO_LINE }, dd };
                 qa[c] = if k == 0 { outer_ao } else { ring_ao[k] };
             }
             // On a top or bottom rail's flat face (not a glazing bar), split in two halves
@@ -401,31 +404,36 @@ fn sash_perimeter_sides(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfac
                   [TOWARD_ROOM, TOWARD_ROOM, up_ch, up_ch],
                   [float2 { NO_LINE, 0.008 }, float2 { NO_LINE, 0.008 }, float2 { NO_LINE, 0.006 }, float2 { NO_LINE, 0.006 }],
                   [ao_front, ao_front, ao_mid, ao_mid], hmat);
-    // Left (-x) and Right (+x) outer stile edges.
-    let ln = float3 { -1.0, 0.0, 0.0 };
-    let ln_ch = normalize(float3 { -1.0, 0.0, 1.0 });
-    paint_quad_ao(verts, indices, b,
-                  [float3 { x0, y0, z_back }, float3 { x0, y0, zc }, float3 { x0, y1, zc }, float3 { x0, y1, z_back }],
-                  [ln, ln, ln, ln],
-                  [float2 { NO_LINE, 0.0 }, float2 { NO_LINE, 0.006 }, float2 { NO_LINE, 0.006 }, float2 { NO_LINE, 0.0 }],
-                  [ao_back, ao_mid, ao_mid, ao_back], vmat);
-    paint_quad_ao(verts, indices, b,
-                  [float3 { x0, y0, zc }, float3 { x0 + ch, y0, z_front }, float3 { x0 + ch, y1, z_front }, float3 { x0, y1, zc }],
-                  [ln_ch, TOWARD_ROOM, TOWARD_ROOM, ln_ch],
-                  [float2 { NO_LINE, 0.006 }, float2 { NO_LINE, 0.008 }, float2 { NO_LINE, 0.008 }, float2 { NO_LINE, 0.006 }],
-                  [ao_mid, ao_front, ao_front, ao_mid], vmat);
-    let rn = float3 { 1.0, 0.0, 0.0 };
-    let rn_ch = normalize(float3 { 1.0, 0.0, 1.0 });
-    paint_quad_ao(verts, indices, b,
-                  [float3 { x1, y0, zc }, float3 { x1, y0, z_back }, float3 { x1, y1, z_back }, float3 { x1, y1, zc }],
-                  [rn, rn, rn, rn],
-                  [float2 { NO_LINE, 0.006 }, float2 { NO_LINE, 0.0 }, float2 { NO_LINE, 0.0 }, float2 { NO_LINE, 0.006 }],
-                  [ao_mid, ao_back, ao_back, ao_mid], vmat);
-    paint_quad_ao(verts, indices, b,
-                  [float3 { x1 - ch, y0, z_front }, float3 { x1, y0, zc }, float3 { x1, y1, zc }, float3 { x1 - ch, y1, z_front }],
-                  [TOWARD_ROOM, rn_ch, rn_ch, TOWARD_ROOM],
-                  [float2 { NO_LINE, 0.008 }, float2 { NO_LINE, 0.006 }, float2 { NO_LINE, 0.006 }, float2 { NO_LINE, 0.008 }],
-                  [ao_front, ao_mid, ao_mid, ao_front], vmat);
+    // Left (-x) and Right (+x) outer stile edges (skip the center meeting edge at x = 0 so
+    // the two lower leaves meet flush with a screen-space-filtered seam instead of a bevel).
+    if l.leaf != 0 {
+        let ln = float3 { -1.0, 0.0, 0.0 };
+        let ln_ch = normalize(float3 { -1.0, 0.0, 1.0 });
+        paint_quad_ao(verts, indices, b,
+                      [float3 { x0, y0, z_back }, float3 { x0, y0, zc }, float3 { x0, y1, zc }, float3 { x0, y1, z_back }],
+                      [ln, ln, ln, ln],
+                      [float2 { NO_LINE, 0.0 }, float2 { NO_LINE, 0.006 }, float2 { NO_LINE, 0.006 }, float2 { NO_LINE, 0.0 }],
+                      [ao_back, ao_mid, ao_mid, ao_back], vmat);
+        paint_quad_ao(verts, indices, b,
+                      [float3 { x0, y0, zc }, float3 { x0 + ch, y0, z_front }, float3 { x0 + ch, y1, z_front }, float3 { x0, y1, zc }],
+                      [ln_ch, TOWARD_ROOM, TOWARD_ROOM, ln_ch],
+                      [float2 { NO_LINE, 0.006 }, float2 { NO_LINE, 0.008 }, float2 { NO_LINE, 0.008 }, float2 { NO_LINE, 0.006 }],
+                      [ao_mid, ao_front, ao_front, ao_mid], vmat);
+    }
+    if l.leaf != 1 {
+        let rn = float3 { 1.0, 0.0, 0.0 };
+        let rn_ch = normalize(float3 { 1.0, 0.0, 1.0 });
+        paint_quad_ao(verts, indices, b,
+                      [float3 { x1, y0, zc }, float3 { x1, y0, z_back }, float3 { x1, y1, z_back }, float3 { x1, y1, zc }],
+                      [rn, rn, rn, rn],
+                      [float2 { NO_LINE, 0.006 }, float2 { NO_LINE, 0.0 }, float2 { NO_LINE, 0.0 }, float2 { NO_LINE, 0.006 }],
+                      [ao_mid, ao_back, ao_back, ao_mid], vmat);
+        paint_quad_ao(verts, indices, b,
+                      [float3 { x1 - ch, y0, z_front }, float3 { x1, y0, zc }, float3 { x1, y1, zc }, float3 { x1 - ch, y1, z_front }],
+                      [TOWARD_ROOM, rn_ch, rn_ch, TOWARD_ROOM],
+                      [float2 { NO_LINE, 0.008 }, float2 { NO_LINE, 0.006 }, float2 { NO_LINE, 0.006 }, float2 { NO_LINE, 0.008 }],
+                      [ao_front, ao_mid, ao_mid, ao_front], vmat);
+    }
 }
 
 // Casement c's mesh into verts and indices, its glass into its own: the frame, each light's
@@ -516,12 +524,14 @@ fn box_casement_mesh(verts: mesh::Vertex[>..]&, indices: u32[>..]&, glass: mesh:
             sash_perimeter_sides(verts, indices, b, l, f.x, c.sash_z.x, tone);
         }
     }
-    // The active leaf's cover astragal (lip) over the meeting.
-    let lo = c.lights[0];
-    let lip = c.sash_z.x + BOX_LIP_DEEP;
+    // Keep seed parity with the removed proud cover astragal (now flush at x = 0 via pane_ring).
     seed++;
-    paint_box(verts, indices, b, -BOX_LIP_OVER, BOX_LIP_ON, lo.box.y, lo.box.w, c.sash_z.x - 0.002, lip,
-              Piece { round: EDGES, sides: EDGES, recess: LEFT | RIGHT, foot: 0.002, window: true, ao: 0.55, seed: seed, .. });
+    if BOX_LIP_DEEP > 0.0 {
+        let lo = c.lights[0];
+        let lip = c.sash_z.x + BOX_LIP_DEEP;
+        paint_box(verts, indices, b, -BOX_LIP_OVER, BOX_LIP_ON, lo.box.y, lo.box.w, c.sash_z.x - 0.002, lip,
+                  Piece { round: EDGES, sides: EDGES, recess: LEFT | RIGHT, foot: 0.002, window: true, ao: 0.55, seed: seed, .. });
+    }
     // Per-pane antique glass quads at each zone's glazing plane: tucked 3 mm behind the
     // putty rebate so there are no cracks, with uv mapped (0..1, 0..1) across the visible
     // putty-fillet opening and the pane's width and height (metres) packed into ao so

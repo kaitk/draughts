@@ -59,8 +59,34 @@ EdgesOut edges_vertex(uint i : SV_VertexID) {
 
 [shader("fragment")]
 float4 edges_fragment(EdgesOut v) : SV_Target0 {
-    float4 offset[3] = { v.o0, v.o1, v.o2 };
-    return float4(SMAALumaEdgeDetectionPS(v.uv, offset, smaa_texture(root.color)), 0.0, 0.0);
+    Texture2D tex = smaa_texture(root.color);
+    float3 c = SMAASamplePoint(tex, v.uv).rgb;
+    float3 c_left = SMAASamplePoint(tex, v.o0.xy).rgb;
+    float3 c_top = SMAASamplePoint(tex, v.o0.zw).rgb;
+    float3 lw = float3(0.2126, 0.7152, 0.0722);
+    float lc = dot(c, lw);
+    float2 thr = lerp(float2(0.042, 0.042), float2(SMAA_THRESHOLD, SMAA_THRESHOLD),
+                      smoothstep(float2(0.04, 0.04), float2(0.22, 0.22), float2(max(lc, dot(c_left, lw)), max(lc, dot(c_top, lw)))));
+    float3 t = abs(c - c_left);
+    float4 delta;
+    delta.x = max(max(t.r, t.g), t.b);
+    t = abs(c - c_top);
+    delta.y = max(max(t.r, t.g), t.b);
+    float2 edges = step(thr, delta.xy);
+    if (dot(edges, float2(1.0, 1.0)) == 0.0) discard;
+    t = abs(c - SMAASamplePoint(tex, v.o1.xy).rgb);
+    delta.z = max(max(t.r, t.g), t.b);
+    t = abs(c - SMAASamplePoint(tex, v.o1.zw).rgb);
+    delta.w = max(max(t.r, t.g), t.b);
+    float2 max_delta = max(delta.xy, delta.zw);
+    t = abs(c - SMAASamplePoint(tex, v.o2.xy).rgb);
+    delta.z = max(max(t.r, t.g), t.b);
+    t = abs(c - SMAASamplePoint(tex, v.o2.zw).rgb);
+    delta.w = max(max(t.r, t.g), t.b);
+    max_delta = max(max_delta, delta.zw);
+    float final_delta = max(max_delta.x, max_delta.y);
+    edges *= step(final_delta, SMAA_LOCAL_CONTRAST_ADAPTATION_FACTOR * delta.xy);
+    return float4(edges, 0.0, 0.0);
 }
 
 struct WeightsOut { float4 position : SV_Position; float2 uv : TEXCOORD0; float2 pix : TEXCOORD1; float4 o0 : TEXCOORD2; float4 o1 : TEXCOORD3; float4 o2 : TEXCOORD4; };

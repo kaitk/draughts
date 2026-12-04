@@ -1111,15 +1111,19 @@ fn meter_frame(m: Meter&, now: f64) -> bool {
 fn tenths(out: u8[..96]&, v: f64) { format(out, floor(v * 10.0 + 0.5) / 10.0); }
 
 // The counter's two lines into `a` and `b`, which the caller owns.
-fn meter_text(m: Meter&, a: u8[..96]&, b: u8[..96]&, still: bool) {
+fn meter_text(m: Meter&, a: u8[..96]&, b: u8[..96]&, still: bool, aa: const u8[:]) {
     a.clear();
     b.clear();
     if !m.measured {
         if m.idle_for > 0.0 {
             format(a, "idle: nothing drawn for ");
             tenths(a, m.idle_for);
-            a.append(" s");
-        } else { a.append("measuring"); }
+            a.append(" s, ");
+            a.append(aa);
+        } else {
+            a.append("measuring, ");
+            a.append(aa);
+        }
         return;
     }
     tenths(a, m.fps);
@@ -1127,6 +1131,8 @@ fn meter_text(m: Meter&, a: u8[..96]&, b: u8[..96]&, still: bool) {
     tenths(a, m.mean_ms);
     a.append(" ms a frame, worst ");
     tenths(a, m.worst_ms);
+    a.append(", ");
+    a.append(aa);
     b.append("in the loop ");
     tenths(b, m.loop_ms);
     b.append(if m.wait { " ms, the GPU waited for" } else { " ms, waits too; no GPU timer" });
@@ -2155,10 +2161,10 @@ fn tune<O>(r3d: O&) {
         let frame_at = gfx::time();
         let still = pattern == 0 || render3d::wind_kind == rooms::WIND_STILL || room.wind.y == 0.0;
         if meter_frame(meter, frame_at) {
-            meter_text(meter, meter_a, meter_b, still);
+            meter_text(meter, meter_a, meter_b, still, r3d.aa_name(g.aa));
             if meter_for > 0.0 || touch { print("light_tune: ", meter_a[..], "; ", meter_b[..]); }
         } else if !meter.measured {
-            meter_text(meter, meter_a, meter_b, still);
+            meter_text(meter, meter_a, meter_b, still, r3d.aa_name(g.aa));
         }
         if meter_for > 0.0 && frame_at > meter_for { break; }
         let capture_frame = capturing && frames == 5;
@@ -2307,8 +2313,11 @@ fn tune<O>(r3d: O&) {
             }
             if gfx::key_pressed("M") { upscale = 1 - upscale; }
             if gfx::key_pressed("X") { render3d::hdr_allowed = !render3d::hdr_allowed; }
-            if gfx::key_pressed("2") { r3d.set_aa(g, r3d.aa_next(g.aa)); }
             if gfx::key_pressed("1") { render3d::depth_view = (render3d::depth_view + 1) % LENS_VIEWS.len; }
+        }
+        if gfx::key_pressed("2") {
+            r3d.set_aa(g, r3d.aa_next(g.aa));
+            meter_text(meter, meter_a, meter_b, still, r3d.aa_name(g.aa));
         }
         let flags = ui::WINDOW_BORDER | ui::WINDOW_TITLE | ui::WINDOW_MOVABLE | ui::WINDOW_SCALABLE;
         let panel_h = gfx::screen_size().y / scale - 20.0;

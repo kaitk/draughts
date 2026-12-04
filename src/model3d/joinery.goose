@@ -82,6 +82,7 @@ struct Piece {
     round:     i64  = 0,
     sides:     i64  = 0,
     joints:    i64  = 0,
+    seam:      i64  = 0,
     recess:    i64  = 0,
     foot:      f32  = 0.0,
     along:     bool = false,
@@ -170,7 +171,16 @@ fn paint_box(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder
             q = [float3 { fx0, ya, z1 }, float3 { fx1, ya, z1 }, float3 { fx1, yb, z1 }, float3 { fx0, yb, z1 }];
         }
         var uv: float2[4] = [float2_0; 4];
-        for i in 4 { uv[i] = float2 { joint_at(if p.along { q[i].x } else { q[i].y }, a0, a1, lo, hi), NO_LINE }; }
+        let seam_l = !p.along && (p.seam & LEFT) != 0;
+        let seam_r = !p.along && (p.seam & RIGHT) != 0;
+        for i in 4 {
+            let j_uv = if seam_l || seam_r {
+                -1.0 - joint_at(q[i].x, fx0, fx1, seam_l, seam_r)
+            } else {
+                joint_at(if p.along { q[i].x } else { q[i].y }, a0, a1, lo, hi)
+            };
+            uv[i] = float2 { j_uv, NO_LINE };
+        }
         paint_quad(verts, indices, b, q, nfs, uv, 1.0, mat);
     }
     // The fillets: from the front's edge (front normal) to the side's (its normal), each in
@@ -433,7 +443,7 @@ fn paint_panel(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Build
 // rails' ends meeting the stiles at a joint; the screen's occlusion on it with `screen_ao`.
 fn painted_quiet(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, x0: f32, x1: f32, y0: f32, y1: f32,
                  stile: f32, rows: float2[], depth: f32, round: i64, sides: i64, window: bool, ao: f32, screen_ao: bool,
-                 seed: i64&) {
+                 seed: i64&, seam: i64 = 0) {
     let k = m();
     let a0 = x0 / k;
     let a1 = x1 / k;
@@ -442,10 +452,10 @@ fn painted_quiet(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Bui
     let ends = BOTTOM | TOP;
     seed++;
     paint_box(verts, indices, b, a0, a0 + stile, y0, y1, z0, z1,
-              Piece { round: round & (LEFT | ends), sides: sides & (LEFT | ends), window: window, ao: ao, seed: seed, screen_ao: screen_ao, .. });
+              Piece { round: round & (LEFT | ends), sides: sides & (LEFT | ends), seam: seam & LEFT, window: window, ao: ao, seed: seed, screen_ao: screen_ao, .. });
     seed++;
     paint_box(verts, indices, b, a1 - stile, a1, y0, y1, z0, z1,
-              Piece { round: round & (RIGHT | ends), sides: sides & (RIGHT | ends), window: window, ao: ao, seed: seed, screen_ao: screen_ao, .. });
+              Piece { round: round & (RIGHT | ends), sides: sides & (RIGHT | ends), seam: seam & RIGHT, window: window, ao: ao, seed: seed, screen_ao: screen_ao, .. });
     var below = y0;
     for r, i in rows {
         seed++;
