@@ -28,7 +28,7 @@ again from first principles rather than a school added beside the rest.
 | # | Subtask | Status |
 | --- | --- | --- |
 | 01 | [The concept](01-concept.md) | done |
-| 02 | [The prototype](02-prototype.md) | todo |
+| 02 | [The prototype](02-prototype.md) | in-progress |
 | 03 | [The code review](03-code-review.md) | todo, after 02 |
 | 04 | [The first mini-games](04-first-minigames.md) | todo, after 03 |
 | 05 | [Learn](05-learn.md) | todo, after 03 |
@@ -79,9 +79,16 @@ concept:
 15. **Order of work**: concept, prototype, a code review, then the build, each round in
     a session or agent of its own.
 
-Open, for the prototype: Puzzles' More (another set after the day's) and Again (the ones
-missed), which the user doubts; where the puzzle rating shows; the names in English and
-Estonian.
+On the prototype's takes (2026-12-05):
+
+16. **No More**: Today's set stays as it is, with no further set after it; the moon still
+    ends the day. A theme's Practice is the way to play on at the player's level.
+17. **Again, not now**: replaying the library puzzles missed is a possible later idea,
+    not part of this task.
+18. **The rating shows beside the Puzzles title**, on the library and a theme's page;
+    still not on the puzzle screen.
+
+Open: the names in English and Estonian (the prototype's last step).
 
 ## Acceptance criteria
 

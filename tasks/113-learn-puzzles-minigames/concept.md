@@ -1,10 +1,10 @@
 # 113: Learn, Puzzles, and Mini-games, the concept
 
-Status: signed off with the user's answers (2026-12-05, second round), save Puzzles' More
-and Again, which the prototype decides. No UI: what each place holds, how a player finds
-it, and what to build first and next. The sources are in [research.md](research.md), the
-decisions in [README.md](README.md). [concept.html](concept.html) is this page with
-pictures.
+Status: signed off with the user's answers (2026-12-05, second round); the prototype
+settled More, Again and the rating's place the same day. No UI: what each place holds,
+how a player finds it, and what to build first and next. The sources are in
+[research.md](research.md), the decisions in [README.md](README.md).
+[concept.html](concept.html) is this page with pictures.
 
 ## In short
 
@@ -15,8 +15,8 @@ Three places beside a game, each with a door on home, none a path anyone must ta
   walks and captures for the youngest, found in the list.
 - **Puzzles** keeps Today at its centre, open from the start, and every theme open with
   its course levels and a practice at the player's level. The course's themes grow along
-  the KNDB line (the Dutch federation's youth course). Whether a player can also go on
-  after the day's set (More) and replay the ones missed (Again) is for the prototype.
+  the KNDB line (the Dutch federation's youth course). No further set after the day's
+  (More), and replaying the ones missed (Again) is a later idea (2026-12-05).
 - **Mini-games** are a door of their own: games with one changed rule, each played
   against a friend or the computer, from either side where the sides differ. The first
   set: First to the crown, King's chase, Give-away, and Fewer men (one or two rows each).
@@ -182,23 +182,22 @@ its puzzles behind its daily one. In this order:
    unrated) and, under them, **Practice**: puzzles of that theme from the library at the
    player's rating, one after another, as lichess's themes run its feed.
 
-**Open, for the prototype to decide** (the user is unsure of both):
+**Decided on the prototype** (2026-12-05):
 
-- **More**: once the day's set is solved, another set by the same pick, as many times as
-  wanted; it would replace "the moon ends the day" (2026-11-14). The others don't do it
-  this way: lichess's and chess.com's daily puzzle is one for everyone, and their "more"
-  is a rated feed open at any time, not a set after the daily. The nearest in ours is a
-  theme's Practice, or a mixed Practice of all themes, lichess's default feed.
-- **Again**: the library puzzles whose first try won fewer than three stars, played again
-  unrated. lichess keeps this in its dashboard (a replay of the ones missed) and
-  chess.com in Custom Puzzles (failed only), both a step away from the main screen, not
-  a row of their own.
+- **No More**: once the day's set is solved, no further set by the same pick; the moon
+  still ends the day (2026-11-14). The others don't do it either: lichess's and
+  chess.com's daily puzzle is one for everyone, and their "more" is a rated feed open at
+  any time, which in ours is a theme's Practice.
+- **Again, later**: the library puzzles whose first try won fewer than three stars,
+  played again unrated, is a possible later idea. lichess keeps this in its dashboard (a
+  replay of the ones missed) and chess.com in Custom Puzzles (failed only), both a step
+  away from the main screen, not a row of their own.
 
 **The rating** stays Elo's, per player and draughts, moved by a library puzzle's first
 try wherever it is played, Today or a theme's practice, as lichess's feed does
-(2026-12-05). The course and Rules in action don't move it; they seed it, as now. Where
-it shows, a number on the puzzles' head beside the draughts switch or elsewhere, is for
-the prototype; still not on the puzzle screen.
+(2026-12-05). The course and Rules in action don't move it; they seed it, as now. It
+shows beside the Puzzles title, on the library and a theme's page (2026-12-05); still
+not on the puzzle screen.
 
 **Not now**: a streak of days (rejected 2026-11-14, kept: a missed day is a loss); a
 clock (Puzzle Rush, Storm), which rewards guessing and goes against "do not require
@@ -206,7 +205,8 @@ speed"; races against other players, which need a network. **Later**: Climb, lic
 Streak without a clock, unrated: it starts a little under the player's rating and each
 puzzle solved steps up, until the first miss, the best run kept, the "play more" for
 grown-ups (Today and Practice already keep to the player's rating); and a page of the player's strong and weak
-themes, which could later suggest a theme or a mini-game (decision 4's later idea).
+themes, which could later suggest a theme or a mini-game (decision 4's later idea); and
+Again, above.
 
 **The themes grow along the KNDB line**, our own positions as now, made by
 `tools/puzzles.goose`: after Captures, Crowning, Shots, King shots and Safe move come
@@ -215,7 +215,7 @@ diagonal; `06-endgame`), the named shots (Sijbrands), and Opening traps. Russian
 Brazilian take the same themes where their rules allow, their Endgame with three kings
 against one. Shots may take the `05-tactics` icon in place of its target.
 
-**Supply.** Practice (and More, if kept) drains the library faster. International's has 3,664
+**Supply.** Practice drains the library faster. International's has 3,664
 puzzles, 293 rated 1,500 or more; Russian's 2,341, 44 of them; Brazilian's 2,110, 68.
 Russian's and Brazilian's libraries hold only Captures, Crowning and Shots. A strong
 grown-up who practises a lot runs out at the top in days on 8×8, so the pick steps down when a
@@ -226,9 +226,9 @@ Set against the references:
 | | lidraughts | lichess | chess.com | Draughts, proposed |
 | --- | --- | --- | --- | --- |
 | Daily | One for all, by votes | One for all | One for all, five hearts | A few, at the player's rating |
-| More at your level | Rated feed | Rated feed, difficulty offset | Rated, 3 a day free | A theme's practice; More sets, open |
+| More at your level | Rated feed | Rated feed, difficulty offset | Rated, 3 a day free | A theme's practice |
 | Themes | None | Many, each a feed | Custom, unrated | Course levels and a rated practice |
-| Missed again | No | Dashboard's replay | Custom, failed only | Again, open |
+| Missed again | No | Dashboard's replay | Custom, failed only | No; Again later |
 | Timed or races | None | Storm, Streak, Racer | Rush, Battle | None now; Climb later, untimed |
 | Which games | International, Frisian, Russian | chess | chess | International, Brazilian, Russian |
 
@@ -430,5 +430,6 @@ Decided by the user (2026-12-05):
 7. Mini-games against a friend or the computer, New game's opponents (replacing "the
    computer only", the same day).
 
-Still open, for the prototype: More and Again in Puzzles, where the rating shows, and the
-names of everything in English and Estonian.
+Decided on the prototype (2026-12-05): no More after the day's set, Again a later idea,
+and the rating beside the Puzzles title. Still open: the names of everything in English
+and Estonian.
