@@ -127,11 +127,16 @@ tell an agreed draw from a game going on.
   44 plies. Rejected: drawing white's pieces dark in this game alone, which would leave
   the rules saying white for the hounds and every name and test reading the other way.
 - **Catch the king's starts**: three white kings on a1, c1 and e1 against a black king on
-  f8 on 8×8, four on 47 to 50 against one on 23 on 10×10, white first. The draughts' own
-  draw counts end it, so the kings must catch the lone king within them. Checked before
-  the game says so: on 8×8 the solved table ([ai](ai.md)) wins from the start in 21
-  plies, 11 of the kings' moves, inside the 15-move count; on 10×10 a deep search proves
-  a win in 9 plies (`test/ai/catch`).
+  f8 on 8×8, three on 47 to 49 against one on 23, on the long diagonal, on 10×10, white
+  first. The draughts' own draw counts end it, so the kings must catch the lone king
+  within them. On 8×8 the solved table ([ai](ai.md)) wins from the start in 21 plies, 11
+  of the kings' moves, inside the 15-move count (`test/ai/catch`). On 10×10 the start is
+  a draw with the lone king's best play, staying on the diagonal: the kings win only
+  when it leaves (the user, 2026-12-05). It replaces four kings on 47 to 50, a win in 9
+  plies that every level from about skill 30 found, so the lone king held against none
+  above easy's start; the kings' side is now won against easy's lone king only.
+  Rejected: hard's kings no stronger than easy's top there, which would make hard not
+  hard; offering only the kings' side on 10×10.
 - **Two ahead's starts**: five white men against three black (8×8: a1, c1, e1, g1, h2
   against b6, d6, f6; 10×10: 46 to 50 against 17, 18, 19), white first. White wins by
   taking everything or leaving black no move; black wins by making a king, the side

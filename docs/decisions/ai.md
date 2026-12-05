@@ -201,6 +201,7 @@ nothing, so a loss could be dodged and never reached the rating.
     and top ([task 113's 07](../../tasks/113-learn-puzzles-minigames/07-next-minigames.md#every-level-beatable-2026-12-05)).
   Rejected: a slip rate, a new mechanism where the levels' skill already sets the depth
   and the choice among moves; a per-game evaluation tuned by hand; the cap for every
-  game's own level, where nothing asked for it. Not met: Catch the king on 10×10 as the
-  lone king, whose start every level from about 30 wins by search alone; it needs hard
-  no stronger than easy's top there, or another start, and is the user's call.
+  game's own level, where nothing asked for it. Catch the king on 10×10 as the lone
+  king, whose four kings' start every level from about 30 won by search alone, got a
+  drawn start instead ([rules](rules.md)): the lone king holds against hard, and hard's
+  kings beat easy's lone king only.

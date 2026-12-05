@@ -202,13 +202,14 @@ fn hare_row(base: u8) -> Variant {
     return v;
 }
 
-// Catch the king's start (test/ai/catch checks each is a win within the draughts'
-// count): white's kings against black's lone king, on 10×10 four (three can't win there)
-// against the king on the long diagonal, on 8×8 three, holding the main road, which win
-// by Petrov's triangle within the 15 moves.
+// Catch the king's start (test/ai/catch): white's kings against black's lone king. On
+// 8×8 three, holding the main road, which win by Petrov's triangle within the 15 moves.
+// On 10×10 three against the king on the long diagonal, a draw with the lone king's best
+// play that it holds by staying on it (the user, 2026-12-05, replacing four kings, a win
+// in 9 plies that every level found, so the lone king held at none).
 fn catch_start(v: Variant&) -> u64[2] {
     guard v.size == 10 else { return [squares_at(v, [0, 2, 4], [0, 0, 0]), squares_at(v, [5], [7])]; }
-    return [squares_at(v, [2, 4, 6, 8], [0, 0, 0, 0]), squares_at(v, [5], [5])];
+    return [squares_at(v, [2, 4, 6], [0, 0, 0]), squares_at(v, [5], [5])];
 }
 
 // Two ahead's start (tuned by play: test/ai/two_ahead): white's five men at home against

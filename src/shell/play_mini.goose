@@ -56,7 +56,7 @@ fn play_mini(sh: Shell&, now: f64) {
 fn mini_events(sh: Shell&, ev: game::Event, now: f64) -> bool {
     let gm .= sh.game;
     let p .= sh.prefs;
-    if ev.ended_for_history { mini_ended(sh, ev.winner); }
+    if ev.ended_for_history { mini_ended(sh, game::mini_winner(gm, ev.winner)); }
     if ev.restarted && gm.computer >= 0 {
         gm.skill = ai::mini_skill(p.skill[clamp(gm.level, game::EASY, game::HARD)], gm.b.variant);
         gm.number = p.games;

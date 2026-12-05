@@ -633,7 +633,8 @@ words, the way back (Mini-games, or Learn where the setup was opened from there,
 `Game.mini_back`) and Play again, and against the computer a row under them playing the
 other side, its piece beside its word ("Play the king", "Play the hare", "Play black"). Once it has
 ended, undo move is dimmed and takes no tap. The way out goes back where the setup was
-opened from. Give-away shows no draw's count: the side the lone king's count names as
+opened from. In Catch the king a draw is the lone king held out, its win on the card
+and in its best (`game::mini_winner`). Give-away shows no draw's count: the side the lone king's count names as
 the one to win is the one losing it. Where
 the sides differ, the panel and the card name them as the setup does ("The hare's turn",
 "The hounds win") and show a side's piece as it is on the board, a king crowned and a

@@ -160,9 +160,16 @@ fn mini_title(gm: Game&, won: i64, out: u8[..64]&) {
 // under them, its piece beside its word. Returns panel::RESTART, panel::BACK, OTHER_SIDE,
 // or panel::NOTHING.
 let OTHER_SIDE = 9;
+
+// Who met their goal, from the game's winner `won` (-1 a draw): in Catch the king a draw
+// is the lone king held out, its goal, so its win on the end card and in its best (the
+// user, 2026-12-05).
+fn mini_winner(gm: Game&, won: i64) -> i64 { if won < 0 && gm.mini == MINI_CATCH { rules::BLACK } else { won } }
+
 let CARD_ICON = 28.0;       // dp across the end's tiles' icons and the other side's piece
 fn mini_card(gm: Game&, g: gui::Gui&, pl: panel::Layout, won: i64, now: f64, ui_pieces: board::Overlay&) -> i64 {
     let at = if won >= 0 { moment(gm, now) - CARD_AT } else { now - gm.drawn_at - DRAW_CARD };
+    let met = mini_winner(gm, won);
     guard at >= 0.0 else { return panel::NOTHING; }
     let l = pl.board;
     let u = l.scale;
@@ -172,7 +179,7 @@ fn mini_card(gm: Game&, g: gui::Gui&, pl: panel::Layout, won: i64, now: f64, ui_
     let line = small.ascent - small.descent;
     let other = gm.computer >= 0;
     var title: u8[..64] = [];
-    mini_title(gm, won, title);
+    mini_title(gm, met, title);
     let said = gm.mini_line.len > 0;
     let pieces = l.board.z >= 540.0 * u;
     let spot_h: f32 = if pieces { (104.0 + 28.0 - 10.0) * fit * u } else { 0.0 };
@@ -248,9 +255,9 @@ fn mini_card(gm: Game&, g: gui::Gui&, pl: panel::Layout, won: i64, now: f64, ui_
                 let cell = gui::cell(spot, rules::CHASE_MEN, 1, 2.0 * r, 2.0 * r, 12.0 * fit * u, i);
                 panel::piece(ui_pieces, cell, r, rules::WHITE, 0, if i < men { a } else { 0.3 * a }, 0.0);
             }
-        } else if won >= 0 {
-            let look = if sides_differ(gm.mini) { side_look(gm.mini, won) } else { gm.b.king_look };
-            panel::piece(ui_pieces, spot, 44.0 * fit * u, won, look, a, a);
+        } else if met >= 0 {
+            let look = if sides_differ(gm.mini) { side_look(gm.mini, met) } else { gm.b.king_look };
+            panel::piece(ui_pieces, spot, 44.0 * fit * u, met, look, a, a);
         } else {
             panel::pair(ui_pieces, spot, 44.0 * fit * u, 4.0 * fit * u, a, [side_look(gm.mini, 0), side_look(gm.mini, 1)]);
         }

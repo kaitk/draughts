@@ -136,7 +136,7 @@ On the mini-games' levels (the user, 2026-12-05):
     8×8 at 65), and a level reads a solved table only for ends within its sight past its
     search ([ai decisions](../../docs/decisions/ai.md#mini-games-2026-12-05-task-113),
     the numbers in [07](07-next-minigames.md#every-level-beatable-2026-12-05)). Catch the
-    king on 10×10 as the lone king is not yet beatable at medium or hard.
+    king on 10×10 as the lone king was not beatable at medium or hard until 30.
 
 On the testers' round (the user, 2026-12-05):
 
@@ -147,7 +147,14 @@ On the testers' round (the user, 2026-12-05):
 28. **A mini-game's back goes where its setup was opened from**: from First steps' or
     How to play's end, Learn; from the mini-games' list, the list
     ([rendering decisions](../../docs/decisions/rendering.md)).
-29. **No count in Give-away**: its panel shows none of the draw's counts.
+29. **No count in Give-away**: its panel shows none of the draw's counts. A draw there
+    comes unannounced, and stays so: a side can always give its pieces to a king.
+30. **Catch the king on 10×10 starts drawn**: three kings on 47 to 49 against the lone
+    king on 23, on the long diagonal, replacing four kings (decision 26's gap). The lone
+    king holds against every level; the kings win against easy's lone king only
+    ([rules decisions](../../docs/decisions/rules.md)).
+31. **The lone king holding out is its win**, on the end card and in its best
+    ([rendering decisions](../../docs/decisions/rendering.md)).
 
 ## Acceptance criteria
 

@@ -564,7 +564,14 @@ Task 074 (2026-11-11) and 078 (2026-11-13):
   Checked against the rest: Race to king ends at the first king, so no count can start;
   King's chase and Hare and hounds run none; in Catch the king the lone king's count is
   the goal itself; Fewer men, Mini draughts and Two ahead are games whose counts mean
-  what they say.
+  what they say. A draw in Give-away comes unannounced, kept so (the user, 2026-12-05):
+  a side that wants to lose can always give its pieces to a king, so the draw only
+  meets one trying to win.
+- Catch the king's lone king holding out is its win (the user, 2026-12-05): a draw in
+  that game is the lone king's goal met, so the end card says won (with a friend, "The
+  lone king wins") and the best keeps the level beaten (`game::mini_winner`). It replaces
+  bests keeping wins only, under which the lone king's side said "Not won yet" whatever
+  it held. Every other mini-game's draw still keeps nothing.
 - King's chase's "new best" only above 0 (2026-12-05): a first result of none taken or
   home said "New best: 0 of 4!"; it now says the best as it stands.
 - The testers' layout faults (2026-12-05): a mini-game's setup fits its groups, play
@@ -594,8 +601,8 @@ Task 074 (2026-11-11) and 078 (2026-11-13):
   mini-games' list: the list's games don't all depend on the draughts, and a switch over
   Hare and hounds said otherwise. The setup offers the draughts beside whom to play and
   the side for each game whose board or rules depend on them: Race to king, King's chase,
-  Give-away, Fewer men and Two ahead (the board), and Catch the king (four kings on
-  10×10, three on 8×8). Hare and hounds is the same game in every draughts, 8×8 with no
+  Give-away, Fewer men and Two ahead (the board), and Catch the king (three kings in
+  both, their places and the counts differing). Hare and hounds is the same game in every draughts, 8×8 with no
   captures, and shows none. Mini draughts plays Russian's rules only (the user, the same
   day, replacing a choice of three that played Russian's 6×6 and the others' alike), so
   it shows none either and its list's best is its Russian best (`game::Mini.base`). The
