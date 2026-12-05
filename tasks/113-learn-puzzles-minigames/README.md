@@ -99,7 +99,8 @@ On the names (2026-12-05), the English chosen from [names.md](names.md)'s candid
     and Winning a won position. Fewer men says plainest what it is, and its Estonian is
     the user's own, *Vähem ridu*. Hare and hounds keeps its name and the hare icon; a
     hounds icon of its own (a howling hound's head) is a later idea. The rest of the
-    Estonian goes to another model with [names.md](names.md)'s hand-off.
+    Estonian goes to another model with [names.md](names.md)'s hand-off. The user chose the Estonian
+    from its proposals (2026-12-05): [names.md](names.md#the-estonian).
 
 On the code review (2026-12-05), [03](03-code-review.md#report)'s questions:
 

@@ -1,7 +1,7 @@
 # 113: The names
 
-Status: the English chosen (2026-12-05); the Estonian next, proposed by another model from
-Part 2. Fewer men's Estonian is already the user's own, *Vähem ridu*.
+Status: done (2026-12-05): the English chosen with the user, the Estonian the user's from
+another model's proposals ([below](#the-estonian)).
 
 The chosen names come first, then how they were weighed and the candidates (Part 1), then
 the Estonian hand-off (Part 2): what each name means, the terms in `strings/et.txt` it
@@ -35,6 +35,35 @@ to king for First to the crown (not First king wins); Fewer men kept, because it
 most clearly what it is; Hare and hounds kept for the name and its hare icon, with a
 hounds icon of its own (a howling hound's head) a later idea. The rest follow Part 1:
 Two ahead replaces Winning a won position.
+
+
+## The Estonian
+
+The user's choice (2026-12-05), from Gemini's proposals on
+[names-et-prompt.md](names-et-prompt.md):
+
+| English | Estonian |
+| --- | --- |
+| Learn | Õpi |
+| Rules in action | Reeglid mängus |
+| First steps | Alustuseks |
+| Walk | Tähejaht |
+| King walk | Tammi tee |
+| Take them all | Võta kõik |
+| Mini-games | Minimängud |
+| Race to king | Kes saab tammiks? |
+| King's chase | Põgene tammi eest |
+| Give-away | Söötmine |
+| Fewer men | Vähem ridu |
+| Hare and hounds | Jänes ja hundid |
+| Mini draughts | Minikabe |
+| Catch the king | Tammijaht |
+| Two ahead | Kahega ees |
+| Practice | Harjuta |
+| Endgame | Lõppmäng |
+
+*Õpi* moves from the theme (now *Reeglid mängus*) to home's door. Fewer men's "Rows of
+men" has no Estonian chosen yet: the build proposes one beside *Vähem ridu* for the user.
 
 ## How the names were weighed
 
