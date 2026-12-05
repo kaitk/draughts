@@ -451,9 +451,17 @@ mini.beaten = Beaten so far: {}
 mini.first_beat = First win on {}!
 mini.best_score = Your best: {} of 4
 mini.new_score = New best: {} of 4!
-# King's chase's end: the other side next.
+# The end's tiles: play again, and against the computer the other side next, King's
+# chase's by its piece, a game whose sides are alike by its color.
+mini.play_again = Play again
 mini.play_king = Play the king
 mini.play_men = Play the men
+mini.play_white = Play white
+mini.play_black = Play black
+# A friend's King's chase's end: who won, the winner's score first, or the draw.
+mini.white_wins_score = White wins, {} to {}
+mini.black_wins_score = Black wins, {} to {}
+mini.draw_score = Draw, {} to {}
 # Learn (learn.goose): home's door, lit while the player is learning, and its page's
 # title; its rows' lines, Rules in action (the puzzles' Learn theme) its second row, and
 # First steps' heading with its line.

@@ -84,14 +84,22 @@ fn goal_help(gm: Game&, h: panel::Help&) {
 }
 
 // The end's title: against the computer the player's win or loss, King's chase's score
-// from the player's side; with a friend who won, as a game's.
+// from the player's side; with a friend who won, as a game's, King's chase's with its
+// score, the winner's first (prototypes/minigame.html?view=end&friend=1).
 fn mini_title(gm: Game&, won: i64, out: u8[..64]&) {
     out.clear();
     let mine = 1 - gm.computer;
-    if gm.computer >= 0 && gm.mini == MINI_CHASE {
+    if gm.mini == MINI_CHASE {
         let men, king = chase_now(gm);
-        if mine == rules::WHITE { strings::fill_in(out, strings::MINI_MEN_HOME, [men]); }
-        else { strings::fill_in(out, strings::MINI_KING_TOOK, [king]); }
+        if gm.computer < 0 {
+            let key = if won == rules::WHITE { strings::MINI_WHITE_WINS_SCORE } else if won == rules::BLACK { strings::MINI_BLACK_WINS_SCORE }
+                      else { strings::MINI_DRAW_SCORE };
+            if won == rules::BLACK { strings::fill_in(out, key, [king, men]); } else { strings::fill_in(out, key, [men, king]); }
+        } else if mine == rules::WHITE {
+            strings::fill_in(out, strings::MINI_MEN_HOME, [men]);
+        } else {
+            strings::fill_in(out, strings::MINI_KING_TOOK, [king]);
+        }
         return;
     }
     let key = if won < 0 { strings::DRAW } else if gm.computer < 0 { if won == 0 { strings::WON_WHITE } else { strings::WON_BLACK } }
@@ -99,23 +107,25 @@ fn mini_title(gm: Game&, won: i64, out: u8[..64]&) {
     out.append(strings::get(key));
 }
 
-// The mini-game's end card, after a win as soon as celebrate's would show and after a
-// draw as draw_card's: King's chase's four men, home ones lit and taken ones faint, or the
-// winner's piece (both for a draw); the title (mini_title); the shell's line under it
-// (Game.mini_line); back to the list and play again; and in King's chase against the
-// computer the other side, a row under them. Returns panel::RESTART, panel::BACK,
-// OTHER_SIDE, or panel::NOTHING.
+// The mini-game's end card (prototypes/minigame.html?view=end), after a win as soon as
+// celebrate's would show and after a draw as draw_card's: King's chase's four men, home
+// ones lit and taken ones faint, or the winner's piece (both for a draw); the title
+// (mini_title); the shell's line under it (Game.mini_line); the mini-games and play
+// again, each its icon beside its word; and against the computer the other side, a row
+// under them, its piece beside its word. Returns panel::RESTART, panel::BACK, OTHER_SIDE,
+// or panel::NOTHING.
 let OTHER_SIDE = 9;
+let CARD_ICON = 28.0;       // dp across the end's tiles' icons and the other side's piece
 fn mini_card(gm: Game&, g: gui::Gui&, pl: panel::Layout, won: i64, now: f64, ui_pieces: board::Overlay&) -> i64 {
     let at = if won >= 0 { moment(gm, now) - CARD_AT } else { now - gm.drawn_at - DRAW_CARD };
     guard at >= 0.0 else { return panel::NOTHING; }
     let l = pl.board;
     let u = l.scale;
-    let fit, button, width = card_size(l);
+    let fit, button, narrow = card_size(l);
     let head .= g.faces[gui::LABEL];
     let small .= g.faces[gui::BODY];
     let line = small.ascent - small.descent;
-    let other = gm.computer >= 0 && sides_differ(gm.mini);
+    let other = gm.computer >= 0;
     var title: u8[..64] = [];
     mini_title(gm, won, title);
     let said = gm.mini_line.len > 0;
@@ -123,11 +133,19 @@ fn mini_card(gm: Game&, g: gui::Gui&, pl: panel::Layout, won: i64, now: f64, ui_
     let spot_h: f32 = if pieces { (104.0 + 28.0 - 10.0) * fit * u } else { 0.0 };
     let say = head.ascent - head.descent + (if said { 6.0 * u + line } else { 0.0 });
     let more = if other { (16.0 * fit + gui::tap_size()) * u } else { 0.0 };
+    // As wide as the two tiles' words need side by side, within the board.
+    let back_word = strings::get(strings::HOME_MINIGAMES);
+    let again_word = strings::get(strings::MINI_PLAY_AGAIN);
+    let gap = 20.0 * fit * u;
+    let rim = 40.0 * fit * u;
+    let tile_w = max(button * u, max(gui::labelled_width(g, CARD_ICON, back_word, gui::BODY),
+                                     gui::labelled_width(g, CARD_ICON, again_word, gui::BODY)));
+    let width = min(max(narrow, 2.0 * (tile_w + rim) + gap), l.board.z);
     let first = g.quads.len;
     let card = card_at(gm, pl, width, (80.0 + 28.0) * fit * u + spot_h + say + gui::tap_size() * u + more,
                        if gm.b.has_last { gm.b.last.to } else { -1 });
     gui::panel(g, card);
-    var c = gui::inset(card, 40.0 * fit * u);
+    var c = gui::inset(card, rim);
     var spot = float4 { 0.0, 0.0, 0.0, 0.0 };
     if pieces {
         spot = gui::cut_top(c, 104.0 * fit * u);
@@ -142,36 +160,63 @@ fn mini_card(gm: Game&, g: gui::Gui&, pl: panel::Layout, won: i64, now: f64, ui_
     }
     gui::cut_top(c, 28.0 * fit * u);
     let row = gui::cut_top(c, gui::tap_size() * u);
+    let cell_w = 0.5 * (row.z - gap);
     var ask = panel::NOTHING;
+    if gui::labelled(g, gui::CARD_IDS, gui::cell(row, 2, 1, cell_w, row.w, gap, 0), gui::BACK, CARD_ICON, back_word, gui::BODY,
+                     gui::MIDDLE) {
+        ask = panel::BACK;
+    }
+    if gui::labelled(g, gui::CARD_IDS + 1, gui::cell(row, 2, 1, cell_w, row.w, gap, 1), gui::RESTART, CARD_ICON, again_word,
+                     gui::BODY, gui::MIDDLE, gui::PRIMARY) {
+        ask = panel::RESTART;
+    }
+    // The other side's row: its piece beside its word, as the side the player takes next.
+    var next_at = float4 { 0.0, 0.0, 0.0, 0.0 };
+    let next = gm.computer;
     if other {
-        // The other side's row, its word as the side it plays next.
         gui::cut_top(c, 16.0 * fit * u);
-        let next = if gm.computer == rules::WHITE { strings::MINI_PLAY_MEN } else { strings::MINI_PLAY_KING };
-        if gui::labelled(g, gui::CARD_IDS + 4, gui::cut_top(c, gui::tap_size() * u), gui::NEXT, 28.0, strings::get(next), gui::BODY,
-                         gui::MIDDLE) {
-            ask = OTHER_SIDE;
-        }
+        let r = gui::cut_top(c, gui::tap_size() * u);
+        let word = strings::get(play_side(gm.mini, next));
+        if gui::labelled(g, gui::CARD_IDS + 4, r, gui::NO_ICON, 0.0, "", gui::BODY, gui::MIDDLE) { ask = OTHER_SIDE; }
+        let s = CARD_ICON * u;
+        let shown = gui::face_that_fits(g, gui::BODY, word, r.z - gui::labelled_width(g, CARD_ICON, "", gui::BODY));
+        var w = gui::center(r, s + gui::PAD * u + gui::text_width(g, shown, word), r.w);
+        next_at = gui::center(gui::cut_left(w, s), s, s);
+        gui::cut_left(w, gui::PAD * u);
+        gui::text(g, shown, w, word, 1.0, 0.0, gui::LEFT);
     }
     let k = ease_out(clamp(at / 0.7, 0.0, 1.0));
-    let end, drop = card_end(g, row, fit, button, u, first, k);
-    if end != panel::NOTHING { ask = end; }
-    guard pieces else { return ask; }
-    spot.y += drop;
+    let drop = card_settle(g, u, first, k);
     let a = k as f32;
     let n = ui_pieces.len;
-    if gm.mini == MINI_CHASE {
-        // The four men: those home lit, those taken faint.
-        let men, king = chase_now(gm);
-        let r = 26.0 * fit * u;
-        for i in rules::CHASE_MEN {
-            let cell = gui::cell(spot, rules::CHASE_MEN, 1, 2.0 * r, 2.0 * r, 12.0 * fit * u, i);
-            panel::piece(ui_pieces, cell, r, rules::WHITE, 0, if i < men { a } else { 0.3 * a }, 0.0);
+    if other {
+        next_at.y += drop;
+        panel::piece(ui_pieces, next_at, 0.5 * next_at.z, next, if sides_differ(gm.mini) && next == rules::BLACK { board::CROWN } else { 0 },
+                     a, 0.0);
+    }
+    if pieces {
+        spot.y += drop;
+        if gm.mini == MINI_CHASE {
+            // The four men: those home lit, those taken faint.
+            let men, king = chase_now(gm);
+            let r = 26.0 * fit * u;
+            for i in rules::CHASE_MEN {
+                let cell = gui::cell(spot, rules::CHASE_MEN, 1, 2.0 * r, 2.0 * r, 12.0 * fit * u, i);
+                panel::piece(ui_pieces, cell, r, rules::WHITE, 0, if i < men { a } else { 0.3 * a }, 0.0);
+            }
+        } else if won >= 0 {
+            panel::piece(ui_pieces, spot, 44.0 * fit * u, won, gm.b.king_look, a, a);
+        } else {
+            panel::pair(ui_pieces, spot, 44.0 * fit * u, 4.0 * fit * u, a);
         }
-    } else if won >= 0 {
-        panel::piece(ui_pieces, spot, 44.0 * fit * u, won, gm.b.king_look, a, a);
-    } else {
-        panel::pair(ui_pieces, spot, 44.0 * fit * u, 4.0 * fit * u, a);
     }
     for i in n..ui_pieces.len { ui_pieces[i].win.w = 1.0; }   // on the board, as the card is
     return ask;
+}
+
+// The words of the end's tile that plays mini-game `mini` again from `side`: King's
+// chase's by its piece, the others' by its color.
+fn play_side(mini: i64, side: i64) -> i64 {
+    guard sides_differ(mini) else { return if side == rules::WHITE { strings::MINI_PLAY_WHITE } else { strings::MINI_PLAY_BLACK }; }
+    return if side == rules::WHITE { strings::MINI_PLAY_MEN } else { strings::MINI_PLAY_KING };
 }

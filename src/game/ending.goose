@@ -175,10 +175,16 @@ fn card_end(g: gui::Gui&, row: float4, fit: f32, button: f32, u: f32, first: i64
     if gui::tile(g, gui::CARD_IDS + 1, gui::cell(row, 2, 1, button * u, gui::tap_size() * u, gap, 1), gui::RESTART, gui::PRIMARY, 22.0) {
         ask = panel::RESTART;
     }
+    return ask, card_settle(g, u, first, k);
+}
+
+// A card's quads from `first` on, faded in k of the way and still the drop it returns,
+// in pixels, below its place, on the board. Its taps are where it is at rest.
+fn card_settle(g: gui::Gui&, u: f32, first: i64, k: f64) -> f32 {
     let drop = floor((1.0 - k) * SLIDE * u + 0.5) as f32;
     gui::fade(g, first, g.quads.len, k as f32, float2 { 0.0, drop });
     gui::on_board(g, first, g.quads.len);
-    return ask, drop;
+    return drop;
 }
 
 // The win's card: the winner's crowned piece and who won over back and play again.

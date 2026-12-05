@@ -600,9 +600,12 @@ Play (`shell::play_mini`, `src/shell/play_mini.goose`) starts the game on the ga
 as a game played from a replay: the game in progress set aside (`park`), nothing saved,
 nothing in Results or the history, no rating moved. `Game.mini` names the game. The
 panel shows its goal in the hint's place (King's chase: its score so far), and there is
-no hint, lookout, draw tile or moves' marks. Its end card (`game::mini_card`) says won or
-lost and the best kept, with back to the list and play again; against the computer in
-King's chase it also offers the other side. The way out goes back to the list.
+no hint, lookout, draw tile or moves' marks. Its end card (`game::mini_card`,
+`prototypes/minigame.html?view=end`) says won or lost and the best kept (with a friend
+who won, King's chase with its score: "White wins, 3 to 1"), over two tiles with their
+words, Mini-games and Play again, and against the computer a row under them playing the
+other side, its piece beside its word ("Play the king", "Play black"). The way out goes
+back to the list.
 
 The best is kept in the player's file per game, draughts and side
 (`mini.<game>.<draughts>`): the highest level beaten, or King's chase's men of four (home

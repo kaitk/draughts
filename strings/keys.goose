@@ -321,8 +321,14 @@ let KEYS = [
     "mini.first_beat",
     "mini.best_score",
     "mini.new_score",
+    "mini.play_again",
     "mini.play_king",
     "mini.play_men",
+    "mini.play_white",
+    "mini.play_black",
+    "mini.white_wins_score",
+    "mini.black_wins_score",
+    "mini.draw_score",
     "learn.title",
     "learn.how_line",
     "learn.rules",
@@ -773,42 +779,50 @@ let MINI_BEATEN = 313;
 let MINI_FIRST_BEAT = 314;
 let MINI_BEST_SCORE = 315;
 let MINI_NEW_SCORE = 316;
-// King's chase's end: the other side next.
-let MINI_PLAY_KING = 317;
-let MINI_PLAY_MEN = 318;
+// The end's tiles: play again, and against the computer the other side next, King's
+// chase's by its piece, a game whose sides are alike by its color.
+let MINI_PLAY_AGAIN = 317;
+let MINI_PLAY_KING = 318;
+let MINI_PLAY_MEN = 319;
+let MINI_PLAY_WHITE = 320;
+let MINI_PLAY_BLACK = 321;
+// A friend's King's chase's end: who won, the winner's score first, or the draw.
+let MINI_WHITE_WINS_SCORE = 322;
+let MINI_BLACK_WINS_SCORE = 323;
+let MINI_DRAW_SCORE = 324;
 // Learn (learn.goose): home's door, lit while the player is learning, and its page's
 // title; its rows' lines, Rules in action (the puzzles' Learn theme) its second row, and
 // First steps' heading with its line.
-let LEARN_TITLE = 319;
-let LEARN_HOW_LINE = 320;
-let LEARN_RULES = 321;
-let LEARN_RULES_LINE = 322;
-let LEARN_FIRST = 323;
-let LEARN_FIRST_LINE = 324;
+let LEARN_TITLE = 325;
+let LEARN_HOW_LINE = 326;
+let LEARN_RULES = 327;
+let LEARN_RULES_LINE = 328;
+let LEARN_FIRST = 329;
+let LEARN_FIRST_LINE = 330;
 // First steps' sets (first_steps.goose), in the order walk, king walk, take them all,
 // read by offset (STEPS_WALK + 5 * set): the name, its line on Learn, the goal, the line
 // under it in the level, and what a level done says.
-let STEPS_WALK = 325;
-let STEPS_WALK_IDEA = 326;
-let STEPS_WALK_GOAL = 327;
-let STEPS_WALK_LINE = 328;
-let STEPS_WALK_WELL = 329;
-let STEPS_KING = 330;
-let STEPS_KING_IDEA = 331;
-let STEPS_KING_GOAL = 332;
-let STEPS_KING_LINE = 333;
-let STEPS_KING_WELL = 334;
-let STEPS_TAKE = 335;
-let STEPS_TAKE_IDEA = 336;
-let STEPS_TAKE_GOAL = 337;
-let STEPS_TAKE_LINE = 338;
-let STEPS_TAKE_WELL = 339;
+let STEPS_WALK = 331;
+let STEPS_WALK_IDEA = 332;
+let STEPS_WALK_GOAL = 333;
+let STEPS_WALK_LINE = 334;
+let STEPS_WALK_WELL = 335;
+let STEPS_KING = 336;
+let STEPS_KING_IDEA = 337;
+let STEPS_KING_GOAL = 338;
+let STEPS_KING_LINE = 339;
+let STEPS_KING_WELL = 340;
+let STEPS_TAKE = 341;
+let STEPS_TAKE_IDEA = 342;
+let STEPS_TAKE_GOAL = 343;
+let STEPS_TAKE_LINE = 344;
+let STEPS_TAKE_WELL = 345;
 // A move from which the goal can no longer be met, while it slides back.
-let STEPS_NO_STAR = 340;
-let STEPS_NO_TAKE = 341;
+let STEPS_NO_STAR = 346;
+let STEPS_NO_TAKE = 347;
 // A set's last level done: the mini-game that teaches the same, "{}" its name.
-let STEPS_PLAY = 342;
+let STEPS_PLAY = 348;
 // How to play's end card: the lines under its ways on, Rules in action and Fewer men.
-let HOW_RULES_NOTE = 343;
-let HOW_FEWER_NOTE = 344;
-let COUNT = 345;
+let HOW_RULES_NOTE = 349;
+let HOW_FEWER_NOTE = 350;
+let COUNT = 351;
