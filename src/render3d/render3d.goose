@@ -3276,6 +3276,7 @@ struct SurfacesBlock {
     window_metal:  float4,         // room_shell::window_metal, last so room_fixed's spans stay
     env_pano:      float4[3],      // the light tuner's panoramas (env_pano)
     refl:          float4,         // the room's reflection: its probe (world), its levels (0 none)
+    stove:         float4,         // x 1 the stove's glaze before 2026-12-05 (room_shell::stove_glaze_old)
 }
 fn surfaces_block(g: Gpu&) -> SurfacesBlock {
     var b = room_block(g);
@@ -3381,7 +3382,8 @@ fn room_block(g: Gpu&) -> SurfacesBlock {
                     float4 { lace_shade.x, lace_shade.y, if lace_probed && light_baked(g) { 1.0 } else { 0.0 }, if described { room_light::LACE_THROUGH } else { 0.0 } },
                     table_map_shown(g),
                     books::COVER, books::LABEL, wood_rows(g, WOOD_OAK), wood_rows(g, WOOD_FLOOR),
-                    room_shell::window_metal, env_pano, float4_0 }
+                    room_shell::window_metal, env_pano, float4_0,
+                    float4 { if room_shell::stove_glaze_old { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0 } }
 }
 
 // The tree's map at TREE_LEVEL kept on the CPU for the shell's baked light, where it fits.

@@ -74,7 +74,7 @@ let LEVER: float2[33] = [float2 { 22.0, 6.6 }, float2 { 25.4, 6.6 }, float2 { 26
                          float2 { 120.5, 3.0 }, float2 { 121.0, 1.8 }, float2 { 121.3, 0.0 }];
 let LEVER_SIDES = 14;
 
-// The relief map in the stove's atlas (stove_relief.goose): the rows after the stove's, two
+// The relief map in the stove's atlas (stove_relief.goose): from its row STOVE_HANDLE_ROW, two
 // blocks of HANDLE_COLS by HANDLE_ROWS side by side, the upper half's (y from HANDLE_TOP down)
 // and the lower's (from HANDLE_SPLIT down), each HANDLE_SPAN high and HANDLE_HALF_X either
 // side of the middle; slopes to HANDLE_SLOPE full scale, the height to HANDLE_RELIEF_H, which

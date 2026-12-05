@@ -467,8 +467,9 @@ fn openings_on(s: Shell, wall: i64) -> Opening[..8] {
 }
 
 // The wallpaper over wall b of `length` metres from `low` to the cornice's foot, round its
-// openings and off the painted strip from p0 to p1: whole between them, over a door's architrave
-// or a bookcase, and over a window's band, its arch in segments.
+// openings and off the painted strip from p0 to p1 below STOVE_TOP: whole between them, over a
+// door's architrave or a bookcase, over a window's band, its arch in segments, and over the
+// stove.
 fn wallpaper(verts: mesh::Vertex[>..]&, indices: u32[>..]&, s: Shell, b: surfaces::Builder, length: f32, low: f32,
              ops: Opening[..8]&, p0: f32, p1: f32) {
     let top = s.ceiling - CORNICE_DROP;
@@ -498,14 +499,21 @@ fn wallpaper(verts: mesh::Vertex[>..]&, indices: u32[>..]&, s: Shell, b: surface
     paper_run(verts, indices, b, at, length, low, top, p0, p1);
 }
 
-// The paper from x0 to x1 along the wall, low to top, but for the strip's p0 to p1.
+// The paper from x0 to x1 along the wall, low to top, but for the strip's p0 to p1 below the
+// stove's top: whole over it, as the paper ran over the stoves the painted strips framed.
 fn paper_run(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, x0: f32, x1: f32, low: f32, top: f32,
              p0: f32, p1: f32) {
+    let cut = p1 > p0 && p1 > x0 && p0 < x1;
+    let mid = if cut { min(STOVE_TOP, top) } else { top };
     let cuts: float2[2] = [float2 { x0, min(x1, p0) }, float2 { max(x0, p1), x1 }];
     for c in cuts {
         guard c.y > c.x else { continue; }
-        quad_m(verts, indices, b, [float3 { c.x, low, 0.0 }, float3 { c.y, low, 0.0 }, float3 { c.y, top, 0.0 },
-                                   float3 { c.x, top, 0.0 }], surfaces::MAT_PAPER);
+        quad_m(verts, indices, b, [float3 { c.x, low, 0.0 }, float3 { c.y, low, 0.0 }, float3 { c.y, mid, 0.0 },
+                                   float3 { c.x, mid, 0.0 }], surfaces::MAT_PAPER);
+    }
+    if top > mid {
+        quad_m(verts, indices, b, [float3 { x0, mid, 0.0 }, float3 { x1, mid, 0.0 }, float3 { x1, top, 0.0 },
+                                   float3 { x0, top, 0.0 }], surfaces::MAT_PAPER);
     }
 }
 
@@ -938,13 +946,13 @@ fn build(verts: mesh::Vertex[>..]&, indices: u32[>..]&, glass: mesh::Vertex[>..]
         let length = length_of(w);
         let ops = openings_on(s, wi);
         // The painted strip beside and behind the stove in its corner (stove.goose), floor
-        // to cornice; the paper round it; the wainscot's runs between the openings, stopped
-        // short of the stove.
+        // to the stove's top; the paper round it and over it; the wainscot's runs between the
+        // openings, stopped short of the stove.
         let stove_at = stove_reach(wi);
         let stove_end = if wi == HALL_WALL { length - stove_at } else { 0.0 };
         wallpaper(verts, indices, s, b, length, WAINSCOT_TOP, ops, stove_end, stove_end + stove_at);
         if stove_at > 0.0 {
-            let top = s.ceiling - CORNICE_DROP;
+            let top = STOVE_TOP;
             quad_m(verts, indices, b, [float3 { stove_end, 0.0, 0.0 }, float3 { stove_end + stove_at, 0.0, 0.0 },
                                        float3 { stove_end + stove_at, top, 0.0 }, float3 { stove_end, top, 0.0 }],
                    strip_paint());

@@ -28,13 +28,16 @@ missing: ask the user for them rather than guessing from memory.
 Where the close-ups and the design boards differ, the close-ups win for the board and
 pieces; the design boards still set the layout, glass, and controls.
 
-Two photographs of real manor rooms are also local only, in `design/manor/pieces/`, where git
-ignores PNG files. They are references, not concepts, and nothing is copied from them into git:
+Photographs of real manor rooms and carvings are also local only, in `design/manor/pieces/`,
+where git ignores PNG files. They are references, not concepts, and nothing is copied from them into git:
 
 | File | What it shows | Use it for |
 | --- | --- | --- |
 | `real-padise-green-room.png` | Padise manor (Estonia), the Green room ([source](https://padisemois.ee/wp-content/uploads/2023/06/Green-room-visit-estonia-scaled.jpg)): a green relief-tiled corner stove with a fireplace. The wall in the corner behind it is a plain painted band in a deeper tone of the paper's green, the rest of the room is papered, and a chess table stands by the window | The painted strip beside our stove (a flat paint that sits with the paper, not white). A possible cue for the room as a whole: a games table in a manor room with a stove |
 | `real-ciekocinko-stove.png` | Ciekocinko manor (Poland) ([source](https://www.baltic-manors.eu/files/public/images/Poland/Ciekocinko_BalticManors.JPG)): a white tiled stove on feet against a wall, with the green patterned paper running all round it and a white door and skirting beside it | A real case of wallpaper running right up to and behind a tiled stove |
+| `real-crest-scroll-01.png` | A carved wooden S-scroll, the user's find (2026-12-05) | How a scroll's broad band swells and turns through an S |
+| `real-crest-scroll-02.png` | A carved acanthus scroll with a flower in its curl, the user's find (2026-12-05) | Leaves following a scroll's curve and rolling over at their ends |
+| `real-crest-scroll-03.png` | A carved crest, the user's closest match to ours (2026-12-05): a shell palmette in the middle and either side one great wave, a broad smooth band with a rounded rim that breaks over near the shell and runs out in a long tail to a volute, rolled foliage under it | The crest's waves: one broad, swelling mass a side that curls over at its crest and rolls into a volute, the leaves following its curve |
 
 ## How the user makes images
 
@@ -164,6 +167,18 @@ ignores PNG files. They are references, not concepts, and nothing is copied from
   [SIZE] [NAMES]` takes the four views, the board, the stove view and three close-ups
   (`close` the corner at eye height, `top` the frieze, cornice and crest, `foot` the
   plinth and the door).
+- The rebuilt stove's close views (task 107 round 2, `--season autumn --light physical
+  --woods ours`, 1920 × 1200): the crest up close `--plan-eye 1.55,1.55,3.45 --plan-at
+  0.78,0.92,3.47 --fov 26 --camera-ev 1.5`, closer `--plan-eye 1.22,1.5,3.47 --plan-at
+  0.7,1.0,3.45 --fov 24 --camera-ev 1.5`; the tiles with the windows in them
+  `--plan-eye 2.0,1.1,1.8 --plan-at 0.855,0.855,2.0 --fov 40`; the crazing `--plan-eye
+  1.3,0.98,1.75 --plan-at 0.855,0.855,1.8 --fov 24`. A glint or dotted edge on the
+  glaze: first swap the stove's sharp reflection for `room_wide` (its `px` 1 in the main
+  pass); if it goes, it is the reflection, not the sun (`--shell-sun 0.0055,0,0,0`) or the
+  contact shadows (`--contact 0,3,12,1.5`). The glaze's colour under the room's light:
+  divide its pixels (linear) by the door's beside it and multiply by the door paint's
+  albedo ratio (`surfaces::LOOK.paint`, cream: R/G 1.095, B/G 0.82), then compare with
+  -03's tiles over its grey wall (R/G 0.92, B/G 0.82) and -01's (0.97, 0.76).
 - The library's whole room in the light tuner (`model3d::room_shell`, task 107's demo):
   the shell (walls, wainscot, three box windows, two doors, cornice, ceiling). `--view room|window|hall|stove` (V cycles them after the board's
   orbit) are a person's eyes in the plan; `--plan-eye X,Y,H --plan-at X,Y,H` a camera in plan metres (x along the window

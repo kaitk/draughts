@@ -409,6 +409,21 @@ Add each new cost here as it lands, with its numbers.
   12.87 against 12.62), paid by the books' and brass's pixels too; a define variant or a
   group of its own would pay it back if the tablet needs it. At 5120 × 2880 runs scatter
   by 2 to 3 ms, no direction. Not measured on the tablet (task 115).
+- The library's stove, round 2 (2026-12-05, task 107, `build/notes/stove-10/`): the
+  stove rebuilt across the corner, its bands' relief and -03's crest from a baked ornament
+  atlas (1024 × 1280 RGBA8 with six mips, 7.0 MB on the GPU, the doors' handle in one
+  corner and the glaze's crazing in another), the crest a relief mesh in the shell's (the
+  shell 106,406 triangles), and the glaze at roughness 0.035 with crazing. No new draw,
+  pipeline or binding. The light tuner's counter, headless, at 3840 × 2160, before
+  (`bf8dfb81`) and after, in the GPU's faster state (ms): the room 18.2 to 18.5 and 19.2,
+  the stove view 17.35 and 17.5, the crown from by the ceiling 15.8 and 18.7, the game's
+  shot 17.85 and 17.95, crazed tiles filling the screen 0.45 m off 36.8 and 40.7. The
+  crown's 2.9: the crest and relief 3.5, the glaze without crazing 1 back, the crazing
+  0.3. The crazing worked out in the shader (two Voronoi nets) cost 20 to 43 ms with the
+  tiles filling the screen and 2.3 in the crown; read from the atlas, one tap, 1.7 and
+  0.3; without the finer net no faster. The Mac's GPU switches to a state about 15 ms
+  slower in these views; compare runs within one state. At 5120 × 2880 runs scatter by 2
+  to 5 ms, no direction. Not measured on the tablet (task 115).
 - The chairs at the games table (2026-11-25, task 107, `build/notes/chairs-build/`):
   about 12,500 triangles in the table's mesh, built only where the room shows, no new
   draw, pipeline or texture; a branch in `TABLE_FRAG` and a gated foot-contact term in the

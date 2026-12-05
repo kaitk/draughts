@@ -13,6 +13,8 @@ built into the program from here (`src/native/materials.c`).
 | `books_atlas.png` | The library's books' spines (`tools/materials/books.py`), 1024 × 928 RGBA at 0.7 texels a millimetre, 194 cells (a volume each of `book_titles.py`'s 51 titles) packed in rows by height with 4 texels between: R the cover's tone (in 64 steps), G gilt or ink, B the label, A wear (in 16 steps), 1.03 MB. The baker writes its cells and the covers' and labels' colours as `src/model3d/book_cells.goose`; `shaders::ROOM_FRAG` colours a spine from them (`model3d::books`). In git. |
 | `rug.png` | The rug under the games table (`tools/materials/rug.py`), ChatGPT's `library-rug-01.png` cut from its floor: 1200 × 800 RGBA at 2.5 mm a texel, the pile alone, 3.0 m along by 2.0 m, with no end bands or fringes; the albedo at a 2.2 gamma (the shader's decode) and A 1; 2.6 MB. `shaders::ROOM_FRAG` lays it on the floor round the table (`render3d::put_rug`). In git. |
 | `tapestry.png` | The library chairs' upholstery (`tools/materials/tapestry.py`), ChatGPT's `library-tapestry-01.png` with its caption cut and its light made even: 512² RGBA over 240 mm of fabric, tileable, its seams cut by image quilting; the albedo at a 2.2 gamma and A 1; 0.68 MB. Built into the program (`render3d::put_tapestry`), 1.4 MB on the GPU with its mips. |
+| `stove_ornament.png` | The library stove's bands in relief and its crest's shading (`tools/materials/stove_ornament.py`): 1024 × 1280 RGBA, a cell for each band's repeat (the frieze's 0.32 m, the sides' acanthus spray, the large and small egg-and-darts, the small eggs, the waist's running wave scroll) and two for the crest's half (base and lip, 512 × 256 each, R and G the drawing's whole normal along and up, 128 flat), and the glaze's crazing at (768, 832) (a 240 × 176 core wrapped 8 texels round, 0.8 mm a texel: R and G the signed distances to the net's and the finer net's cracks, 128 on a crack, B each piece's own, A the crack's strength) at the places `room_shell::stove_relief` and `ROOM_FRAG` name; R and G the height's slopes along and up the band (2.5 full scale, 128 flat), B the height (20 mm at 255; the crest's 50 mm), A the cavity; 1.0 MB. Built into the program; the doors' handle's relief goes into its empty corner at startup, 7.0 MB on the GPU with its mips. In git. |
+| `stove_crest.bin` | The stove's crest on its meshes' 5 mm grid, from the same tool: 89 × 35 points of the half from the middle out, row by row from the bar up, four bytes each (the base's front over 50 mm, its outline's signed distance, 128 on it and ±12.7 mm at 255 and 1, then the lip's two); 12 KB. Built in with `embed_file` (`room_shell::stove_crest`). In git. |
 | `lace_f2.png`, `lace_f.png`, `lace_d.png` | The curtains' lace, three ways of it while the choice is open (f2 shown, the light tuner's `--lace` picks another): the way's field tile (1024 rows over 0.56 m, `surfaces::LACE_TILE`) over its hem's border (384 rows, 0.21 m), 1024 × 1408 L8, 0.7 MB each: 0 where the light passes, 1 the thread. `tools/materials/lace_panel.py` puts each together from the lace library's bake (`tools/materials/lace_rose2.py` for f2, `lace_rose.py` for f, `lace_blossom.py` for d); `shaders::ROOM_FRAG` reads down the field's tile and on into the hem at the cloth's foot. In git; the two not chosen go once the user chooses. |
 
 To make the mask again, with numpy and Pillow from Homebrew and the downloads of
@@ -32,6 +34,13 @@ by kind, which stays out):
 python3 -I tools/materials/wallpaper_engrave.py OUT_DIR
 cp OUT_DIR/wallpaper_engraved.png design/materials/
 ```
+
+The stove's ornaments: `python3 -I tools/materials/stove_ornament.py OUT_DIR [--preview
+[--ref LIBRARY_STOVE_03]]` (about 12 s), then copy `stove_ornament.png` and
+`stove_crest.bin` here and touch `src/native/materials.c`; `--preview` also writes
+`stove_ornament_lit.png`, the atlas lit from the upper left, and `stove_crest_lit.png`, the
+crest lit, over -03's crest with our outline on it when `--ref` names -03 (local, not in
+git).
 
 The baker also writes `wallpaper_preview.png` and `wallpaper_rough.png`, which stay out of
 git: the shader takes the colours and roughness from the mask. The plaster the same way:

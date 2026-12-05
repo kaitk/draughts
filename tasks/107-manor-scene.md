@@ -924,11 +924,64 @@ gain needs direct compressed-sample measurements.
           back, which stood 5 cm past the returns full height as a dark fin across the
           mouldings' ends, is now one back per tiled stage out to its own face. Waiting for
           the user's word before stage 2
-        - [ ] 2. The ornament atlas tool (`tools/materials/stove_ornament.py`) and the
+        - [x] 2. The ornament atlas tool (`tools/materials/stove_ornament.py`) and the
           bands: the frieze, both egg-and-darts, the small eggs, the waist's leaf band
-        - [ ] 3. The crest, a relief mesh matched to `-03`
+          (2026-12-05, `build/notes/stove-4/`). One 1024² RGBA atlas
+          (`design/materials/stove_ornament.png`, slopes, height, cavity) built in, the
+          doors' handle's relief moved into its spare corner; the bands' uv in whole
+          repeats a face, the sides' frieze an acanthus spray; one atlas tap on the bands in
+          the glaze. Triangles unchanged, the relief texture 1 to 5.6 MB on the GPU. Open:
+          the acanthus spikier and thinner than `-03`'s, the darts faint, no half palmettes
+          at the front's ends
+        - [x] The round after stage 2's review (2026-12-05, `build/notes/stove-4/`): the
+          acanthus one broad blade with fleshy rounded lobes, rolled ends and a curled tip,
+          about 1.5 times as wide; the frieze fuller and deeper (-03's rosette, buds at the
+          curls' ends, a leaf off each curl, relief to 20 mm, slope scale 2.5); the painted
+          strips stop at the stove's top (3.40 m) with the paper over the stove to the
+          cornice, the bake's albedo with them. The darts, half palmettes and pearls not yet.
+          Open: the bands are not yet what the user imagined, good enough for now; the user
+          tunes them in follow-up sessions
+        - [x] 3. The crest, a relief mesh matched to `-03` (2026-12-05,
+          `build/notes/stove-5/`): drawn by the ornament tool as a half from -03's pixels
+          (its outline within about 6% of round 2's table but at 0.4 and 0.5 out, where it
+          follows -03's own edge), spoon palmette after Meyer, scrolls of the bands' broad
+          rolled acanthus; a 5 mm grid (`stove_crest.bin`) meshed at startup in two layers,
+          the lip standing off the base with a gap; the finer relief two atlas cells (atlas
+          1024 × 1280, 7.0 MB on the GPU). 7,762 triangles (base 7,214, lip 548); the shell
+          99,380 to 107,142. The Zenodo scan not used. Open: the scrolls sparser and plainer
+          than -03's; seen from the floor the ledge hides most of the crest (set back 4 cm,
+          as -03, kept). The user's review: the scrolls rebuilt waves first, one S-scroll a
+          side round the rosette with a rolled rim, leaves cut from its underside and long
+          rolled leaves under it, and a plate filling the outline, no holes
+          (`build/notes/stove-6/`): 7,420 triangles, the shell 106,800. The bands after
+          it: the waist a running wave scroll with rolled leaves along it, the frieze's
+          stem and curls the same wave band. The second review: two waves a side, traced on
+          -03, and the choppy shading's cause fixed, the fronts shaded by the drawing's whole
+          normal from the atlas (`build/notes/stove-7/`): 6,962 triangles, the shell
+          106,342. The third: the waves rebuilt to the user's drawing of -03's breakdown,
+          the hand-over at the small curl, every curl rolling one way
+          (`build/notes/stove-8/`): 7,026 triangles, the shell 106,406. Waiting for the
+          user's word before the glaze
         - [ ] 4. The glaze (roughness 0.035, a cushion per tile, crazing) and the checks on
-          the Mac and the tablet, with the costs
+          the Mac and the tablet, with the costs. The crest's breakdown approved; its
+          aliasing up close (dots along the rims and grooves, stepped orange edges) was
+          the sharp reflection on relief finer than the atlas, fixed by widening the lobe
+          by what the normal loses a mip and a half coarser (`build/notes/stove-9/`). The
+          glaze in on the Mac (2026-12-05, the same page): roughness 0.035 on the tiles and
+          0.06 on the relief, the sharp reflection's least spread 0.003 so the windows'
+          images are crisp, a 0.6° cushion per tile, the roll 8 mm, crazing in a bent
+          net 12 to 28 mm with a finer one inside, faded out by 1.5 m; the colour
+          #bcd5c1 so it reads celadon under the warm light; the crest in the bake (its
+          albedo on the walls behind it, a slab in `meets_stove`; the sun can't reach it).
+          Triangles unchanged (the shell 106,406). Measured on the Mac (2026-12-05,
+          `build/notes/stove-10/`, costs in task 110): the stove's view and the game's shot
+          unchanged, the room about +1 ms, the crown +2.9 (the crest and relief). The
+          crazing, worked out in the shader, cost 20 ms with crazed tiles filling a 4K
+          screen; it is now a tiling cell in the ornament atlas's free corner, one tap a
+          pixel, turned, scaled and moved per tile: 1.7 ms there, 0.3 in the crown, no
+          memory added. No sparkle from 6.5 m, so the tiles keep 0.035. The glaze before
+          stage 4 kept behind the tuner's `--stove-glaze old` (the user). Next: the tablet
+          checks (the stove close up, the crown, the room view, the atlas's 7.0 MB)
 - [x] The chairs at the games table (2026-11-25, `build/notes/chairs-build/`): two
       Neo-Rococo balloon-back side chairs in the table's flame mahogany, one on the board's
       axis behind each player, cabriole front legs, a bowed seat rail, the back legs rising

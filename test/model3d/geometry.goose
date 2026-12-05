@@ -91,14 +91,26 @@ fn main() {
     }
     // The relief atlas's rows and the doors' handle's map in it (room_shell's door_handle.goose).
     let handle_names = ["RELIEF_ROWS", "HANDLE_UV0", "HANDLE_HALF_X", "HANDLE_TOP", "HANDLE_SPLIT", "HANDLE_SPAN",
-                        "HANDLE_BLOCK_ROWS", "HANDLE_SLOPE", "HANDLE_RUB"];
-    let handle_values: f32[9] = [room_shell::RELIEF_ROWS, room_shell::HANDLE_UV0, room_shell::HANDLE_HALF_X, room_shell::HANDLE_TOP,
-                                 room_shell::HANDLE_SPLIT, room_shell::HANDLE_SPAN, room_shell::HANDLE_ROWS, room_shell::HANDLE_SLOPE,
-                                 room_shell::HANDLE_RUB];
+                        "HANDLE_BLOCK_ROWS", "HANDLE_SLOPE", "HANDLE_RUB", "HANDLE_ROW0", "HANDLE_COLS", "STOVE_SLOPE", "RELIEF_COLS"];
+    let handle_values: f32[13] = [room_shell::RELIEF_ROWS, room_shell::HANDLE_UV0, room_shell::HANDLE_HALF_X, room_shell::HANDLE_TOP,
+                                  room_shell::HANDLE_SPLIT, room_shell::HANDLE_SPAN, room_shell::HANDLE_ROWS, room_shell::HANDLE_SLOPE,
+                                  room_shell::HANDLE_RUB, room_shell::STOVE_HANDLE_ROW, room_shell::HANDLE_COLS, room_shell::STOVE_SLOPE,
+                                  room_shell::STOVE_RELIEF_SIDE];
     for name, i in handle_names {
         let x, ok = constant(text, name);
         let same = ok && (x as f32) == handle_values[i];
         print(name, ": handle ", handle_values[i], ", shaders ", if ok { str(x) } else { str("missing") }, if same { "" } else { "  DIFFERS" });
+        if !same { bad++; }
+    }
+    // The stove's ornament cells (stove_relief.goose's, the baker's).
+    let cell_names = ["CELL_FRIEZE", "CELL_SPRAY", "CELL_EGG_LARGE", "CELL_EGG_SMALL", "CELL_EGGS", "CELL_LEAF", "CELL_CREST",
+                      "CELL_LIP"];
+    let cell_values: float4[8] = [room_shell::CELL_FRIEZE, room_shell::CELL_SPRAY, room_shell::CELL_EGG_LARGE, room_shell::CELL_EGG_SMALL,
+                                  room_shell::CELL_EGGS, room_shell::CELL_LEAF, room_shell::CELL_CREST, room_shell::CELL_LIP];
+    for name, i in cell_names {
+        let c, ok = vec4_constant(text, name);
+        let same = ok && length(c - cell_values[i]) < 0.000001;
+        print(name, if same { "" } else { "  DIFFERS" });
         if !same { bad++; }
     }
     let metal, metal_ok = vec4_constant(text, "WINDOW_BRASS");

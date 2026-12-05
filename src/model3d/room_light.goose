@@ -262,8 +262,10 @@ let TABLE_ALBEDO = float3 { 0.12, 0.06, 0.035 };
 let CASE_ALBEDO = float3 { 0.066, 0.039, 0.022 };
 // The stove's glaze in its corner (room_shell's stove): ROOM_FRAG's STOVE_GLAZE, linear,
 // less its coat's reflection and its joints' and mouldings' shade; taken on the two walls'
-// planes behind it, as the bookcases' fronts aren't (2026-11-24).
-let STOVE_ALBEDO = float3 { 0.53, 0.58, 0.45 };
+// planes behind it, as the bookcases' fronts aren't (2026-11-24), its crest's too.
+let STOVE_ALBEDO = float3 { 0.44, 0.58, 0.46 };
+let STOVE_ALBEDO_OLD = float3 { 0.53, 0.58, 0.45 };
+fn stove_albedo() -> float3 { if room_shell::stove_glaze_old { STOVE_ALBEDO_OLD } else { STOVE_ALBEDO } }
 // The ceiling's and the cornice's limewash, surfaces::LOOK's two ends' mean, linear.
 let CEILING_ALBEDO = float3 { 0.446, 0.383, 0.279 };
 // The rug under the games table (ROOM_FRAG's rug): its half size along the window wall and
@@ -641,13 +643,20 @@ fn case_depth(x: f32, h: f32) -> f32 {
 }
 
 // A wall's albedo at a point of it: the doors painted, the bookcases, the stove and the
-// painted strip behind it, the wainscot to 1.2 m, the paper over it. along: the plan's x on the
-// hall wall, its y on the end walls.
+// painted strip behind it to its top, the wainscot to 1.2 m, the paper over it. along: the
+// plan's x on the hall wall, its y on the end walls.
 fn wall_albedo(wall: i64, along: f32, h: f32) -> float3 {
     let s = room_shell::LIBRARY;
     if wall == room_shell::HALL_WALL && case_depth(along, h) > 0.0 { return CASE_ALBEDO; }
-    if room_shell::stove_on && room_shell::stove_reach(wall) > along && h < room_shell::STOVE_TOP { return STOVE_ALBEDO; }
-    if room_shell::stove_reach(wall) > along { return strip_albedo(); }
+    if room_shell::stove_on && room_shell::stove_reach(wall) > along && h < room_shell::STOVE_TOP { return stove_albedo(); }
+    if room_shell::stove_reach(wall) > along && h < room_shell::STOVE_TOP { return strip_albedo(); }
+    // The crest before the walls over the stove, its middle at the corner and its ends at
+    // the stove's reach, to its outline's top there.
+    let reach = room_shell::stove_reach(wall);
+    if room_shell::stove_on && room_shell::stove_crest_on && reach > along
+       && h < room_shell::CREST_FOOT + room_shell::crest_top(along / reach * room_shell::CREST_U) {
+        return stove_albedo();
+    }
     for k in s.count {
         let o = s.openings[k];
         guard o.kind == room_shell::DOOR && o.wall == wall else { continue; }
@@ -745,8 +754,9 @@ fn make_lets(table: f32[:], boxes: room_shell::Member[..room_shell::MEMBERS]&, z
 }
 // Whether the ray from b along d meets the stove's body before t: in the corner of the
 // stove wall (x 0) and the hall wall (y 0), to its top, the union of two convex pieces,
-// each cut by the front: the square behind the returns, and the band between the sides.
-// The mouldings' few centimetres out are left out.
+// each cut by the front: the square behind the returns, and the band between the sides;
+// and the crest on its bar, a slab its depth thick and its width wide, from the stove's
+// top to the crest's highest. The mouldings' few centimetres out are left out.
 fn meets_stove(b: float3, d: float3, t: f32) -> bool {
     guard room_shell::stove_on else { return false; }
     let back = room_shell::STOVE_BACK;
@@ -759,14 +769,20 @@ fn meets_stove(b: float3, d: float3, t: f32) -> bool {
     let band: float3[4] = [float3 { 0.70710678, -0.70710678, 0.0 }, float3 { -0.70710678, 0.70710678, 0.0 }, diag,
                            float3 { 0.0, 0.0, 1.0 }];
     let band_at: f32[4] = [half, half, front, top];
-    return meets_planes(b, d, t, square, square_at) || meets_planes(b, d, t, band, band_at);
+    if meets_planes(b, d, t, square[..], square_at[..]) || meets_planes(b, d, t, band[..], band_at[..]) { return true; }
+    guard room_shell::stove_crest_on else { return false; }
+    let back_at = front + room_shell::CREST_BACK;
+    let crest: float3[6] = [diag, -diag, band[0], band[1], float3 { 0.0, 0.0, 1.0 }, float3 { 0.0, 0.0, -1.0 }];
+    let crest_at: f32[6] = [back_at + room_shell::CREST_DEPTH, -back_at, room_shell::CREST_U, room_shell::CREST_U,
+                            room_shell::CREST_FOOT + room_shell::CREST_V, -top];
+    return meets_planes(b, d, t, crest[..], crest_at[..]);
 }
-// Whether the ray from b along d meets, before t, the convex piece inside four planes
+// Whether the ray from b along d meets, before t, the convex piece inside the planes
 // (dot(normals[i], p) under offsets[i]).
-fn meets_planes(b: float3, d: float3, t: f32, normals: float3[4], offsets: f32[4]) -> bool {
+fn meets_planes(b: float3, d: float3, t: f32, normals: const float3[:], offsets: const f32[:]) -> bool {
     var t_in: f32 = 0.0;
     var t_out = t;
-    for m in 4 {
+    for m in normals.len {
         let nd = dot(normals[m], d);
         let nb = dot(normals[m], b);
         if abs(nd) < 1e-6 {

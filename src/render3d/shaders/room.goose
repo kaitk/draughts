@@ -473,6 +473,7 @@ let ROOM_HEAD = """
         vec4 window_metal;
         vec4 env_pano[3];
         vec4 refl;
+        vec4 stove;
     };
     """;
 
@@ -523,20 +524,49 @@ let ROOM_FRAG = """
     const vec3 MAHOGANY = vec3(0.075, 0.024, 0.012);
     // The stove's glaze (room_shell's stove.goose): the body's colour under its clear coat
     // and the lime grout's (sRGB), a tile (metres; the mesh scales each face's uv to its
-    // whole tiles), a tile's tilt at most (its tangent, 1.2°), how far in from a joint it
-    // rolls over, the coat's roughness.
-    const vec3 STOVE_GLAZE = vec3(0.804, 0.835, 0.745);
+    // whole tiles), a tile's tilt at most (its tangent, 1.2°), its cushion's turn at its
+    // edges (0.6°), how far in from a joint it rolls over, the coat's roughness on the
+    // tiles and on the relief, the least spread of its sharp reflection (room_seen_parts);
+    // with stove.x 1 the glaze before 2026-12-05 (room_shell::stove_glaze_old): option A's
+    // colour, no cushion, a 10 mm roll, roughness 0.08, the least spread 0.01, no crazing.
+    const vec3 STOVE_GLAZE = vec3(0.739, 0.835, 0.756);
+    const vec3 STOVE_GLAZE_OLD = vec3(0.804, 0.835, 0.745);
     const vec3 STOVE_GROUT = vec3(0.659, 0.651, 0.596);
     const vec2 STOVE_TILE = vec2(0.24, 0.245);
     const float STOVE_TILT = 0.021;
-    const float STOVE_ROLL = 0.010;
-    const float STOVE_ROUGH = 0.08;
-    // The atlas's rows (room_shell::RELIEF_ROWS): the stove's 256, then the doors' handle's
-    // relief (room_shell's door_handle.goose): its two blocks side by side, the upper half's
-    // from HANDLE_TOP down and the lower's from HANDLE_SPLIT, HANDLE_BLOCK_ROWS rows over
-    // HANDLE_SPAN mm, HANDLE_HALF_X either side; its vertices' uv x and y (mm) past HANDLE_UV0;
-    // its slopes' full scale and its height's (mm), and how much its height rubs the brass.
-    const float RELIEF_ROWS = 768.0;
+    const float STOVE_CUSHION = 0.0105;
+    const float STOVE_ROLL = 0.008;
+    const float STOVE_ROUGH = 0.035;
+    const float STOVE_RELIEF_ROUGH = 0.06;
+    const float STOVE_LEAST = 0.003;
+    // The stove's ornament atlas (room_shell's stove_relief.goose), RELIEF_COLS by
+    // RELIEF_ROWS: its cells (texels: x, y, w, h, the top row first; the crest's two layers'
+    // a half each, from the middle out) and their slopes' full scale; the bands'
+    // width in metres between their tiles' joints (frieze, spray, leaves). In its first
+    // HANDLE_COLS * 2 columns from row HANDLE_ROW0 the doors' handle's relief (room_shell's
+    // door_handle.goose): its two blocks side by side, the upper half's from HANDLE_TOP down
+    // and the lower's from HANDLE_SPLIT, HANDLE_BLOCK_ROWS rows over HANDLE_SPAN mm,
+    // HANDLE_HALF_X either side; its vertices' uv x and y (mm) past HANDLE_UV0; its slopes'
+    // full scale and its height's (mm), and how much its height rubs the brass.
+    const float RELIEF_COLS = 1024.0;
+    const float RELIEF_ROWS = 1280.0;
+    const vec4 CELL_FRIEZE = vec4(0.0, 0.0, 1024.0, 448.0);
+    const vec4 CELL_SPRAY = vec4(256.0, 448.0, 512.0, 448.0);
+    const vec4 CELL_EGG_LARGE = vec4(768.0, 448.0, 256.0, 256.0);
+    const vec4 CELL_EGG_SMALL = vec4(768.0, 704.0, 128.0, 128.0);
+    const vec4 CELL_EGGS = vec4(896.0, 704.0, 128.0, 128.0);
+    const vec4 CELL_LEAF = vec4(256.0, 896.0, 512.0, 128.0);
+    const vec4 CELL_CREST = vec4(0.0, 1024.0, 512.0, 256.0);
+    const vec4 CELL_LIP = vec4(512.0, 1024.0, 512.0, 256.0);
+    // The glaze's crazing (tools/materials/stove_ornament.py's crazing_cell): its periodic
+    // core in the atlas (wrapped 8 texels round), metres a texel, and the distance at 1
+    // (its distances signed about 128, a byte's half).
+    const vec4 CELL_CRAZE = vec4(776.0, 840.0, 240.0, 176.0);
+    const float CRAZE_TEXEL = 0.0008;
+    const float CRAZE_FAR = 0.002;
+    const float STOVE_SLOPE = 2.5;
+    const float HANDLE_ROW0 = 512.0;
+    const float HANDLE_COLS = 128.0;
     const float HANDLE_UV0 = 1000.0;
     const float HANDLE_HALF_X = 19.5;
     const float HANDLE_TOP = 127.0;
@@ -1474,7 +1504,7 @@ let ROOM_FRAG = """
     }
     // Every edge in it, the windows' and the box's, blurred alike: as wide as the lobe is where
     // it meets the box. win and rect: the window over the box alone and how much it covers.
-    vec3 room_seen_parts(vec3 p, vec3 lp, vec3 r, vec3 lr, float alpha, float nov, float px, out vec3 win, out float rect) {
+    vec3 room_seen_parts(vec3 p, vec3 lp, vec3 r, vec3 lr, float alpha, float nov, float px, float least, out vec3 win, out float rect) {
         rect = 0.0;
         float big = 1e6;
         float tx = abs(lr.x) < 1e-4 ? big : ((lr.x > 0.0 ? room_box.y : room_box.x) - lp.x) / lr.x;
@@ -1486,10 +1516,10 @@ let ROOM_FRAG = """
         vec3 nl = t == ty ? vec3(0.0, lr.y > 0.0 ? -1.0 : 1.0, 0.0)
                 : (t == tx ? vec3(lr.x > 0.0 ? -1.0 : 1.0, 0.0, 0.0) : vec3(0.0, 0.0, lr.z > 0.0 ? -1.0 : 1.0));
         float metre = shell.w;
-        // The lobe's widening with distance, and the pixel's own spread of directions (a
-        // grooved panel's normals turn fast), so the edges never alias; longer up the wall
-        // than across it at a grazing look.
-        float spread = 0.01 + 1.2 * alpha + 2.0 * px;
+        // The lobe's widening with distance, at least `least` (0.01, the stove's glaze less),
+        // and the pixel's own spread of directions (a grooved panel's normals turn fast), so
+        // the edges never alias; longer up the wall than across it at a grazing look.
+        float spread = least + 1.2 * alpha + 2.0 * px;
         vec2 soft_w = vec2(1.0, 1.0 + 3.0 * (1.0 - nov)) * (0.01 * metre + t * spread);
         vec3 c = box_face_seen(h, p + r * t, nl, soft_w, t * spread);
         // The edge to the next face the ray would meet (a corner, the ceiling's or floor's
@@ -1537,10 +1567,10 @@ let ROOM_FRAG = """
         win = mix(bars, view, casement(wg, max(soft.x, soft.y), vec2(0.0)));
         return c;
     }
-    vec3 room_seen(vec3 p, vec3 lp, vec3 r, vec3 lr, float alpha, float nov, float px) {
+    vec3 room_seen(vec3 p, vec3 lp, vec3 r, vec3 lr, float alpha, float nov, float px, float least) {
         vec3 win;
         float rect;
-        vec3 c = room_seen_parts(p, lp, r, lr, alpha, nov, px, win, rect);
+        vec3 c = room_seen_parts(p, lp, r, lr, alpha, nov, px, least, win, rect);
         return mix(c, win, rect);
     }
 
@@ -1548,12 +1578,12 @@ let ROOM_FRAG = """
     // (room_seen) while the lobe is narrow, toward the room's light that way (room_wide) as
     // the lobe widens. Only the metals and, without the mirror, the floor (SHARP_BOX): a
     // surface not a metal has px 1, so the rest take room_wide, which this is for them.
-    vec3 room_reflection(vec3 p, vec3 lp, vec3 r, float alpha, float nov, float px) {
+    vec3 room_reflection(vec3 p, vec3 lp, vec3 r, float alpha, float nov, float px, float least) {
         vec3 wide = room_wide(lp, r);
         float sharp = (1.0 - smoothstep(0.08, 0.45, alpha)) * (1.0 - smoothstep(0.05, 0.2, px));
         if (sharp < 0.001) return wide;
         vec3 lr = vec3(dot(r.xz, axes.xy), r.y, dot(r.xz, axes.zw));
-        return mix(wide, room_seen(p, lp, r, lr, alpha, nov, px), sharp);
+        return mix(wide, room_seen(p, lp, r, lr, alpha, nov, px, least), sharp);
     }
 
     #if defined(REFL_MAP) && defined(ROOM_FLOOR) && defined(SHELL_WINDOWS) && (!defined(FLOOR_REFL) || defined(FLOOR_VIEW_PASS))
@@ -1732,11 +1762,11 @@ let ROOM_FRAG = """
         }
     #endif
     #ifndef FLOOR_REFL
-        if (planar_look.z < 0.5) return room_reflection(p, lp, r, alpha, nov, px);
+        if (planar_look.z < 0.5) return room_reflection(p, lp, r, alpha, nov, px, 0.01);
         vec3 lr = vec3(dot(r.xz, axes.xy), r.y, dot(r.xz, axes.zw));
         vec3 win;
         float rect;
-        room_seen_parts(p, lp, r, lr, alpha, nov, px, win, rect);
+        room_seen_parts(p, lp, r, lr, alpha, nov, px, 0.01, win, rect);
         return mix(room_wide(lp, r), win * planar_look.w, rect);
     #endif
     }
@@ -1754,7 +1784,7 @@ let ROOM_FRAG = """
         float m = env_pano[0].w;
         if (m < 1.5) return sh_eval(d) * params.z;
         if (m < 2.5) return room_wide(lq, d);
-        if (m < 3.5) return room_seen(q, lq, d, ld, 0.0, 1.0, 0.0);
+        if (m < 3.5) return room_seen(q, lq, d, ld, 0.0, 1.0, 0.0, 0.01);
     #ifdef REFL_MAP
         if (m > 7.5) return refl.w > 0.5 ? refl_seen(q, d, env_pano[1].w) : vec3(1.0, 0.0, 1.0);
     #endif
@@ -2629,6 +2659,8 @@ let ROOM_FRAG = """
         // light is all diffuse (the wallpaper's ground under PHYSICAL_COAT).
         float gloss = 1.0;
         bool paper_matt = false;
+        // The stove's relief's normals' spread within a texel or two (its mips' difference).
+        float relief_var = 0.0;
     #ifdef PHYSICAL_COAT
         // The wood's own clear coat over its base's lobe (render3d::Wood's finish): its weight,
         // 0 none, and roughness.
@@ -3185,23 +3217,98 @@ let ROOM_FRAG = """
             vec4 rnd = vec4(h12(id), h12(id + 17.31), h12(id + 41.7), h12(id + 73.1));
             float sharp = 1.0 - smoothstep(0.003, 0.012, pw);
             vec2 lean = vec2(0.0);
-            vec3 body = srgb(STOVE_GLAZE) * (0.96 + 0.08 * rnd.z) * (0.97 + 0.06 * vnoise(v_uv * vec2(3.0, 2.5)));
+            bool glaze_old = stove.x > 0.5;
+            vec3 body = srgb(glaze_old ? STOVE_GLAZE_OLD : STOVE_GLAZE) * (0.96 + 0.08 * rnd.z) * (0.97 + 0.06 * vnoise(v_uv * vec2(3.0, 2.5)));
             if (physical.w > 0.0) body *= physical.w;
             body *= mix(vec3(1.0), rnd.w > 0.5 ? vec3(0.98, 1.0, 1.035) : vec3(1.025, 1.0, 0.955), abs(rnd.w - 0.5) * 2.0);
             if (code < 2.5) {
                 lean = (rnd.xy - 0.5) * (2.0 * STOVE_TILT);
-                float roll = 1.0 - smoothstep(0.0, STOVE_ROLL, edge);
+                float roll = 1.0 - smoothstep(0.0, glaze_old ? 0.010 : STOVE_ROLL, edge);
                 vec2 toward = vec2(f.x > 0.5 ? 1.0 : -1.0, f.y > 0.5 ? 1.0 : -1.0);
                 lean += (e.x < e.y ? vec2(toward.x, 0.0) : vec2(0.0, toward.y)) * (0.9 * roll * roll * sharp);
+                lean += (f - 0.5) * vec2(1.0, code > 0.5 ? 1.0 : 0.0) * (2.0 * STOVE_CUSHION * sharp * (glaze_old ? 0.0 : 1.0));
                 float pooled = smoothstep(0.004, 0.009, edge) * (1.0 - smoothstep(0.014, 0.026, edge));
                 float crest = smoothstep(0.0015, 0.003, edge) * (1.0 - smoothstep(0.003, 0.007, edge));
                 body = mix(body, body * vec3(0.8, 0.87, 0.78), 0.5 * pooled) * (1.0 + 0.07 * crest * sharp);
             }
             float gw = 0.0015;
             float grout = clamp((gw - edge) / pw + 0.5, 0.0, 1.0) * min(1.0, 2.0 * gw / pw);
-            n = normalize(ng + (tg * lean.x + bt * lean.y) * (1.0 - grout));
+            // A band in relief (codes 4 to 9) or the crest's front (10, 11): its cell in the
+            // atlas, u in repeats (the crest's 0 to 1 out from its middle), v 0 to 1 up it; the
+            // normal turned by its slopes along the band and up it (the crest's cells hold
+            // its whole normal, its fronts the crest's plane), found from the
+            // uv's change over the pixel; the glaze pooled darker and greener in its hollows
+            // and paler on its highs; the frieze's, spray's and leaves' tiles jointed at
+            // their repeats.
+            if (code > 3.5) {
+                vec4 cell = code < 4.5 ? CELL_EGG_LARGE : code < 5.5 ? CELL_EGG_SMALL : code < 6.5 ? CELL_EGGS
+                          : code < 7.5 ? CELL_FRIEZE : code < 8.5 ? CELL_SPRAY : code < 9.5 ? CELL_LEAF
+                          : code < 10.5 ? CELL_CREST : CELL_LIP;
+                vec2 cu = vec2(fract(v_uv.x), clamp(v_uv.y, 0.0, 1.0));
+                vec2 span = cell.zw / vec2(RELIEF_COLS, RELIEF_ROWS);
+                vec2 at = cell.xy / vec2(RELIEF_COLS, RELIEF_ROWS) + vec2(cu.x, 1.0 - cu.y) * span;
+                vec4 r = textureGrad(stove_relief, at, gx * span * vec2(1.0, -1.0), gy * span * vec2(1.0, -1.0));
+                // The relief's turns tighter than a texel or two (a groove, a crease, a
+                // steep side) can't be told apart in the atlas, and a sharp reflection
+                // strings them with dots: what the normal loses a mip and a half coarser is
+                // its spread there (Toksvig's, from the mips), which widens the glaze's lobe.
+                vec2 rel = vec2(RELIEF_COLS, RELIEF_ROWS) * span;
+                float lod = max(log2(max(max(length(gx * rel), length(gy * rel)), 1e-6)), 0.0);
+                vec2 lost = (r.rg - textureLod(stove_relief, at, lod + 1.5).rg) * (code > 9.5 ? 2.0 : 2.0 * STOVE_SLOPE);
+                relief_var = dot(lost, lost);
+                vec2 slope = (r.rg * 2.0 - 1.0) * STOVE_SLOPE;
+                vec3 dpx = dFdx(p);
+                vec3 dpy = dFdy(p);
+                vec3 c1 = cross(dpy, ng);
+                vec3 c2 = cross(ng, dpx);
+                vec3 tu = c1 * gx.x + c2 * gy.x;
+                vec3 tv = c1 * gx.y + c2 * gy.y;
+                tu *= inversesqrt(max(dot(tu, tu), 1e-20));
+                tv *= inversesqrt(max(dot(tv, tv), 1e-20));
+                float width = code > 8.5 ? 0.14 : code > 7.5 ? 0.24 : 0.32;
+                float joint = code > 6.5 && code < 9.5 ? min(cu.x, 1.0 - cu.x) * width : 1.0;
+                float pwu = max(abs(gx.x), abs(gy.x)) * width + 1e-6;
+                grout = clamp((gw - joint) / pwu + 0.5, 0.0, 1.0) * min(1.0, 2.0 * gw / pwu);
+                n = normalize(ng - (slope.x * tu + slope.y * tv) * (1.0 - grout));
+                if (code > 9.5) {
+                    vec2 w = r.rg * 2.0 - 1.0;
+                    n = normalize(tu * w.x + tv * w.y + ng * sqrt(max(1.0 - dot(w, w), 0.0)));
+                }
+                body = mix(body, body * vec3(0.74, 0.83, 0.72), 0.75 * r.a) * (0.97 + 0.08 * r.b);
+            } else {
+                n = normalize(ng + (tg * lean.x + bt * lean.y) * (1.0 - grout));
+            }
+            // The glaze crazed, each tile its own net: the atlas's crazing cell turned,
+            // scaled (its cells 12 to 28 mm across) and moved by the tile's own. Its cracks
+            // and a finer net's are fine lines stained a little darker, their share of the
+            // pixel where they are under it, found from the cell's distances to them; each
+            // piece of glaze between the cracks is turned its own way by a tenth of a degree
+            // or so, so a sharp reflection's edges jog at the cracks. Gone from 1 to 1.5 m
+            // off, or past 1.6 mm a pixel, where the net is its mean.
+            float fpm = length(fwidth(p)) / shell.w;
+            float far_m = length(p - eye.xyz) / shell.w;
+            float craze = (1.0 - smoothstep(0.0008, 0.0016, fpm)) * (1.0 - smoothstep(1.0, 1.5, far_m));
+            vec3 cdx = dFdx(p);
+            vec3 cdy = dFdy(p);
+            if (craze > 0.0 && tl > 0.2 && !glaze_old) {
+                float sc = 0.6 + 0.8 * rnd.y;
+                float a = 6.2832 * rnd.x;
+                mat2 turn = mat2(cos(a), sin(a), -sin(a), cos(a)) * (1.0 / (sc * CRAZE_TEXEL * shell.w));
+                vec2 t = turn * vec2(dot(p, tg), p.y) + CELL_CRAZE.zw * rnd.zw;
+                vec2 atlas = vec2(RELIEF_COLS, RELIEF_ROWS);
+                vec4 c = textureGrad(stove_relief, (CELL_CRAZE.xy + mod(t, CELL_CRAZE.zw)) / atlas,
+                                     turn * vec2(dot(cdx, tg), cdx.y) / atlas, turn * vec2(dot(cdy, tg), cdy.y) / atlas);
+                vec2 d = abs(c.rg * (255.0 / 127.0) - 128.0 / 127.0) * (CRAZE_FAR * sc);
+                float pc = 0.5 * fpm + 1e-6;
+                vec2 hw = vec2(0.00008 + 0.00008 * c.a, 0.0001) * sc;
+                vec2 cover = clamp((min(d + pc, hw) - max(d - pc, -hw)) / (2.0 * pc), 0.0, 1.0);
+                float line = max(cover.x * (0.3 + 0.7 * c.a), 0.35 * cover.y);
+                body = mix(body, body * vec3(0.72, 0.7, 0.64), line * craze);
+                float way = 6.2832 * c.b;
+                n = normalize(n + (tg * cos(way) + bt * sin(way)) * (0.0025 * craze * (1.0 - grout)));
+            }
             albedo = mix(body, srgb(STOVE_GROUT) * 0.7, grout);
-            rough = mix(STOVE_ROUGH, 0.9, grout);
+            rough = mix(glaze_old ? 0.08 : (code > 3.5 ? STOVE_RELIEF_ROUGH : STOVE_ROUGH), 0.9, grout);
         } else if (kind > 13.5) {
             // A book (model3d::books): its code in its fraction, the cover (32), the label
             // (4), ink rather than gilt, its fade. The spine's mask colours it as
@@ -3248,9 +3355,10 @@ let ROOM_FRAG = """
             if (dark && v_uv.x > 0.5 * HANDLE_UV0) {
                 vec2 pm = v_uv - HANDLE_UV0;
                 bool upper = pm.y >= 0.0;
-                vec2 k = vec2(0.25 / HANDLE_HALF_X, -HANDLE_BLOCK_ROWS / HANDLE_SPAN / RELIEF_ROWS);
-                vec2 at = vec2((pm.x + HANDLE_HALF_X) * k.x + (upper ? 0.0 : 0.5),
-                               (256.0 + ((upper ? HANDLE_TOP : HANDLE_SPLIT) - pm.y) * HANDLE_BLOCK_ROWS / HANDLE_SPAN) / RELIEF_ROWS);
+                float wide = 2.0 * HANDLE_COLS / RELIEF_COLS;
+                vec2 k = vec2(0.25 * wide / HANDLE_HALF_X, -HANDLE_BLOCK_ROWS / HANDLE_SPAN / RELIEF_ROWS);
+                vec2 at = vec2((pm.x + HANDLE_HALF_X) * k.x + (upper ? 0.0 : 0.5 * wide),
+                               (HANDLE_ROW0 + ((upper ? HANDLE_TOP : HANDLE_SPLIT) - pm.y) * HANDLE_BLOCK_ROWS / HANDLE_SPAN) / RELIEF_ROWS);
                 vec4 r = textureGrad(stove_relief, at, dFdx(pm) * k, dFdy(pm) * k);
                 vec2 slope = (r.rg * 2.0 - 1.0) * HANDLE_SLOPE;
                 vec3 tg = vec3(-ng.z, 0.0, ng.x);
@@ -3494,6 +3602,7 @@ let ROOM_FRAG = """
         // its variance half a pixel, at most 0.5), or the highlights break into dashes as the
         // eye moves; the books' gilt as the rest. The window's hardware takes it all over, its
         // antique brass's tarnish and deposits too.
+        variance += 0.5 * relief_var;
         ar = sqrt(clamp(ar * ar + (metal > 0.9 || window_hw ? min(dot(du, du) + dot(dv, dv), 0.5) : min(2.0 * variance, 0.3)), 0.0, 1.0));
     #else
     #ifdef ROOM_PAINT
@@ -3599,7 +3708,7 @@ let ROOM_FRAG = """
         // The brass sees the room sharp over half its pixel's spread of directions (a
         // quarter sparkled on the hinges: the sun's leaves on the walls it shows), the gilt
         // over a quarter.
-        float px = metal > 0.5 ? (metal > 0.9 ? 0.5 : 0.25) * length(fwidth(rv)) : (kind > 14.5 ? 0.5 * length(fwidth(rv)) : 1.0);
+        float px = metal > 0.5 ? (metal > 0.9 ? 0.5 : 0.25) * length(fwidth(rv)) : (kind > 14.5 ? max(0.5 * length(fwidth(rv)), 2.0 * sqrt(relief_var)) : 1.0);
     #endif
         // The windows' hardware stands in a niche, outside the room's box, where the box's sharp
         // lookup reads far too bright (1.4 times Cycles' on the grip): the room's wide light
@@ -3629,7 +3738,7 @@ let ROOM_FRAG = """
             }
         } else
     #endif
-        env = room_baked.x > 0.5 ? (window_hw ? niche_seen(p, v_local, rv, ar, spread) : (matt_floor ? floor_reflection(p, v_local, rv, ar_env, nov, px) : room_reflection(p, v_local, rv, ar_env, nov, px)))
+        env = room_baked.x > 0.5 ? (window_hw ? niche_seen(p, v_local, rv, ar, spread) : (matt_floor ? floor_reflection(p, v_local, rv, ar_env, nov, px) : room_reflection(p, v_local, rv, ar_env, nov, px, kind > 14.5 && stove.x < 0.5 ? STOVE_LEAST : 0.01)))
                                  : sh_eval(rv) * params.z;
     #endif
     #elif defined(REFL_MAP)

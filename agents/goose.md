@@ -70,6 +70,9 @@ formatting is stable). The compiler prints nothing on success; `--stats` gives a
 - A struct of handles with no defaults is made with `var g = default<Gpu>();` (`var g:
   Gpu;` is "used before assigned" when passed by reference); a fixed array likewise,
   `[default<gfx::Event>(); 64]`. `gfx::events_into` fills one without allocating.
+- Baked data a mesh needs at startup can be a binary file built in with `embed_file` from
+  the Goose file that reads it (path relative to that file). Unlike the C's, it reaches the
+  `goose FILE` tests, which build without the program's C (`src/model3d/stove_crest.goose`).
 - `trim_memory()` (`os`) returns a finished scope's data-stack pages; a 16 MB temporary
   stays resident until a caller calls it.
 - `os::args()` for a program's arguments (on Android from the intent's `args` extra);

@@ -106,8 +106,9 @@
 //       [--lace-light described|old (--light physical with --lace-fill probes: the lace's light as model3d's
 //       room_light describes it, task 124, room_light::lace_described; or as before; described)]
 //       [--lace-fill probes|old (--light physical: the lace's room side lit by the probes' light before it,
-//       render3d::lace_probed, or the old harmonics and even bounce; probes)] [--stove-glaze K (--light physical:
-//       the stove's glaze's albedo over its own, render3d::stove_glaze; PHYSICAL_STOVE_GLAZE, 1 as made)]
+//       render3d::lace_probed, or the old harmonics and even bounce; probes)] [--stove-glaze K|old (--light physical:
+//       the stove's glaze's albedo over its own, render3d::stove_glaze; PHYSICAL_STOVE_GLAZE, 1 as made; old,
+//       any light: the glaze before 2026-12-05, room_shell::stove_glaze_old)]
 //       [--coat on|off (--light physical: the varnish and the wax as clear coats on the walls and floor,
 //       render3d::physical_coat; on)] [--paper-metal on|off (with the coat: physical ochre-binder plus
 //       bronze-dust wallpaper over a matt ground; on)] [--paper-metallic K (with --paper-metal: the
@@ -128,6 +129,7 @@
 //       [--casement-depth on|off (--light physical: the sun through the casements' members with their depth, in the bake
 //       and on every surface, rooms::Room's panes.w; on)] [--stove on|off]
 //       [--stove-door on|off (the stove's warming-niche door; off, the stove fired from the hall; off)]
+//       [--stove-crest on|off (the crest on the stove's ledge; off, its bar bare; on)]
 //       [--strip-tone K (the painted strips beside the stove: the share of limewash mixed into the paper's ground; 0.7)]
 //       [--glazed-case on|off (task 138)] [--glazed-wood today|new|mahogany (its wood: task 139's first walnut, the finer one with
 //       its figure kept at a distance, or French-polished mahogany from its atlas, render3d::glazed_wood; mahogany)]
@@ -1825,7 +1827,9 @@ fn tune<O>(r3d: O&) {
     render3d::physical_coat = physical && !(flag_value(argv, "--coat") > 0 && argv[flag_value(argv, "--coat")] == "off");
     render3d::lace_probed = physical && !(flag_value(argv, "--lace-fill") > 0 && argv[flag_value(argv, "--lace-fill")] == "old");
     room_light::lace_described = render3d::lace_probed && !(flag_value(argv, "--lace-light") > 0 && argv[flag_value(argv, "--lace-light")] == "old");
-    render3d::stove_glaze = if physical { number(argv, "--stove-glaze", PHYSICAL_STOVE_GLAZE) } else { 0.0 };
+    room_shell::stove_glaze_old = flag_value(argv, "--stove-glaze") > 0 && argv[flag_value(argv, "--stove-glaze")] == "old";
+    render3d::stove_glaze = if physical && !room_shell::stove_glaze_old { number(argv, "--stove-glaze", PHYSICAL_STOVE_GLAZE) }
+                            else if physical { PHYSICAL_STOVE_GLAZE } else { 0.0 };
     render3d::paper_metal = render3d::physical_coat && !(flag_value(argv, "--paper-metal") > 0 && argv[flag_value(argv, "--paper-metal")] == "off");
     render3d::paper_metallic = if render3d::paper_metal { number(argv, "--paper-metallic", PHYSICAL_PAPER_METALLIC) } else { 0.0 };
     render3d::paper_ground = four(argv, "--paper-ground", if render3d::paper_metal { PHYSICAL_PAPER_GROUND } else { render3d::paper_ground });
@@ -2004,6 +2008,7 @@ fn tune<O>(r3d: O&) {
     // The stove in its corner.
     room_shell::stove_on = !(flag_value(argv, "--stove") > 0 && argv[flag_value(argv, "--stove")] == "off");
     room_shell::stove_door_on = flag_value(argv, "--stove-door") > 0 && argv[flag_value(argv, "--stove-door")] == "on";
+    room_shell::stove_crest_on = !(flag_value(argv, "--stove-crest") > 0 && argv[flag_value(argv, "--stove-crest")] == "off");
     room_shell::strip_tone = number(argv, "--strip-tone", room_shell::strip_tone);
     // The glazed bookcase on the stove's end wall (task 138).
     room_shell::glazed_on = !(flag_value(argv, "--glazed-case") > 0 && argv[flag_value(argv, "--glazed-case")] == "off");

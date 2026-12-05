@@ -7,10 +7,11 @@
 // door in the front's middle; the waist at 1.21 m as style-01 has it, a torus, a plain band
 // and an ovolo; the upper body, six rows;
 // the frieze and the cornice as library-stove-03's corner shows them, the ledge 13 cm out;
-// and the crest's bar set back on the ledge. The tiles are not geometry: each face carries
+// and the crest on its bar, set back on the ledge (stove_crest.goose). The tiles are not geometry: each face carries
 // uv in metres along it and up, scaled to its whole tiles, and ROOM_FRAG's glaze (MAT_TILE)
-// draws the joints, the front's running bond, and each tile's tilt and roll. Built once
-// with the shell.
+// draws the joints, the front's running bond, and each tile's tilt and roll; the bands in
+// relief (the egg bands, the frieze, the waist's leaves) read their cells in
+// stove_relief.goose's atlas by their uv, whole repeats a face. Built once with the shell.
 //
 // Plan metres as shell.goose: x along the window wall from the stove's end, y from the hall
 // wall. The outline at an offset d out of the upper body's faces runs from the hall wall up
@@ -33,7 +34,7 @@ let STOVE_TILE_H:   f32 = 0.245;
 let STOVE_FACE_U: f32 = 2.88;
 // The stove's reach on both walls, 2 cm past the plinth's return: the wainscot stops there,
 // and the wall from the corner to it, the strip beside and behind the stove, is painted
-// plaster from the floor to the cornice's foot, not paper (shell_mesh::strip_paint).
+// plaster from the floor to the stove's top, the paper over it (shell_mesh::strip_paint).
 let STOVE_STOP: f32 = 1.11;
 // The ledge's top; the crest stands over it.
 let STOVE_TOP: f32 = 3.40;
@@ -55,11 +56,32 @@ let STOVE_FRONT_FACE = 2;
 
 // The glaze's parts (ROOM_FRAG's MAT_TILE, the code in its material's fraction, sixteenths):
 // a moulding (its vertical joints only), tiles in running bond (the front), tiles stacked
-// (the sides and returns), bare glaze.
+// (the sides and returns), bare glaze; and the bands in relief (stove_relief.goose's
+// atlas), each its cell: the large egg-and-dart, the small one under the ledge, the small
+// eggs under the frieze, the frieze, the sides' acanthus spray in it, the waist's leaves;
+// and the crest's two layers' fronts (stove_crest.goose).
 let GLAZE_MOULDING = 0;
 let GLAZE_BOND = 1;
 let GLAZE_STACK = 2;
 let GLAZE_BARE = 3;
+let GLAZE_EGG_LARGE = 4;
+let GLAZE_EGG_SMALL = 5;
+let GLAZE_EGGS = 6;
+let GLAZE_FRIEZE = 7;
+let GLAZE_SPRAY = 8;
+let GLAZE_LEAF = 9;
+let GLAZE_CREST = 10;
+let GLAZE_LIP = 11;
+// The relief bands' repeats along the band (metres), each face holding whole ones: the
+// front's 24 large eggs, 3 frieze repeats; the sides' spray one to a side.
+fn glaze_pitch(code: i64) -> f32 {
+    if code == GLAZE_EGG_LARGE { return 0.04; }
+    if code == GLAZE_EGG_SMALL { return 0.025; }
+    if code == GLAZE_EGGS { return 0.02; }
+    if code == GLAZE_FRIEZE { return 0.32; }
+    if code == GLAZE_LEAF { return 0.14; }
+    return 0.0;
+}
 fn glaze(code: i64) -> f32 { surfaces::MAT_TILE + (code + 0.5) / 16.0 }
 
 // stove_on false leaves the stove out (the tuner's --stove off); the wainscot stops and the
@@ -67,6 +89,10 @@ fn glaze(code: i64) -> f32 { surfaces::MAT_TILE + (code + 0.5) / 16.0 }
 // its niche reached from the hall, the room's front all tiles.
 var stove_on = true;
 var stove_door_on = false;
+// stove_glaze_old true gives the glaze as it was before 2026-12-05 (the tuner's --stove-glaze
+// old): option A's colour and its bake albedo, roughness 0.08, no cushion, a 10 mm roll, the
+// sharp reflection's least spread 0.01, no crazing (render3d's SurfacesBlock.stove).
+var stove_glaze_old = false;
 
 // A point of the outline: where it is in the plan, its normal there, and its u.
 struct StovePoint { at: float2, normal: float2, u: f32 }
@@ -149,23 +175,37 @@ fn stove_normal(n: float2, out_up: float2) -> float3 { normalize(float3 { -n.x *
 
 // A band round the outline from offset da at height ha to dc at hc, each row's normal (out,
 // up), occlusion and v (metres), the front's material `front` and the other faces' `mat`.
+// A band in relief gives its repeat `pitch`: each face's u is then counted in repeats, the
+// face holding whole ones from its corner, and the sides take `side` whole if it is given.
 fn stove_band(verts: mesh::Vertex[>..]&, indices: u32[>..]&, s: Shell, da: f32, ha: f32, na: float2, ao_a: f32, va: f32,
-              dc: f32, hc: f32, nc: float2, ao_c: f32, vc: f32, mat: f32, front: f32, end: f32, tiles: bool) {
+              dc: f32, hc: f32, nc: float2, ao_c: f32, vc: f32, mat: f32, front: f32, end: f32, tiles: bool,
+              pitch: f32 = 0.0, side: f32 = -1.0) {
     let pa = stove_outline(da, end, tiles);
     let pc = stove_outline(dc, end, tiles);
     for f in 5 {
-        let fm = if f == STOVE_FRONT_FACE { front } else { mat };
+        let on_side = side >= 0.0 && (f == 1 || f == 3);
+        let fm = if f == STOVE_FRONT_FACE { front } else if on_side { side } else { mat };
+        // u in repeats: the face's span (whole tiles, or a return's length here) over its whole count.
+        var u0:  f32 = 0.0;
+        var per: f32 = 1.0;
+        if pitch > 0.0 {
+            let span = if STOVE_ACROSS[f] > 0.0 { STOVE_ACROSS[f] * STOVE_TILE_W }
+                       else { length(pa.pts[pa.starts[f + 1] - 1].at - pa.pts[pa.starts[f]].at) };
+            let count = if on_side { 1.0 } else { max(1.0, floor(span / pitch + 0.5)) };
+            u0 = STOVE_FACE_U * f;
+            per = span / count;
+        }
         for i in pa.starts[f]..pa.starts[f + 1] - 1 {
             let base = verts.len as u32;
             let ends: i64[2] = [i, i + 1];
             for e in ends {
-                verts.push(mesh::Vertex { stove_world(s, pa.pts[e].at, ha), stove_normal(pa.pts[e].normal, na), float2 { pa.pts[e].u, va },
-                                          ao_a, fm });
+                verts.push(mesh::Vertex { stove_world(s, pa.pts[e].at, ha), stove_normal(pa.pts[e].normal, na),
+                                          float2 { (pa.pts[e].u - u0) / per, va }, ao_a, fm });
             }
             for k in 2 {
                 let e = ends[1 - k];
-                verts.push(mesh::Vertex { stove_world(s, pc.pts[e].at, hc), stove_normal(pc.pts[e].normal, nc), float2 { pc.pts[e].u, vc },
-                                          ao_c, fm });
+                verts.push(mesh::Vertex { stove_world(s, pc.pts[e].at, hc), stove_normal(pc.pts[e].normal, nc),
+                                          float2 { (pc.pts[e].u - u0) / per, vc }, ao_c, fm });
             }
             indices.append([base, base + 1, base + 2, base, base + 2, base + 3]);
         }
@@ -195,9 +235,33 @@ fn stove_ao(n: float2, h: f32) -> f32 { (1.0 - 0.25 * max(-n.y, 0.0)) * (if h < 
 // round the outline with sharp mitres, dying into the walls; a point's normal its two
 // segments' mean where they turn less than surfaces::CREASE (a torus, an ovolo shade as
 // curves).
+// A band in relief (its segments' code past GLAZE_BARE) has v from 0 to 1 up its run of
+// segments by their length, and its u in repeats (stove_band); the frieze's sides take the
+// spray.
 fn stove_moulding(verts: mesh::Vertex[>..]&, indices: u32[>..]&, s: Shell, prof: const float3[:]) {
     var flat: float2[..96] = [float2_0];
     for k in 1..prof.len { flat.push(profile_normal(float2 { prof[k - 1].x, prof[k - 1].y }, float2 { prof[k].x, prof[k].y })); }
+    // Each point's way up its relief run, 0 to 1 (0 off one).
+    var along: f32[..96] = [];
+    for _ in prof.len { along.push(0.0); }
+    var k = 1;
+    while k < prof.len {
+        let code = prof[k].z as i64;
+        var j = k;
+        var run: f32 = 0.0;
+        while j < prof.len && (prof[j].z as i64) == code {
+            run += length(float2 { prof[j].x - prof[j - 1].x, prof[j].y - prof[j - 1].y });
+            j += 1;
+        }
+        if code > GLAZE_BARE {
+            var at: f32 = 0.0;
+            for i in k..j {
+                at += length(float2 { prof[i].x - prof[i - 1].x, prof[i].y - prof[i - 1].y });
+                along[i] = at / run;
+            }
+        }
+        k = j;
+    }
     for k in 1..prof.len {
         let n = flat[k];
         guard length_sq(n) > 0.0 else { continue; }
@@ -205,9 +269,16 @@ fn stove_moulding(verts: mesh::Vertex[>..]&, indices: u32[>..]&, s: Shell, prof:
         let nc = if k + 1 < prof.len { smooth2(n, flat[k + 1]) } else { n };
         let a = prof[k - 1];
         let c = prof[k];
-        let mat = glaze(c.z as i64);
-        stove_band(verts, indices, s, a.x, a.y, na, stove_ao(na, a.y), a.y, c.x, c.y, nc, stove_ao(nc, c.y), c.y, mat, mat,
-                   STOVE_END, false);
+        let code = c.z as i64;
+        let mat = glaze(code);
+        if code > GLAZE_BARE {
+            let side = if code == GLAZE_FRIEZE { glaze(GLAZE_SPRAY) } else { -1.0 };
+            stove_band(verts, indices, s, a.x, a.y, na, stove_ao(na, a.y), along[k - 1], c.x, c.y, nc, stove_ao(nc, c.y), along[k], mat,
+                       mat, STOVE_END, false, glaze_pitch(code), side);
+        } else {
+            stove_band(verts, indices, s, a.x, a.y, na, stove_ao(na, a.y), a.y, c.x, c.y, nc, stove_ao(nc, c.y), c.y, mat, mat,
+                       STOVE_END, false);
+        }
     }
 }
 fn smooth2(a: float2, c: float2) -> float2 {
@@ -223,11 +294,11 @@ fn put(p: StoveProfile&, out: f32, up: f32, code: i64 = GLAZE_MOULDING) { p.push
 // A rounded member from (d0, h0), the profile's last point, up to (d1, h1): the line between
 // them swelled out by half an ellipse `bulge` deep, in `steps`. Leaning out toward the top,
 // its fullest is high, as an ovolo's; upright, it is a torus or a bead.
-fn swell(p: StoveProfile&, d0: f32, h0: f32, d1: f32, h1: f32, bulge: f32, steps: i64) {
+fn swell(p: StoveProfile&, d0: f32, h0: f32, d1: f32, h1: f32, bulge: f32, steps: i64, code: i64 = GLAZE_MOULDING) {
     for i in 1..steps + 1 {
         let a: f32 = PI * ((i as f32) / steps - 0.5);
         let f = 0.5 + 0.5 * sin(a);
-        put(p, d0 + (d1 - d0) * f + bulge * cos(a), h0 + (h1 - h0) * f);
+        put(p, d0 + (d1 - d0) * f + bulge * cos(a), h0 + (h1 - h0) * f, code);
     }
 }
 
@@ -258,7 +329,7 @@ fn waist_profile() -> StoveProfile {
     put(p, 0.054, WAIST_LOW + 0.032);
     put(p, 0.054, WAIST_LOW + 0.038);
     put(p, 0.050, WAIST_LOW + 0.038);
-    put(p, 0.050, WAIST_LOW + 0.096);
+    put(p, 0.050, WAIST_LOW + 0.096, GLAZE_LEAF);
     put(p, 0.054, WAIST_LOW + 0.096);
     put(p, 0.054, WAIST_LOW + 0.102);
     put(p, 0.056, WAIST_LOW + 0.102);
@@ -279,17 +350,17 @@ fn cornice_profile() -> StoveProfile {
     put(p, 0.010, 3.010);
     put(p, 0.010, 3.020);
     put(p, 0.014, 3.020);
-    swell(p, 0.014, 3.020, 0.016, 3.050, 0.008, 8);
+    swell(p, 0.014, 3.020, 0.016, 3.050, 0.008, 8, GLAZE_EGGS);
     put(p, 0.020, 3.050);
     put(p, 0.020, 3.060);
     put(p, 0.015, 3.060);
-    put(p, 0.015, 3.200);
+    put(p, 0.015, 3.200, GLAZE_FRIEZE);
     put(p, 0.020, 3.200);
     swell(p, 0.020, 3.200, 0.020, 3.212, 0.010, 6);
     put(p, 0.034, 3.212);
     put(p, 0.034, 3.222);
     put(p, 0.042, 3.222);
-    swell(p, 0.042, 3.222, 0.060, 3.272, 0.016, 10);
+    swell(p, 0.042, 3.222, 0.060, 3.272, 0.016, 10, GLAZE_EGG_LARGE);
     put(p, 0.072, 3.272);
     put(p, 0.072, 3.282);
     put(p, 0.082, 3.282);
@@ -298,7 +369,7 @@ fn cornice_profile() -> StoveProfile {
     put(p, 0.094, 3.322);
     put(p, 0.094, 3.330);
     put(p, 0.096, 3.330);
-    swell(p, 0.096, 3.330, 0.108, 3.362, 0.010, 10);
+    swell(p, 0.096, 3.330, 0.108, 3.362, 0.010, 10, GLAZE_EGG_SMALL);
     put(p, 0.116, 3.362);
     put(p, 0.116, 3.370);
     put(p, 0.127, 3.370);
@@ -467,13 +538,14 @@ fn stove(verts: mesh::Vertex[>..]&, indices: u32[>..]&, s: Shell) {
         let out = float2 { STOVE_LINES[f].x, STOVE_LINES[f].y };
         stove_pilaster(verts, indices, s, 0.5 * (a + c), normalize(c - a), out);
     }
-    // The crest's bar, two pieces set back 4 cm on the ledge, 0.86 m over the front; the
-    // crest itself is still to come.
+    // The crest's bar, two pieces set back 4 cm on the ledge, 0.86 m over the front, and the
+    // crest on it.
     let mid = float2 { STOVE_FRONT_AT * 0.707107, STOVE_FRONT_AT * 0.707107 };
     let along = float2 { -0.707107, 0.707107 };
     let out = float2 { 0.707107, 0.707107 };
     stove_block(verts, indices, s, mid, along, out, -0.43, 0.43, 0.02, 0.09, STOVE_TOP, STOVE_TOP + 0.014);
     stove_block(verts, indices, s, mid, along, out, -0.42, 0.42, 0.025, 0.084, STOVE_TOP + 0.014, STOVE_TOP + 0.025);
+    stove_crest(verts, indices, s, mid, along, out);
     if stove_door_on { stove_door(verts, indices, s); }
 }
 

@@ -838,6 +838,196 @@ to be is in tasks 042, 059, 071, 081, and 086.
   out, running on to the salon door's architrave, because the user wanted the wainscot
   and the paper kept as they were. Also rejected: the strips in the paper's own ground,
   which read as a dark gap, and 0.3 and 0.5 of the limewash, which were too quiet.
+  The strips' height is replaced by the entry after next: they stop at the stove's top.
+- The stove's bands in relief come from an atlas baked in Python and built into the
+  program (2026-12-05, task 107 stage 2, `build/notes/stove-4/`), replacing the atlas made
+  in Goose at startup that the 2026-11-24 entry above chose. The motifs (acanthus,
+  rosettes, egg-and-dart) are too fine to write by hand in Goose, and the lace's mask has
+  the same precedent. `tools/materials/stove_ornament.py` draws each band's repeat as
+  heights in metres and writes `design/materials/stove_ornament.png`: 1024² RGBA, with the
+  slopes along and up the band, the height, and the cavity. The cells are the frieze's
+  0.32 m repeat, the sides' acanthus spray, the large egg-and-dart (40 mm), the small one
+  (25 mm), the small eggs (20 mm) and the waist's running acanthus (0.14 m). The doors'
+  handle's relief is still made at startup, and goes into the atlas's spare corner, so no
+  texture is added. Each face holds whole repeats from its corners, so the mitres fall
+  between them, and the returns count from their inner corner. The relief shades only, as
+  normals and pooled glaze; no geometry is added. Rejected: -01's round pearls under the
+  ledge (-03's small egg-and-dart rules there), and, for now, -03's half palmettes at the
+  front's ends.
+- After stage 2's review (2026-12-05, task 107, `build/notes/stove-4/`), two changes.
+  First, the painted strips beside and behind the stove stop at the stove's top (3.40 m,
+  `STOVE_TOP`), and the paper runs whole over the stove from there to the room's cornice.
+  This replaces the entry before last's "from the floor to the cornice's foot": the user
+  found the wall over the stove odd without paper, and a precedent photo has the paper
+  running over a stove whose strips frame it. The strips end at the ledge's top, not the
+  crest's: the crest stands free in the middle of the ledge, and a line at the ledge reads
+  as the stove's own outline. The bake's strip albedo stops at the same height.
+  Second, the atlas's acanthus is one broad blade with its edge cut into fleshy rounded
+  lobes leaning toward the tip, each lobe's end rolled up, a pipe to each notch, and the
+  blunt tip curled over, about 1.5 times as wide as before. The frieze is fuller and
+  deeper: -03's eight-petalled rosette over a lower ring with a beaded boss, a bud at each
+  curl's end, a leaf off each curl. The relief reaches 20 mm, so the atlas's slope scale is
+  2.5 (`STOVE_SLOPE`). Rejected: lobes as separate leaves off the rib (they read as
+  scales or shells) and a knob on each lobe's end (it read as a bead).
+- The stove's crest is a relief mesh built at startup from a grid the ornament tool bakes
+  (2026-12-05, task 107 stage 3, `build/notes/stove-5/`; round 2's plan). The tool draws a
+  half from the middle out at 0.5 mm, placed from -03's pixels: the waves first, then the
+  fluting, lobes and flowers, with the bands' broad, rolled acanthus and Meyer's spoon-like
+  palmette leaves. It puts the drawing out twice. The first is a 5 mm grid of each point's
+  front and signed distance to the outline, `design/materials/stove_crest.bin`, 12 KB,
+  built in with `embed_file`, so the shell's tests build the same mesh without the
+  program's C. The second is the relief finer than that grid, as two atlas cells, so the
+  ornament atlas grows to 1024 × 1280 (7.0 MB on the GPU, from 5.6). Each grid cell is
+  clipped to the outline where the distance crosses zero, so the outline runs between the
+  points, and walls run down it to the back. There are two layers: the lip, the big
+  scroll's edge rolled back over its crest, stands off the base with a real gap behind it,
+  which one height field can't hold. The backs face the corner and are not drawn. About
+  7,800 triangles, more than the plan's 5.5k, which counted no walls. Holes the parts
+  close round are filled with a low ground up to 1.5 cm²; larger ones stay open.
+  Rejected: an extruded drawing (a flat plate with an atlas, no real silhouette or
+  overlaps); a finer grid (the 5 mm grid's outline is already smooth at the crest's
+  distance, and the atlas carries the rest); the Zenodo acanthus scan (CC BY 4.0), not
+  used even as a reference, since -03 and Meyer gave enough and its style is a Rococo
+  mirror frame's.
+- The crest's scrollwork is waves first, and a plate fills its outline (2026-12-05, the
+  user's review of stage 3, `build/notes/stove-6/`; replaces the entry above's scrolls and
+  its open holes). The stage 3 scrolls read as ribbons with leaves stuck on, while -03's
+  crest, like the carved crests of the time (`real-crest-scroll-03`), is mostly one
+  undulating wave a side round the rosette and the palmette. So each half is now one
+  S-scroll, a broad band swelling to 48 mm at its crest. It rises from the volute round the
+  rosette up beside the palmette, breaks over at its crest and runs out and down in a long
+  tail that rolls up into the end volute. Its section is a carved scroll's: a thick
+  rounded rim along one edge, a hollow falling from it, a groove, and a smaller bead on
+  the other edge. The rim is the same edge all along, so through the S it runs round the
+  outside of the rosette's volute and along the tail's top. The tail's underside is cut
+  into lobes, the leaves growing from the wave. Under it, three elongated leaves spring
+  from under the volute and sweep out along it, each a small wave with a lobed edge and
+  its end rolled over. A smaller wave breaks off the tail's back. The lip is the rim
+  rolled over the crest. A plate 12 mm thick fills the outline: every hole, what lies
+  between the parts and the bar, and the space between the palmette's foot and the wave,
+  so nothing behind shows through. About 7,400 triangles. Rejected: the rim on each
+  curl's convex side, which flipped sides through the S and broke the band's line; the
+  stage 3 hole fill up to 1.5 cm², since the user wants no light through the crest.
+- The bands' acanthus follows the crest's waves (2026-12-05, the same review,
+  `build/notes/stove-6/`; replaces the waist's separate blades of the entry after stage
+  2's review). The waist is a running wave scroll, two waves to its 0.14 m repeat: each
+  springs from under the last one's volute, swells as it rises, breaks over and rolls
+  into its own volute, with the crest's section (the rim along its top), its underside
+  cut into broad rolled lobes and a broad rolled leaf along under it. The tiles' joints
+  cross each wave low on its rise, clear of the volutes. The frieze keeps -03's layout,
+  but its stem is the same band, its rim along the top, swelling over the crests and
+  thinning in the troughs, and the curls under it are small waves rolling into the buds.
+  The leaves keep the broad rolled lobes.
+- The crest has two waves a side, and its fronts are shaded by the drawing's whole normal
+  (2026-12-05, the user's second review, `build/notes/stove-7/`; replaces the one S-scroll
+  of the entry before last, and stage 3's finer relief in the atlas). -03 has two waves a
+  side, traced on it on the page: the upper springs from the palmette's foot, rises
+  beside it, arches out over the rosette and curls down round it, the rosette in its curl;
+  the lower grows from behind it where it rolls in and runs out low and long to the end
+  volute, leaf tips flicking up off its back. The upper is in front where they cross, its
+  outer side cut into leaves, three long rolled leaves streaming out from its crest and
+  two between the waves. Both spines are -03's pixels. The palmette is a tenth smaller, as
+  -03's is beside the whole. 6,962 triangles.
+  The crest looked choppy, its 5 mm grid showing as facets and steps. The atlas isn't
+  compressed (RGBA8), the mips were right, and the grid's 8-bit heights step 0.2 mm, so
+  none of those was it. The fronts were shaded by the grid's normals (differences over
+  10 mm, smoothed across the fanned triangles) turned by the atlas's slopes of the drawing
+  less the grid's bilinear surface. The two don't add up to the drawing: the mesh is
+  neither that bilinear surface nor its normals, so each cell's mismatch printed as a
+  facet. The grid's occlusion per point added the steps. Now the fronts' normals are the
+  crest's plane, and the crest cells hold the drawing's whole normal at 0.86 × 0.66 mm a
+  texel (its parts along and up in R and G), so the mesh gives the shape and the atlas all
+  the shading; the occlusion is the cells' cavity, the shade under the lip with it. The
+  cost is nothing in memory: the same cells, the atlas 1.0 MB and 7.0 MB on the GPU.
+  Rejected: a finer grid or 16-bit heights (neither was the cause, and both cost),
+  smoothing the grid's normals (the mismatch with the cells stays).
+- The crest's two waves follow the user's drawing of -03's parts (2026-12-05, their third
+  review, `build/notes/stove-8/`; replaces the breakdown of the entry above, whose upper
+  wave rolled in under the rosette and handed over to the lower there). The inner wave rolls
+  out of a spiral round the rosette, up its far side, over the top and down beside the
+  palmette to the bar; off it its back runs out along the crest to the small curl two-
+  thirds out, and an S-hook below. The outer wave starts at the small curl's foot, where
+  the inner ends, and runs low and long to the end volute, a hook flicking down off it.
+  Every curl rolls the same way as it runs, as -03's do: on the left half, clockwise out of
+  the rosette's spiral and clockwise into the small curl, the S-hook and the end volute,
+  each rising on its outer side and rolling over its top toward the middle. Only the outer
+  wave's hook turns the other way, flicking down, as -03's and the drawing's do. The
+  earlier leaves and leaf tips rolled the other way and are gone. Leaves follow the waves:
+  one breaking down inside the spiral's top, two inside its far side and bottom, one out
+  under the back with its tip rolled as the small curl. The spines are in -03's pixels
+  (`CREST_INNER` and its kin in the ornament tool). 7,026 triangles.
+- The stove's relief widens its glaze's lobe by what its normal loses a mip and a half
+  coarser (2026-12-05, the user's review of the crest, `build/notes/stove-9/`). Up close
+  the crest's rims and grooves were strung with bright dots and stepped orange edges. They
+  were the sharp reflection (room_seen) alone: with the room's wide light there instead,
+  every one went, while the sun and the contact shadows changed none. The atlas turns the
+  normal by 12° a texel at the median and 37° at the 90th percentile, so a groove or a
+  steep side lies within a texel or two. Seen close, bilinear filtering bends such a turn at
+  each texel, and a mirror's edge follows the bends. So the shader samples the cell again a
+  mip and a half coarser, and takes the normal's difference as its spread there (Toksvig's
+  variance, from the mips; the slopes' for the bands). The spread widens the lobe (the
+  variance plus half of it) and floors the sharp reflection's spread at twice its root, so
+  `room_reflection` turns to the room's wide light where the relief is finer than the
+  atlas, and keeps the glints on the broad, smooth parts. It is smooth across texels and
+  pixels, unlike the screen's derivatives, which change per 2 × 2 pixel quad and stepped the
+  edges too. It costs one more texture read on the relief's pixels. Rejected: softening the
+  drawing's normals in the tool (0.9 mm blurred the rosette and left the steps); scaling
+  the screen's normal variance by the texels a pixel spans (it thinned the dots, but its
+  quads kept the steps); a variance channel (the atlas's four are taken); finer cells
+  (memory, with the same steps closer in).
+- The stove's glaze as round 2 planned it (2026-12-05, task 107's stage 4,
+  `build/notes/stove-9/`; replaces option A's colour #cdd5be and its glaze without
+  crazing, above). The tiles' coat has roughness 0.035 and the relief's 0.06, so the relief
+  still reads by its shading. The sharp reflection's least spread is 0.003 on the glaze
+  (`STOVE_LEAST`), against 0.01 for the rest: at 0.01 that floor alone kept the windows'
+  images soft at any roughness, and -01's are crisp. Each tile is a cushion, its normal
+  turned 0.6° at its edges, and rolls over within 8 mm of a joint (10 before). Both are
+  faded with the roll where a tile is a few pixels. The glaze is crazed, each tile its
+  own net: Voronoi cells 12 to 28 mm across with their borders bent by noise, and a finer
+  net half as dark inside them. The cracks are lines stained a little darker, at their
+  share of the pixel, and each piece of glaze between them is turned up to 0.1° its own
+  way, so the windows' images jog at the cracks as -03's do. All of it fades out from 0.8
+  to 1.6 mm a pixel, about 1.5 m off at the app's width, where it costs nothing. The
+  colour is #bcd5c1 (STOVE_GLAZE 0.739, 0.835, 0.756; the bake's `STOVE_ALBEDO` 0.44,
+  0.58, 0.46 with it). Measured against a neutral surface in the same light (the door's
+  paint, its albedo divided out), the old #cdd5be rendered -01's hue (R/G 0.97, B/G 0.74,
+  linear), and with the sun's and the room's warm light it read cream. The new one is
+  greener than -03's so that it reads celadon under that light: its albedo R/G 0.76, and
+  0.84 (B/G 0.78) as rendered, its coat's warm reflection added, against -03's 0.92 (0.82).
+  It reads grey-green in shade, pale on the sunlit tiles. The room's light is unchanged. A darker 0.698, 0.789,
+  0.714 read olive in the crown's shade and was set aside. The crest is in the bake too.
+  `meets_stove` stops the sun at a slab its width and depth up to its highest, and the
+  walls' albedo behind it is the stove's up to its outline's top (`room_shell::crest_top`),
+  its middle at the corner and its ends at the stove's reach. The sun can't reach it: the
+  windows' heads are 3.55 m and the crest stands 3.43 to 3.60 m some 6 m from them, so no
+  descending ray meets it. Its shade on the walls is past the corners' map's 0.4 m reach,
+  as the crest stands 0.55 to 0.85 m off them. So neither shows. Rejected: a crest
+  occluder in the probes' sky gather (the stove's body isn't in it either, and a 0.16 m
+  crest is a third of a 0.5 m wall cell). The glaze before it is kept behind a switch,
+  `room_shell::stove_glaze_old` (the light tuner's `--stove-glaze old`; 2026-12-05, the
+  user, who may use it or go back to it): #cdd5be and its bake albedo 0.53, 0.58, 0.45,
+  roughness 0.08 on the tiles and the relief, no cushion, the 10 mm roll, the least spread
+  0.01, and no crazing; the crest stays in the bake. It is one uniform (`SurfacesBlock`'s
+  `stove`) and a constant in the bake, not a second shader. The new glaze is the default.
+- The glaze's crazing is a tiling cell of the ornament atlas, read once a pixel, and fades
+  out from 1 to 1.5 m off as well as past 1.6 mm a pixel (2026-12-05, task 107's measuring,
+  `build/notes/stove-10/`; replaces the entry above's crazing, worked out in the shader).
+  Worked out in the shader, two Voronoi nets cost 20 ms a frame with the crazed tiles
+  filling a 3840 × 2160 screen, and 2.3 ms in the crown's view, where pixels that small kept
+  it on past 2 m. One net in one pass still cost 3 to 20 ms up close. The cell sits in the
+  atlas's free corner (768, 832), 256 × 192, so it adds no texture, binding or memory. Its
+  core is 240 × 176 texels of 0.8 mm (a 192 × 141 mm period), wrapped 8 texels round so a
+  tap and its mips wrap cleanly. R and G hold the distances to the net's cracks and to a
+  finer net's, out to 2 mm. Each is signed by which side of the crack, the lower-numbered
+  piece's or the other's, so the filtered value crosses zero at the crack and the line
+  stays fine up close; unsigned, the filtering never reached zero and the lines faded. B
+  holds the piece's own value, which turns its glaze, and A the crack's strength. Each tile
+  turns the cell by its own angle, scales it from 0.6 to 1.4 and moves it, so no repeat
+  shows. It costs about 1.7 ms with crazed tiles filling a 3840 × 2160 screen at 0.45 m,
+  and 0.2 to 0.3 ms in the crown's view. The finer net shares the tap: the build
+  without it was no faster. Rejected: a texture of its own (a new binding in every
+  metals layout, in both renderers), and coverage stored instead of distance (soft lines
+  0.8 mm wide up close).
 - The stove wall's bookcase is a freestanding glazed mahogany case, as the concepts
   library-autumn-02 and style-01 have it (2026-12-04, task 138, the user's choice over the
   2026-11-25 plan's built-in oak case; `room_shell::glazed_case`, `glazed_case.goose`): 1.6 m

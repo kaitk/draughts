@@ -2,7 +2,7 @@
 // (render3d::room_surfaces), one channel (design/materials/): the library's wallpaper and
 // the plaster's tone, 1024² each, the curtains' lace. And RGBA: the view out of its
 // windows, the far band of trees and the oak (render3d::put_outside); the books' atlas
-// (render3d::put_books); the rug and the chairs' tapestry.
+// (render3d::put_books); the rug and the chairs' tapestry; the stove's ornaments.
 // stb_image here decodes PNG alone and is static, apart from background.c's JPEG one.
 
 #include <stdbool.h>
@@ -86,6 +86,16 @@ static const unsigned char tapestry[] = {
 static const unsigned char tapestry[] = { 0 };
 #endif
 
+// The stove's ornament atlas (tools/materials/stove_ornament.py), 1024² RGBA: slopes,
+// height and cavity of its egg bands, frieze and waist.
+#if __has_embed("../../design/materials/stove_ornament.png")
+static const unsigned char stove_ornament[] = {
+#embed "../../design/materials/stove_ornament.png"
+    , 0 };
+#else
+static const unsigned char stove_ornament[] = { 0 };
+#endif
+
 typedef struct { uint8_t *data; int64_t len; } bytes;
 
 static bool decode_gray(const unsigned char *png, size_t len, bytes out, int64_t w, int64_t h) {
@@ -152,4 +162,10 @@ bool draughts_rug(bytes out, int64_t w, int64_t h) {
 // built in.
 bool draughts_tapestry(bytes out, int64_t w, int64_t h) {
     return decode_rgba(tapestry, sizeof tapestry, out, w, h);
+}
+
+// The stove's ornament atlas into `out`, w × h RGBA8 as stored, or false when it isn't built
+// in or isn't that size.
+bool draughts_stove_ornament(bytes out, int64_t w, int64_t h) {
+    return decode_rgba(stove_ornament, sizeof stove_ornament, out, w, h);
 }

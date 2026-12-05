@@ -950,14 +950,16 @@ into its wall, ending 6 cm short of it. From the floor up: a tiled plinth and a 
 moulding, a lower body 4 cm proud (the stove fired from the hall, so its front has no
 door by default; a brass door 0.44 × 0.48 m can stand in the middle of it), the waist (a torus, a plain band and an ovolo, 1.21 to 1.37 m), an upper
 body of six rows to 3.01 m, a frieze, and a cornice to the ledge's top at 3.40 m, 13 cm out, with the
-crest's bar set back on it. It is part of the shell's mesh, about 2,200 triangles: the
+crest on its bar set back on it. It is part of the shell's mesh, about 2,200 triangles and
+the crest's 7,000: the
 bodies are prisms round the outline, their front's two outer corners rounded 15 mm, and
 the mouldings are their profiles swept round the same outline with sharp mitres, dying into
 the walls 1 cm short of them. Where the returns stop short of the walls, each tiled stage
 closes its body with a back out to its own face, seen only down the gap. The wainscot stops 2 cm past the plinth's return on both
 walls (1.11 m from the corner). The strips from the corner to there, beside and behind the
-stove, are painted plaster from the floor to the cornice's foot, so no sliver of paper
-shows beside the stove. The paint is the paper's ground mixed with the room's limewash,
+stove, are painted plaster from the floor to the stove's top (3.40 m), so no sliver of
+paper shows beside the stove; above it the paper runs whole over the stove to the room's
+cornice. The paint is the paper's ground mixed with the room's limewash,
 0.7 of the limewash (`shell_mesh::strip_tone`). ROOM_FRAG reads the mix from the
 plaster's fraction.
 
@@ -965,14 +967,51 @@ The tiles are not geometry. Each face carries uv in metres along it and up, scal
 whole tiles (a moulding's front in four pieces, their inner joints square to it), and
 the glaze (`ROOM_FRAG`'s `MAT_TILE`, in the metals' group, which sees the room's box
 sharply) draws them: the front's rows in running bond, the sides and returns stacked;
-lime-grout joints that fade to their share under a pixel, each tile tilted up to 1.2° and
-rolled over toward its joints within 10 mm, its glaze pooled darker in a band inside the
-roll, its value and hue a little its own. So the windows' reflection breaks tile by tile.
+lime-grout joints that fade to their share under a pixel, each tile tilted up to 1.2°, a
+cushion turned 0.6° at its edges and rolled over toward its joints within 8 mm, its glaze
+pooled darker in a band inside the roll, its value and hue a little its own. The coat's
+roughness is 0.035 on the tiles and 0.06 on the relief, and its sharp reflection's least
+spread is 0.003 (0.01 elsewhere), so the windows' images are crisp and break tile by tile.
+Within 1 to 1.5 m the glaze is crazed. A cell of the ornament atlas holds a periodic net of
+bent cracks and a finer net inside it, as signed distances, with each piece's own value.
+Each tile reads it turned, scaled (cracks 12 to 28 mm apart) and moved by its own, in one
+tap. The cracks are fine lines stained a little darker, and each piece between them is
+turned its own way, so the windows' images jog at the cracks. The glaze before this, a
+cream #cdd5be with roughness 0.08, softer images and no crazing, is kept behind
+`room_shell::stove_glaze_old` (the light tuner's `--stove-glaze old`), one uniform and the
+bake's albedo.
+The bands in relief are the same profiles, their segments coded per band: the small and
+large egg-and-darts, the small eggs under the frieze, the frieze (a wave stem with a
+rosette in each 0.32 m repeat, an acanthus spray on the sides) and the waist's running
+wave scroll with acanthus along it. Their uv counts whole repeats along each face, and v runs 0 to 1 up the band.
+The glaze reads the band's cell in the ornament atlas (`room_shell::stove_relief`,
+`tools/materials/stove_ornament.py`'s `design/materials/stove_ornament.png`, which also
+holds the doors' handle's relief), turns the normal by its slopes, and pools darker in
+its cavity. Where the relief turns within a texel or two, what its normal loses a mip and a
+half coarser widens the glaze's lobe and turns its sharp reflection to the room's wide
+light, so the rims and grooves don't string dots.
+The crest (`stove_crest.goose`) is -03's, 0.86 × 0.16 m over its bar and up to 47 mm
+deep: a palmette of nine spoon-like leaves and, either side, two waves, broad bands with
+a rounded rim. The inner rolls out of a spiral round a rosette, over the top and down
+beside the palmette; its back runs out along the crest to a small curl, with an S-hook
+below. The outer starts at the small curl's foot and runs low and long to an end volute.
+Every curl rolls the same way, and leaves follow the waves. A flat plate fills the
+outline behind it all. The ornament tool draws a half
+of it as a height field, from the middle out, in two layers, and puts both on a 5 mm grid
+(`design/materials/stove_crest.bin`, built in with `embed_file`): each point's front and
+its signed distance to the outline. The shell builds each layer's mesh from the grid,
+mirrored for the other half: each grid cell clipped to the outline, its front displaced,
+a wall down the outline to the back, the backs left out as they face the corner. The
+base stands on the bar. The lip, the wave's rim rolled over its crest, stands
+off the base with a real gap behind it. The mesh gives the shape; its fronts' normals are
+the crest's plane, and the glaze shades them by the drawing's whole normal, from two atlas
+crest cells it reads by the fronts' uv, 0 to 1 out from the middle.
 The room's baked light sees the stove as its pale albedo on the two walls behind it
-(`room_light::STOVE_ALBEDO`), and under the physical light it stops the sun's rays
-(`room_light::meets_stove`). The bake reads the strips above the stove with the same mix
-(`room_light::strip_albedo`). The light tuner's `--stove off` leaves the stove out,
-`--stove-door on` adds the door, and `--strip-tone K` sets the strips' mix.
+(`room_light::STOVE_ALBEDO`), its crest's up to its outline's top, and under the physical
+light it stops the sun's rays, its crest as a slab (`room_light::meets_stove`). The bake reads the strips beside the stove with the same mix,
+up to its top (`room_light::strip_albedo`). The light tuner's `--stove off` leaves the stove out,
+`--stove-door on` adds the door, `--stove-crest off` leaves the crest off its bar, and
+`--strip-tone K` sets the strips' mix.
 
 ### The stove wall's glazed bookcase
 
