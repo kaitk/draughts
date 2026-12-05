@@ -153,7 +153,9 @@ end in any draughts, a game against the computer won, or half of Rules in action
 any draughts. It now decides only whether Learn is lit on home, as it decides How to
 play's row now.
 
-**Today is open from the start** (2026-12-05), as other apps' daily puzzles are. It
+**Today is open from the start** (2026-12-05), as the daily puzzles of lichess,
+chess.com and lidraughts are, to anyone, signed in or not. (The learning apps, Duolingo
+Chess and ChessKid, put their puzzles inside the lessons, which isn't ours.) It
 opened once all of Learn was solved in any draughts (2026-11-14), so a grown-up who knew
 draughts had to solve 12 easy puzzles to reach it. The day's pick keeps to the themes
 opened (Captures, the themes with a course puzzle solved, the rest by the rating), which
@@ -200,8 +202,9 @@ the prototype; still not on the puzzle screen.
 **Not now**: a streak of days (rejected 2026-11-14, kept: a missed day is a loss); a
 clock (Puzzle Rush, Storm), which rewards guessing and goes against "do not require
 speed"; races against other players, which need a network. **Later**: Climb, lichess's
-Streak without a clock, unrated, the puzzles getting harder until the first miss, the best
-run kept, the "play more" for grown-ups; and a page of the player's strong and weak
+Streak without a clock, unrated: it starts a little under the player's rating and each
+puzzle solved steps up, until the first miss, the best run kept, the "play more" for
+grown-ups (Today and Practice already keep to the player's rating); and a page of the player's strong and weak
 themes, which could later suggest a theme or a mini-game (decision 4's later idea).
 
 **The themes grow along the KNDB line**, our own positions as now, made by

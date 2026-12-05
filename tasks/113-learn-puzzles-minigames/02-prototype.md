@@ -21,9 +21,28 @@ choice to make; the first round's prototype (git, 831a176f) is not a model.
   choice of side and level before a game; one game on the board with its goal in the
   panel (King's chase, both sides); its end card. Fewer men's choice of rows.
 
+## Names, last
+
+Once the screens are settled, the names, as one of the last steps:
+
+- **English, chosen with the user**: every place, set and game (Learn, Rules in action,
+  First steps and its sets, Mini-games and each game, Practice), weighed against the
+  sources' own names: the KNDB course's English and Dutch (*weggeefdammen*, *damspel*),
+  Goedemoed's English, the Russian and Ukrainian traditional games (*поддавки*,
+  *волк и овцы* / *вовк і вівці*, *уголки*), and chess apps' equivalents.
+- **For the Estonian, the user asks another model**; this subtask hands over each English
+  name with its meaning and the references to check it against: the app's own
+  `strings/et.txt` (the terms already in use), the Estonian Goedemoed translation on
+  kabeuudised (*Rahvusvahelise kabe õpik*, kabekursus1.pdf), kabeuudised' rules pages
+  (Russian draughts' short rules, the 64-square archive), the Eesti Kabeliit's (the
+  Estonian draughts federation) rules and youth material, Estonian Wikipedia's *Kabe*,
+  and the Russian and Ukrainian names above, which Estonian club usage often follows.
+  Each reference checked to open, with its URL.
+
 ## Acceptance criteria
 
 - [ ] The pages, checked at the three sizes with no errors
 - [ ] `prototypes/README.md`'s table updated
+- [ ] The English names chosen with the user, and the Estonian references handed over
 - [ ] The user's choices on the takes recorded in [README.md](README.md), the takes folded
       away
