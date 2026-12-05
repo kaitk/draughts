@@ -147,3 +147,16 @@ nothing, so a loss could be dodged and never reached the rating.
   player first was a lot of code for a corner case.
 - Each counts once: an ending taken back by undo and ended again counts no more, as a
   win taken back does.
+
+## Mini-games (2026-12-05, task 113)
+
+- **One search for every goal**: the end of a mini-game is `rules::result`'s, and
+  `ai::evaluate` matches on the row's goal. Race to king values a position as a game does
+  (its runaways are what a race is about); Give-away turns the material round; King's
+  chase scores men home against men taken and a man's way home. A narrower King's chase
+  win is worth less, so the computer plays for the largest score. Rejected: an
+  evaluation per game tuned by hand, before play shows it is needed.
+- **The levels are a game's**, their skill moved by a mini-game's end as by a game's
+  (a first choice, to revisit once played). Each aim has a tuning test: positions where
+  the goal changes the good move, with every level's choice and a deep search's score of
+  it (`test/ai/aims`).

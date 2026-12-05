@@ -113,6 +113,32 @@ Counts are plies, so a test checks each at its edge (`test/rules/draws_*`). The 
 keeps no counts of its own: they are folded over its record whenever the position
 changes, so undo and a saved game bring them back with no new state.
 
+## Mini-games
+
+A mini-game is a row of `rules::VARIANTS` after the draughts' own, its `base` the
+draughts it plays under and its `goal` what ends it:
+
+| Game | Goal | Start |
+| --- | --- | --- |
+| Race to king | `KING_WINS`: the first king made wins; no move loses | one row of men each |
+| King's chase | `CHASE`: men home against men taken | four white men on the first row, a black king in the far row's middle |
+| Give-away | `NO_MOVE_WINS`: the side left with no move wins | the draughts' start |
+| Fewer men | `GAME` | 1 to 3 rows of men each, at most one fewer than the draughts' |
+
+`row_of(base, goal)` and `fewer_row(base, rows)` find a row. Every row plays its
+draughts' moves, crowning and draw counts (`base_of`), so a rules function takes any row
+as it takes a draughts.
+
+`rules::result` says whether a position is won, lost, drawn or going on for the side to
+move, by its row's goal; the search and the board's `winner` both use it.
+
+In King's chase a man reaching the far row comes off the board and counts in
+`Position.home`. `rules::chase_score` gives the men's score (men home) and the king's
+(men taken); the game ends when no man is left, the king is taken, or the side to move
+has no move. Men still on the board then score for the men, or for the king if the men
+are the ones with no move. The higher score wins; two each is a draw. King's chase has no
+draw counts.
+
 ## The record
 
 A game as played is a `rules::Record`, a value beside the rules (`rules/draw.goose`):

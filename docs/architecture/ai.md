@@ -440,6 +440,23 @@ costs 25 ms to judge on average on the M1 Pro, 43 at most (`build/judgebench`,
 moves are read off the game's record (`rules::Record`), so a move taken back loses its mark and a
 saved game brought back is judged again.
 
+## Mini-games
+
+The computer plays a mini-game with the same search and levels as a game; only the end
+and the evaluation follow the row's goal ([rules](rules.md#mini-games)). The search ends
+a line where `rules::result` says the game is over. `ai::evaluate` matches on the goal:
+
+- A game and Race to king: material and the side's runaways, as a game.
+- Give-away: the material turned round, fewer pieces being better.
+- King's chase, for the men: men home less men taken, and each man still out worth more
+  the nearer home it stands. A won King's chase is worth less the narrower it is, so the
+  computer plays for the largest score.
+
+The search's key hashes the men home. A mini-game's end moves the skill at its level as
+a game's does (`ai::adapt`). `test/ai/aims` checks each aim on positions where the goal
+changes the good move, and `test/ai/chase` plays King's chase against itself from each
+draughts' start: at the deepest search it ends two each in all three.
+
 ## Ratings
 
 The computer's rating at a skill (`ai::skill_rating`) comes from self-play between
@@ -459,4 +476,4 @@ computer `R + K · (S − E)`, E the expected score against the computer's ratin
 game's skill, S 1, ½, or 0, K 40 over the player's first 20 rated games of that
 draughts and 20 after, never under 100. A friend's game on one tablet has no second
 rated player, and moves no rating. An agreed draw is ½, a game given up 0. Nor does a game played on from a replay's move, which
-isn't written to the history either.
+isn't written to the history either, or a mini-game.

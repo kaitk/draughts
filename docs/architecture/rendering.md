@@ -547,6 +547,31 @@ history and moves no rating. The game in progress is set aside (`shell::park`) a
 back on leaving (`unpark`). Start over goes back to the replay's position; the way out
 goes back to the replay.
 
+### Mini-games
+
+Home's Mini-games row opens their list (`src/shell/minis.goose`, a `KINDS` row with no
+board): back, the title and the draughts switch, as the puzzles' library has them, over a
+glass row per game with its icon, name, idea, and the best kept in the draughts shown,
+two rows to a line in landscape. A row opens home's setup in the mini-games' mode
+(`home::MINI_PICK`): the game's icon, name and goal, then the groups New game's setup
+has, lifted into functions both call (`against_group`, `sides_group`, `turns_group`):
+against a friend or the computer at a level; against the computer the side, King's
+chase's the men or the king with the best of each; with a friend the board's turning;
+Fewer men's rows of men. The board beside it shows the game's start, and back goes to the
+list.
+
+Play (`shell::play_mini`, `src/shell/play_mini.goose`) starts the game on the game screen
+as a game played from a replay: the game in progress set aside (`park`), nothing saved,
+nothing in Results or the history, no rating moved. `Game.mini` names the game. The
+panel shows its goal in the hint's place (King's chase: its score so far), and there is
+no hint, lookout, draw tile or moves' marks. Its end card (`game::mini_card`) says won or
+lost and the best kept, with back to the list and play again; against the computer in
+King's chase it also offers the other side. The way out goes back to the list.
+
+The best is kept in the player's file per game, draughts and side
+(`mini.<game>.<draughts>`): the highest level beaten, or King's chase's men of four (home
+as the men, taken as the king). A friend's game keeps nothing.
+
 ### Transitions
 
 Three switches take 0.25 s each way, smoothstep-eased: home and settings, home and the

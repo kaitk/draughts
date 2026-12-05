@@ -73,3 +73,28 @@ Against the computer the computer agrees or declines ([ai](ai.md#draws-offered-a
 in a friend's game the draw tile ends the game at once. The game keeps how it ended
 (`game::Game.ended_by`) beside its record, saved with it, since the record alone can't
 tell an agreed draw from a game going on.
+
+## Mini-games (2026-12-05, task 113)
+
+- **A mini-game is a row of `rules::VARIANTS`**: the draughts it plays under (`base`)
+  and what ends it (`Variant.goal`: a game, the first king wins, no move wins, or King's
+  chase). The rows go goal by goal, a row per draughts (`row_of`), then Fewer men's, one
+  per draughts and count of rows of men (`fewer_row`, 1 to 3, at most one fewer than the
+  draughts' own). Its board, moves, crowning and draws are then its draughts', with no
+  code per game. Rejected: a game kind beside the position, which every rules function
+  and the search would have to be handed.
+- **One result function**, `rules::result`, says whether a position is won, lost, drawn
+  or going on by its row's goal, for both the search and the board's `winner`, so the
+  computer and the end card can't disagree.
+- **King's chase's men home** come off the board as they reach the far row, counted in
+  `Position.home`, a byte the search's key hashes: the score is in the position, so undo,
+  the search and the record need nothing more. The saved game's `VERSION` went to 6, and a
+  game saved before is dropped once on the update. Rejected: leaving the man on the board
+  as a king, which would play on; counting from the record, which the search doesn't
+  have. A King's chase has no draw counts: its score ends it.
+- **What each side has taken** in a mini-game counts against its own row's start, never
+  pieces it didn't have, and King's chase's against its men less those home.
+- **King's chase's start**: four white men on the first row (on 10×10 the outer four), a
+  black king in the far row's middle, white first. The first guess was kept: played out
+  by the deepest search against itself it ends two each in all three draughts, so
+  neither side wins by force (`test/ai/chase`).

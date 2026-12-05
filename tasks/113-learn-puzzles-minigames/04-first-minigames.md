@@ -1,6 +1,7 @@
 # 04: The first mini-games
 
-Status: todo, after 03
+Status: in-progress (2026-12-05: built and checked on Windows with both renderers; the
+Mac and the tablet still to check)
 
 Race to king, King's chase, Give-away and Fewer men, as [concept.md](concept.md)
 gives them: each on the draughts' own board and rules, against a friend or the computer
@@ -60,11 +61,41 @@ Done (2026-12-05). What the build needs to know:
   position's byte in `docs/decisions/rules.md`, and the trial game in
   `docs/architecture/`.
 
+## The build (2026-12-05)
+
+- Rules: the rows and goals as above (`test/rules/minigames`), the saved game's
+  `VERSION` 6. The computer: `ai::evaluate` and the search's end by goal
+  (`test/ai/aims`, each level's move in positions where the goal changes the good move).
+- Screens: home's Mini-games row; the list (`shell/minis.goose`); home's setup in the
+  mini-games' mode (`home::MINI_PICK`, the groups lifted to `setup_head`, `setup_list`,
+  `against_group`, `sides_group`, `turns_group`); the game as a trial game
+  (`shell/play_mini.goose`, `game/mini.goose`), its goal in the panel's hint place and
+  its own end card. Four icons from `prototypes/draughts.js` in `gui` (GAMES, RACE,
+  FEWER, GIVE). Development flags `--screen minis`, `--mini <game>` (with `--variant`,
+  `--computer`, `--level`, `--rows`), `--go play`.
+- The Estonian for "Rows of men", Fewer men's setup group beside *Vähem ridu*:
+  *Nuppude read*, its tiles *1 rida*, *2 rida*. The rest of the new Estonian was written
+  in the build, plain as `agents/writing.md` asks, and is worth a review pass.
+- Checked headless at 1280 × 800 and 800 × 1280 on gfx and ngfx, in English and
+  Estonian: the list, the setup, a game in play, the end card. Not checked on the Mac or
+  a tablet (none attached).
+
+King's chase's start, the first guess, played by the computer against itself
+(`test/ai/chase`, men home : men taken / plies, two seeds a level):
+
+| Draughts | Easy | Medium | Hard | Deepest search |
+| --- | --- | --- | --- | --- |
+| International | 1:3, 2:2 | 2:2, 4:0 | 1:3, 2:2 | 2:2 / 54 |
+| Brazilian | 3:1, 3:1 | 2:2, 1:3 | 2:2, 1:3 | 2:2 / 50 |
+| Russian | 3:1, 3:1 | 2:2, 1:3 | 2:2, 1:3 | 2:2 / 50 |
+
+At its best neither side wins, so the start stays. Easy's men win against easy's king.
+
 ## Acceptance criteria
 
 - [x] Step 0's three reshapes, committed before 05 starts
-- [ ] The games' rules pure and headless, with tests
-- [ ] The computer playing each at its levels, the tuning tests per aim
-- [ ] The screens as prototyped, in every language's strings
+- [x] The games' rules pure and headless, with tests
+- [x] The computer playing each at its levels, the tuning tests per aim
+- [x] The screens as prototyped, in every language's strings
 - [ ] Checked on the Mac and the tablet
-- [ ] `docs/decisions/` and `docs/architecture/` updated
+- [x] `docs/decisions/` and `docs/architecture/` updated

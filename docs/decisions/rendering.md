@@ -469,6 +469,15 @@ Task 074 (2026-11-11) and 078 (2026-11-13):
   read before the board, as what the position is for. It replaced, the same day, a pill
   on the way out, a note under the button, an info sign with a card, and a line under
   the board (`git log --grep 'replay' --since 2026-11-13`).
+- Mini-games (2026-12-05, task 113): a door on home of their own, a list screen as the
+  puzzles' library is laid out, and the choice before a game as home's setup in another
+  mode, its groups (against, sides, turns) lifted into functions both modes call; back
+  from it goes to the list. A mini-game is played on the game screen as a game from a
+  replay is (a trial game): the game in progress set aside, nothing saved, nothing in
+  Results or the history, no rating moved. Its goal takes the hint's place in the panel,
+  and there is no lookout or moves' marks, since the point is to work the goal out. Its
+  end card says won or lost, and the best kept so far. Rejected: a game screen of its
+  own, which would repeat the board, the panel and the moves.
 
 ### Board and pieces
 
