@@ -28,7 +28,7 @@ fn init(g: Gpu&) {
                  piece_pipeline: nx::pipeline(embed_file("../../build/ngfx/blobs/pieces.blob"),
                                                 ngfx::PipelineDesc { blend: ngfx::BLEND_PREMULTIPLIED }),
                  pieces: 0, overlay: 0,
-                 icons: nx::texture2d(badges::CELL, badges::PIECE_ICONS * badges::CELL, ngfx::R8, ngfx::SAMPLED),
+                 icons: nx::texture2d(badges::ICON_CELL, badges::PIECE_ICONS * badges::ICON_CELL, ngfx::R8, ngfx::SAMPLED),
                  sampler: nx::sampler(ngfx::LINEAR, ngfx::CLAMP) };
     let px = badges::piece_icons();
     nx::update_texture(g.icons, px[..]);

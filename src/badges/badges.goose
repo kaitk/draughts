@@ -387,36 +387,39 @@ fn dist(p: float2, s: float4) -> f32 {
     return length(pa - ba * t);
 }
 
-// Bakes sh into `out`, CELL × CELL bytes, row by row from the top: the signed distance to
-// its outline in texels, negative inside, as 128 + d × 127 / SPREAD clamped to 0..255. The
-// viewBox's longer side spans the cell, centred. Each piece reaches only the texels within
-// SPREAD of it; inside and out come from crossings along each row (even-odd).
-fn bake(sh: Shape&, out: u8[:]) {
-    assert(out.len == CELL * CELL);
+// Bakes sh into `out`, n × n bytes (n CELL + 2 margin), row by row from the top: the
+// signed distance to its outline in texels, negative inside, as 128 + d × 127 / SPREAD
+// clamped to 0..255. The viewBox's longer side spans CELL texels, centred, `margin` more
+// round it. Each piece reaches only the texels within SPREAD of it; inside and out come
+// from crossings along each row (even-odd).
+fn bake(sh: Shape&, out: u8[:], margin: i64 = 0) {
+    let n = CELL + 2 * margin;
+    assert(out.len == n * n);
     let side = max(sh.box.z, sh.box.w);
     let k = CELL / side;
-    let o = float2 { sh.box.x - 0.5 * (side - sh.box.z), sh.box.y - 0.5 * (side - sh.box.w) };
+    let m = margin / k;
+    let o = float2 { sh.box.x - 0.5 * (side - sh.box.z) - m, sh.box.y - 0.5 * (side - sh.box.w) - m };
     var d: f32[>..] = [];
-    for n in CELL * CELL { d.push(SPREAD); }
+    for i in n * n { d.push(SPREAD); }
     var segs: float4[>..] = [];
     for s in sh.segs {
         segs.push(float4 { (s.x - o.x) * k, (s.y - o.y) * k, (s.z - o.x) * k, (s.w - o.y) * k });
     }
     for s in segs {
         let x0 = max(floor(min(s.x, s.z) - SPREAD) as i64, 0);
-        let x1 = min(ceil(max(s.x, s.z) + SPREAD) as i64, CELL - 1);
+        let x1 = min(ceil(max(s.x, s.z) + SPREAD) as i64, n - 1);
         let y0 = max(floor(min(s.y, s.w) - SPREAD) as i64, 0);
-        let y1 = min(ceil(max(s.y, s.w) + SPREAD) as i64, CELL - 1);
+        let y1 = min(ceil(max(s.y, s.w) + SPREAD) as i64, n - 1);
         for y in y0..y1 + 1 {
             for x in x0..x1 + 1 {
                 let v = dist(float2 { x + 0.5, y + 0.5 }, s);
-                let at = y * CELL + x;
+                let at = y * n + x;
                 if v < d[at] { d[at] = v; }
             }
         }
     }
     var cross: f32[..MAX_SEGS] = [];
-    for y in CELL {
+    for y in n {
         let py = y as f32 + 0.5;
         cross.clear();
         for s in segs {
@@ -425,10 +428,10 @@ fn bake(sh: Shape&, out: u8[:]) {
         }
         sort(cross) { a, b => a < b };
         var c = 0;
-        for x in CELL {
+        for x in n {
             let px = x as f32 + 0.5;
             while c < cross.len && cross[c] < px { c++; }
-            let at = y * CELL + x;
+            let at = y * n + x;
             let v = if c % 2 == 1 { -d[at] } else { d[at] };
             out[at] = clamp(128.0 + v * 127.0 / SPREAD + 0.5, 0.0, 255.0) as u8;
         }
@@ -437,8 +440,13 @@ fn bake(sh: Shape&, out: u8[:]) {
 
 // The pieces' icons (board::HARE, HOUND), baked as the animals are, top to bottom in
 // PIECE_ICONS cells: Hare and hounds' hare, the hare badge's own; and the hounds', a
-// howling wolf's head (assets/badges/wolf.svg).
+// howling wolf's head (assets/badges/wolf.svg). Each cell is ICON_CELL square, the
+// animal's CELL with SPREAD texels round it, so its field is fully outside at its border
+// wherever the shape reaches, and the 3D board's crown map (shaders::CROWN_FRAG) reads
+// no jump there.
 let PIECE_ICONS = 2;
+let ICON_MARGIN = 12;                       // SPREAD, in whole texels
+let ICON_CELL = CELL + 2 * ICON_MARGIN;
 
 fn piece_icon_svg(k: i64) -> const u8[:] {
     if k == 0 { return svg(1); }
@@ -446,14 +454,14 @@ fn piece_icon_svg(k: i64) -> const u8[:] {
 }
 
 fn piece_icons() -> u8[>..] {
-    let n = CELL * CELL;
+    let n = ICON_CELL * ICON_CELL;
     var px: u8[>..] = [];
     for i in PIECE_ICONS * n { px.push(255); }
     var shapes: Shape[>..] = [];
     let sh .= shapes.push(Shape {});
     for k in PIECE_ICONS {
         guard read(piece_icon_svg(k), sh) else { continue; }
-        bake(sh, px[k * n..(k + 1) * n]);
+        bake(sh, px[k * n..(k + 1) * n], ICON_MARGIN);
     }
     return px;
 }

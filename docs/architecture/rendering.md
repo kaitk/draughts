@@ -634,7 +634,8 @@ the hare the players' hare badge's animal, the hounds a howling wolf's head
 (`assets/badges/wolf.svg`).
 `board::look_of` gives a piece's look, `board::HARE` or `HOUND` on that game's rows, else
 a king's or a man's. `badges::piece_icons` bakes the icons from their SVGs as the badges
-are, a distance field each, into a texture the flat pieces read in each pixel
+are, a distance field each in a cell a margin wider than the animal, so the field is
+outside all round its border, into a texture the flat pieces read in each pixel
 (`shaders::PIECE_ICONS_FN`) and the 3D board bakes with the crown into one map, a channel
 each. The game's icon (`gui::HARE`) is the same animal from the badges' texture.
 

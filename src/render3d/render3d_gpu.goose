@@ -596,7 +596,7 @@ fn setup(own: Own&, g: render3d::Gpu&, samples: i32 = SAMPLES, look: i32 = rende
     g.crown_map = gfx::texture(gfx::TextureDesc { format: gfx::RGBA16F, usage: gfx::COLOR_TARGET | gfx::SAMPLED,
                                                   width: render3d::CROWN_SIZE, height: render3d::CROWN_SIZE });
     let crown = gfx::pipeline(full, embed_shader("frag", shaders::CROWN_FN, shaders::PIECE_ICONS_FN, shaders::CROWN_FRAG));
-    let icons = gfx::texture2d(badges::CELL, badges::PIECE_ICONS * badges::CELL, gfx::R8, gfx::SAMPLED);
+    let icons = gfx::texture2d(badges::ICON_CELL, badges::PIECE_ICONS * badges::ICON_CELL, gfx::R8, gfx::SAMPLED);
     let px = badges::piece_icons();
     gfx::update_texture(icons, px[..]);
     gfx::begin_pass(g.crown_map, gfx::Texture { 0 }, float4_0);

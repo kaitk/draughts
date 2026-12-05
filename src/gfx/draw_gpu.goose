@@ -478,7 +478,7 @@ fn init(g: Gpu&) {
     g = Gpu { board_pipeline: gfx::pipeline(gpu::full_vert(), board_fs, gfx::PipelineDesc {}),
                  piece_pipeline: gfx::pipeline(piece_vs, piece_fs, gfx::PipelineDesc { blend: gfx::BLEND_PREMULTIPLIED }),
                  pieces: gfx::Buffer { 0 }, overlay: gfx::Buffer { 0 },
-                 icons: gfx::texture2d(badges::CELL, badges::PIECE_ICONS * badges::CELL, gfx::R8, gfx::SAMPLED),
+                 icons: gfx::texture2d(badges::ICON_CELL, badges::PIECE_ICONS * badges::ICON_CELL, gfx::R8, gfx::SAMPLED),
                  sampler: gfx::sampler(gfx::LINEAR, gfx::CLAMP) };
     let px = badges::piece_icons();
     gfx::update_texture(g.icons, px[..]);

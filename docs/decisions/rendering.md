@@ -599,7 +599,13 @@ Task 074 (2026-11-11) and 078 (2026-11-13):
   SVG named in `badges::piece_icon_svg`, the crown's map's third channel. A piece's look takes two values for them
   (`board::HARE`, `HOUND`), its own whatever the Kings setting, so the hare is one disc
   with its icon on a board of stacked kings too. Rejected: a hare drawn in strokes for
-  the purpose, which the user set aside for the badge's.
+  the purpose, which the user set aside for the badge's. Each icon's cell is the
+  animal's with the distance's spread round it (`badges::ICON_CELL`, 2026-12-05): the
+  cell ended inside the crown's map, its distance jumping there to the outside value, and
+  the face's screen derivative across the jump filled stripes along the cell's edge in
+  the crown's color on the hounds and lit a square round the hare. Rejected: clamping
+  the icon's distance in the shader, which leaves the jump where a shape nears its cell's
+  edge.
 
 ### Board and pieces
 

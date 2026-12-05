@@ -579,7 +579,7 @@ fn setup(own: Own&, g: Gpu&, samples: i32 = SAMPLES, look: i32 = render3d::SHADO
     // The crown's and the icons' distances, once: a small pipeline made, drawn, and given back.
     g.crown_map = nx::render_target(render3d::CROWN_SIZE, render3d::CROWN_SIZE, ngfx::RGBA16F);
     let crown = module(embed_file("../../build/ngfx/blobs/r3d_crown.blob"));
-    let icons = nx::texture2d(badges::CELL, badges::PIECE_ICONS * badges::CELL, ngfx::R8, ngfx::SAMPLED);
+    let icons = nx::texture2d(badges::ICON_CELL, badges::PIECE_ICONS * badges::ICON_CELL, ngfx::R8, ngfx::SAMPLED);
     let px = badges::piece_icons();
     nx::update_texture(icons, px[..]);
     var r = no_root();

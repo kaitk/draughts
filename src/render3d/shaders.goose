@@ -198,16 +198,17 @@ let CROWN_FN = """
 
 // The pieces' icons (badges::piece_icons): Hare and hounds' hare, the players' hare
 // badge, and the hounds' howling wolf's head. Baked as the badges are,
-// a signed distance field in a CELL-square cell each, stacked, bound as `icons`; each
-// placed in the crown's room, as the badges' animals are on home's king (widgets_gpu's
-// animal). The flat pieces (draw_gpu::PIECE_FRAG) read it in each pixel, the 3D board
-// from the crown's map (CROWN_FRAG).
+// a signed distance field in an ICON_CELL-square cell each, stacked, bound as `icons`;
+// each animal placed in the crown's room, as the badges' animals are on home's king
+// (widgets_gpu's animal), its cell a margin wider, so the 3D board's map reads no jump.
+// The flat pieces (draw_gpu::PIECE_FRAG) read it in each pixel, the 3D board from the
+// crown's map (CROWN_FRAG).
 let PIECE_ICONS_FN = """
     layout(set = 2, binding = 0) uniform sampler2D icons;
-    const float ICON_CELL = 96.0;       // badges::CELL
+    const float ICON_CELL = 120.0;      // badges::ICON_CELL
     const float ICON_SPREAD = 12.0;     // badges::SPREAD
     const float ICON_COUNT = 2.0;       // badges::PIECE_ICONS
-    const float ICON_HALF = 0.56;       // the cell spans 2 ICON_HALF radii
+    const float ICON_HALF = 0.7;        // the cell spans 2 ICON_HALF radii, its animal 2 × 0.56
     // Icon k's signed distance (1 the hare, 2 the hounds') at f, in a piece's radii, y
     // down: negative inside, 1 outside its cell.
     float piece_icon(vec2 f, int k) {
