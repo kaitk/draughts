@@ -801,6 +801,43 @@ to be is in tasks 042, 059, 071, 081, and 086.
   Rejected: the tiles as geometry (four times the triangles, and a tile's tilt and roll
   are what the shader does better), and a material group of its own for the glaze (more
   pipelines per tier and in the mirror for a few percent of one view's pixels).
+- The library's stove is rebuilt as round 2 of `build/notes/stove-2/` (2026-12-05, task 107,
+  `build/notes/stove-3/`), replacing option A's corner stove above: after `style-01` and
+  `library-stove-01` for its shape and bands, `library-stove-03` for its frieze, cornice and
+  crest. It stands across the corner, a front of four tiles (0.96 m) turned 45° to face the
+  room's middle, sides 0.22 m square to it with reeded pilasters, and returns 0.30 m square
+  into the walls, 6 cm short of them; heights as `-01`: the waist 1.38 to 1.54 m, six rows
+  of 0.245 m to 3.01 m, the ledge's top at 3.40 m. The brass door is the built one, hinges
+  on its left seen from the room, centred on the front at 0.40 to 0.70 m. The cornice's
+  profile is read from `-03`'s corner, where every member is full and none is recessed
+  deeply: a fillet under the ledge where the paper design had a cyma, and the small and
+  large egg-and-dart ovolos full, their fullest high, under fillets that stand nearly as
+  far out. Small choices made here: the wainscot stops 1.11 m from the corner on both
+  walls; the mouldings die into the walls 1 cm short; the front's tiles in running bond,
+  the sides' and returns' stacked; the lower body's 0.26 × 0.27 m. Rejected: keeping the
+  old stove behind a switch (the old binary gives the comparison).
+- After the user's review of the rebuilt stove (2026-12-05, task 107, `build/notes/stove-3/`),
+  three changes replace the entry above's heights, door and paper. The waist moves 17 cm
+  down to 1.21–1.37 m, where style-01 has it. Under it are three rows of 0.30 m, and over it
+  six rows of 0.27 m to 3.01 m.
+  The door is 0.44 × 0.48 m at 0.36–0.84 m: style-01's height and place, with a width
+  between style-01's 0.40 m and library-stove-01's 0.50 m. Its hinges stay on its left seen
+  from the room. By default the door is left out, since the stove was likelier fired from the
+  hall (the user's choice); the tuner's `--stove-door on` brings it back.
+  The wainscot and the paper stay as the entry above has them, the wainscot stopping
+  1.11 m from the corner on both walls. Only the strips from the corner to the
+  wainscot's ends, beside and behind the stove, carry no paper. There they are plaster
+  painted flat, from the floor to the cornice's foot. The paint is the paper's ground mixed
+  with the room's limewash, 0.7 of the limewash (`shell_mesh::strip_tone`, the tuner's
+  `--strip-tone`; `room_light::strip_albedo`). That is clearly lighter than the paper, a warm
+  grey-beige a step darker than the stove's cream. The cue is Padise manor's Green room,
+  where a plain painted band runs behind the corner stove (`agents/design.md`). The sources on the page agree that the wall behind a stove
+  was a plastered masonry fire wall, but differ on whether paper then covered it.
+  Rejected: paper up to the stove, as style-01 draws it, because the user found the
+  slivers of paper beside the stove odd. Also rejected: a limewashed plaster field 1.30 m
+  out, running on to the salon door's architrave, because the user wanted the wainscot
+  and the paper kept as they were. Also rejected: the strips in the paper's own ground,
+  which read as a dark gap, and 0.3 and 0.5 of the limewash, which were too quiet.
 - The stove wall's bookcase is a freestanding glazed mahogany case, as the concepts
   library-autumn-02 and style-01 have it (2026-12-04, task 138, the user's choice over the
   2026-11-25 plan's built-in oak case; `room_shell::glazed_case`, `glazed_case.goose`): 1.6 m

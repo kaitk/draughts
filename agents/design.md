@@ -28,6 +28,14 @@ missing: ask the user for them rather than guessing from memory.
 Where the close-ups and the design boards differ, the close-ups win for the board and
 pieces; the design boards still set the layout, glass, and controls.
 
+Two photographs of real manor rooms are also local only, in `design/manor/pieces/`, where git
+ignores PNG files. They are references, not concepts, and nothing is copied from them into git:
+
+| File | What it shows | Use it for |
+| --- | --- | --- |
+| `real-padise-green-room.png` | Padise manor (Estonia), the Green room ([source](https://padisemois.ee/wp-content/uploads/2023/06/Green-room-visit-estonia-scaled.jpg)): a green relief-tiled corner stove with a fireplace. The wall in the corner behind it is a plain painted band in a deeper tone of the paper's green, the rest of the room is papered, and a chess table stands by the window | The painted strip beside our stove (a flat paint that sits with the paper, not white). A possible cue for the room as a whole: a games table in a manor room with a stove |
+| `real-ciekocinko-stove.png` | Ciekocinko manor (Poland) ([source](https://www.baltic-manors.eu/files/public/images/Poland/Ciekocinko_BalticManors.JPG)): a white tiled stove on feet against a wall, with the green patterned paper running all round it and a white door and skirting beside it | A real case of wallpaper running right up to and behind a tiled stove |
+
 ## How the user makes images
 
 - Design boards and backgrounds come from ChatGPT; the user asks for the prompts

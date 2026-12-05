@@ -127,6 +127,8 @@
 //       ours where they aren't there); tuned, the floor's herringbone tuned toward the parquet's; ours,today,tuned)]
 //       [--casement-depth on|off (--light physical: the sun through the casements' members with their depth, in the bake
 //       and on every surface, rooms::Room's panes.w; on)] [--stove on|off]
+//       [--stove-door on|off (the stove's warming-niche door; off, the stove fired from the hall; off)]
+//       [--strip-tone K (the painted strips beside the stove: the share of limewash mixed into the paper's ground; 0.7)]
 //       [--glazed-case on|off (task 138)]
 //       [--volumes on|off (--light physical: the probe volumes, room_light::volumes_on, the windows' spaces between
 //       the panes; on)] [--cavity-up N --cavity-across N (their probes up and across, room_light::cavity_up and
@@ -1991,6 +1993,8 @@ fn tune<O>(r3d: O&) {
     room_shell::window_metal = four(argv, "--window-metal", if physical { room_shell::WINDOW_METAL_PHYSICAL } else { room_shell::WINDOW_METAL_OFF });
     // The stove in its corner.
     room_shell::stove_on = !(flag_value(argv, "--stove") > 0 && argv[flag_value(argv, "--stove")] == "off");
+    room_shell::stove_door_on = flag_value(argv, "--stove-door") > 0 && argv[flag_value(argv, "--stove-door")] == "on";
+    room_shell::strip_tone = number(argv, "--strip-tone", room_shell::strip_tone);
     // The glazed bookcase on the stove's end wall (task 138).
     room_shell::glazed_on = !(flag_value(argv, "--glazed-case") > 0 && argv[flag_value(argv, "--glazed-case")] == "off");
     render3d::paint_relief = number(argv, "--paint-relief", 1.0);

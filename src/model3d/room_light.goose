@@ -246,6 +246,13 @@ let PAPER_ALBEDO = float3 { 0.064, 0.048, 0.034 };
 let OAK_ALBEDO = float3 { 0.082, 0.046, 0.030 };
 let PAINT_ALBEDO = float3 { 0.565, 0.515, 0.423 };
 let PLASTER_ALBEDO = float3 { 0.55, 0.5, 0.43 };
+// The strip beside the stove: the paper's ground (surfaces::LOOK.paper, linear) mixed with
+// the limewash as room_shell::strip_paint mixes them.
+let PAPER_GROUND = float3 { 0.055, 0.040, 0.031 };
+fn strip_albedo() -> float3 {
+    let k = clamp(room_shell::strip_tone, 0.0, 1.0);
+    return PAPER_GROUND * (1.0 - k) + PLASTER_ALBEDO * k;
+}
 let STONE_ALBEDO = float3 { 0.468, 0.445, 0.392 };
 let TABLE_ALBEDO = float3 { 0.12, 0.06, 0.035 };
 // The bookcases' fronts, their oak and the books' spines together (books::COVER's mean,
@@ -633,12 +640,14 @@ fn case_depth(x: f32, h: f32) -> f32 {
     return 0.0;
 }
 
-// A wall's albedo at a point of it: the doors painted, the bookcases, the wainscot to
-// 1.2 m, the paper over it. along: the plan's x on the hall wall, its y on the end walls.
+// A wall's albedo at a point of it: the doors painted, the bookcases, the stove and the
+// painted strip behind it, the wainscot to 1.2 m, the paper over it. along: the plan's x on the
+// hall wall, its y on the end walls.
 fn wall_albedo(wall: i64, along: f32, h: f32) -> float3 {
     let s = room_shell::LIBRARY;
     if wall == room_shell::HALL_WALL && case_depth(along, h) > 0.0 { return CASE_ALBEDO; }
     if room_shell::stove_on && room_shell::stove_reach(wall) > along && h < room_shell::STOVE_TOP { return STOVE_ALBEDO; }
+    if room_shell::stove_reach(wall) > along { return strip_albedo(); }
     for k in s.count {
         let o = s.openings[k];
         guard o.kind == room_shell::DOOR && o.wall == wall else { continue; }
@@ -734,15 +743,27 @@ fn make_lets(table: f32[:], boxes: room_shell::Member[..room_shell::MEMBERS]&, z
         }
     }
 }
-// Whether the ray from b along d meets the stove's body before t: a box in the corner of the
-// stove wall (x 0) and the hall wall (y 0), its corner cut, to its top. The plinth's and the
-// cornice's few centimetres out are left out.
+// Whether the ray from b along d meets the stove's body before t: in the corner of the
+// stove wall (x 0) and the hall wall (y 0), to its top, the union of two convex pieces,
+// each cut by the front: the square behind the returns, and the band between the sides.
+// The mouldings' few centimetres out are left out.
 fn meets_stove(b: float3, d: float3, t: f32) -> bool {
     guard room_shell::stove_on else { return false; }
-    let side = room_shell::STOVE_SIDE;
-    let normals: float3[4] = [float3 { 1.0, 0.0, 0.0 }, float3 { 0.0, 1.0, 0.0 }, float3 { 0.70710678, 0.70710678, 0.0 },
-                              float3 { 0.0, 0.0, 1.0 }];
-    let offsets: f32[4] = [side, side, (2.0 * side - room_shell::STOVE_CUT) * 0.70710678, room_shell::STOVE_TOP];
+    let back = room_shell::STOVE_BACK;
+    let half = room_shell::STOVE_HALF;
+    let front = room_shell::STOVE_FRONT_AT;
+    let top = room_shell::STOVE_TOP;
+    let diag = float3 { 0.70710678, 0.70710678, 0.0 };
+    let square:    float3[4] = [float3 { 1.0, 0.0, 0.0 }, float3 { 0.0, 1.0, 0.0 }, diag, float3 { 0.0, 0.0, 1.0 }];
+    let square_at: f32[4]    = [back, back, front, top];
+    let band: float3[4] = [float3 { 0.70710678, -0.70710678, 0.0 }, float3 { -0.70710678, 0.70710678, 0.0 }, diag,
+                           float3 { 0.0, 0.0, 1.0 }];
+    let band_at: f32[4] = [half, half, front, top];
+    return meets_planes(b, d, t, square, square_at) || meets_planes(b, d, t, band, band_at);
+}
+// Whether the ray from b along d meets, before t, the convex piece inside four planes
+// (dot(normals[i], p) under offsets[i]).
+fn meets_planes(b: float3, d: float3, t: f32, normals: float3[4], offsets: f32[4]) -> bool {
     var t_in: f32 = 0.0;
     var t_out = t;
     for m in 4 {

@@ -467,18 +467,17 @@ fn openings_on(s: Shell, wall: i64) -> Opening[..8] {
 }
 
 // The wallpaper over wall b of `length` metres from `low` to the cornice's foot, round its
-// openings: whole between them, over a door's architrave or a bookcase, and over a
-// window's band, its arch in segments.
+// openings and off the painted strip from p0 to p1: whole between them, over a door's architrave
+// or a bookcase, and over a window's band, its arch in segments.
 fn wallpaper(verts: mesh::Vertex[>..]&, indices: u32[>..]&, s: Shell, b: surfaces::Builder, length: f32, low: f32,
-             ops: Opening[..8]&) {
+             ops: Opening[..8]&, p0: f32, p1: f32) {
     let top = s.ceiling - CORNICE_DROP;
     let paper = surfaces::MAT_PAPER;
     var at: f32 = 0.0;
     for o in ops {
         let half = reach(o);
         let a = o.mid - half;
-        if a > at { quad_m(verts, indices, b, [float3 { at, low, 0.0 }, float3 { a, low, 0.0 }, float3 { a, top, 0.0 },
-                                               float3 { at, top, 0.0 }], paper); }
+        paper_run(verts, indices, b, at, a, low, top, p0, p1);
         if o.kind != WINDOW {
             let y = surround_top(o);
             quad_m(verts, indices, b, [float3 { a, y, 0.0 }, float3 { o.mid + half, y, 0.0 }, float3 { o.mid + half, top, 0.0 },
@@ -496,8 +495,18 @@ fn wallpaper(verts: mesh::Vertex[>..]&, indices: u32[>..]&, s: Shell, b: surface
         }
         at = o.mid + half;
     }
-    if length > at { quad_m(verts, indices, b, [float3 { at, low, 0.0 }, float3 { length, low, 0.0 }, float3 { length, top, 0.0 },
-                                                float3 { at, top, 0.0 }], paper); }
+    paper_run(verts, indices, b, at, length, low, top, p0, p1);
+}
+
+// The paper from x0 to x1 along the wall, low to top, but for the strip's p0 to p1.
+fn paper_run(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, x0: f32, x1: f32, low: f32, top: f32,
+             p0: f32, p1: f32) {
+    let cuts: float2[2] = [float2 { x0, min(x1, p0) }, float2 { max(x0, p1), x1 }];
+    for c in cuts {
+        guard c.y > c.x else { continue; }
+        quad_m(verts, indices, b, [float3 { c.x, low, 0.0 }, float3 { c.y, low, 0.0 }, float3 { c.y, top, 0.0 },
+                                   float3 { c.x, top, 0.0 }], surfaces::MAT_PAPER);
+    }
 }
 
 // The band's outer edge over a window's arch at x from its middle (metres): concentric
@@ -511,6 +520,11 @@ fn band_outer(o: Opening, x: f32) -> f32 {
 // outer edge with it.
 let ARCH_SEGMENTS = 12;
 let PAPER_UNDER: f32 = 0.01;   // the wallpaper behind the band's arch (metres)
+// The strip beside the stove: plaster painted flat a tone lighter than the paper, as Padise's
+// Green room has its band: the paper's ground mixed with the room's limewash, strip_tone of
+// the limewash (the tuner's --strip-tone). ROOM_FRAG reads the mix from own, 0.6 to 0.99.
+var strip_tone: f32 = 0.7;
+fn strip_paint() -> f32 { surfaces::MAT_PLASTER + 0.6 + 0.39 * clamp(strip_tone, 0.0, 1.0) }
 
 // The sill (window's): a painted solid timber window board SILL_BOARD (38 mm) thick,
 // projecting SILL_NOSE (65 mm) into the room and 5 cm past the niche each side, with a
@@ -923,15 +937,17 @@ fn build(verts: mesh::Vertex[>..]&, indices: u32[>..]&, glass: mesh::Vertex[>..]
         let b = wall_builder(s, w);
         let length = length_of(w);
         let ops = openings_on(s, wi);
-        wallpaper(verts, indices, s, b, length, WAINSCOT_TOP, ops);
-        // The wainscot's runs between the openings, stopped short of the stove in its corner
-        // (stove.goose), the paper behind it to the floor.
+        // The painted strip beside and behind the stove in its corner (stove.goose), floor
+        // to cornice; the paper round it; the wainscot's runs between the openings, stopped
+        // short of the stove.
         let stove_at = stove_reach(wi);
         let stove_end = if wi == HALL_WALL { length - stove_at } else { 0.0 };
+        wallpaper(verts, indices, s, b, length, WAINSCOT_TOP, ops, stove_end, stove_end + stove_at);
         if stove_at > 0.0 {
+            let top = s.ceiling - CORNICE_DROP;
             quad_m(verts, indices, b, [float3 { stove_end, 0.0, 0.0 }, float3 { stove_end + stove_at, 0.0, 0.0 },
-                                       float3 { stove_end + stove_at, WAINSCOT_TOP, 0.0 }, float3 { stove_end, WAINSCOT_TOP, 0.0 }],
-                   surfaces::MAT_PAPER);
+                                       float3 { stove_end + stove_at, top, 0.0 }, float3 { stove_end, top, 0.0 }],
+                   strip_paint());
         }
         let run_end = if wi == HALL_WALL { stove_end } else { length };
         var at: f32 = if wi == STOVE_WALL { stove_at } else { 0.0 };

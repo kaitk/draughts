@@ -904,6 +904,31 @@ gain needs direct compressed-sample measurements.
         with no deep recesses (`build/notes/stove-2/cornice-profile-marked.png`, the
         user's marks); neither we nor ChatGPT have drawn it right yet, so read it from
         `-03`'s corner when building. The user starts the build later
+      - [ ] Round 2's build (2026-12-05, branch `stove-2`, `build/notes/stove-3/`), in four
+        stages, each shown to the user before the next:
+        - [x] 1. The outline across the corner (front 0.96 m at 45°, sides 0.22, returns
+          0.30), plinth, base moulding, lower body with the door centred at 0.40 to 0.70 m,
+          waist, six rows, reeded pilasters on the sides, the wainscot stopping at 1.11 m,
+          and the cornice swept from a profile read from `-03`'s corner (a fillet under the
+          ledge, the egg bands full); the crest's bar. The front's tiles in running bond.
+          About 2,200 triangles (the shell 98,696 to 99,686 with the books). The outline,
+          the cornice's profile and the pilasters approved (2026-12-05)
+        - [x] The round after the review (2026-12-05): the waist down to 1.21–1.37 m as
+          `style-01` (three rows of 0.30 m under it, six of 0.27 m over it); the door 0.44 ×
+          0.48 m at 0.36–0.84 m (`-01` 0.50 × 0.52, `style-01` 0.40 × 0.48) and
+          left out by default, the stove fired from the hall (`--stove-door on` brings it
+          back); the wainscot and paper kept as stage 1, but the strips from the corner to
+          the wainscot's ends (1.11 m) painted plaster, floor to cornice, the paper's ground
+          mixed with 0.7 of the limewash (`--strip-tone`), after Padise's Green room (the
+          user's choice over a 1.30 m lime plaster field; sources on the page). The stove's
+          back, which stood 5 cm past the returns full height as a dark fin across the
+          mouldings' ends, is now one back per tiled stage out to its own face. Waiting for
+          the user's word before stage 2
+        - [ ] 2. The ornament atlas tool (`tools/materials/stove_ornament.py`) and the
+          bands: the frieze, both egg-and-darts, the small eggs, the waist's leaf band
+        - [ ] 3. The crest, a relief mesh matched to `-03`
+        - [ ] 4. The glaze (roughness 0.035, a cushion per tile, crazing) and the checks on
+          the Mac and the tablet, with the costs
 - [x] The chairs at the games table (2026-11-25, `build/notes/chairs-build/`): two
       Neo-Rococo balloon-back side chairs in the table's flame mahogany, one on the board's
       axis behind each player, cabriole front legs, a bowed seat rail, the back legs rising

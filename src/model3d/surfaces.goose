@@ -27,7 +27,7 @@ let FLOOR_Y: f32 = -23.56;
 // glass and lace, the last two drawn blended after the rest;
 // the curtains' brass and their cord; a book (books.goose: its fraction the cover, label,
 // gilt or ink and fade); the stove's glazed tile (stove.goose: its fraction the glaze's part,
-// stove.goose's GLAZE_*, in eighths).
+// stove.goose's GLAZE_*, in sixteenths).
 let MAT_FLOOR:   f32 = 4.0;
 let MAT_OAK:     f32 = 5.0;
 let MAT_PAPER:   f32 = 6.0;

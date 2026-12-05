@@ -942,27 +942,37 @@ The light tuner's `--rug off` leaves it out.
 
 ### The library's stove
 
-A pale celadon tiled stove stands in the corner of the hall wall and the stove's end wall,
-6 cm off both, its front corner cut (`room_shell::stove`, `stove.goose`): a tiled plinth
-with a torus, a lower body 3 cm proud with the warming niche's brass door, a band of
-rosette tiles under a cyma at the waist, an upper body of six rows of 22 × 24 cm tiles, a
-frieze of palmette tiles, a cornice, and a crown of three palmette plates, 3.42 m in all.
-It is part of the shell's mesh, about 1,200 triangles: the bodies are prisms round the
-outline, its two corners at the cut rounded 15 mm, and the mouldings are their profiles
-swept round the same outline. The wainscot stops 2 cm short of it on both walls, and the
-wallpaper runs behind it to the floor.
+A pale celadon tiled stove stands across the corner of the hall wall and the stove's end
+wall (`room_shell::stove`, `stove.goose`). In plan its front, four tiles wide (0.96 m),
+faces the room's middle at 45°; from each end of the front a side, one tile with a reeded
+pilaster, runs 0.22 m back square to it, and a return turns 45° and runs 0.30 m square
+into its wall, ending 6 cm short of it. From the floor up: a tiled plinth and a base
+moulding, a lower body 4 cm proud (the stove fired from the hall, so its front has no
+door by default; a brass door 0.44 × 0.48 m can stand in the middle of it), the waist (a torus, a plain band and an ovolo, 1.21 to 1.37 m), an upper
+body of six rows to 3.01 m, a frieze, and a cornice to the ledge's top at 3.40 m, 13 cm out, with the
+crest's bar set back on it. It is part of the shell's mesh, about 2,200 triangles: the
+bodies are prisms round the outline, their front's two outer corners rounded 15 mm, and
+the mouldings are their profiles swept round the same outline with sharp mitres, dying into
+the walls 1 cm short of them. Where the returns stop short of the walls, each tiled stage
+closes its body with a back out to its own face, seen only down the gap. The wainscot stops 2 cm past the plinth's return on both
+walls (1.11 m from the corner). The strips from the corner to there, beside and behind the
+stove, are painted plaster from the floor to the cornice's foot, so no sliver of paper
+shows beside the stove. The paint is the paper's ground mixed with the room's limewash,
+0.7 of the limewash (`shell_mesh::strip_tone`). ROOM_FRAG reads the mix from the
+plaster's fraction.
 
-The tiles are not geometry. Each face carries uv in metres along it and up, its tiles
-whole and centred, and the glaze (`ROOM_FRAG`'s `MAT_TILE`, in the metals' group, which
-sees the room's box sharply) draws them: lime-grout joints that fade to their share under
-a pixel, each tile tilted up to 1.2° and rolled over toward its joints within 10 mm, its
-glaze pooled darker in a band inside the roll, its value and hue a little its own. So the
-windows' reflection breaks tile by tile. The rosettes, the palmettes and the crest's faces
-take their slopes from a small relief atlas made at startup (`room_shell::stove_relief`,
-256 × 256 RGBA8 with five mips, the doors' handle's relief in the 512 rows below it), the
-glaze darker in their hollows. The room's baked light
-sees the stove as its pale albedo on the two walls behind it (`room_light::STOVE_ALBEDO`).
-The light tuner's `--stove off` leaves the stove out.
+The tiles are not geometry. Each face carries uv in metres along it and up, scaled to its
+whole tiles (a moulding's front in four pieces, their inner joints square to it), and
+the glaze (`ROOM_FRAG`'s `MAT_TILE`, in the metals' group, which sees the room's box
+sharply) draws them: the front's rows in running bond, the sides and returns stacked;
+lime-grout joints that fade to their share under a pixel, each tile tilted up to 1.2° and
+rolled over toward its joints within 10 mm, its glaze pooled darker in a band inside the
+roll, its value and hue a little its own. So the windows' reflection breaks tile by tile.
+The room's baked light sees the stove as its pale albedo on the two walls behind it
+(`room_light::STOVE_ALBEDO`), and under the physical light it stops the sun's rays
+(`room_light::meets_stove`). The bake reads the strips above the stove with the same mix
+(`room_light::strip_albedo`). The light tuner's `--stove off` leaves the stove out,
+`--stove-door on` adds the door, and `--strip-tone K` sets the strips' mix.
 
 ### The stove wall's glazed bookcase
 

@@ -505,18 +505,16 @@ let ROOM_FRAG = """
     // The glazed bookcase's walnut (room_shell's GLAZED_OWN and GLAZED_VENEER bands, task
     // 139): its mean linear albedo, chocolate with a restrained red, as the close-up's case.
     const vec3 WALNUT = vec3(0.071, 0.025, 0.0098);
-    // The stove's glaze (room_shell's stove.goose and stove_relief.goose): the body's colour
-    // under its clear coat and the lime grout's (sRGB), a tile (metres), a tile's tilt at most
-    // (its tangent, 1.2°), how far in from a joint it rolls over, the coat's roughness, the
-    // relief atlas's full-scale slope and its rows of the palmette.
+    // The stove's glaze (room_shell's stove.goose): the body's colour under its clear coat
+    // and the lime grout's (sRGB), a tile (metres; the mesh scales each face's uv to its
+    // whole tiles), a tile's tilt at most (its tangent, 1.2°), how far in from a joint it
+    // rolls over, the coat's roughness.
     const vec3 STOVE_GLAZE = vec3(0.804, 0.835, 0.745);
     const vec3 STOVE_GROUT = vec3(0.659, 0.651, 0.596);
-    const vec2 STOVE_TILE = vec2(0.22, 0.24);
+    const vec2 STOVE_TILE = vec2(0.24, 0.245);
     const float STOVE_TILT = 0.021;
     const float STOVE_ROLL = 0.010;
     const float STOVE_ROUGH = 0.08;
-    const float STOVE_SLOPE = 1.5;
-    const float STOVE_PALMETTE_ROWS = 176.0;
     // The atlas's rows (room_shell::RELIEF_ROWS): the stove's 256, then the doors' handle's
     // relief (room_shell's door_handle.goose): its two blocks side by side, the upper half's
     // from HANDLE_TOP down and the lower's from HANDLE_SPLIT, HANDLE_BLOCK_ROWS rows over
@@ -2711,12 +2709,14 @@ let ROOM_FRAG = """
         } else if (kind < 8.5) {
             // The shell's lime plaster: its tone laid on the face's plane in the room's frame,
             // a slow noise over it so the 4 m tile's patches don't repeat; the cornice (own
-            // 0.5) a little whiter and smoother.
+            // 0.5) a little whiter and smoother; the strip beside the stove (own 0.6 to 0.99)
+            // painted, the paper's ground mixed with this limewash by (own - 0.6) / 0.39.
             vec3 ln = abs(vec3(dot(ng.xz, axes.xy), ng.y, dot(ng.xz, axes.zw)));
             vec2 pl = ln.y > max(ln.x, ln.z) ? v_local.xz : (ln.x > ln.z ? v_local.zy : v_local.xy);
             float slow = 0.6 * vnoise(pl / 52.0 + 1.7) + 0.4 * vnoise(pl / 23.0 + 8.3);
             float tone = clamp(texture(plaster_tone, pl / tile.y).r + 0.25 * (slow - 0.5), 0.0, 1.0);
-            float cornice = step(0.25, own);
+            float strip = step(0.595, own);
+            float cornice = step(0.25, own) - strip;
             tone = mix(tone, 1.0, 0.35 * cornice);
             // The ceiling and its cornice, from the cornice's foot up (shell::CORNICE_DROP),
             // their own limewash.
@@ -2725,6 +2725,7 @@ let ROOM_FRAG = """
             vec4 lime_light = above ? ceiling_light : plaster_light;
             albedo = mix(srgb(lime_shade.rgb), srgb(lime_light.rgb), tone);
             rough = mix(lime_shade.a, lime_light.a, tone) - 0.05 * cornice;
+            if (strip > 0.5 && !above) albedo = mix(srgb(paper.rgb) * (0.94 + 0.12 * tone), albedo, clamp((own - 0.6) / 0.39, 0.0, 1.0));
             if (shell_sun.z > 0.0 && above) albedo = tinted(albedo, shell_sun.zw);
         } else {
             // The curtains' cotton cord.
@@ -2903,25 +2904,26 @@ let ROOM_FRAG = """
     #ifdef ROOM_METALS
         if (kind > 14.5) {
             // The stove's glaze (room_shell::stove): its part in its fraction (stove.goose's
-            // GLAZE_*), its uv metres along the face and up. Each tile is its own cell: tilted
-            // a little, rolled over toward its joints within STOVE_ROLL, its glaze pooled
-            // darker and greener in a band inside the roll and paler on its crest, its value
-            // and hue a little its own, under a slow cloud; the joints lime grout, recessed,
-            // faded to their share where they are under a pixel. The relief tiles (the waist's
-            // rosettes, the frieze's palmettes) and the crest's plates take the atlas's slopes,
-            // the glaze darker in the hollows. A clear coat over the body: it sees the room
-            // sharp (SHARP_BOX's px), so the windows break tile by tile.
+            // GLAZE_*), its uv metres along the face and up. Each tile is its own cell, the
+            // front's rows in running bond: tilted a little, rolled over toward its joints
+            // within STOVE_ROLL, its glaze pooled darker and greener in a band inside the
+            // roll and paler on its crest, its value and hue a little its own, under a slow
+            // cloud; the joints lime grout, recessed, faded to their share where they are
+            // under a pixel. A moulding has its vertical joints only, bare glaze none. A
+            // clear coat over the body: it sees the room sharp (SHARP_BOX's px), so the
+            // windows break tile by tile.
             vec2 gx = dFdx(v_uv);
             vec2 gy = dFdy(v_uv);
-            float code = floor(own * 8.0);
+            float code = floor(own * 16.0);
             float pw = max(max(abs(gx.x), abs(gy.x)), max(abs(gx.y), abs(gy.y))) + 1e-6;
-            vec2 size = vec2(STOVE_TILE.x, code < 2.5 ? STOVE_TILE.y : (code < 3.5 ? 0.08 : 0.16));
+            vec2 size = STOVE_TILE;
             vec2 q = v_uv / size;
+            if (code > 0.5 && code < 1.5) q.x += 0.5 * mod(floor(q.y), 2.0);
             vec2 cell = floor(q);
             vec2 f = q - cell;
             vec2 e = min(f, 1.0 - f) * size;
             if (code < 0.5) e.y = 1.0;
-            if (code > 4.5) e = vec2(1.0);
+            if (code > 2.5) e = vec2(1.0);
             float edge = min(e.x, e.y);
             vec3 tg = vec3(-ng.z, 0.0, ng.x);
             float tl = length(tg);
@@ -2934,7 +2936,7 @@ let ROOM_FRAG = """
             vec3 body = srgb(STOVE_GLAZE) * (0.96 + 0.08 * rnd.z) * (0.97 + 0.06 * vnoise(v_uv * vec2(3.0, 2.5)));
             if (physical.w > 0.0) body *= physical.w;
             body *= mix(vec3(1.0), rnd.w > 0.5 ? vec3(0.98, 1.0, 1.035) : vec3(1.025, 1.0, 0.955), abs(rnd.w - 0.5) * 2.0);
-            if (code < 4.5) {
+            if (code < 2.5) {
                 lean = (rnd.xy - 0.5) * (2.0 * STOVE_TILT);
                 float roll = 1.0 - smoothstep(0.0, STOVE_ROLL, edge);
                 vec2 toward = vec2(f.x > 0.5 ? 1.0 : -1.0, f.y > 0.5 ? 1.0 : -1.0);
@@ -2942,17 +2944,6 @@ let ROOM_FRAG = """
                 float pooled = smoothstep(0.004, 0.009, edge) * (1.0 - smoothstep(0.014, 0.026, edge));
                 float crest = smoothstep(0.0015, 0.003, edge) * (1.0 - smoothstep(0.003, 0.007, edge));
                 body = mix(body, body * vec3(0.8, 0.87, 0.78), 0.5 * pooled) * (1.0 + 0.07 * crest * sharp);
-            }
-            if (code > 2.5 && code < 5.5) {
-                vec2 at = code > 4.5 ? v_uv : f;
-                vec2 sz = code > 4.5 ? vec2(1.0) : size;
-                float rows = code < 3.5 ? 256.0 - STOVE_PALMETTE_ROWS : STOVE_PALMETTE_ROWS;
-                float first = code < 3.5 ? STOVE_PALMETTE_ROWS : 0.0;
-                vec2 k = vec2(1.0 / sz.x, -rows / RELIEF_ROWS / sz.y);
-                vec4 r = textureGrad(stove_relief, vec2(at.x, (first + (1.0 - at.y) * rows) / RELIEF_ROWS), gx * k, gy * k);
-                vec2 slope = (r.rg * 2.0 - 1.0) * STOVE_SLOPE;
-                lean -= slope;
-                body *= (1.0 - 0.14 * clamp(length(slope), 0.0, 1.0) * (1.0 - r.b)) * (1.0 + 0.04 * r.b);
             }
             float gw = 0.0015;
             float grout = clamp((gw - edge) / pw + 0.5, 0.0, 1.0) * min(1.0, 2.0 * gw / pw);
@@ -3611,10 +3602,11 @@ let ROOM_FRAG = """
             albedo = srgb(stone.rgb) * (0.4 + textureLod(stone_tile, vec2(0.5), 20.0).r);
         } else if (kind < 8.5) {
             float tone = textureLod(plaster_tone, vec2(0.5), 20.0).r;
-            tone = mix(tone, 1.0, 0.35 * step(0.25, own));
+            tone = mix(tone, 1.0, 0.35 * (step(0.25, own) - step(0.595, own)));
             bool above = p.y > room_heights.x - 0.27 * shell.w;
             albedo = above ? mix(srgb(ceiling_shade.rgb), srgb(ceiling_light.rgb), tone)
                            : mix(srgb(plaster_shade.rgb), srgb(plaster_light.rgb), tone);
+            if (own > 0.595 && !above) albedo = mix(srgb(paper.rgb), albedo, clamp((own - 0.6) / 0.39, 0.0, 1.0));
             if (shell_sun.z > 0.0 && above) albedo = tinted(albedo, shell_sun.zw);
         } else if (kind < 9.5) {
             albedo = srgb(paint.rgb);
