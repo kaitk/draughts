@@ -1099,17 +1099,18 @@ var env_pano = [float4_0, float4_0, float4_0];
 // z and w): x 0 the room's box blurred by the wax's lobe, 1 only the room's light that way and
 // the windows' soft shapes; y the windows' light in it then. The tuner's --floor-box.
 var floor_box = float2 { 0.0, 1.0 };
-// The glazed case's walnut (ROOM_FRAG's walnut_new, task 139): true the new one, false the
-// first (`walnut`). The light tuner's --glazed-wood.
-var glazed_new = true;
+// The glazed case's wood (task 139): 1 the new walnut (ROOM_FRAG's walnut_new), 0 the first
+// (`walnut`), 2 to 6 the prototypes (walnut_proto, build/notes/glazed-wood-protos/). The light
+// tuner's --glazed-wood.
+var glazed_wood: i64 = 1;
 // The rows a shader reads for wood `k`: its way 2 only with its picture there, else 1. The
-// panelling's carry the glazed case's walnut in its tile's y (glazed_new).
+// panelling's carry the glazed case's wood in its tile's y (glazed_wood).
 fn wood_rows(g: Gpu&, k: i64) -> float4[5] {
     let w = woods[k];
     var way = w.light.w;
     if way == WOOD_PICTURE as f32 && g.wood_pictures[2 * k].id == 0 { way = WOOD_STAINED as f32; }
     var tile = w.tile;
-    if k == WOOD_OAK { tile.y = if glazed_new { 1.0 } else { 0.0 }; }
+    if k == WOOD_OAK { tile.y = glazed_wood as f32; }
     return [w.dark, w.mid, float4 { w.light.x, w.light.y, w.light.z, way }, w.finish, tile];
 }
 // The maps a wood's surface reads: its picture's (way 2) where there is one, else `own`.
