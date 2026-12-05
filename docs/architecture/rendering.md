@@ -605,10 +605,14 @@ panel shows its goal in the hint's place (King's chase: its score so far), and t
 no hint, lookout, draw tile, or moves: no list, line or marks, the game laid out as with
 the moves hidden. Its end card (`game::mini_card`,
 `prototypes/minigame.html?view=end`) says won or lost and the best kept (with a friend
-who won, King's chase with its score: "White wins, 3 to 1"), over two tiles with their
+who won, King's chase with its score: "The men win, 3 to 1"), over two tiles with their
 words, Mini-games and Play again, and against the computer a row under them playing the
 other side, its piece beside its word ("Play the king", "Play the hare", "Play black"). Once it has
-ended, undo move is dimmed and takes no tap. The way out goes back to the list.
+ended, undo move is dimmed and takes no tap. The way out goes back to the list. Where
+the sides differ, the panel and the card name them as the setup does ("The hare's turn",
+"The hounds win") and show a side's piece as it is on the board, a hare or a king
+crowned and a hound or a man not (`game::Mini.wins`, `.turns`, `.kings`); a game whose
+sides are alike says White and Black and crowns its winner, as a game does.
 
 The best is kept in the player's file per game, draughts and side
 (`mini.<game>.<draughts>`): the highest level beaten, or King's chase's men of four (home

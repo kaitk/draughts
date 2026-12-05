@@ -72,6 +72,11 @@ struct Help {
     // Whether undo move takes a tap: not once a mini-game has ended, when it is dimmed
     // as the hint is at a game's end.
     undo: bool = true,
+    // Each side's words for who won and whose turn it is, and its piece's look: a game's
+    // White and Black, a mini-game's own where its sides differ (game::Mini).
+    wins:  i64[2] = [strings::WON_WHITE, strings::WON_BLACK],
+    turns: i64[2] = [strings::TURN_WHITE, strings::TURN_BLACK],
+    looks: i64[2] = [0, 0],
 }
 
 // A panel's room inside its glass, in dp: IN_ACROSS across its narrow way and IN_ALONG
@@ -903,11 +908,11 @@ struct Note {
 
 // Both pieces side by side, just touching, white on the left: a draw's mark where a
 // winner's piece goes. Each of radius r, overlapping by `overlap` pixels, at opacity a.
-fn pair(ui_pieces: board::Overlay&, spot: float4, r: f32, overlap: f32, a: f32) {
+fn pair(ui_pieces: board::Overlay&, spot: float4, r: f32, overlap: f32, a: f32, looks: i64[2] = [0, 0]) {
     let w = 4.0 * r - overlap;
     let x = spot.x + 0.5 * (spot.z - w);
-    piece(ui_pieces, float4 { x, spot.y, 2.0 * r, spot.w }, r, 0, 0, a, 0.0);
-    piece(ui_pieces, float4 { x + 2.0 * r - overlap, spot.y, 2.0 * r, spot.w }, r, 1, 0, a, 0.0);
+    piece(ui_pieces, float4 { x, spot.y, 2.0 * r, spot.w }, r, 0, looks[0], a, 0.0);
+    piece(ui_pieces, float4 { x + 2.0 * r - overlap, spot.y, 2.0 * r, spot.w }, r, 1, looks[1], a, 0.0);
 }
 
 // Words in w pixels of face `face`, an inline icon (gui::ICON_MARK) counted as a word:
@@ -1428,9 +1433,8 @@ fn portrait_play(l: Layout, w: Words, on: Shows, u: f32) -> Play {
 fn game(g: gui::Gui&, l: Layout, c: Clocks, side: i64, won: bool, drawn: bool, note: Note&, thinking: bool,
         glow: f32, ui_pieces: board::Overlay&, help: Help = Help {}, out: bool = true) -> i64 {
     let u = g.scale;
-    let turn_key = if drawn { strings::DRAW }
-                   else if won { if side == 0 { strings::WON_WHITE } else { strings::WON_BLACK } }
-                   else if side == 0 { strings::TURN_WHITE } else { strings::TURN_BLACK };
+    let named = clamp(side, 0, 1);
+    let turn_key = if drawn { strings::DRAW } else if won { help.wins[named] } else { help.turns[named] };
     let label = strings::get(turn_key);
     let line = note.line[..note.line.len];
     let hint_word = strings::get(if help.stage == 1 { strings::GAME_WHERE_TO } else { strings::GAME_HINT });
@@ -1485,8 +1489,8 @@ fn game(g: gui::Gui&, l: Layout, c: Clocks, side: i64, won: bool, drawn: bool, n
         clock_of(g, p.clocks[1], c, 1 - first, rings[1 - first], ui_pieces);
         if p.short_as == SHORT_STACKED { short_stacked(g, p.short, note); }
     } else {
-        if drawn { pair(ui_pieces, p.spot, p.r, p.overlap, 1.0); }
-        else { piece(ui_pieces, p.spot, p.r, side, 0, 1.0, glow); }
+        if drawn { pair(ui_pieces, p.spot, p.r, p.overlap, 1.0, help.looks); }
+        else { piece(ui_pieces, p.spot, p.r, side, help.looks[named], 1.0, glow); }
         turn_words(g, l, p.words, label, line, on.counting);
     }
     if p.name.z > 0.0 && help.goal_icon == gui::NO_ICON {

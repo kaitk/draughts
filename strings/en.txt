@@ -485,9 +485,29 @@ mini.play_behind = Play two behind
 mini.play_white = Play white
 mini.play_black = Play black
 # A friend's King's chase's end: who won, the winner's score first, or the draw.
-mini.white_wins_score = White wins, {} to {}
-mini.black_wins_score = Black wins, {} to {}
+mini.men_win_score = The men win, {} to {}
+mini.king_wins_score = The king wins, {} to {}
 mini.draw_score = Draw, {} to {}
+# A game whose sides differ names them where a game says White and Black: who won, on
+# the play panel and a friend's end card, and whose turn it is (game::Mini.wins and
+# .turns), King's chase's men and king, Hare and hounds', Catch the king's, and Two
+# ahead's.
+mini.men_win = The men win
+mini.king_wins = The king wins
+mini.hounds_win = The hounds win
+mini.hare_wins = The hare wins
+mini.kings_win = The kings win
+mini.lone_king_wins = The lone king wins
+mini.ahead_wins = The side ahead wins
+mini.behind_wins = The side behind wins
+mini.men_turn = The men's turn
+mini.king_turn = The king's turn
+mini.hounds_turn = The hounds' turn
+mini.hare_turn = The hare's turn
+mini.kings_turn = The kings' turn
+mini.lone_king_turn = The lone king's turn
+mini.ahead_turn = The side ahead's turn
+mini.behind_turn = The side behind's turn
 # Learn (learn.goose): home's door, lit while the player is learning, and its page's
 # title; its rows' lines, Rules in action (the puzzles' Learn theme) its second row, and
 # First steps' heading with its line.
