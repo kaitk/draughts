@@ -904,7 +904,8 @@ to be is in tasks 042, 059, 071, 081, and 086.
     (`WALNUT`, which the mirror and the cheap passes keep): the close-up's view's lower door
     0.314, 0.160, 0.080 against 0.308, 0.155, 0.078. The field keeps 6.5% detail against
     7.3% supersampled, and doesn't flicker more than the supersampled picture. Today's
-    walnut stays selectable for the user to compare.
+    walnut stays selectable for the user to compare. The mahogany of the next entry replaces
+    both as the default.
   Style-01's case measured again is only 1.0–1.15 m wide and 2.1 m high (by its door
   leaves and its wainscot), but it reads wider there: furniture hides its lower third, and
   it stands about as far from the camera as the door, while ours stands 4 m farther along
@@ -914,6 +915,59 @@ to be is in tasks 042, 059, 071, 081, and 086.
   2.35); the rest of the height goes to the glazed doors and the five compartments, a fifth
   each; pilasters, stiles, rails and mouldings keep their sizes. 216 books; the shell is
   98,696 triangles with books, 89,972 without.
+- The glazed case is French-polished mahogany baked into an atlas (2026-12-05, task 139,
+  `build/notes/glazed-mahogany/`), replacing the walnut of the two entries before as the
+  default. The user picked the mahogany prototype (p4) of five
+  (`build/notes/glazed-wood-protos/`), which had come closest to the games table's top.
+  The period research allows it, though walnut or oak was the commoner choice for a case
+  of 1890–1905. The architecture reference asks for walnut or mahogany furniture in the
+  library, and a manor's mahogany pieces date from the century's first half (Palmse's
+  Empire and Biedermeier furniture). French polish was the period's finish for fine
+  furniture: flat, the grain filled, deep in colour and chatoyant. The two walnuts stay
+  behind the light tuner's `--glazed-wood today|new` for the user to compare.
+  - Veneers laid as a cabinetmaker laid them. Crotch mahogany on the doors' fields and the
+    drawers' fronts, book-matched about each leaf's middle: its feathers rise in chevrons
+    from a darker stem and give way to the table's flame toward the leaf's edges.
+    Quartered ribbon-striped mahogany on the frame: each moulding's grain runs along its
+    member and turns at the mitres. The rings round the fields and the drawers' fronts
+    are now frame (`GLAZED_OWN`); only the leaves are figured (`mitred_ring` returns the
+    field's first vertex). The drawers' fronts took `veneer_map` as the fields do, and
+    its leaves are now 32 world units apart (`room_shell::LEAF_PERIOD`, from 16): the
+    walnuts' fields read the same.
+  - Baked at startup into one atlas (`render3d::bake_case`, `BAKE_FRAG`'s `case_at`
+    under `BAKE_CASE`), as the table's top is, not drawn per pixel. It holds half a leaf
+    beside its seam, mirrored by `ROOM_FRAG`, and a tile of the ribbon stripe that
+    repeats across the atlas's width and along a period of its own, with a gutter of its
+    own repeat at each end so its mips meet. It is 1024 × 1280 texels at 0.5 mm; the
+    phone's tier bakes half the side, two samples a side a texel. Albedo and roughness
+    (sRGB) and a normal map with the fibres' lean are read with `textureGrad` on the
+    field's place unwrapped, so its mips filter what a pixel spans and nothing fades by
+    `fwidth`. The pores are filled, a shade darker and a few microns deep. The polish's
+    undulations (0.03 mm) are in the normal, and the coat follows them on top of
+    `walnut_normal`. The fibres' lean darkens and lightens the stripes and the flames as
+    the half way between the eye and the windows tips along the grain (chatoyance). The
+    cost: 14.0 MB with mips (the phone's 3.5 MB), baked in 6 to 8 ms, 0.19 s the first
+    time a machine compiles its pipeline. Rejected: a map file (a picture to make, ship
+    and load, which could not follow the leaves' sizes or the phone's half side), and
+    per-pixel noise (task 139's prototypes: it costs every frame, and it must fade by
+    `fwidth` where the atlas's mips filter).
+  - The polish: coat weight 1.0, roughness 0.08 (`render3d::case_coat`). The room it
+    reflects is looked up as sharp as the coat, where the walnuts read it at the wood's
+    roughness, which blurred the coat's reflection to the room's average. It is widened
+    by the spread over the pixel of the mouldings' own normals, so the flutes don't
+    sparkle. The pilaster at the front view, eight quarter-pixel steps of the eye: the
+    worst change between frames (99th percentile) 3.1 levels, against the new walnut's
+    3.6; looked up without the widening it was 6.9.
+  - Restrained age (`mahogany_age`). The polish is thin and paler on the arrises and
+    where hands go (the bails, the keyholes, the upper doors' meeting stiles). Old wax
+    is dark in the coves and corners. The side toward the windows is a little paler and
+    more golden, as mahogany fades, and there is dust on the cornice's top.
+  - The colours run from near black-red (linear 0.019, 0.006, 0.004) through
+    0.098, 0.030, 0.014 to gold (0.242, 0.080, 0.034). The figure's middle sits at 0.36
+    of that ramp (`render3d::case_wood`, the light tuner's `--case-wood` and
+    `--case-polish`), for the close-up's spread. The close-up's view's lower door
+    measures 0.495 as the luminance's spread over its mean, against the close-up's
+    0.501 and the table's top's 0.495; the new walnut measured 0.27.
 - The games table's chairs are oval medallion side chairs of the 1860s (2026-11-25, task
   107, `build/notes/chairs-2/` and `-build/`, the user's choice of its six
   recommendations; `mesh::chairs`), as `library-autumn-02` has them, measured from ChatGPT's

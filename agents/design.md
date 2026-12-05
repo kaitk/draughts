@@ -220,19 +220,24 @@ pieces; the design boards still set the layout, glass, and controls.
   `flicker.py` (frame-to-frame change). A mean error alone misleads: a fix that drops the
   flutes' lines can read worse than the shimmer it cures.
   In zsh a loop's `set -- $v` doesn't split words: write shot loops for bash.
-  Its wood prototypes (2026-12-05, `build/notes/glazed-wood-protos/`, `--glazed-wood
-  p1..p5`, `walnut_proto` in `ROOM_FRAG`; not a decision): the games table reads well
+  Its wood prototypes (2026-12-05, `build/notes/glazed-wood-protos/`; dropped from the
+  code once the mahogany stood, their shots kept there): the games table reads well
   mostly by what the case lacks in its corner, the sun across it and the windows in its
   polish, and then by a figure of 5 to 20 cm (a twice-warped flame) mapped through a stain
   ramp from near black to golden over the whole of its range (`wood_stained` of the baked
-  map), blotched polish and a baked relief; the case's walnut varies only ±20% about one
-  hue in lines of a few millimetres. The case's own frame in `ROOM_FRAG` is
-  `proto_case(v_local)` (x out from its back, y along the wall from its middle, the window
-  side negative, z up, metres): fields, drawers and the frieze are found by position, so
-  cross-banding, a crotch's foot or the handles' wear need no new uv. The prototypes'
-  shots and crops: `build/glazed-wood-protos/shots.sh EXE TAG [NAMES]` (`EXTRA` adds the
-  flag; the games table's `table`, `tablec`, `tablefar` views too), `crops.sh TAG..`, and
-  `measure.py TAG..` for the lower door's patch against the close-up's and the table's top.
+  map), blotched polish and a baked relief; the walnut varied only ±20% about one hue in
+  lines of a few millimetres. The mahogany (`build/notes/glazed-mahogany/`) is an atlas
+  (`render3d::bake_case`): `--dump-case PREFIX` writes it out, `--case-wood` and
+  `--case-polish` tune it without a rebuild (the figure's middle on the ramp sets the
+  lower door's spread: 0.5 gave 0.42, 0.36 gives 0.50; the contrast saturates past 3.5).
+  The case's own frame in `ROOM_FRAG` is `case_frame(v_local)` (x out from its back, y
+  along the wall from its middle, the window side negative, z up, metres): the handles'
+  wear is found by position. Under its polish the walnuts looked the room up at the wood's
+  roughness, so no coat setting changed a shot: check a coat change with the wood black
+  (`--case-wood 3.5,1.5,0.25,0`, levels 0 to 40%). Shots, measures and shimmer:
+  `build/glazed-mahogany/` (`shots.sh EXE TAG [NAMES]` with `EXTRA`, `measure.py TAG..` for
+  the lower door's patch against the close-up's and the table's top, `motion.sh` and
+  `flicker.py` with the pilaster at `528,150,24,450`).
   The shell's own light (task 107's light round): `--shell-sun X,Y` (penumbra's widening,
   the sun on the room over the board's), `--baked SKY,BOUNCE,HARMONICS,SHADE` (the probes'
   two sources and what the room keeps of the old ambient; `0,0,1,1` the old light),

@@ -17,7 +17,8 @@ comparison and the shots: `build/notes/glazed-case-2/` (local).
   (first 6.27 m, tight against the cap).
 - Style-01's case measured again: 1.0–1.15 m wide and 2.1 m high. It reads wider because
   its lower third is hidden and it stands as far from the camera as the door.
-- Wood: walnut after the close-up, replacing 138's mahogany (`docs/decisions/rendering.md`).
+- Wood: walnut after the close-up, replacing 138's mahogany (`docs/decisions/rendering.md`);
+  French-polished mahogany from 2026-12-05 (below).
 
 ## Built
 
@@ -85,8 +86,38 @@ close-up 0.50, the table's top 0.50, today 0.17, new 0.27, p1 0.31, p2 0.30, p3 
 (+1.5 ms, the rest within the rounds' spread). The recommendation: p5's layout and age, baked
 into an atlas of the case's leaves as the table's map is, not per pixel.
 
+## French-polished mahogany (2026-12-05)
+
+The user picked p4 and asked for it finished as the case's wood
+(`build/notes/glazed-mahogany/`, local; `docs/decisions/rendering.md`). It is the default
+(`--glazed-wood mahogany`); `new` and `today` stay. p1 to p5 left the code, their shots on
+the prototypes' page.
+
+- Layout: crotch mahogany book-matched on the doors' fields and the drawers' fronts (the
+  drawers now on `veneer_map` too, the leaves 32 world units apart); the rings round them
+  moved to the frame band, so only the leaves are figured; quartered ribbon stripe on the
+  frame, each moulding's grain along its member, turning at the mitres.
+- An atlas baked at startup (`render3d::bake_case`, `BAKE_CASE`): half a leaf mirrored
+  about its seam and a repeating ribbon tile with its own gutters, 1024 × 1280 at 0.5 mm,
+  albedo and roughness and a normal map with the fibres' lean, read with `textureGrad`.
+  Filled pores, the polish's 0.03 mm undulations, chatoyance from the lean, restrained age
+  (`mahogany_age`). Coat 1.0 at roughness 0.08, the room looked up as sharp as the coat,
+  widened by the mouldings' normals' spread.
+- Cost: 13,981,000 bytes with mips (3.5 MB at a phone's half side); baked in 6 to 8 ms,
+  0.19 s the first time a machine compiles its pipeline.
+- The close-up's view's lower door, the luminance's spread over its mean: 0.495, against
+  the close-up's 0.501 and the table's top's 0.495 (new walnut 0.27, p4 0.34). Its mean
+  sRGB 0.391, 0.193, 0.098.
+- Shimmer, the front view, eight quarter-pixel steps, the pilaster's 99th percentile change
+  between frames: 3.1 levels (new walnut 3.6; 6.9 before the room's lookup was widened).
+- Speed (`mac_room_bench.py`, 3840 × 2160, the physical light, two rounds, bf8dfb81 /
+  glazed-walnut 750a2493 / this): the case view 31.55 (±2.75) / 26.15 (±1.65) / 25.12
+  (±1.18) ms, the corner 28.30 / 28.35 / 28.15 ms. No cost.
+- gfx and ngfx draw it alike (they differ in the room's light as much as with the walnut);
+  the phone's tier draws it on both. `scripts/test.sh ui` with NGFX passes.
+
 ## Left
 
 - The tablet over USB.
-- The user's pick between today's walnut and the new one (`--glazed-wood`).
+- The user's look at the mahogany (`build/lt-mahogany`).
 - The baked light (`room_light`) doesn't see the case (from 138).

@@ -1,4 +1,4 @@
-// The glazed bookcase on the stove's end wall (tasks 138 and 139): a freestanding walnut
+// The glazed bookcase on the stove's end wall (tasks 138 and 139): a freestanding mahogany
 // library case of about 1900 near the corner by the window wall, as library-autumn-02 and
 // style-01 place it, its form and detail after the close-up (build/notes/glazed-case/ref/),
 // 2.50 × 1.50 × 0.42 m (the user's choice, build/notes/glazed-case-3/, 2026-12-04). A base of two
@@ -8,8 +8,9 @@
 // no middle upright, under a frieze and a cornice; fluted pilasters at both storeys' front
 // corners; brass escutcheons, a key, hinges. Built with the shell (the hall's cases'
 // helpers, bookcases.goose), its wood the oak group's with two bands of its own random that
-// ROOM_FRAG draws as walnut: straight grain on the frame (GLAZED_OWN), figured veneer on the
-// fields and drawer fronts (GLAZED_VENEER); its glass into the shell's glass list as
+// ROOM_FRAG draws as its wood (render3d::glazed_wood): the frame and its mouldings, each
+// member's grain along it (GLAZED_OWN), figured leaves on the doors' fields and the drawers'
+// fronts (GLAZED_VENEER); its glass into the shell's glass list as
 // MAT_CASE_GLASS, drawn by its own shader (ROOM_FRAG's CASE_GLASS).
 namespace room_shell;
 import std;
@@ -77,8 +78,8 @@ let SHELF_MORE:   f32 = 0.2 * (DOORS_HIGH - 2.228);
 let GLAZED_CLEAR: f32[5] = [0.245 + SHELF_MORE, 0.235 + SHELF_MORE, 0.23 + SHELF_MORE, 0.225 + SHELF_MORE, 0.214 + SHELF_MORE];
 // The books' spines stand this far behind the glass at most (the shelf's front for books).
 let BOOKS_BACK: f32 = 0.036;
-// The walnut's bands of an oak piece's own random (ROOM_FRAG's ROOM_WALLS: the frame from
-// 0.901, the figured veneer from 0.912, each GLAZED_TONE wide; the panelling takes 0 to 0.9,
+// The case wood's bands of an oak piece's own random (ROOM_FRAG's ROOM_WALLS: the frame from
+// 0.901, the figured leaves from 0.912, each GLAZED_TONE wide; the panelling takes 0 to 0.9,
 // the thresholds 0.925 and over), each piece's tone within its band.
 let GLAZED_OWN:    f32 = 0.901;
 let GLAZED_VENEER: f32 = 0.912;
@@ -190,7 +191,7 @@ fn glazed_case(verts: mesh::Vertex[>..]&, indices: u32[>..]&, glass: mesh::Verte
     var veneer: int2[..16] = [];
     glazed_base(verts, indices, b, right_low, veneer, seed);
     glazed_upper(verts, indices, glass, glass_indices, b, right_low, books_on, uses, seed);
-    // Its oak made walnut: each piece's own random into its band, the books and brass kept.
+    // Its oak made the case's wood: each piece's own random into its band, the books and brass kept.
     for i in first..verts.len {
         let v .= verts[i];
         guard floor(v.mat + 0.001) == surfaces::MAT_OAK else { continue; }
@@ -230,14 +231,17 @@ fn glazed_shelves(b: surfaces::Builder) -> books::Shelf[5] {
     return out;
 }
 
-// The map of a figured field over s0..s1, y0..y1 (metres): its grain up, its middle on a
-// leaf's middle in the walnut's field (a multiple of two boards, where ROOM_FRAG's veneer
-// centres its figure), a place up the leaf by the seed.
+// The map of a figured leaf over s0..s1 from y0 (metres), a door's field or a drawer's
+// front: its grain up, book-matched about its middle, which lies on a multiple of
+// LEAF_PERIOD across (ROOM_FRAG's veneer and its case atlas mirror it there), its foot a
+// multiple of LEAF_PERIOD up and a little more by the seed: a different place in the leaf
+// for each.
+let LEAF_PERIOD: f32 = 32.0;
 fn veneer_map(seed: i64&, s0: f32, s1: f32, y0: f32) -> surfaces::Map {
     let k = m();
     seed++;
-    let leaf = 2.0 * surfaces::BOARD_W * (1.0 + floor(surfaces::hash(seed, 1) * 3.0));
-    let up = 10.0 + 40.0 * surfaces::hash(seed, 2);
+    let leaf = LEAF_PERIOD * (1.0 + floor(surfaces::hash(seed, 1) * 3.0));
+    let up = LEAF_PERIOD * (1.0 + floor(surfaces::hash(seed, 3) * 3.0)) + 0.04 * k * surfaces::hash(seed, 2);
     return surfaces::Map { float2 { leaf - 0.5 * (s0 + s1) * k, up - y0 * k }, float4 { 1.0, 0.0, 0.0, 1.0 } };
 }
 
@@ -246,9 +250,10 @@ fn veneer_map(seed: i64&, s0: f32, s1: f32, y0: f32) -> surfaces::Map {
 // moulding stepping down to a panel, a bead round a drawer, the sticking round a pane. Each
 // side takes its member's grain (maps: bottom, right, top, left), the corners mitred; with
 // `field` the last point's rectangle closed by a face on map fm. Normals as sweep's: smooth
-// where the profile turns less than surfaces::CREASE.
+// where the profile turns less than surfaces::CREASE. The field's first vertex out (the
+// ring's end without one).
 fn mitred_ring(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, s0: f32, s1: f32, y0: f32, y1: f32, z: f32,
-        prof: float3[], maps: surfaces::Map[4], field: bool, fm: surfaces::Map, own: f32) {
+        prof: float3[], maps: surfaces::Map[4], field: bool, fm: surfaces::Map, own: f32) -> i32 {
     let k = m();
     let outs: float3[4] = [float3 { 0.0, -1.0, 0.0 }, float3 { 1.0, 0.0, 0.0 }, float3 { 0.0, 1.0, 0.0 }, float3 { -1.0, 0.0, 0.0 }];
     let last = prof.len - 1;
@@ -291,7 +296,8 @@ fn mitred_ring(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Build
             indices.append([base, base + 1, base + 2, base, base + 2, base + 3]);
         }
     }
-    guard field else { return; }
+    let first = verts.len as i32;
+    guard field else { return first; }
     let f = prof[last];
     let zf = (z + f.y) * k;
     let p: float3[4] = [float3 { (s0 + f.x) * k, (y0 + f.x) * k, zf }, float3 { (s1 - f.x) * k, (y0 + f.x) * k, zf },
@@ -299,6 +305,7 @@ fn mitred_ring(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Build
     var uv: float2[4] = [float2_0; 4];
     for e in 4 { uv[e] = surfaces::place(fm, p[e].x, p[e].y); }
     surfaces::quad(verts, indices, b, p, uv, [f.z, f.z, f.z, f.z], own);
+    return first;
 }
 
 // The four members' maps of a frame round s0..s1, y0..y1 (metres), the rails' grain along
@@ -516,7 +523,7 @@ fn glazed_base(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Build
 }
 
 // A raised-panel door over s0..s1, y0..y1, its face at z: stiles and rails, their edges
-// through its thickness, the ovolo and the bevelled field (figured veneer) inside.
+// through its thickness, the ovolo and the bevelled field (a figured leaf) inside.
 fn raised_door(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, s0: f32, s1: f32, y0: f32, y1: f32, z: f32,
                veneer: int2[..16]&, seed: i64&) {
     let st: f32 = 0.058;
@@ -533,23 +540,19 @@ fn raised_door(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Build
     let hi = y1 - rl;
     let maps = frame_maps(seed, a, c, lo, hi);
     let fm = veneer_map(seed, a, c, lo);
-    let v0 = verts.len as i32;
-    mitred_ring(verts, indices, b, a, c, lo, hi, z, RAISED_P[..], maps, true, fm, own_of(seed));
+    let v0 = mitred_ring(verts, indices, b, a, c, lo, hi, z, RAISED_P[..], maps, true, fm, own_of(seed));
     veneer.push(int2 { v0, verts.len as i32 });
 }
 
 // A drawer over s0..s1, y0..y1, its front's face at z: its edges, the cock bead round its
-// front (figured veneer, its grain along it), the bail pull and the keyhole over it.
+// front, the front (a figured leaf), the bail pull and the keyhole over it.
 fn drawer(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, s0: f32, s1: f32, y0: f32, y1: f32, z: f32,
           veneer: int2[..16]&, seed: i64&) {
-    let k = m();
     oak_box(verts, indices, b, float3 { s0, y0, z - 0.02 }, float3 { s1, y1, z }, FACE_LEFT | FACE_RIGHT | FACE_TOP | FACE_BOTTOM, 1.0, 0.5,
             seed);
     let maps = frame_maps(seed, s0, s1, y0, y1);
-    seed++;
-    let fm = surfaces::piece_map(seed, false, s0 * k, y0 * k, (y1 - y0) * k, (s1 - s0) * k, true);
-    let v0 = verts.len as i32;
-    mitred_ring(verts, indices, b, s0, s1, y0, y1, z, COCK_P[..], maps, true, fm, own_of(seed));
+    let fm = veneer_map(seed, s0, s1, y0);
+    let v0 = mitred_ring(verts, indices, b, s0, s1, y0, y1, z, COCK_P[..], maps, true, fm, own_of(seed));
     veneer.push(int2 { v0, verts.len as i32 });
     let sc = 0.5 * (s0 + s1);
     let yc = 0.5 * (y0 + y1);
@@ -758,7 +761,7 @@ fn glazed_door(verts: mesh::Vertex[>..]&, indices: u32[>..]&, glass: mesh::Verte
     oak_box(verts, indices, b, float3 { c, lo, zb }, float3 { s1, hi, z }, FACE_FRONT | FACE_RIGHT, 1.0, 0.55, seed);
     let maps = frame_maps(seed, a, c, lo, hi);
     let none = surfaces::Map { float2_0, float4_0 };
-    mitred_ring(verts, indices, b, a, c, lo, hi, z, GLAZE_P[..], maps, false, none, own_of(seed));
+    let _ = mitred_ring(verts, indices, b, a, c, lo, hi, z, GLAZE_P[..], maps, false, none, own_of(seed));
     // The pane, its edges under the sticking's foot.
     let e = GLAZE_P[GLAZE_P.len - 1].x - 0.002;
     let gz = GLAZED_GLASS;

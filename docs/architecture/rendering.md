@@ -966,7 +966,7 @@ The light tuner's `--stove off` leaves the stove out.
 
 ### The stove wall's glazed bookcase
 
-A freestanding walnut bookcase stands on the stove's end wall near the window wall, 9.5 cm
+A freestanding mahogany bookcase stands on the stove's end wall near the window wall, 9.5 cm
 off the stove's end, its middle 5.83 m from the hall wall and its side 0.33 m from the
 window wall's wainscot cap (`room_shell::glazed_case`, `glazed_case.goose`), 2.50 m high
 and 1.50 m wide. Its base,
@@ -977,14 +977,27 @@ meeting at an astragal, with long escutcheons and a key, and a frieze and cornic
 them; the cornice and the frieze scale with the case's height (`GLAZED_TOP`), and the
 other heights follow from it. Five shelves run the whole width, densely filled with sets of leather books from
 `books`. It is part of the shell's mesh, its wood in the oak group with the material's
-fraction in two bands that `ROOM_FRAG` draws as walnut (`walnut_new`): fine straight grain
-on the frame, crown-cut veneer book-matched on the doors' fields and the drawers' fronts with
-its rings in arches and darker runs of years, pores, and streaks of the heartwood's colour,
-each term filtered by its own span over the pixel so the figure holds across the room; each
-board a tone of its own, under a clear coat in the physical light. The coat reflects along
-the normal faded toward the case's face where the flutes, beads and arrises turn within a
-pixel, its lobe widened by their spread, so they don't break into bright dashes. The first
-walnut (`walnut`) stays behind the light tuner's `--glazed-wood today`.
+fraction in two bands: the frame, each moulding's grain along its member and turning at
+the mitres, and the figured leaves of the doors' fields and the drawers' fronts.
+
+`ROOM_FRAG` draws both bands as French-polished mahogany (`mahogany`), read from an atlas
+baked once with the room's oak (`render3d::bake_case`, `BAKE_FRAG`'s `case_at`), 1024 ×
+1280 texels at 0.5 mm, half the side on a phone. The atlas holds half a leaf of crotch
+mahogany beside its seam, whose feathers rise in chevrons from a darker stem and turn to
+flame toward the edges, and a repeating tile of quartered ribbon-striped mahogany. The
+fields and the drawers' fronts mirror the half leaf about their middle, book-matched; the
+frame takes the tile along each member's grain. It holds the albedo and roughness, and a
+normal map with the polish's slight undulations and the fibres' lean, read with the field's
+own gradients so its mips filter what a pixel spans. The lean turns the stripes and flames
+lighter and darker as the eye moves. Each piece takes a tone of its own, and the case a
+century's restrained wear: thinner polish on the arrises and where hands go, dark wax in
+the coves, the side toward the windows a little faded, dust on the cornice. Under the
+physical light a clear coat reflects the room as sharp as the polish is, along the normal
+faded toward the case's face where the flutes, beads and arrises turn within a pixel, its
+lobe and its look into the room widened by their spread, so they don't break into bright
+dashes. The light tuner's `--glazed-wood today|new` shows the two walnuts it replaced
+(`walnut`, `walnut_new`), its `--case-wood` and `--case-polish` the atlas's and the
+polish's knobs.
 
 The panes are a material group of their own (`GROUP_CASE_GLASS`) in the window mesh, drawn
 blended before the windows' glass with a `CASE_GLASS` pipeline per tier. They reflect the
