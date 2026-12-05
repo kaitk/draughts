@@ -50,20 +50,11 @@ let GOT_H = 22.0;           // and their line, the check's size
 // What each row shows: How to play's steps played of those it has, lit until all are;
 // Rules in action's stars won of those there are; and each set's levels done.
 struct Progress {
-    how:       i64 = 0,
-    how_steps: i64 = 10,
-    won:       i64 = 0,
-    stars:     i64 = 0,
+    how:       i64                    = 0,
+    how_steps: i64                    = 10,
+    won:       i64                    = 0,
+    stars:     i64                    = 0,
     sets:      i64[first_steps::SETS] = [0; first_steps::SETS],
-}
-
-fn line_h(g: gui::Gui&, face: i64) -> f32 { g.faces[face].ascent - g.faces[face].descent }
-
-// The title in r, bare on the photograph, as the library's.
-fn title(g: gui::Gui&, r: float4) {
-    let name = strings::get(strings::LEARN_TITLE);
-    let face = gui::face_that_fits(g, gui::LABEL, name, r.z);
-    gui::shadowed(g, face, gui::center(r, r.z, line_h(g, face)), name, gui::LEFT);
 }
 
 // Declares the page in `area`, the screen's safe area, showing `got` in draughts
@@ -82,32 +73,19 @@ fn frame(g: gui::Gui&, area: float4, got: Progress&, variant: i64&) -> i64, i64 
     let x = page.x + floor(0.5 * (page.z - w) + 0.5);
     // The head over the rows, as the mini-games' list's: back, the title, the switch at
     // the right, or under them in a row of its own where they don't fit.
-    let sw_w = picker::switch_width(g);
-    let sw_h = picker::switch_row_h() * u;
-    let rest = picker::HEAD_GAP * u + gui::text_width(g, gui::LABEL, strings::get(strings::LEARN_TITLE)) + 24.0 * u + sw_w;
-    let worded = picker::back_w(g) + rest <= w;
-    let beside = worded || gui::tap_size() * u + rest <= w;
-    let named = worded || !beside;
     var pick = NOTHING;
     var item = -1;
-    let tapped, trail, top = gui::head(g, BACK_ID, float4 { x, page.y, w, gui::tap_size() * u }, strings::get(strings::NAV_BACK),
-                                       if named { picker::back_w(g) } else { gui::tap_size() * u },
-                                       if named { gui::MIDDLE } else { gui::ARROW_ONLY }, picker::HEAD_GAP * u,
-                                       if beside { sw_w } else { 0.0 }, if beside { 24.0 * u } else { 0.0 });
+    let tapped, switched, head = picker::head_with_switch(g, BACK_ID, SWITCH_IDS, x, page.y, w, gap,
+                                                                       strings::LEARN_TITLE, variant);
     if tapped { pick = BACK; }
-    let rim = picker::SWITCH_PAD * u;
-    let sw = if beside { float4 { trail.x, trail.y - rim, sw_w, sw_h } }
-             else { float4 { x, page.y + gui::tap_size() * u + gap, w, sw_h } };
-    title(g, top);
-    if picker::switch(g, sw, variant, SWITCH_IDS) {
+    if switched {
         gui::scroll_set(g, LIST, 0.0);
         pick = SWITCHED;
     }
-    let head = if beside { gui::tap_size() * u + gap } else { gui::tap_size() * u + gap + sw_h + gap };
     // The rows: two lines and the heading between them side by side, or one column.
     let big_h = (if !wide { PORTRAIT_H } else if short { SHORT_H } else { BIG_H }) * u;
     let set_h = (if !wide { PORTRAIT_H } else if short { SHORT_H } else { SET_H }) * u;
-    let heading_h = if wide { line_h(g, gui::LABEL) } else { line_h(g, gui::LABEL) + 2.0 * u + line_h(g, gui::SMALL) };
+    let heading_h = if wide { picker::line_h(g, gui::LABEL) } else { picker::line_h(g, gui::LABEL) + 2.0 * u + picker::line_h(g, gui::SMALL) };
     let lead = (if short { 2.0 } else { 8.0 }) * u;     // over the heading, past the gap
     let all = if wide { big_h + gap + lead + heading_h + gap + set_h }
               else { 2.0 * big_h + gap + lead + heading_h + gap + 3.0 * set_h + 3.0 * gap };
@@ -135,10 +113,10 @@ fn frame(g: gui::Gui&, area: float4, got: Progress&, variant: i64&) -> i64, i64 
         gui::shadowed(g, gui::LABEL, gui::cut_left(hr, nw), name, gui::LEFT);
         gui::cut_left(hr, 14.0 * u);
         let sf = gui::face_that_fits(g, gui::BODY, line, hr.z);
-        let lr = float4 { hr.x, hr.y + g.faces[gui::LABEL].ascent - g.faces[sf].ascent, hr.z, line_h(g, sf) };
+        let lr = float4 { hr.x, hr.y + g.faces[gui::LABEL].ascent - g.faces[sf].ascent, hr.z, picker::line_h(g, sf) };
         gui::shadowed(g, sf, lr, line, gui::LEFT);
     } else {
-        gui::shadowed(g, gui::face_that_fits(g, gui::LABEL, name, hr.z), gui::cut_top(hr, line_h(g, gui::LABEL)), name, gui::LEFT);
+        gui::shadowed(g, gui::face_that_fits(g, gui::LABEL, name, hr.z), gui::cut_top(hr, picker::line_h(g, gui::LABEL)), name, gui::LEFT);
         gui::cut_top(hr, 2.0 * u);
         gui::shadowed(g, gui::face_that_fits(g, gui::SMALL, line, hr.z), hr, line, gui::LEFT);
     }
@@ -176,7 +154,7 @@ fn words_of(g: gui::Gui&, r: float4, short: bool) -> float4 {
 // progress's line under them.
 fn words_h(g: gui::Gui&, short: bool, no_line: bool) -> f32 {
     let u = g.scale;
-    return line_h(g, gui::LABEL) + (if no_line { 0.0 } else { line_h(g, gui::SMALL) }) + (if short { 6.0 } else { 8.0 }) * u + GOT_H * u;
+    return picker::line_h(g, gui::LABEL) + (if no_line { 0.0 } else { picker::line_h(g, gui::SMALL) }) + (if short { 6.0 } else { 8.0 }) * u + GOT_H * u;
 }
 
 // The progress's line in row r, under its name and line.
@@ -207,10 +185,10 @@ fn row(g: gui::Gui&, id: i64, r: float4, icon: i64, name_key: i64, line_key: i64
     let h = words_h(g, short, no_line);
     var b = float4 { w.x, w.y + floor(0.5 * (w.w - h) + 0.5), w.z, h };
     let name = strings::get(name_key);
-    gui::text(g, gui::face_that_fits(g, gui::LABEL, name, b.z), gui::cut_top(b, line_h(g, gui::LABEL)), name, 1.0, 0.0, gui::LEFT);
+    gui::text(g, gui::face_that_fits(g, gui::LABEL, name, b.z), gui::cut_top(b, picker::line_h(g, gui::LABEL)), name, 1.0, 0.0, gui::LEFT);
     if !no_line {
         let words = strings::get(line_key);
-        gui::text(g, gui::face_that_fits(g, gui::SMALL, words, b.z), gui::cut_top(b, line_h(g, gui::SMALL)), words, 0.66, 0.0,
+        gui::text(g, gui::face_that_fits(g, gui::SMALL, words, b.z), gui::cut_top(b, picker::line_h(g, gui::SMALL)), words, 0.66, 0.0,
                   gui::LEFT);
     }
     return tapped;
@@ -240,7 +218,7 @@ fn rules_got(g: gui::Gui&, r: float4, won: i64, all: i64, short: bool) {
     let u = g.scale;
     let w = words_of(g, r, short);
     let h = words_h(g, short, false);
-    var top = float4 { w.x, w.y + floor(0.5 * (w.w - h) + 0.5), w.z, line_h(g, gui::LABEL) };
+    var top = float4 { w.x, w.y + floor(0.5 * (w.w - h) + 0.5), w.z, picker::line_h(g, gui::LABEL) };
     var n: u8[..64] = [];
     strings::fill_in(n, strings::PUZZLES_STARS, [won, all]);
     let tw = gui::text_width(g, gui::BODY, n[..]);

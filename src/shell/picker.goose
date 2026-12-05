@@ -329,16 +329,53 @@ fn switch(g: gui::Gui&, r: float4, variant: i64&, ids: i64 = SWITCH_IDS) -> bool
     return chose;
 }
 
-// The title in r, bare on the photograph, centered down r.
-fn title(g: gui::Gui&, r: float4) {
-    let name = strings::get(strings::HOME_PUZZLES);
-    let face = gui::face_that_fits(g, gui::LABEL, name, r.z);
-    // Bare on the photograph, over bright bark or snow at some sizes: a soft shadow.
-    gui::shadowed(g, face, gui::center(r, r.z, line_h(g, face)), name, gui::LEFT);
-}
-
 // How wide the title wants to be.
 fn title_width(g: gui::Gui&) -> f32 { gui::text_width(g, gui::LABEL, strings::get(strings::HOME_PUZZLES)) }
+
+// A list's head over its rows, x to x + w from y (rendering.md, "The way back"): back,
+// its id `back_id`, at its left, the title `title_key` HEAD_GAP after it, the player's
+// `rating` after the title's words where it is one (the library's, `worded` with its
+// word), and the draughts switch, its tiles' ids from `ids`, at the row's right, its
+// glass's rim above and below the row. Where they don't fit, back gives up its word for
+// a tap's square; where even that doesn't, the switch takes a row of its own under the
+// head, as wide as the rows, `gap` under it, and the rating goes to the row's right.
+// Returns whether back was tapped, whether the switch set `variant`, and the head's
+// height with the gap under it.
+fn head_with_switch(g: gui::Gui&, back_id: i64, ids: i64, x: f32, y: f32, w: f32, gap: f32, title_key: i64,
+                    variant: i64&, rating: i64 = -1, worded: bool = false) -> bool, bool, f32 {
+    let u = g.scale;
+    let name = strings::get(title_key);
+    let sw_w = switch_width(g);
+    let sw_h = switch_row_h() * u;
+    let rating_room = if rating >= 0 { 16.0 * u + rating_w(g, rating, worded) } else { 0.0 };
+    let rest = HEAD_GAP * u + gui::text_width(g, gui::LABEL, name) + rating_room + 24.0 * u + sw_w;
+    let back_worded = back_w(g) + rest <= w;
+    let beside = back_worded || gui::tap_size() * u + rest <= w;
+    let named = back_worded || !beside;
+    let tapped, trail, top = gui::head(g, back_id, float4 { x, y, w, gui::tap_size() * u }, strings::get(strings::NAV_BACK),
+                                       if named { back_w(g) } else { gui::tap_size() * u },
+                                       if named { gui::MIDDLE } else { gui::ARROW_ONLY }, HEAD_GAP * u,
+                                       if beside { sw_w } else { 0.0 }, if beside { 24.0 * u } else { 0.0 });
+    let rim = SWITCH_PAD * u;
+    let sw = if beside { float4 { trail.x, trail.y - rim, sw_w, sw_h } }
+             else { float4 { x, y + gui::tap_size() * u + gap, w, sw_h } };
+    // The title gives up room to the rating.
+    var title_w = top.z;
+    if rating >= 0 {
+        let rw = rating_room - 16.0 * u;
+        let tw = min(gui::text_width(g, gui::LABEL, name), top.z - rating_room);
+        let rx = if beside { top.x + tw + 16.0 * u } else { top.x + top.z - rw };
+        let rh = min(RATING_H * u, top.w);
+        rating_pill(g, float4 { rx, top.y + floor(0.5 * (top.w - rh) + 0.5), rw, rh }, rating, worded);
+        title_w = max(0.0, rx - 16.0 * u - top.x);
+    }
+    // Bare on the photograph, over bright bark or snow at some sizes: a soft shadow.
+    let face = gui::face_that_fits(g, gui::LABEL, name, title_w);
+    gui::shadowed(g, face, gui::center(float4 { top.x, top.y, title_w, top.w }, title_w, line_h(g, face)), name, gui::LEFT);
+    let switched = switch(g, sw, variant, ids);
+    let head = if beside { gui::tap_size() * u + gap } else { gui::tap_size() * u + gap + sw_h + gap };
+    return tapped, switched, head;
+}
 
 // Today's row: its padding, its mark, its gap after the mark, and its head's height
 // (today_dp); its tiles a tap square each, TODAY_GAP apart at least, and under the head
@@ -501,7 +538,6 @@ fn library(g: gui::Gui&, area: float4, stars: const u8[:], at: i64, theme: i64&,
     let n_today = today.picked.list.len;
     let sw_w = switch_width(g);
     let sw_h = switch_row_h() * u;
-    let rim = SWITCH_PAD * u;
     // The rating's word only in a landscape not a phone's, as the prototype has it.
     let worded = landscape && !phone;
     let rating_room = 16.0 * u + rating_w(g, rating, worded);
@@ -515,7 +551,7 @@ fn library(g: gui::Gui&, area: float4, stars: const u8[:], at: i64, theme: i64&,
     // take the page's width; settled once it is known.
     let rest = HEAD_GAP * u + title_width(g) + rating_room + 24.0 * u + sw_w;
     let guess_w = if landscape { page.z } else { min(page.z, COLUMN * u) };
-    var beside = gui::tap_size() * u + rest <= guess_w;
+    let beside = gui::tap_size() * u + rest <= guess_w;
     var head = if beside { gui::tap_size() * u + gap } else { gui::tap_size() * u + gap + sw_h + gap };
     // A variant's set may leave a theme out (Russian's has no king shots): its row too.
     // Learn's theme, Rules in action, is Learn's.
@@ -545,29 +581,15 @@ fn library(g: gui::Gui&, area: float4, stars: const u8[:], at: i64, theme: i64&,
     first = first_h + gap;
     let y = page.y;
     let x = page.x + floor(0.5 * (page.z - w) + 0.5);
-    let back_worded = back_w(g) + rest <= w;
-    beside = back_worded || gui::tap_size() * u + rest <= w;
-    head = if beside { gui::tap_size() * u + gap } else { gui::tap_size() * u + gap + sw_h + gap };
     // The switch at the row's right, ending with the rows.
-    let named = back_worded || !beside;
-    let tapped, trail, top = gui::head(g, BACK_ID, float4 { x, y, w, gui::tap_size() * u }, strings::get(strings::NAV_BACK),
-                                       if named { back_w(g) } else { gui::tap_size() * u }, if named { gui::MIDDLE } else { gui::ARROW_ONLY },
-                                       HEAD_GAP * u, if beside { sw_w } else { 0.0 }, if beside { 24.0 * u } else { 0.0 });
+    let tapped, switched, head_h = head_with_switch(g, BACK_ID, SWITCH_IDS, x, y, w, gap, strings::HOME_PUZZLES, variant,
+                                                    rating, worded);
     if tapped { pick = BACK; }
-    let sw = if beside { float4 { trail.x, trail.y - rim, sw_w, sw_h } }
-             else { float4 { x, y + gui::tap_size() * u + gap, w, sw_h } };
-    // The rating after the title's words, or at the row's right where the switch went
-    // under it; the title gives up room to it.
-    let rw = rating_room - 16.0 * u;
-    let tw = min(title_width(g), top.z - rating_room);
-    let rx = if beside { top.x + tw + 16.0 * u } else { top.x + top.z - rw };
-    let rh = min(RATING_H * u, top.w);
-    rating_pill(g, float4 { rx, top.y + floor(0.5 * (top.w - rh) + 0.5), rw, rh }, rating, worded);
-    title(g, float4 { top.x, top.y, max(0.0, rx - 16.0 * u - top.x), top.w });
-    if switch(g, sw, variant) {
+    if switched {
         gui::scroll_set(g, LIBRARY_LIST, 0.0);
         pick = SWITCHED;
     }
+    head = head_h;
     // Rows that run past the page's foot (a small window, a phone with its insets) scroll
     // under the title row, shown down to the screen's foot.
     let list_top = y + head;
