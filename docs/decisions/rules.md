@@ -110,11 +110,19 @@ tell an agreed draw from a game going on.
   (Russian 361,986; International and Brazilian 329,982), and the random games' compare
   is clean.
 - **Hare and hounds** is on 8×8 in every draughts, International's too, as the concept
-  has it: four white hounds on the first row, men that never crown (white's promotion
-  row is empty), against a black hare, a king that steps one square (`flying` false), on
-  d8, moving first. The hare wins on reaching white's first row; the side with no move
-  loses, so the hounds win by trapping it. It has no draw counts: the hounds only step
-  forward, so it ends.
+  has it: four hounds on their first row, men that never crown (their promotion row is
+  empty), against a hare, a king that steps one square (`flying` false), moving first.
+  The hare wins on reaching the hounds' first row; the side with no move loses, so the
+  hounds win by trapping it. It has no draw counts: the hounds only step forward, so it
+  ends.
+- **The hounds are black and the hare white (2026-12-05)**, replacing white hounds on the
+  first row against a black hare on d8 that moved first. The user wants the hounds dark
+  and the hare light, a white piece carrying its icon. The game is the same turned round:
+  the hounds on b8, d8, f8 and h8, the hare on e1, and the hare still moves first, now as
+  white does in every draughts, so the row needs no `first` of its own. The solved table
+  and the tests' positions turned with it; from every hare start the hounds still win in
+  44 plies. Rejected: drawing white's pieces dark in this game alone, which would leave
+  the rules saying white for the hounds and every name and test reading the other way.
 - **Catch the king's starts**: three white kings on a1, c1 and e1 against a black king on
   f8 on 8×8, four on 47 to 50 against one on 23 on 10×10, white first. The draughts' own
   draw counts end it, so the kings must catch the lone king within them. Checked before

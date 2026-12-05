@@ -1,8 +1,8 @@
-B:Wa1,c1,e1,g1:BKb8: the hare loses in 44 plies
-B:Wa1,c1,e1,g1:BKd8: the hare loses in 44 plies
-B:Wa1,c1,e1,g1:BKf8: the hare loses in 44 plies
-B:Wa1,c1,e1,g1:BKh8: the hare loses in 44 plies
+W:WKg1:Bb8,d8,f8,h8: the hare loses in 44 plies
+W:WKe1:Bb8,d8,f8,h8: the hare loses in 44 plies
+W:WKc1:Bb8,d8,f8,h8: the hare loses in 44 plies
+W:WKa1:Bb8,d8,f8,h8: the hare loses in 44 plies
 positions solved: 895363
-hounds at level 0 win against the hare:  solved 0/10  level 0 2/10  level 1 0/10  level 2 0/10
-hounds at level 1 win against the hare:  solved 1/10  level 0 8/10  level 1 5/10  level 2 1/10
+hounds at level 0 win against the hare:  solved 0/10  level 0 1/10  level 1 0/10  level 2 0/10
+hounds at level 1 win against the hare:  solved 0/10  level 0 5/10  level 1 1/10  level 2 1/10
 hounds at level 2 win against the hare:  solved 10/10  level 0 10/10  level 1 10/10  level 2 10/10

@@ -352,7 +352,8 @@ fn pick(v: View, b: board::Board&, l: board::Layout, p: float2) -> float2 {
     let d = ray(v, p);
     if b.pressed >= 0 {
         let king = b.pos.kings & rules::bit(b.pressed) != 0;
-        let discs: f32 = if king && b.king_look == board::STACK { 2.0 } else { 1.0 };
+        let black = b.pos.pieces[rules::BLACK] & rules::bit(b.pressed) != 0;
+        let discs: f32 = if board::look_of(b, black, king) == board::STACK { 2.0 } else { 1.0 };
         let h = lift_of(l, FLAT_DRAG * l.board.z) + discs * HEIGHT * u * GROW;
         let xz, ok = on_plane(v, p, h);
         if ok { return to_flat(l, xz); }
@@ -370,7 +371,8 @@ fn pick(v: View, b: board::Board&, l: board::Layout, p: float2) -> float2 {
         let lift:  f32 = if selected { LIFT } else { 0.0 };
         let scale: f32 = if selected { u * GROW } else { u };
         let king = b.pos.kings & rules::bit(sq) != 0;
-        let discs: f32 = if king && b.king_look == board::STACK { 2.0 } else { 1.0 };
+        let black = b.pos.pieces[rules::BLACK] & rules::bit(sq) != 0;
+        let discs: f32 = if board::look_of(b, black, king) == board::STACK { 2.0 } else { 1.0 };
         let t = hit_piece(o, d, xz, lift, lift + discs * HEIGHT * scale, RADIUS * scale);
         if t > 0.0 && (best < 0.0 || t < best) {
             best = t;
@@ -386,7 +388,8 @@ fn pick(v: View, b: board::Board&, l: board::Layout, p: float2) -> float2 {
 // A frame of the 3D board, filled from the flat board's draw lists (fill below).
 //
 // `inst` is the renderer's storage buffer, two float4s an instance: the foot (x, y, z)
-// and the scale; then dark (0 or 1), 1 for a crowned disc or 0.5 a stack's upper disc, 1
+// and the scale; then dark (0 or 1), 1 for a crowned disc, 2 the hare's and 3 a hound's
+// (their icons), or 0.5 a stack's upper disc, 1
 // for the selected piece or 2 a stack's lower disc, and a seed for its figure. A stacked
 // king is two instances. `state` runs beside it, two float4s an instance: opacity (a
 // captured piece fading), the must-capture ring (1 pulsing, 2 still), the glow ring tight
@@ -508,7 +511,8 @@ fn build_scene(s: Scene&, b: board::Board&, l: board::Layout, v: View, now: f64,
             }
             top += HEIGHT * scale;
         } else {
-            let crown: f32 = if king == board::CROWN { 1.0 } else { 0.0 };
+            // 1 a crown, 2 the hare's icon, 3 a hound's (board::HARE, HOUND less one).
+            let crown: f32 = if king == board::CROWN { 1.0 } else if king >= board::HARE { king - 1.0 } else { 0.0 };
             let sel:   f32 = if glow > 0.0 { 1.0 } else { 0.0 };
             s.inst.push(float4 { xz.x, lift, xz.y, scale });
             s.inst.push(float4 { dark, crown, sel, seed });

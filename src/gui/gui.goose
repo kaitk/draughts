@@ -142,14 +142,15 @@ let REPLAY = 55;            // home's Replay: restart's arrow round a clock's ha
 let HANDSHAKE = 56;         // a draw: two hands shaking,
 let HANDSHAKE_OFF = 57;     // and refused, crossed out
 let FLAG = 58;              // giving up: a flag
-let GAMES = 59;             // the mini-games, and Hare and hounds: four men over a ring
+let GAMES = 59;             // the mini-games: four men over a ring
 let RACE = 60;              // Race to king: a crown over two men
 let FEWER = 61;             // Fewer men: two men each side of a line
 let GIVE = 62;              // Give-away: a man flung to the other side (and First steps' Take them all)
 let WALK = 63;              // First steps' Walk: a man, its way up, and a star
-let SMALL_BOARD = 64;       // Mini draughts: a small board (Hare and hounds is GAMES)
+let SMALL_BOARD = 64;       // Mini draughts: a small board
 let CATCH = 65;             // Catch the king: a crown in a ring, and a dark man
 let AHEAD = 66;             // Two ahead: a plus, and two dark men
+let HARE = 67;              // Hare and hounds: the hare badge's animal, as on its piece
 
 // Text faces (rendering.md, "Fonts"): one size each, in dp, baked by the app at the
 // screen's pixel size.

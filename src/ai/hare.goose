@@ -64,13 +64,14 @@ fn place(hounds: u64, hare: u64, side: i64) -> i64 {
 // ends with best play, the winner taking the fewest and the loser the most.
 fn value(p: rules::Position&) -> bool, i64 {
     let v .= rules::VARIANTS[p.variant];
-    let found = solve(v, p.pieces[rules::WHITE], p.pieces[rules::BLACK], p.side);
+    let found = solve(v, p.pieces[rules::BLACK], p.pieces[rules::WHITE], p.side);
     return found & WIN_BIT != 0, (found & (WIN_BIT - 1)) - 1;
 }
 
 // The table's value of the position, found depth first where it isn't there yet. A
 // position with other than four hounds and one hare (set up by hand) is valued as lost,
-// which the search never reaches from a game.
+// which the search never reaches from a game. The hare is white, the hounds black, who
+// step down the board.
 recursive fn solve(v: rules::Variant&, hounds: u64, hare: u64, side: i64) -> i64 {
     guard popcount(hounds) == HOUNDS && popcount(hare) == 1 else { return 1; }
     let at = place(hounds, hare, side);
@@ -80,13 +81,13 @@ recursive fn solve(v: rules::Variant&, hounds: u64, hare: u64, side: i64) -> i64
     var win = false;
     var plies = 0;
     var moved = false;
-    if hare & v.promotion[rules::BLACK] == 0 {
-        if side == rules::BLACK {
+    if hare & v.promotion[rules::WHITE] == 0 {
+        if side == rules::WHITE {
             let from = ctz(hare);
             for d in 4 {
                 let to = from + v.delta[d];
                 guard rules::on_board(v, to) && empty & rules::bit(to) != 0 else { continue; }
-                let w, n = after(solve(v, hounds, rules::bit(to), rules::WHITE), moved, win, plies);
+                let w, n = after(solve(v, hounds, rules::bit(to), rules::BLACK), moved, win, plies);
                 moved = true;
                 win = w;
                 plies = n;
@@ -96,10 +97,10 @@ recursive fn solve(v: rules::Variant&, hounds: u64, hare: u64, side: i64) -> i64
             while x != 0 {
                 let from = ctz(x);
                 x &= x - 1;
-                for d in 2 {
+                for d in 2..4 {
                     let to = from + v.delta[d];
                     guard rules::on_board(v, to) && empty & rules::bit(to) != 0 else { continue; }
-                    let w, n = after(solve(v, (hounds & ~rules::bit(from)) | rules::bit(to), hare, rules::BLACK), moved, win, plies);
+                    let w, n = after(solve(v, (hounds & ~rules::bit(from)) | rules::bit(to), hare, rules::WHITE), moved, win, plies);
                     moved = true;
                     win = w;
                     plies = n;

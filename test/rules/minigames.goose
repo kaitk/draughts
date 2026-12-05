@@ -136,23 +136,23 @@ fn main() {
     rules::generate(hs, hm);
     print("  start ", rules::fen(hs), ", the hare first: ", hm.len, " moves");
     // Nobody takes: the hare beside a hound with the square behind it empty steps on.
-    let h1 = check::position(hare, "B:Wc3,a1,e1,g1:BKd4");
+    let h1 = check::position(hare, "W:WKe5:Bf6,h8,d8,b8");
     rules::generate(h1, hm);
     var takes = 0;
     for m in hm { if m.captured != 0 { takes += 1; } }
     print("  hare beside a hound: ", hm.len, " moves, ", takes, " taking");
     // A hound steps forward only, and on the far row stays a man.
-    let h2 = check::position(hare, "W:Wc7,a1,e1,g1:BKh2");
+    let h2 = check::position(hare, "B:WKa7:Bf2,h8,d8,b8");
     rules::generate(h2, hm);
     print("  hounds' moves: ", hm.len);
-    play(h2, "c7", "d8");
+    play(h2, "f2", "e1");
     // The hare on the hounds' first row has won.
-    play(check::position(hare, "B:Wa3,c3,e3,g3:BKd2"), "d2", "c1");
+    play(check::position(hare, "W:WKe7:Bh6,f6,d6,b6"), "e7", "f8");
     // The hare left no move has lost; so have hounds left none.
-    print("  hare blocked: ", said(result_of(check::position(hare, "B:Wg7,a1,c1,e1:BKh8"))));
-    print("  hounds blocked: ", said(result_of(check::position(hare, "W:Wb8,d8,f8,h8:BKc3"))));
+    print("  hare blocked: ", said(result_of(check::position(hare, "W:WKa1:Bb2,h8,f8,d8"))));
+    print("  hounds blocked: ", said(result_of(check::position(hare, "B:WKf6:Bg1,e1,c1,a1"))));
     // No draw count runs, though only the hare, a king, moves among the counts' pieces.
-    let hd = check::position(hare, "B:Wa1,c1,e1,g1:BKd4");
+    let hd = check::position(hare, "W:WKe5:Bh8,f8,d8,b8");
     var hdc = rules::draw_start(hd);
     hdc.seen = 3;
     print("  drawn ", rules::draw_reason(hdc, hd));

@@ -30,9 +30,21 @@ let MISTAKES = 0;
 let MOVES = 1;
 
 // How a king is drawn: a crown on its face, or a stack of two plain discs. A piece's
-// look.y is 0 for a man or one of these.
+// look.y is 0 for a man or one of these, or a piece's icon on its face, a man's or a
+// king's alike (shaders::PIECE_ICONS_FN): Hare and hounds' hare, and a hound, whose icon
+// is still to come, so a plain man for now.
 let CROWN = 1;
 let STACK = 2;
+let HARE = 3;
+let HOUND = 4;
+
+// The look of a piece on b's board: an icon where its row's game gives its side one
+// (Hare and hounds' hare, white, and hounds, black), else a king's as b draws kings, or a
+// man's.
+fn look_of(b: Board&, black: bool, king: bool) -> i64 {
+    if rules::VARIANTS[b.variant].goal == rules::HARE { return if black { HOUND } else { HARE }; }
+    return if king { b.king_look } else { 0 };
+}
 
 // Where the board goes, in pixels. `scale` is pixels per dp.
 struct Layout {
@@ -88,7 +100,7 @@ fn center(l: Layout, v: rules::Variant&, b: i64) -> float2 {
 // float4 and raises the shader's count (test/board/piece_layout).
 struct Piece {
     at:   float4 = float4 { 0.0, 0.0, 0.0, 0.0 },  // x, y center in pixels, radius, lift in pixels
-    look: float4 = float4 { 0.0, 0.0, 0.0, 0.0 },  // black (0 or 1), 0 or CROWN or STACK, selected glow 0..1, opacity
+    look: float4 = float4 { 0.0, 0.0, 0.0, 0.0 },  // black (0 or 1), 0 or CROWN, STACK, HARE, HOUND, selected glow 0..1, opacity
     ring: float4 = float4 { 0.0, 0.0, 0.0, 0.0 },  // x: must-capture ring, 1 pulsing, 2 still; y: a glow ring tight round it, 0 to 1; z: pieces it takes, as pips; w: DRAINED, or LIGHT a hint's ghost
     win:  float4 = float4 { 0.0, 0.0, 0.0, 0.0 },  // a win (game::cheer): x dimmed by, 0..1; y its square lit, 0..1; z the square's half side in radii; w: over the UI, 1 on the board (a win's card's piece)
     id:   f32    = 0.0,  // which piece it is, the same from move to move (piece_ids): the 3D figure's seed
@@ -1092,7 +1104,7 @@ fn drain(b: Board&) {
 fn add(b: Board&, at: float2, r: f32, lift: f32, black: bool, king: bool, glow: f32,
        alpha: f32, ring: f32, id: i64 = 0) {
     guard b.pieces.len < MAX_PIECES else { return; }
-    let look = if king { b.king_look } else { 0 };
+    let look = look_of(b, black, king);
     b.pieces.push(Piece {
         at:   float4 { at.x, at.y, r, lift },
         look: float4 { if black { 1.0 } else { 0.0 }, look, glow, alpha },

@@ -124,7 +124,7 @@ draughts it plays under and its `goal` what ends it:
 | King's chase | `CHASE`: men home against men taken | four white men on the first row, a black king in the far row's middle |
 | Give-away | `NO_MOVE_WINS`: the side left with no move wins | the draughts' start |
 | Fewer men | `GAME` | 1 to 3 rows of men each, at most one fewer than the draughts' |
-| Hare and hounds | `HARE`: the hare on white's first row wins; no move loses | on 8×8, four white men (the hounds) on the first row against a black king (the hare) on d8, black first |
+| Hare and hounds | `HARE`: the hare on black's first row wins; no move loses | on 8×8, a white king (the hare) on e1 against four black men (the hounds) on black's first row, white first |
 | Mini draughts | `GAME` | on 6×6, two rows of men each |
 | Catch the king | `CATCH_KING`: no move loses; the draw counts end it | three white kings (a1, c1, e1) against a black one (f8) on 8×8, four (47 to 50) against one (23) on 10×10 |
 | Two ahead | `TWO_AHEAD`: black's first king wins; no move loses | five white men against three black |

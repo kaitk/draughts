@@ -39,7 +39,7 @@ MODULES = [
     ("shrink", FULL, ["shaders::SHRINK_FRAG"]),
     ("board", FULL, [*THEMED, "draw_gpu::BOARD_FRAG"]),
     ("pieces", ["draw_gpu::SHARED_BLOCK", "draw_gpu::STACK_BLOCK", "draw_gpu::PIECE_VERT"],
-     [*THEMED, "draw_gpu::MAN_BLOCK", "draw_gpu::STACK_BLOCK", "draw_gpu::PIECE_FRAG"]),
+     [*THEMED, "draw_gpu::MAN_BLOCK", "shaders::PIECE_ICONS_FN", "draw_gpu::STACK_BLOCK", "draw_gpu::PIECE_FRAG"]),
     ("ui_base", UI_VS, ["widgets_gpu::BASE", *UI_FS]),
     ("ui_icons", UI_VS, ["widgets_gpu::ICONS", *UI_FS]),
     ("ui_faces", UI_VS, ["widgets_gpu::FACES", *UI_FS]),

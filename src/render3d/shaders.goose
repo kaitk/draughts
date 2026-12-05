@@ -196,12 +196,41 @@ let CROWN_FN = """
     }
     """;
 
-// The crown's distance into its map: CROWN_SIZE texels over ±CROWN_SPAN of the radius.
+// The pieces' icons (badges::piece_icons): Hare and hounds' hare, the players' hare
+// badge, and the hounds' slot, empty until their drawing comes. Baked as the badges are,
+// a signed distance field in a CELL-square cell each, stacked, bound as `icons`; each
+// placed in the crown's room, as the badges' animals are on home's king (widgets_gpu's
+// animal). The flat pieces (draw_gpu::PIECE_FRAG) read it in each pixel, the 3D board
+// from the crown's map (CROWN_FRAG).
+let PIECE_ICONS_FN = """
+    layout(set = 2, binding = 0) uniform sampler2D icons;
+    const float ICON_CELL = 96.0;       // badges::CELL
+    const float ICON_SPREAD = 12.0;     // badges::SPREAD
+    const float ICON_COUNT = 2.0;       // badges::PIECE_ICONS
+    const float ICON_HALF = 0.56;       // the cell spans 2 ICON_HALF radii
+    // Icon k's signed distance (1 the hare, 2 the hounds') at f, in a piece's radii, y
+    // down: negative inside, 1 outside its cell.
+    float piece_icon(vec2 f, int k) {
+        vec2 t = f / (2.0 * ICON_HALF) + 0.5;
+        if (t.x < 0.0 || t.y < 0.0 || t.x > 1.0 || t.y > 1.0) return 1.0;
+        t.y = clamp(t.y, 0.5 / ICON_CELL, 1.0 - 0.5 / ICON_CELL);
+        float v = textureLod(icons, vec2(t.x, (float(k - 1) + t.y) / ICON_COUNT), 0.0).r;
+        return (v * 255.0 - 128.0) / 127.0 * ICON_SPREAD * 2.0 * ICON_HALF / ICON_CELL;
+    }
+    """;
+
+// The crown's distance into its map, and the pieces' icons' (PIECE_ICONS_FN): CROWN_SIZE
+// texels over ±CROWN_SPAN of the radius, the crown in r, the hare in g, the hounds' in
+// b, each held within ±1 of the radius.
 let CROWN_FRAG = """
     layout(location = 0) out vec4 result;
     const float CROWN_SPAN = 0.6;       // render3d::crown_map
     const float CROWN_SIZE = 256.0;
-    void main() { result = vec4(crown((gl_FragCoord.xy / CROWN_SIZE - 0.5) * (2.0 * CROWN_SPAN)), 0.0, 0.0, 1.0); }
+    void main() {
+        vec2 c = (gl_FragCoord.xy / CROWN_SIZE - 0.5) * (2.0 * CROWN_SPAN);
+        vec2 f = vec2(c.x, -c.y);       // the icons' y runs down, the crown's up
+        result = vec4(crown(c), min(piece_icon(f, 1), 1.0), min(piece_icon(f, 2), 1.0), 1.0);
+    }
     """;
 
 // The light's functions LIT_FRAG and TABLE_FRAG share: GGX, its visibility and Fresnel,
@@ -271,7 +300,8 @@ let LIT_FRAG = """
     layout(set = 2, binding = 4) uniform sampler2DShadow shadow_map;
     // The pieces' occlusion of the field (OCC_FRAG), over the plan's extent.
     layout(set = 2, binding = 5) uniform sampler2D field_occ;
-    // The crown's distance over ±CROWN_SPAN of the piece's radius (CROWN_FRAG).
+    // The crown's distance over ±CROWN_SPAN of the piece's radius, and the pieces'
+    // icons' (CROWN_FRAG).
     layout(set = 2, binding = 6) uniform sampler2D crown_map;
     const float CROWN_SPAN = 0.6;       // render3d::crown_map
 
@@ -479,8 +509,12 @@ let LIT_FRAG = """
              * (1.0 - 0.5 * (1.0 - d.y / sqrt(d.y * d.y + h * h)));
     }
 
-    // The crown's signed distance (CROWN_FN), from its map (CROWN_FRAG).
-    float crown(vec2 p) { return texture(crown_map, p * (0.5 / CROWN_SPAN) + 0.5).r; }
+    // The signed distance of the mark on a king's face, the crown (CROWN_FN), or a piece's
+    // icon (PIECE_ICONS_FN, k 1 the hare, 2 the hounds'), from their map (CROWN_FRAG).
+    float face_mark(vec2 p, int k) {
+        vec4 m = texture(crown_map, p * (0.5 / CROWN_SPAN) + 0.5);
+        return k == 2 ? m.b : (k == 1 ? m.g : m.r);
+    }
 
     // The piece's top as mesh::top_height and mesh::top_ao have it: keep them in step.
     float top_height(float u) {
@@ -993,16 +1027,18 @@ let LIT_FRAG = """
                 top_var = (1.0 - r) / max(r, 1e-3);
             }
             if (v_kind.y > 0.75 && lp.y > 0.5 * HEIGHT) {
-                // The crown debossed in a crowned king's face, filled with the crown's
-                // color, its walls sloping in, crisp by its distance's screen derivative
-                // (taken over the whole top: a branch on the radius left specks where a
-                // pixel quad straddled it).
+                // The crown debossed in a crowned king's face, or a piece's icon (kind's
+                // y 2 the hare, 3 the hounds'), filled with the crown's color, its walls
+                // sloping in, crisp by its distance's screen derivative (taken over the
+                // whole top: a branch on the radius left specks where a pixel quad
+                // straddled it).
+                int mk = v_kind.y > 2.5 ? 2 : (v_kind.y > 1.5 ? 1 : 0);
                 float k = RADIUS;
                 vec2 c = vec2(lp.x, -lp.z) / k;
-                float d = crown(c) * k;
+                float d = face_mark(c, mk) * k;
                 float e = 0.002;
-                vec2 grad = vec2(crown(c + vec2(e / k, 0.0)) * k - d,
-                                 crown(c + vec2(0.0, e / k)) * k - d) / e;
+                vec2 grad = vec2(face_mark(c + vec2(e / k, 0.0), mk) * k - d,
+                                 face_mark(c + vec2(0.0, e / k), mk) * k - d) / e;
                 float w = fwidth(d);
                 float inside = (1.0 - smoothstep(-w, w, d)) * step(u, 0.6);
                 float wall = inside * smoothstep(-0.012 - w, -0.012 + w, d);
@@ -1025,7 +1061,7 @@ let LIT_FRAG = """
             // so a lifted piece doesn't) or, for a king and a piece on the table, its own
             // foot; a stack's lower disc darkens under the upper.
             float foot = p.y - lp.y * (8.0 / params.w);
-            float h = v_kind.y > 0.25 || foot < -0.5 ? lp.y : p.y;
+            float h = (v_kind.y > 0.25 && v_kind.y < 2.5) || foot < -0.5 ? lp.y : p.y;
             ao *= mix(0.6, 1.0, smoothstep(0.0, 0.035, h));
             if (v_kind.z > 1.5) ao *= mix(1.0, 0.65, smoothstep(HEIGHT - 0.05, HEIGHT, lp.y));
         }

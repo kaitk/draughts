@@ -54,8 +54,8 @@ let MAX_WAYS = 512;
 // What ends a row's game and who wins it (docs/architecture/rules.md, "Mini-games"): a
 // game of draughts, where the side left with no move loses; the first king made wins
 // (Race to king); the side left with no move wins (Give-away); King's chase, white's
-// men against black's king, scored men home against men taken; Hare and hounds, black's
-// hare winning on white's first row, the hounds by leaving it no move; Two ahead, white
+// men against black's king, scored men home against men taken; Hare and hounds, white's
+// hare winning on black's first row, the hounds by leaving it no move; Two ahead, white
 // two men up winning as in a game, black by making a king; or Catch the king, white's
 // kings against black's lone king, ending as a game does.
 let GAME = 0;
@@ -188,18 +188,17 @@ fn squares_at(v: Variant&, xs: const i64[:], ys: const i64[:]) -> u64 {
     return s;
 }
 
-// Hare and hounds on 8×8 in every draughts: white's four hounds, men that step forward
-// and never crown, on the first row; black's hare, a king that steps one square, on d8;
-// the hare moves first, and nobody takes.
+// Hare and hounds on 8×8 in every draughts: black's four hounds, men that step forward
+// and never crown, on their first row; white's hare, a king that steps one square, on e1;
+// the hare moves first, white as in every draughts, and nobody takes.
 fn hare_row(base: u8) -> Variant {
     var v = draughts(base, 1, 8);
     v.goal = HARE;
     v.flying = false;
     v.captures = false;
-    v.first = BLACK;
-    v.promotion[WHITE] = 0;
-    v.start[BLACK] = squares_at(v, [3], [7]);
-    v.start_kings = v.start[BLACK];
+    v.promotion[BLACK] = 0;
+    v.start[WHITE] = squares_at(v, [4], [0]);
+    v.start_kings = v.start[WHITE];
     return v;
 }
 
@@ -282,10 +281,11 @@ fn result(p: Position&, moves: i64) -> i64 {
         return if moves == 0 { LOST } else { GOING };
     }
     if goal == HARE || goal == TWO_AHEAD {
-        // Black wins on reaching white's first row, the hare, or by a king, Two ahead's
-        // side behind; else the side left with no move loses.
-        let black = p.pieces[BLACK] & (if goal == HARE { VARIANTS[p.variant].promotion[BLACK] } else { p.kings });
-        if black != 0 { return if p.side == BLACK { WON } else { LOST }; }
+        // The hare, white, wins on reaching black's first row, and Two ahead's side
+        // behind, black, by a king; else the side left with no move loses.
+        let runner = if goal == HARE { WHITE } else { BLACK };
+        let there = if goal == HARE { VARIANTS[p.variant].promotion[WHITE] } else { p.kings };
+        if p.pieces[runner] & there != 0 { return if p.side == runner { WON } else { LOST }; }
         return if moves == 0 { LOST } else { GOING };
     }
     let men, king, over = chase_score(p, moves);

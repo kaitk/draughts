@@ -7,6 +7,7 @@ import vec;
 import math;
 import gfx;
 import .shaders;
+import badges from "../badges";
 import .smaa;
 
 // The handles render3d.goose holds, the formats it bakes into, and the matrices' math.
@@ -591,15 +592,20 @@ fn setup(own: Own&, g: render3d::Gpu&, samples: i32 = SAMPLES, look: i32 = rende
                             gfx::PipelineDesc { blend: gfx::BLEND_ADD });
     g.depth_only = gfx::pipeline(lit_vs, embed_shader("frag", shaders::EMPTY_FRAG),
                                  gfx::PipelineDesc { cull: gfx::CULL_BACK, depth_test: true, depth_write: true });
-    // The crown's distance, once: a small pipeline made, drawn, and given back.
-    g.crown_map = gfx::texture(gfx::TextureDesc { format: gfx::R16F, usage: gfx::COLOR_TARGET | gfx::SAMPLED,
+    // The crown's and the icons' distances, once: a small pipeline made, drawn, and given back.
+    g.crown_map = gfx::texture(gfx::TextureDesc { format: gfx::RGBA16F, usage: gfx::COLOR_TARGET | gfx::SAMPLED,
                                                   width: render3d::CROWN_SIZE, height: render3d::CROWN_SIZE });
-    let crown = gfx::pipeline(full, embed_shader("frag", shaders::CROWN_FN, shaders::CROWN_FRAG));
+    let crown = gfx::pipeline(full, embed_shader("frag", shaders::CROWN_FN, shaders::PIECE_ICONS_FN, shaders::CROWN_FRAG));
+    let icons = gfx::texture2d(badges::CELL, badges::PIECE_ICONS * badges::CELL, gfx::R8, gfx::SAMPLED);
+    let px = badges::piece_icons();
+    gfx::update_texture(icons, px[..]);
     gfx::begin_pass(g.crown_map, gfx::Texture { 0 }, float4_0);
     gfx::bind(crown);
+    gfx::bind_texture(gfx::FRAGMENT, 0, icons, g.linear);
     gfx::draw(3);
     gfx::end_pass();
     gfx::release(crown);
+    gfx::release(icons);
     g.frame = default<render3d::Frame>();
     g.frame.view_proj = gfx::mat4_identity;
     g.frame.params.w = 8.0;

@@ -435,6 +435,31 @@ fn bake(sh: Shape&, out: u8[:]) {
     }
 }
 
+// The pieces' icons (board::HARE, HOUND), baked as the animals are, top to bottom in
+// PIECE_ICONS cells: Hare and hounds' hare, the hare badge's own; and the hounds', a
+// howling wolf's head still to be drawn, an empty cell (so a plain man) until its file is
+// named in piece_icon_svg.
+let PIECE_ICONS = 2;
+
+fn piece_icon_svg(k: i64) -> const u8[:] {
+    if k == 0 { return svg(1); }
+    return "";
+}
+
+fn piece_icons() -> u8[>..] {
+    let n = CELL * CELL;
+    var px: u8[>..] = [];
+    for i in PIECE_ICONS * n { px.push(255); }
+    var shapes: Shape[>..] = [];
+    let sh .= shapes.push(Shape {});
+    for k in PIECE_ICONS {
+        let file = piece_icon_svg(k);
+        guard file.len > 0 && read(file, sh) else { continue; }
+        bake(sh, px[k * n..(k + 1) * n]);
+    }
+    return px;
+}
+
 // Every animal from its SVG file, each baked into its CELL × CELL cell, top to bottom in
 // COUNT cells, one byte a texel, for the UI's badge texture. A file that can't be read
 // leaves its cell empty, so that badge is a plain man, and says so.

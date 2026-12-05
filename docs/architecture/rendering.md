@@ -610,9 +610,18 @@ words, Mini-games and Play again, and against the computer a row under them play
 other side, its piece beside its word ("Play the king", "Play the hare", "Play black"). Once it has
 ended, undo move is dimmed and takes no tap. The way out goes back to the list. Where
 the sides differ, the panel and the card name them as the setup does ("The hare's turn",
-"The hounds win") and show a side's piece as it is on the board, a hare or a king
-crowned and a hound or a man not (`game::Mini.wins`, `.turns`, `.kings`); a game whose
-sides are alike says White and Black and crowns its winner, as a game does.
+"The hounds win") and show a side's piece as it is on the board, a king crowned and a
+man not, the hare a white piece with its icon and a hound a black man (`game::Mini.wins`,
+`.turns`, `.looks`); a game whose sides are alike says White and Black and crowns its
+winner, as a game does.
+
+Hare and hounds' pieces carry icons in the crown's place, on both boards and over the UI:
+the hare the players' hare badge's animal, the hounds none yet (a slot for theirs).
+`board::look_of` gives a piece's look, `board::HARE` or `HOUND` on that game's rows, else
+a king's or a man's. `badges::piece_icons` bakes the icons from their SVGs as the badges
+are, a distance field each, into a texture the flat pieces read in each pixel
+(`shaders::PIECE_ICONS_FN`) and the 3D board bakes with the crown into one map, a channel
+each. The game's icon (`gui::HARE`) is the same animal from the badges' texture.
 
 The best is kept in the player's file per game, draughts and side
 (`mini.<game>.<draughts>`): the highest level beaten, or King's chase's men of four (home
@@ -697,7 +706,8 @@ the flat board's draw lists (`board::build_frame_pieces`), so both views follow 
 - **Drawn** by `src/render3d/` from `src/app/draw3d.goose`, meshes, looks, and the bake
   from `src/model3d/` (no graphics). The shadow map is drawn only when pieces move; the
   pieces' occlusion of the field goes into a 512² map only where squares changed; a
-  king's crown is baked once into a 256² map. One 4× multisampled forward pass (the
+  king's crown is baked once into a 256² map, the pieces' icons beside it in its other
+  channels. One 4× multisampled forward pass (the
   board's shadow, the lit board and pieces with the key light's shadow from a 1024² map,
   filtered more taps on desktop and iOS than on Android; on a desktop the spring stone
   board also lets the key light scatter through its stone) draws into a kept image, only when

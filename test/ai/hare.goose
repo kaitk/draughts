@@ -28,7 +28,7 @@ fn best(p: rules::Position) -> rules::Move {
     return moves[chosen];
 }
 
-// Whether the hounds win the game from the start, white at skill `hounds` and black at
+// Whether the hounds win the game from the start, black at skill `hounds` and white at
 // `hare`, -1 for the solved moves.
 fn hounds_win(e: ai::Engine&, row: u8, hounds: i64, hare: i64, seed: u64) -> bool {
     var p = rules::start(row);
@@ -37,8 +37,8 @@ fn hounds_win(e: ai::Engine&, row: u8, hounds: i64, hare: i64, seed: u64) -> boo
     while true {
         rules::generate(p, moves);
         let r = rules::result(p, moves.len);
-        if r != rules::GOING { return (r == rules::WON) == (p.side == rules::WHITE); }
-        let skill = if p.side == rules::WHITE { hounds } else { hare };
+        if r != rules::GOING { return (r == rules::WON) == (p.side == rules::BLACK); }
+        let skill = if p.side == rules::BLACK { hounds } else { hare };
         let m = if skill < 0 { best(p) } else { ai::think(e, p, skill, n) };
         p = rules::play(p, m);
         n += 1;
@@ -49,10 +49,10 @@ fn hounds_win(e: ai::Engine&, row: u8, hounds: i64, hare: i64, seed: u64) -> boo
 fn main() {
     let row = rules::row_of(rules::BRAZILIAN, rules::HARE);
     let v .= rules::VARIANTS[row];
-    for x in [1, 3, 5, 7] {
+    for x in [6, 4, 2, 0] {
         var p = rules::start(row);
-        p.pieces[rules::BLACK] = rules::bit(rules::bit_at(v, x, 7));
-        p.kings = p.pieces[rules::BLACK];
+        p.pieces[rules::WHITE] = rules::bit(rules::bit_at(v, x, 0));
+        p.kings = p.pieces[rules::WHITE];
         let win, plies = hare::value(p);
         var t: u8[>..] = [];
         rules::format_fen(t, p);

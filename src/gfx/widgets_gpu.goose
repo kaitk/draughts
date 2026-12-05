@@ -683,7 +683,11 @@ let FRAG = """
             // round caps, in the text color.
             vec2 q = (p - v_rect.xy) / v_rect.zw * 24.0;
             float px = 24.0 / v_rect.z;         // one pixel in grid units
-            float d = icon(int(v_look.z), q) - (r > 0.0 ? 0.5 * r : 1.2);     // look.y: the stroke, if set
+            // Hare and hounds' (gui::HARE, 67): the hare badge's animal (badges::NAMES' 1),
+            // filled, its cell over the grid, as on the hare's piece.
+            int ik = int(v_look.z);
+            float d = ik == 67 ? animal(1, (q - 12.0) * (BADGE_HALF / 12.0)) * (12.0 / BADGE_HALF)
+                               : icon(ik, q) - (r > 0.0 ? 0.5 * r : 1.2);     // look.y: the stroke, if set
             float a = clamp(0.5 - d / px, 0.0, 1.0) * (style == 3 ? 0.45 : 1.0) * v_color.a;
             // CLOCK_LOW: the forced-capture red toward the text color (removing a player).
             vec3 ic = style == 2 ? glow.rgb : style == 11 ? mix(vec3(1.0, 0.353, 0.29), text.rgb, 0.45) : text.rgb;

@@ -25,6 +25,7 @@ import strings from "../strings";
 import board from "../src/board";
 import model3d from "../src/model3d";
 import render3d from "../src/render3d";
+import badges from "../src/badges";
 import .pieces3d;
 
 // Whether a flag without a value is given.

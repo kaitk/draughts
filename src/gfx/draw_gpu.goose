@@ -6,6 +6,7 @@ import vec;
 import gfx;
 
 import board from "../board";
+import badges from "../badges";
 
 // Seconds, and y the hole's height (0 as tall as wide); and for the pieces over the UI,
 // the board's rect where a transition hides them, as it does the UI (widgets.goose), size
@@ -278,7 +279,7 @@ let PIECE_VERT = """
         float side = screen.z;
         // A quad around the disc in units of its radius, room for the lift, a stacked
         // king's upper disc, the side, the rings, and the shadow.
-        float up = p[i + 1].y > 1.5 ? STACK * side : 0.0;
+        float up = abs(p[i + 1].y - 2.0) < 0.5 ? STACK * side : 0.0;
         vec2 l = mix(vec2(-1.9, -1.9 - lift - up), vec2(1.9, 2.1 + side), CORNERS[gl_VertexIndex]);
         vec2 px = at.xy + l * r;
         gl_Position = vec4(px.x / screen.x * 2.0 - 1.0, 1.0 - px.y / screen.y * 2.0, 0.0, 1.0);
@@ -292,7 +293,7 @@ let PIECE_VERT = """
 
 let PIECE_FRAG = """
     layout(location = 0) in vec2 v_local;
-    layout(location = 1) flat in vec4 v_look;     // black, king (0, 1 crown, 2 stack), selected, opacity
+    layout(location = 1) flat in vec4 v_look;     // black, look (0, 1 crown, 2 stack, 3 the hare, 4 a hound), selected, opacity
     layout(location = 2) flat in vec4 v_extra;    // must capture (1 pulsing, 2 still), lift, side, one pixel
     layout(location = 3) flat in vec4 v_ring;     // y: a glow ring tight round it, 0 to 1; w: 1 drained, -1 light
     layout(location = 4) flat in vec4 v_win;      // a win: x dimmed by; y its square lit; z the square's half side; w 1 on the board
@@ -428,7 +429,7 @@ let PIECE_FRAG = """
         if (sel > 0.0) over(glow.rgb, sel * 0.4 * exp(-max(r - 1.0, 0.0) * 5.0));
         // A man or a crowned king is one disc; a stacked king two plain ones, the upper
         // one as deep as it sits above the lower.
-        bool stack = v_look.y > 1.5;
+        bool stack = abs(v_look.y - 2.0) < 0.5;
         for (int k = 0; k < 2; k++) {
             if (k == 1 && !stack) break;
             float up = k == 1 ? STACK * side : 0.0;
@@ -442,10 +443,10 @@ let PIECE_FRAG = """
             vec3 sc = sidec * (0.8 + 0.25 * sqrt(max(1.0 - f.x * f.x, 0.0))) * (1.0 - 0.25 * foot);
             over(marked(sc, v_ring.w), fill(length(vec2(f.x, sy)) - 1.0, w));
             vec3 col = man_top(face, f, r, dir, black);
-            if (v_look.y > 0.5 && !stack) {
-                vec3 cc = black ? vec3(0.914, 0.769, 0.416) : crown_w.rgb;
-                col = mix(col, cc, fill(0.56 * crown(f / 0.56), w));
-            }
+            // A crown, or a piece's icon (PIECE_ICONS_FN: look 3 the hare, 4 a hound).
+            vec3 cc = black ? vec3(0.914, 0.769, 0.416) : crown_w.rgb;
+            if (v_look.y > 0.5 && v_look.y < 1.5) col = mix(col, cc, fill(0.56 * crown(f / 0.56), w));
+            if (v_look.y > 2.5) col = mix(col, cc, fill(piece_icon(f, int(v_look.y + 0.5) - 2), w));
             over(marked(col, v_ring.w), fill(r - 1.0, w));
             if (k == 0) rings(r, sel, v_extra.x, w);
         }
@@ -465,15 +466,22 @@ struct Gpu {
     piece_pipeline: gfx::Pipeline,
     pieces:         gfx::Buffer,
     overlay:        gfx::Buffer,
+    icons:          gfx::Texture,      // the pieces' icons (badges::piece_icons)
+    sampler:        gfx::Sampler,
 }
 
 fn init(g: Gpu&) {
     let board_fs = embed_shader("frag", shaders::FADE_FN, THEME_BLOCK, SHARED_BLOCK, BOARD_FRAG);
     let piece_vs = embed_shader("vert", SHARED_BLOCK, STACK_BLOCK, PIECE_VERT);
-    let piece_fs = embed_shader("frag", shaders::FADE_FN, THEME_BLOCK, SHARED_BLOCK, MAN_BLOCK, STACK_BLOCK, PIECE_FRAG);
+    let piece_fs = embed_shader("frag", shaders::FADE_FN, THEME_BLOCK, SHARED_BLOCK, MAN_BLOCK, shaders::PIECE_ICONS_FN, STACK_BLOCK,
+                                PIECE_FRAG);
     g = Gpu { board_pipeline: gfx::pipeline(gpu::full_vert(), board_fs, gfx::PipelineDesc {}),
                  piece_pipeline: gfx::pipeline(piece_vs, piece_fs, gfx::PipelineDesc { blend: gfx::BLEND_PREMULTIPLIED }),
-                 pieces: gfx::Buffer { 0 }, overlay: gfx::Buffer { 0 } };
+                 pieces: gfx::Buffer { 0 }, overlay: gfx::Buffer { 0 },
+                 icons: gfx::texture2d(badges::CELL, badges::PIECE_ICONS * badges::CELL, gfx::R8, gfx::SAMPLED),
+                 sampler: gfx::sampler(gfx::LINEAR, gfx::CLAMP) };
+    let px = badges::piece_icons();
+    gfx::update_texture(g.icons, px[..]);
 }
 
 // The pieces' buffers, as large as the drawer's arrays.
@@ -505,5 +513,6 @@ fn men(g: Gpu&, over_ui: bool, t: theme::Theme, view: draw::View, time: float4, 
     gfx::uniforms(gfx::VERTEX, 0, view);
     gfx::uniforms(gfx::FRAGMENT, 0, t);
     gfx::uniforms(gfx::FRAGMENT, 1, Clock { time: time, hole: hole });
+    gfx::bind_texture(gfx::FRAGMENT, 0, g.icons, g.sampler);
     gfx::draw_instanced(6, n);
 }

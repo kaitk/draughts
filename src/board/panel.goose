@@ -1010,8 +1010,9 @@ fn words(g: gui::Gui&, face: i64, r: float4&, s: const u8[:], a: f32) {
     }
 }
 
-// A piece of `side` over the UI centered in `spot` with radius r, at opacity a, a man (0)
-// or a king (board::CROWN, board::STACK), with a glow ring right round it as strong as
+// A piece of `side` over the UI centered in `spot` with radius r, at opacity a, a man (0),
+// a king (board::CROWN, board::STACK), or a piece with its icon (board::HARE, HOUND), with
+// a glow ring right round it as strong as
 // `ring`, 0 to 1.
 fn piece(ui_pieces: board::Overlay&, spot: float4, r: f32, side: i64, king: i64, a: f32, ring: f32) {
     guard ui_pieces.len < board::OVER else { return; }

@@ -48,7 +48,7 @@ MODULES = [
     ("r3d_lit_many_mineral", LIT_VS, ["PIECES_MINERAL", "SHADOW_MANY", "FS_SET", "FRAME", "LIGHT_FN", "LIT_FRAG"]),
     ("r3d_depth", LIT_VS, ["EMPTY_FRAG"]),
     ("r3d_table", ["VS_SET", "FRAME", "TABLE_VERT"], ["FS_SET", "FRAME", "LIGHT_FN", "TABLE_FRAG"]),
-    ("r3d_crown", FULL, ["CROWN_FN", "CROWN_FRAG"]),
+    ("r3d_crown", FULL, ["CROWN_FN", "PIECE_ICONS_FN", "CROWN_FRAG"]),
     ("r3d_occ", FULL, ["FS_SET", "FRAME", "OCC_FRAG"]),
     ("r3d_backdrop", FULL, ["FS_SET", "FRAME", "FADE_FN", "BACKDROP_FRAG"]),
     ("r3d_catcher", QUAD_VS, ["FS_SET", "FRAME", "SHADOW_CATCHER_FRAG"]),

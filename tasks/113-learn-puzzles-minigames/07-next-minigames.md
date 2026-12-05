@@ -41,8 +41,10 @@ there, at -O2 on the PC):
 
 - Hare and hounds solved: from every hare start the hounds win in 44 plies; about 1.8
   million positions, solved in about a second through TinyCC. The hounds' wins out of
-  10 against the solved hare and the computer's at easy, medium and hard: easy 0, 2, 0,
-  0; medium 1, 8, 5, 1; hard 10, 10, 10, 10.
+  10 against the solved hare and the computer's at easy, medium and hard: easy 0, 1, 0,
+  0; medium 0, 5, 1, 1; hard 10, 10, 10, 10 (after the colours turned round, below;
+  before, easy 0, 2, 0, 0 and medium 1, 8, 5, 1: the same game mirrored, the seeds'
+  slips falling elsewhere).
 - Catch the king on 8×8, three kings against one: the start (Ka1, Kc1, Ke1 against Kf8)
   wins in 21 plies, 11 of the kings' moves, inside the 15-move count, in Russian and
   Brazilian; the longest win in the table is 25 plies. Hard's kings win against every
@@ -57,3 +59,15 @@ On screen (Windows, gfx and ngfx, 1280×800 and 800×1280): the list with all ei
 setup's named sides, Hare and hounds and Catch the king in play, Mini draughts on the flat
 and the 3D board (the boards are sized by the row: no new asset), and the end card. The
 tablet was not attached; the Mac not checked.
+
+## The pieces (2026-12-05)
+
+The hounds are black and the hare white, the game turned round: the hounds on b8, d8, f8
+and h8, the hare on e1, the hare still first, now as white (`docs/decisions/rules.md`).
+The hare is a white piece with the players' hare badge's animal on its face in the
+crown's place, on the flat and 3D boards of both renderers, on the panel and the end
+card, and the game's icon in the list, setup and panel is the same hare (`gui::HARE`);
+the hounds are plain black men with an empty icon slot for their wolf's head, which is
+its SVG named in `badges::piece_icon_svg` (`docs/decisions/rendering.md`). Checked on
+Windows, gfx and ngfx, flat and 3D, 1280×800 and 800×1280, in play and at the end card;
+the Mac and the tablet not yet.

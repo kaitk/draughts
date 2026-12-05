@@ -66,12 +66,12 @@ fn main() {
     // b6 is two steps from home: the king keeps it from there.
     shot(e, rules::row_of(rules::BRAZILIAN, rules::CHASE), "B:Wb6,a1,c1,e1:BKh2");
     print("Hare and hounds, the hounds:");
-    // b2-a3, b2-c3 and d2-c3 open a gap the hare runs through; the other four keep the
+    // g7-h6, g7-f6 and e7-f6 open a gap the hare runs through; the other four keep the
     // line and win.
-    shot(e, rules::row_of(rules::BRAZILIAN, rules::HARE), "W:Wb2,d2,e1,g1:BKe5");
+    shot(e, rules::row_of(rules::BRAZILIAN, rules::HARE), "B:WKd4:Bg7,e7,d8,b8");
     print("Hare and hounds, the hare:");
-    // The hounds left a gap: d4-e3 runs through it fastest, d4-e5 too, d4-c5 loses.
-    shot(e, rules::row_of(rules::BRAZILIAN, rules::HARE), "B:Wa3,c3,e1,g1:BKd4");
+    // The hounds left a gap: e5-d6 runs through it fastest, e5-d4 too, e5-f4 loses.
+    shot(e, rules::row_of(rules::BRAZILIAN, rules::HARE), "W:WKe5:Bh6,f6,d8,b8");
     print("Mini draughts:");
     shot(e, rules::small_row(rules::RUSSIAN), "W:Wa1,c1,e1,b2,d2,f2:Ba5,c5,e5,b6,d6,f6");
     print("Catch the king, the kings:");

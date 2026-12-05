@@ -11,6 +11,7 @@ import vec;
 import math;
 import gfx;
 import ngfx;
+import badges from "../badges";
 
 type Texture = render3d::Texture;
 type Buffer = render3d::Buffer;
@@ -575,16 +576,22 @@ fn setup(own: Own&, g: Gpu&, samples: i32 = SAMPLES, look: i32 = render3d::SHADO
     g.glow = nx::pipeline(marks, ngfx::PipelineDesc { depth_test: true, blend: ngfx::BLEND_PREMULTIPLIED });
     g.pulse = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_pulse.blob"), ngfx::PipelineDesc { blend: ngfx::BLEND_ADD });
     g.depth_only = nx::pipeline(depth, ngfx::PipelineDesc { cull: ngfx::CULL_BACK, depth_test: true, depth_write: true });
-    // The crown's distance, once: a small pipeline made, drawn, and given back.
-    g.crown_map = nx::render_target(render3d::CROWN_SIZE, render3d::CROWN_SIZE, ngfx::R16F);
+    // The crown's and the icons' distances, once: a small pipeline made, drawn, and given back.
+    g.crown_map = nx::render_target(render3d::CROWN_SIZE, render3d::CROWN_SIZE, ngfx::RGBA16F);
     let crown = module(embed_file("../../build/ngfx/blobs/r3d_crown.blob"));
+    let icons = nx::texture2d(badges::CELL, badges::PIECE_ICONS * badges::CELL, ngfx::R8, ngfx::SAMPLED);
+    let px = badges::piece_icons();
+    nx::update_texture(icons, px[..]);
+    var r = no_root();
+    slot(r, 0, icons, g.linear);
     nx::begin_pass(g.crown_map, nx::Texture { 0 }, float4_0);
     nx::bind(crown);
-    ngfx::draw(ngfx::root(no_root()), 3);
+    ngfx::draw(ngfx::root(r), 3);
     ngfx::end_pass();
     barrier_between_passes();
     ngfx::flush();
     nx::release(crown);
+    nx::release(icons);
     g.frame = default<render3d::Frame>();
     g.frame.view_proj = mat_identity;
     g.frame.params.w = 8.0;

@@ -525,9 +525,9 @@ Task 074 (2026-11-11) and 078 (2026-11-13):
   still takes its ending back ([ai](ai.md)).
 - The next four mini-games (2026-12-05, task 113's 07) join the list as rows of their
   own, eight in all, with icons drawn as the others': Hare and hounds the Mini-games
-  door's (`03-games`, four hounds over the hare), Catch the king the concept's endgame
+  door's (`03-games`, four hounds over the hare; since replaced by the hare, below), Catch the king the concept's endgame
   icon (`06-endgame`), Mini draughts a small board, Two ahead a plus and two men. A
-  game's sides, their names and which are kings are data on `game::Mini`, so the setup's
+  game's sides, their names and how their pieces look are data on `game::Mini`, so the setup's
   tiles and the end's other side need no code per game. Mini draughts' 6×6 board needed
   nothing new on either board: both are sized by the row.
 - A mini-game's sides by their names (2026-12-05): where its sides differ, the play
@@ -538,6 +538,21 @@ Task 074 (2026-11-11) and 078 (2026-11-13):
 - No moves in a mini-game (2026-12-05), replacing its moves' list: a mini-game keeps no
   moves, so its list said "No moves yet" above the board all game, even at the end. It
   is laid out as a game with the moves hidden is, whatever the Moves setting.
+- Hare and hounds' pieces carry icons (2026-12-05), replacing a crowned black hare and
+  white hounds: the hare is a white piece with the players' hare badge's animal on its
+  face in the crown's place and color, on both boards and wherever its piece shows alone
+  (the setup, the panel, the end card); the hounds are plain black men, with a slot for
+  their icon (a howling wolf's head, still to be drawn) that shows nothing yet. The
+  game's icon in the list, the setup and the panel is the same hare (`gui::HARE`),
+  replacing four men over a ring, which stays the Mini-games door's. The user chose the
+  badge's hare over a new drawing. The icons are baked as the badges are
+  (`badges::piece_icons`, a distance field per icon from its SVG), into a small texture
+  the flat pieces' pipeline reads and the 3D board bakes into the crown's map, in its
+  other channels (RGBA16F); the UI's icon reads the badges' own texture. The wolf is its
+  SVG named in `badges::piece_icon_svg`. A piece's look takes two values for them
+  (`board::HARE`, `HOUND`), its own whatever the Kings setting, so the hare is one disc
+  with its icon on a board of stacked kings too. Rejected: a hare drawn in strokes for
+  the purpose, which the user set aside for the badge's.
 
 ### Board and pieces
 

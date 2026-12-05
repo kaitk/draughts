@@ -28,8 +28,8 @@ let MINIS = 8;
 // board), its icon, and its words (strings::MINI_RACE + 3 * the game: its name, idea, and
 // goal). Where its sides differ, their names on the setup's tiles (`sides`, white's
 // first), on the end's other side (`play`), for who won (`wins`) and whose turn it is
-// (`turns`), and the sides whose pieces are kings (`kings`, a bit by side), shown
-// crowned wherever a side's piece shows alone.
+// (`turns`), and how each side's piece shows wherever it shows alone (`looks`): a man (0)
+// or crowned (board::CROWN), or its icon (board::HARE, HOUND), as on the board.
 struct Mini {
     id:    const u8[:],
     goal:  i64,
@@ -38,23 +38,23 @@ struct Mini {
     play:  i64[2] = [strings::MINI_PLAY_WHITE, strings::MINI_PLAY_BLACK],
     wins:  i64[2] = [strings::WON_WHITE, strings::WON_BLACK],
     turns: i64[2] = [strings::TURN_WHITE, strings::TURN_BLACK],
-    kings: i64    = 0,
+    looks: i64[2] = [0, 0],
 }
 let MINI: Mini[MINIS] = [
     Mini { id: "race", goal: rules::KING_WINS, icon: gui::RACE },
     Mini { id: "chase", goal: rules::CHASE, icon: gui::KING, sides: [strings::MINI_THE_MEN, strings::MINI_THE_KING],
            play: [strings::MINI_PLAY_MEN, strings::MINI_PLAY_KING], wins: [strings::MINI_MEN_WIN, strings::MINI_KING_WINS],
-           turns: [strings::MINI_MEN_TURN, strings::MINI_KING_TURN], kings: 2 },
+           turns: [strings::MINI_MEN_TURN, strings::MINI_KING_TURN], looks: [0, board::CROWN] },
     Mini { id: "giveaway", goal: rules::NO_MOVE_WINS, icon: gui::GIVE },
     Mini { id: "fewer", goal: rules::GAME, icon: gui::FEWER },
-    Mini { id: "hare", goal: rules::HARE, icon: gui::GAMES, sides: [strings::MINI_THE_HOUNDS, strings::MINI_THE_HARE],
-           play: [strings::MINI_PLAY_HOUNDS, strings::MINI_PLAY_HARE], wins: [strings::MINI_HOUNDS_WIN, strings::MINI_HARE_WINS],
-           turns: [strings::MINI_HOUNDS_TURN, strings::MINI_HARE_TURN], kings: 2 },
+    Mini { id: "hare", goal: rules::HARE, icon: gui::HARE, sides: [strings::MINI_THE_HARE, strings::MINI_THE_HOUNDS],
+           play: [strings::MINI_PLAY_HARE, strings::MINI_PLAY_HOUNDS], wins: [strings::MINI_HARE_WINS, strings::MINI_HOUNDS_WIN],
+           turns: [strings::MINI_HARE_TURN, strings::MINI_HOUNDS_TURN], looks: [board::HARE, board::HOUND] },
     Mini { id: "small", goal: rules::GAME, icon: gui::SMALL_BOARD },
     Mini { id: "catch", goal: rules::CATCH_KING, icon: gui::CATCH, sides: [strings::MINI_THE_KINGS, strings::MINI_THE_LONE_KING],
            play: [strings::MINI_PLAY_KINGS, strings::MINI_PLAY_LONE_KING],
            wins: [strings::MINI_KINGS_WIN, strings::MINI_LONE_KING_WINS],
-           turns: [strings::MINI_KINGS_TURN, strings::MINI_LONE_KING_TURN], kings: 3 },
+           turns: [strings::MINI_KINGS_TURN, strings::MINI_LONE_KING_TURN], looks: [board::CROWN, board::CROWN] },
     Mini { id: "two_ahead", goal: rules::TWO_AHEAD, icon: gui::AHEAD, sides: [strings::MINI_AHEAD, strings::MINI_BEHIND],
            play: [strings::MINI_PLAY_AHEAD, strings::MINI_PLAY_BEHIND], wins: [strings::MINI_AHEAD_WINS, strings::MINI_BEHIND_WINS],
            turns: [strings::MINI_AHEAD_TURN, strings::MINI_BEHIND_TURN] },
@@ -79,8 +79,8 @@ fn fewer_most(base: u8) -> i64 { min(rules::FEWER_ROWS, rules::VARIANTS[base].ro
 fn sides_differ(mini: i64) -> bool { MINI[mini].sides[0] != strings::COLOR_WHITE }
 
 // The look of side `side`'s piece where mini-game `mini` shows it alone (the setup, the
-// play panel, the end card): board::CROWN for a side of kings, else 0.
-fn side_look(mini: i64, side: i64) -> i64 { if MINI[mini].kings & (1 << side) != 0 { board::CROWN } else { 0 } }
+// play panel, the end card): Mini.looks.
+fn side_look(mini: i64, side: i64) -> i64 { MINI[mini].looks[clamp(side, 0, 1)] }
 
 // Starts mini-game `mini` on `row` as start does a game (no clock), counting for
 // nothing: no give-up asked, no draw offered, no moves judged.
