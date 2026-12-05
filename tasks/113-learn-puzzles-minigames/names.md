@@ -53,7 +53,7 @@ The user's choice (2026-12-05), from Gemini's proposals on
 | Mini-games | Minimängud |
 | Race to king | Kes saab tammiks? |
 | King's chase | Põgene tammi eest |
-| Give-away | Söötmine |
+| Give-away | Äraandmine |
 | Fewer men | Vähem ridu |
 | Hare and hounds | Jänes ja hundid |
 | Mini draughts | Minikabe |
@@ -64,6 +64,9 @@ The user's choice (2026-12-05), from Gemini's proposals on
 
 *Õpi* moves from the theme (now *Reeglid mängus*) to home's door. Fewer men's "Rows of
 men" has no Estonian chosen yet: the build proposes one beside *Vähem ridu* for the user.
+
+Give-away is *Äraandmine* (the user, 2026-12-05, from Estonian web usage), replacing
+*Söötmine*, with the user's review of the branch's other Estonian texts.
 
 ## How the names were weighed
 

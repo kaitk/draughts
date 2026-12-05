@@ -437,7 +437,7 @@ mini.catch_idea = Kings against a lone king
 mini.catch_goal = The kings try to catch the lone king, which holds out for a draw.
 mini.two_ahead = Two ahead
 mini.two_ahead_idea = Two men up: finish the win
-mini.two_ahead_goal = The side ahead takes them all, the side behind makes a king.
+mini.two_ahead_goal = Two men up. Win before they get a king.
 # The list's best where there is no win kept: none played yet, or none won.
 mini.not_played = Not played yet
 mini.not_won = Not won yet
