@@ -1229,7 +1229,7 @@ fn play_room(l: Layout, u: f32) -> float4 {
 struct Shows {
     clocks:   bool = false,
     counting: bool = false,
-    goal:     bool = false, // a mini-game's goal in the hint's place, GOAL_H tall in a column
+    goal:     bool = false, // a mini-game's goal in the hint's place
     drawn:    bool = false,
 }
 struct Words {
@@ -1275,10 +1275,24 @@ struct Play {
 // The landscape column: where the panel is tall enough, whose turn or the clocks, the
 // lookout's eye and name, the hint over undo move. Else the eye at the end of whose
 // turn's line or beside the clocks, the hint beside undo move where both keep a tap
-// across or over it, the gaps round the piece closed up where the panel is short.
+// across or over it, the gaps round the piece closed up where the panel is short. A
+// mini-game's (on.goal): whose turn at the top, undo move a tap tall at the foot, its
+// icon beside its word, and the goal in the hint's place, all the room between
+// (prototypes/minigame.html).
 fn column_play(l: Layout, w: Words, on: Shows, u: f32) -> Play {
     var p = Play { r: 36.0 * u, overlap: 6.0 * u, .. };
     var right = play_room(l, u);
+    if on.goal {
+        p.undo = gui::cut_bottom(right, gui::tap_size() * u);
+        p.undo_as = gui::MIDDLE;
+        p.undo_icon = 34.0;
+        gui::cut_top(right, 8.0 * u);
+        p.spot = gui::cut_top(right, 72.0 * u);
+        gui::cut_top(right, 10.0 * u);
+        p.words = gui::cut_top(right, w.heading);
+        p.hint = right;
+        return p;
+    }
     // A corner panel's short line between the clocks takes from undo move what the
     // panel lacks, and leaves a gap above it.
     let squeezed = on.clocks && on.counting && !on.drawn;
@@ -1289,7 +1303,7 @@ fn column_play(l: Layout, w: Words, on: Shows, u: f32) -> Play {
     let wanted = if pair { tall_h() * u } else { tall(l, u) };
     let low = if squeezed { min(wanted, right.w - (2.0 * CLOCK_H + SHORT_GAP + 12.0) * u) } else { wanted };
     let head = if on.clocks { (2.0 * CLOCK_H + CLOCK_GAP) * u } else { (18.0 + 72.0 + 18.0) * u + w.heading };
-    let hint_h = if on.goal { GOAL_H } else { gui::tap_size() };
+    let hint_h = gui::tap_size();
     let column = right.w >= head + (EYE_TOUCH + gui::PAD + hint_h + gui::PAD) * u + low;
     let beside = !column && pair;
     let tight = !column && !beside && right.w < head + (gui::PAD + hint_h + gui::PAD) * u + low;
@@ -1465,9 +1479,6 @@ fn game(g: gui::Gui&, l: Layout, c: Clocks, side: i64, won: bool, drawn: bool, n
             w.hint2 = gui::two_lines(g, gui::SMALL, hint_word);
         },
     }
-    // A mini-game's goal takes the hint's tile a row of its own in a landscape column,
-    // never half of one beside undo move.
-    if help.goal_icon != gui::NO_ICON { w.hint2 = 1.0e9; }
     let p = match l.mode { COMPACT => compact_play(l, w, on, u), PORTRAIT => portrait_play(l, w, on, u),
                            _ => column_play(l, w, on, u) };
     var chosen = NOTHING;
@@ -1510,7 +1521,7 @@ fn game(g: gui::Gui&, l: Layout, c: Clocks, side: i64, won: bool, drawn: bool, n
         chosen = UNDO;
     }
     if help.goal_icon != gui::NO_ICON {
-        goal(g, p.hint, help);
+        goal(g, p.hint, help, columns(l));
     } else {
         if hint_tile(g, p.hint, p.hint_as, help, p.hint_icon) { chosen = HINT; }
         if eye(g, p.eye, help.look) { chosen = LOOKOUT; }
@@ -1558,7 +1569,6 @@ fn eye(g: gui::Gui&, r: float4, on: bool) -> bool {
 // while it shows; dim, taking no tap, with no hint left or none to give. True when tapped.
 let ICON = 3;
 let HINTS = 3;              // the pips: a game's hints
-let GOAL_H = 68.0;          // dp a mini-game's goal is tall in a column, in the hint's place
 fn hint_tile(g: gui::Gui&, r: float4, arrange: i64, help: Help, size: f32) -> bool {
     let u = g.scale;
     let on = help.can && (help.stage > 0 || help.left > 0);
@@ -1599,15 +1609,59 @@ fn hint_tile(g: gui::Gui&, r: float4, arrange: i64, help: Help, size: f32) -> bo
     return clicked;
 }
 
-// A mini-game's goal in r, the hint's place (GOAL_H dp tall in a landscape column),
-// taking no tap: its icon in the glow, and its name over its line (Help.goal_*), each in
-// a face that fits; the words alone where they don't fit beside it, the icon alone where
-// r is no wider than a tap (a small window's row of icons).
-fn goal(g: gui::Gui&, r: float4, help: Help) {
+// A mini-game's goal in r, the hint's place, taking no tap: its icon in the glow, and its
+// name over its line (Help.goal_*). In a landscape column (`column`) the name centered
+// over the line, the icon beside the name where both fit, the line on two where it
+// doesn't fit on one, the whole centered in r. Else each in a face that fits; the words
+// alone where they don't fit beside the icon, the icon alone where r is no wider than a
+// tap (a small window's row of icons).
+fn goal(g: gui::Gui&, r: float4, help: Help, column: bool) {
     let u = g.scale;
     let s = min(34.0 * u, r.w);
     let name = strings::get(help.goal_name);
     let line = help.goal_line[..];
+    if column {
+        let room = r.z - 2.0 * gui::LABEL_PAD * u;
+        let icon = 28.0 * u;
+        let gap = 8.0 * u;
+        let face = gui::face_that_fits(g, gui::HEADING, name, room);
+        let name_w = gui::text_width(g, face, name);
+        let name_h = g.faces[face].ascent - g.faces[face].descent;
+        // The line on two lines of even width where it doesn't fit on one.
+        var cut = -1;
+        if gui::text_width(g, gui::SMALL, line) > room {
+            var best = room * 2.0;
+            for ch, i in line {
+                guard ch == 32 else { continue; }
+                let wi = max(gui::text_width(g, gui::SMALL, line[..i]), gui::text_width(g, gui::SMALL, line[i + 1..]));
+                if wi < best {
+                    best = wi;
+                    cut = i;
+                }
+            }
+        }
+        let small_h = g.faces[gui::SMALL].ascent - g.faces[gui::SMALL].descent;
+        let line_h = if cut < 0 { small_h } else { 2.25 * small_h };
+        var c = gui::center(r, room, name_h + 6.0 * u + line_h);
+        var top = gui::cut_top(c, name_h);
+        if icon + gap + name_w <= room + 0.5 {
+            var pair_r = gui::center(top, icon + gap + name_w, name_h);
+            gui::glyph_icon(g, gui::center(gui::cut_left(pair_r, icon), icon, icon), help.goal_icon, gui::ON, 0.0, 1.0);
+            gui::cut_left(pair_r, gap);
+            gui::text(g, face, pair_r, name, 1.0, 0.0, gui::LEFT);
+        } else {
+            gui::text(g, face, top, name, 1.0, 0.0, gui::CENTER);
+        }
+        gui::cut_top(c, 6.0 * u);
+        if cut < 0 {
+            gui::text(g, gui::SMALL, gui::cut_top(c, small_h), line, 0.66, 0.0, gui::CENTER);
+        } else {
+            gui::text(g, gui::SMALL, gui::cut_top(c, small_h), line[..cut], 0.66, 0.0, gui::CENTER);
+            gui::cut_top(c, 0.25 * small_h);
+            gui::text(g, gui::SMALL, gui::cut_top(c, small_h), line[cut + 1..], 0.66, 0.0, gui::CENTER);
+        }
+        return;
+    }
     guard r.z > gui::tap_size() * u + 0.5 else {
         gui::glyph_icon(g, gui::center(r, s, s), help.goal_icon, gui::ON, 0.0, 1.0);
         return;
