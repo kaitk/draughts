@@ -69,6 +69,22 @@ light, and the doors blurry at distances where the wainscot and the table stay s
   this): the case view 28.30 / 26.70 ms with the new walnut, 26.90 / 27.53 ms with today's;
   the corner 26.23 / 27.60 ms. Rounds spread 1 to 3 ms either way: no measurable cost.
 
+## Wood prototypes (2026-12-05)
+
+The user: the new walnut is much more visible but not yet believable or rich, short of the
+games table's top. A study, not a decision (`build/notes/glazed-wood-protos/`, local): what
+makes the table read, how such a case was made and finished c. 1870–1910, and five
+prototypes behind `--glazed-wood p1..p5` (`walnut_proto` in `ROOM_FRAG`): p1 the table's
+way (large warped figure, a full-range stain ramp, blotched polish, pores as grooves), p2
+the veneers as laid (crotch fields, burl drawers and frieze in cross-banding with a
+string, a quartered frame), p3 new aged, p4 French-polished mahogany, p5 p2 on p1 aged.
+The lower door's patch in the close-up's view, the luminance's spread over its mean: the
+close-up 0.50, the table's top 0.50, today 0.17, new 0.27, p1 0.31, p2 0.30, p3 0.34, p4
+0.34, p5 0.41. The default's shots are unchanged. Speed (`mac_room_bench.py`, the case view,
+3840 × 2160, two rounds): new 28.55 ms, p1 28.30, p2 28.40, p3 28.30, p4 29.45, p5 30.10
+(+1.5 ms, the rest within the rounds' spread). The recommendation: p5's layout and age, baked
+into an atlas of the case's leaves as the table's map is, not per pixel.
+
 ## Left
 
 - The tablet over USB.
