@@ -122,6 +122,10 @@ On home's crowding (the user, 2026-12-05, from `home-learn.html`'s takes):
     (`shell::past_basics` as it is; a win against a friend doesn't count). It replaces
     decision 10's "for good". Not taken: the three as one row of tiles, or folded under a
     Practice row.
+25. **Every home row fits on an upright tablet**, the board in portrait as large as the room
+    left, the 3D board most; on a phone too short for that (the iPhone 13 mini) the last
+    row scrolls under the fade and the board keeps its size
+    ([rendering decisions](../../docs/decisions/rendering.md#learn)).
 
 ## Acceptance criteria
 

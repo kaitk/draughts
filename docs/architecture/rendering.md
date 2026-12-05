@@ -390,7 +390,14 @@ that game's [replay](#a-games-replay), whose back goes home), Puzzles (today's d
 games played come third, after New game, and Learn last (`home::PAST_ORDER`). A row's
 note keeps 12 dp from its label, shrinking to fit down to 80% and left out below that (a
 long translation in landscape's 360 dp column). Where the rows don't fit they scroll under
-the wordmark, fading at the foot. In portrait settings is a bare gear beside the wordmark.
+the wordmark, fading at the foot. In portrait settings is a bare gear beside the wordmark,
+and the last row joins the sheet wherever the board keeps a room at least 48% of the
+width tall under the row of the player's chip and the X (`home::BOARD_LEAST`): every row
+fits on an upright tablet, while a phone such as the iPhone 13 mini scrolls its last row
+under the fade. The board above the sheet takes the whole room left, 24 dp from the sides
+and 16 dp from the sheet and from that row, or rising into the row between the chip and
+the X where that makes it larger; the 3D board, narrower at its far edge, rises furthest
+(`home::menu_board`).
 A bare X in the top right closes the app at once on a touch screen
 ([why](../decisions/rendering.md#controls)); on a desktop a Quit row replaces it where it
 fits, and quitting asks first (`home::ask_quit`). The player's chip mirrors the X at the

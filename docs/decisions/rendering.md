@@ -404,6 +404,28 @@ Task 113, `learn.html`, `learn-level.html`, `home-learn.html`, 2026-12-05:
   games played are opened more often, and Learn stays one tap away as the last row, the
   one a phone's menu scrolls to. Not taken from the same prototype: Learn, Puzzles and
   Mini-games as one row of three tiles, or folded under a Practice row.
+- **Every home row fits on an upright tablet, the portrait board as large as the room
+  left** (2026-12-05, `home-learn.html`'s `fit` take). In portrait the menu's last row
+  joins the sheet wherever that leaves the board a room under the row of the player's
+  chip and the X at least 48% of the width tall (`home::BOARD_LEAST`); else it scrolls
+  under the fade as before. The board then takes the whole room: across the width less
+  24 dp each side, from 16 dp under that row to 16 dp above the sheet, or rising into the
+  row between the chip and the X, 16 dp from each, where that makes it larger. The 3D
+  board, narrower at its far edge, rises until its outline at the row's foot comes within
+  16 dp of them (`home::menu_board`). The chip keeps its name unless the room under the
+  row is under the line and the badge alone makes the board an eighth larger at least.
+  It replaces, in portrait, "where the row would shrink the board, the menu scrolls"
+  (2026-11-12) and the board's caps there (80% of the width, 60% of the height, 40 dp
+  above and below), which left the 3D board a room only as tall as the flat square. The
+  line at 48%: the tablet less its 48 dp navigation bar leaves the board 50% of the width
+  with every row, and 16 dp of slack; the iPhone 13 mini, 500 × 1083 dp, would leave it
+  28% with Continue's row (139 dp, a 3D board 200 dp across of 500) and 46% without, too
+  small, so there the last row stays under the fade and the board keeps 229 dp with
+  Continue. At 800 × 1280 the flat board goes from 502 dp (the last row scrolled) to 448
+  with every row, the 3D board from 732 × 502 to 653 × 448 beside a name and about
+  724 × 496 beside a badge alone. A 20:9 phone 540 dp across (the Pixel 7a) fits every
+  row too, its flat board 349 dp → 284. The setup's board in portrait and landscape are
+  as they were.
 - **Learn's page** holds How to play, Rules in action, and First steps' three sets, on
   the mini-games' list's pattern (back, the title, the draughts switch). How to play is
   lit while it isn't played to its end. Rules in action shows its stars, as a theme in the

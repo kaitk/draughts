@@ -80,9 +80,14 @@ let IDS_END = ROWS_IDS + rules::FEWER_ROWS;
 
 // The last row (the games while learning, Learn past the basics), before settings and Quit
 // where they are rows. The menu's height is reckoned without it (menu_height); where it
-// fits with it the menu grows by a row, and where that would shrink the board or leave
-// the screen (a phone) the menu keeps its height and its rows scroll under the wordmark,
-// the lowest fading out at the foot to show there are more (layout's `scroll`, menu).
+// fits with it the menu grows by a row, and where it would leave the screen (a landscape
+// phone) or, in portrait, leave the board's room under the chip's row less than
+// BOARD_LEAST of the width tall (a phone), the menu keeps its height and its rows scroll
+// under the wordmark, the lowest fading out at the foot to show there are more
+// (layout's `scroll`, menu). 48%: an upright tablet less its navigation bar leaves the room 50% of the width with
+// every row, the iPhone 13 mini 28% (46% without continue's row), too small a board.
+let BOARD_LEAST = 0.48;
+let SHEET_GAP = 16.0;       // dp the portrait menu's board keeps above the sheet
 let FADE = 72.0;            // dp at the list's foot over which a row fades out
 let PEEK = 60.0;            // dp of the next row a scrolling menu shows, its word in it
 let ROW_GAP = 2.0;
@@ -220,10 +225,12 @@ fn content_height(setup: i64, rows: i64, landscape: bool, height: f32, u: f32, s
 // of n × n squares, and `room3d`, where a 3D board may go instead (wider than tall, it
 // fits there as large as it can): across the stage less 40 dp each side (24 in
 // portrait), as tall as the flat board below the row of the player's chip and the way
-// out, or the flat board's square where that leaves under half of it. With the menu: the
-// gear beside the wordmark or settings a row, the gap under the wordmark and between the
-// rows in dp, `small`, a small window's rows, and `quit`, the way out a last row
-// (quit_row); with the setup, `up`, play in the head row (play_up).
+// out, or the flat board's square where that leaves under half of it; over the portrait
+// menu, menu_board's. With the menu: the gear beside the wordmark or settings a row, the
+// gap under the wordmark and between the rows in dp, `small`, a small window's rows,
+// `quit`, the way out a last row (quit_row), and `round`, the player's chip its badge
+// alone for the board in portrait (menu_board); with the setup, `up`, play in the head
+// row (play_up).
 struct Home {
     col:     float4        = float4 { 0.0, 0.0, 0.0, 0.0 },
     content: float4        = float4 { 0.0, 0.0, 0.0, 0.0 },
@@ -239,6 +246,7 @@ struct Home {
     quit:    bool          = false,
     up:      bool          = false,
     scroll:  bool          = false,
+    round:   bool          = false,
 }
 
 // Where home's parts go (Home), declaring nothing.
@@ -250,8 +258,9 @@ fn layout(g: gui::Gui&, n: i64, area: float4, setup: i64, rows: i64, s: settings
     let small = setup == NO_SETUP && gui::compact(g, area);
     let clear = (EDGE + gui::tap_size() + 16.0) * u;
     let least_h = content_height(setup, rows, landscape, height, u, small, s.mini);
-    // With the menu, its results row: a row more where that leaves the board its size and
-    // the menu on the screen, else the menu keeps its height and scrolls.
+    // With the menu, its last row: a row more where that keeps the menu on the screen and,
+    // in portrait, the board's room under the chip's row BOARD_LEAST of the width tall at
+    // least (menu_board), else the menu keeps its height and scrolls.
     let more_h = if setup == NO_SETUP { (row_h(small) + row_gap(gear_beside(landscape, rows, height, u), rows, height, u, small)) * u } else { 0.0 };
     var scroll = false;
     if more_h > 0.0 {
@@ -259,9 +268,7 @@ fn layout(g: gui::Gui&, n: i64, area: float4, setup: i64, rows: i64, s: settings
             scroll = least_h + more_h > height - 2.0 * MARGIN * u;
         } else {
             let rim = (if small { RIM_COMPACT } else { 32.0 }) * u;
-            let kept, unused_y = sheet_board(width, height - least_h - 2.0 * rim, u, height, clear);
-            let grown, unused_z = sheet_board(width, height - least_h - more_h - 2.0 * rim, u, height, clear);
-            scroll = kept > grown + 0.5;
+            scroll = height - least_h - more_h - 2.0 * rim - SHEET_GAP * u - clear < BOARD_LEAST * width;
         }
     }
     // Scrolling in portrait, the next row shows PEEK dp under the last whole one, through
@@ -285,6 +292,7 @@ fn layout(g: gui::Gui&, n: i64, area: float4, setup: i64, rows: i64, s: settings
     var way = corner(area, u);  // the way out
     var l = board::layout_at(0.0, 0.0, 0.0, u, n);
     var room3d = col;
+    var round = false;          // the player's chip its badge alone for the board (menu_board)
     if landscape {
         // The column, its left corners off the screen, 360 dp of content (the setup's 400);
         // the board in the rest, 70% of the height at most, 40 dp from the column. Where
@@ -342,9 +350,10 @@ fn layout(g: gui::Gui&, n: i64, area: float4, setup: i64, rows: i64, s: settings
         }
     } else {
         // A sheet along the bottom, its lower corners off the screen; the board above it,
-        // moving down to 16 dp under the way out where it would reach it, and shrinking to
-        // keep 24 dp above the sheet. It keeps 40 dp above and below, less, down to 24,
-        // where a tall setup's sheet near square would leave it under 40% of the width.
+        // with the menu as large as fits there (menu_board). With the setup it moves down
+        // to 16 dp under the way out where it would reach it, and shrinks to keep 24 dp
+        // above the sheet. It keeps 40 dp above and below, less, down to 24, where a tall
+        // setup's sheet near square would leave it under 40% of the width.
         // Where the setup's sheet would reach the way out (a short phone), the sheet takes
         // the height, 8 dp under its top at least, its margins above and below shrinking
         // to 8 dp to fit, and where even that is too short (a small window) the choices
@@ -366,28 +375,121 @@ fn layout(g: gui::Gui&, n: i64, area: float4, setup: i64, rows: i64, s: settings
             gui::cut_top(content, gui::tap_size() * u);
         }
         let stage_h = height - sheet_h;
-        var size, y = sheet_board(width, stage_h, u, height, clear);
-        if chip && y < clear && 0.5 * (width - size) < named_end(g, s, width) && stage_h - 24.0 * u - clear >= size {
-            y = clear;
+        if chip {
+            let b, r, badge = menu_board(g, n, area, area.y + stage_h - SHEET_GAP * u, way, s);
+            l = b;
+            room3d = r;
+            round = badge;
+        } else {
+            var size, y = sheet_board(width, stage_h, u, height, clear);
+            if full || size < board::SMALLEST * u { size = 0.0; }
+            l = board::layout_at(area.x + 0.5 * (width - size), area.y + y, size, u, n);
+            let top = max(y, clear);
+            room3d = if size > 0.0 && y + size - top >= 0.5 * size {
+                float4 { area.x + 24.0 * u, area.y + top, width - 48.0 * u, y + size - top }
+            } else { float4 { area.x + 0.5 * (width - size), area.y + y, size, size } };
         }
-        if full || size < board::SMALLEST * u { size = 0.0; }
-        l = board::layout_at(area.x + 0.5 * (width - size), area.y + y, size, u, n);
-        let top = max(y, clear);
-        room3d = if size > 0.0 && y + size - top >= 0.5 * size {
-            float4 { area.x + 24.0 * u, area.y + top, width - 48.0 * u, y + size - top }
-        } else { float4 { area.x + 0.5 * (width - size), area.y + y, size, size } };
     }
     let gear = gear_beside(landscape, rows, height, u);
     return Home { col: col, content: content, head: head, way: way, side: side, board: l, room3d: room3d, gear: gear,
                   below: mark_gap(gear, rows, height, u, small), apart: row_gap(gear, rows, height, u, small), small: small,
-                  quit: setup == NO_SETUP && quit_row(landscape, rows, height, u, small), up: up, scroll: scroll };
+                  quit: setup == NO_SETUP && quit_row(landscape, rows, height, u, small), up: up, scroll: scroll, round: round };
 }
 
 // Where a scrolling menu's list ends, in pixels: at the screen's foot, under the safe
 // area's (the inset's), so the row after the last that fits shows faded over the inset.
 fn foot(g: gui::Gui&, area: float4) -> f32 { area.y + area.w + g.insets.w }
 
-// The board's size and top above a portrait sheet, `stage_h` above it in an area
+// The menu's board in portrait, its foot at `bottom` (y in pixels), the room a 3D board
+// fits as large as it can, and whether the player's chip is round for it: as large as
+// fits across the safe area `area` less 24 dp each side and up to 16 dp under the row of
+// the player's chip and the way out `way`, centered between that row and the foot; or,
+// where that makes it larger, rising into the row between them, 16 dp from the chip and
+// the way out, EDGE dp from the top at most, and standing on the foot. The flat board is a
+// square; the 3D board (settings::raised) is wider than tall and narrower at its far edge
+// (view3d::hull), so it rises as far as its outline at the row's foot keeps those 16 dp.
+// The chip keeps its name (where the way out leaves it room, player_spot) unless the room
+// under the row is too small (BOARD_LEAST) and the board shown is much larger beside its
+// badge alone. Under board::SMALLEST dp neither shows.
+fn menu_board(g: gui::Gui&, n: i64, area: float4, bottom: f32, way: float4, s: settings::Settings&) -> board::Layout, float4, bool {
+    let u = g.scale;
+    let mid = area.x + 0.5 * area.z;
+    let across = area.z - 48.0 * u;
+    let line = area.y + (EDGE + gui::tap_size() + 16.0) * u;
+    let top = area.y + EDGE * u;
+    let chip = player_spot(g, area, area.x, float4 { 0.0, 0.0, 0.0, 0.0 }, way, s);
+    // How far either side of the middle a board in the row may reach, beside the chip as
+    // it is and beside its badge alone.
+    let named = min(mid - (chip.x + chip.z + 16.0 * u), way.x - 16.0 * u - mid);
+    let badge = min(mid - (chip.x + chip_width(g, s, false) + 16.0 * u), way.x - 16.0 * u - mid);
+    let under = min(across, bottom - line);
+    // The 3D board at rest: its outline, and its bounds' width over their height.
+    var v = view3d::View {};
+    var outline: view3d::Hull = [];
+    let raised = settings::raised(s);
+    if raised {
+        v = view3d::fit(view3d::Camera {}, n, float4 { 0.0, 0.0, 1000.0, 1000.0 }, view3d::TOP);
+        view3d::hull(v, outline);
+    }
+    // Round only where the room under the row is under BOARD_LEAST of the width, as the
+    // menu's last row would scroll for, and the badge alone makes the board shown an
+    // eighth larger at least: a few dp more don't pay for the name.
+    var with_badge = min(min(across, 2.0 * badge), bottom - top);
+    var with_name = max(under, min(min(across, 2.0 * named), bottom - top));
+    if raised {
+        with_badge = raised_height(outline, v.rect, across, bottom, line, top, badge, u);
+        with_name = raised_height(outline, v.rect, across, bottom, line, top, named, u);
+    }
+    let round = under < BOARD_LEAST * area.z && with_badge >= 1.125 * with_name;
+    let half = if round { badge } else { named };
+    let rising = min(min(across, 2.0 * half), bottom - top);
+    let size = max(under, rising);
+    guard size >= board::SMALLEST * u else {
+        return board::layout_at(mid, bottom, 0.0, u, n), float4 { mid, bottom, 0.0, 0.0 }, false;
+    }
+    let y = if rising > under { top + 0.5 * (bottom - top - size) } else { line + 0.5 * (bottom - line - size) };
+    let l = board::layout_at(mid - 0.5 * size, y, size, u, n);
+    guard raised else { return l, float4 { mid - 0.5 * size, y, size, size }, round; }
+    let aspect = v.rect.z / v.rect.w;
+    let h = raised_height(outline, v.rect, across, bottom, line, top, half, u);
+    let y3 = if h > min(across / aspect, bottom - line) { bottom - h } else { line + 0.5 * (bottom - line - h) };
+    return l, float4 { mid - 0.5 * aspect * h, y3, aspect * h, h }, round;
+}
+
+// How tall a 3D board standing on `bottom` may be (menu_board): its outline `hull` taken
+// with bounds `r`, as wide as `across` at most, under `line` or, rising above it, the
+// tallest whose outline reaches at most `half` from the middle at `line`, its top not
+// over `top`, found by halving.
+fn raised_height(hull: view3d::Hull&, r: float4, across: f32, bottom: f32, line: f32, top: f32, half: f32, u: f32) -> f32 {
+    let aspect = r.z / r.w;
+    var lo = min(across / aspect, bottom - line);
+    var hi = min(across / aspect, bottom - top);
+    for i in 24 {
+        guard hi - lo > 0.25 * u else { break; }
+        let h = if i == 0 { hi } else { 0.5 * (lo + hi) };
+        if reach_at(hull, r, h / r.w, bottom - h, line) <= half { lo = h; } else { hi = h; }
+    }
+    return lo;
+}
+
+// How far from its middle across the outline `hull` of a 3D board reaches at height `y`
+// (in pixels): the board's bounds `r` as the outline was taken, drawn k times that size
+// with their top at y0. 0 above the board.
+fn reach_at(hull: view3d::Hull&, r: float4, k: f32, y0: f32, y: f32) -> f32 {
+    let at = r.y + (y - y0) / k;
+    let c = r.x + 0.5 * r.z;
+    var most: f32 = 0.0;
+    for p, i in hull {
+        let q = hull[(i + 1) % hull.len];
+        guard (p.y - at) * (q.y - at) <= 0.0 else { continue; }
+        let x = if q.y == p.y { if abs(p.x - c) > abs(q.x - c) { p.x } else { q.x } }
+                else { p.x + (q.x - p.x) * (at - p.y) / (q.y - p.y) };
+        most = max(most, abs(x - c));
+    }
+    return most * k;
+}
+
+// The board's size and top above a portrait setup's sheet, `stage_h` above it in an area
 // `height` tall: as large as 80% of the width and 60% of the height, keeping 40 dp above
 // and below (24 where that would leave it under 40% of the width), centered, and where
 // that reaches the way out's row (`clear` from the top) moved down under it and shrunk
@@ -466,7 +568,7 @@ fn frame(ui_pieces: board::Overlay&, g: gui::Gui&, l: board::Layout&, n: i64, ar
                else if setup != NO_SETUP { choose(ui_pieces, g, h.content, h.head, h.up, foot(g, area), s) }
                else { menu(ui_pieces, g, h.content, h.gear, h.below, h.apart, s, h.small, h.quit, resume, h.scroll, foot(g, area)) };
     // The player and the way out, declared last so the tiles before them keep their order.
-    if setup == NO_SETUP && player_chip(g, player_spot(g, area, h.side, l.board, h.way, s), s) { pick = PLAYERS; }
+    if setup == NO_SETUP && player_chip(g, player_spot(g, area, h.side, l.board, h.way, s, h.round), s) { pick = PLAYERS; }
     if closable && !h.quit && gui::bare_x(g, CROSS_ID, h.way, gui::CLOSE, CROSS) { pick = EXIT; }
     return pick;
 }
@@ -495,14 +597,14 @@ fn named_end(g: gui::Gui&, s: settings::Settings&, across: f32) -> f32 {
 // dp from the top and from `side`, the left of the board's side of the screen (the safe
 // area's left in portrait, the column's right edge in landscape), so it is never on the
 // column. With a name that would come within 16 dp of the way out or of the board `b`
-// (x, y, size) in the same row, it is round, the badge alone; frame keeps the board
-// clear of that. The one place that places it.
-fn player_spot(g: gui::Gui&, area: float4, side: f32, b: float4, way: float4, s: settings::Settings&) -> float4 {
+// (x, y, size) in the same row, or with `round` (menu_board), it is round, the badge
+// alone; frame keeps the board clear of that. The one place that places it.
+fn player_spot(g: gui::Gui&, area: float4, side: f32, b: float4, way: float4, s: settings::Settings&, round: bool = false) -> float4 {
     let u = g.scale;
     var r = float4 { side + EDGE * u, area.y + EDGE * u, chip_width(g, s), gui::tap_size() * u };
     let end = r.x + r.z + 16.0 * u;
     let board = b.z > 0.0 && end > b.x && b.y < r.y + r.w + 8.0 * u;
-    if end > way.x || board { r.z = chip_width(g, s, false); }
+    if end > way.x || board || round { r.z = chip_width(g, s, false); }
     return r;
 }
 
