@@ -1,0 +1,10 @@
+King's chase, b6 takes the king on c7 and lands on d8, home:
+0.1: a man, opacity 0.5
+0.19: a man, opacity 0.01
+0.21: a man, opacity 0.0
+0.3: a man, opacity 0.0
+Russian, the same capture crowns:
+0.1: a man, opacity 1.0
+0.19: a man, opacity 1.0
+0.21: crowned, opacity 1.0
+0.3: crowned, opacity 1.0

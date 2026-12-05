@@ -1273,18 +1273,20 @@ fn build_frame_pieces(b: Board&, l: Layout, now: f64) {
         let at = a + (c - a) * u as f32;
         let arc = if mv.captured != 0 { 4.0 * unit } else { 1.5 * unit };
         var lift = arc * sin(PI * u) as f32;
-        // Crowned from the stop where it reaches the far row (Russian crowns mid-capture).
+        // Crowned from the stop where it reaches the far row (Russian crowns mid-capture);
+        // a man home in King's chase never is: it lifts off the board over its last hop,
+        // gone from then on (rules::lifts).
         var king = b.before.kings & rules::bit(mv.from) != 0;
-        if mv.crowned {
+        let home = rules::VARIANTS[b.variant].goal == rules::CHASE && mv.crowned && !king;
+        if mv.crowned && !home {
             let far = v.promotion[b.before.side];
             for i in to_i + 1 {
                 if i <= k && far & rules::bit(mv.path[i]) != 0 { king = true; }
             }
             if t >= n * HOP { king = true; }
         }
-        // A man home in King's chase lifts off the board over its last hop.
         var a: f32 = 1.0;
-        if rules::VARIANTS[b.variant].goal == rules::CHASE && mv.crowned && !king && k == n - 1 {
+        if home && k == n - 1 {
             a = (1.0 - u) as f32;
             lift += 3.0 * unit * u as f32;
         }
