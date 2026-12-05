@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draughts: learn</title>
+<link rel="stylesheet" href="draughts.css">
+<script src="draughts.js"></script>
+<style>
+  /* Task 113: one learning path, Learn, in place of How to play and the puzzles' course.
+     Views (?view=): home, map (Learn's screen), chapter, try (a drill alone on the board),
+     game (a mini-game). ?door=1|2: Learn alone on home, Today and the practice inside it,
+     or Learn beside Puzzles (2). ?take=cards|path: the path as chapter cards in parts, or
+     as a row of chapter discs with the chapter open under it. ?at=N: the chapter the
+     player is on (4, Kings), 6 or more with the rules done and Today open. */
+
+  /* Home, as home.html. */
+  .home { display: grid; grid-template-columns: 440px 1fr; padding: 0; }
+  .menu { --r: 0 32px 32px 0; display: flex; flex-direction: column; justify-content: center; gap: 2px;
+    margin-left: calc(-1 * var(--il)); padding: 24px 32px 24px calc(32px + var(--il)); }
+  .mark { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+  .mark .piece { width: 56px; }
+  .mark h1 { font-size: 64px; letter-spacing: 0.06em; }
+  .item { display: flex; align-items: center; gap: 18px; min-height: 88px; padding: 0 18px; border-radius: 20px; font-size: 30px; }
+  .item .icon { width: 34px; height: 34px; opacity: 0.85; }
+  .item.primary { background: color-mix(in srgb, var(--glow) 24%, transparent); }
+  .item small { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 20px; opacity: 0.85; }
+  .item.outlined { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25); }
+  .stage { position: relative; display: grid; place-items: center; padding: 112px 40px 40px; }
+  .stage .board { width: min(100%, var(--h) - 88px); }
+  @container (orientation: portrait) {
+    .home { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+    .stage { grid-row: 1; padding: 64px 24px 24px; }
+    .stage .board { width: clamp(128px, var(--h) - 620px, 100%); }
+    .menu { --r: 32px 32px 0 0; justify-content: start; margin: 0 calc(-1 * var(--ir)) calc(-1 * var(--ib)) calc(-1 * var(--il));
+      padding: 24px calc(32px + var(--ir)) calc(24px + var(--ib)) calc(32px + var(--il)); }
+  }
+  @container (max-height: 599px) and (orientation: landscape) {
+    .mark { margin-bottom: 0; } .mark h1 { font-size: 48px; } .item.results { display: none; }
+  }
+
+  /* Learn's screen: the head as the library's, then the next activity, then the path. */
+  .learn { display: flex; flex-direction: column; gap: 20px; }
+  .top h1 { text-shadow: 0 0 6px rgb(0 0 0 / 0.5), 0 2px 4px rgb(0 0 0 / 0.5); }
+  .joined .tile { flex-direction: column; gap: 0; font-size: 20px; border-radius: 22px; }
+  .joined .tile small { font-size: 15px; }
+  .scroll { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 16px; padding-bottom: 8px; }
+  .scroll > * { flex: none; }
+  .disc { flex: none; width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center;
+    background: color-mix(in srgb, var(--glow) 20%, transparent); }
+  .disc .icon { width: 38px; height: 38px; }
+  .locked .disc { background: rgb(255 255 255 / 0.1); }
+  .locked b, .locked .disc .icon { opacity: 0.45; }
+  /* The next activity: one big row, lit, which plays it. */
+  .up { --r: 24px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 20px; min-height: 112px; padding: 0 24px; }
+  .up .disc { grid-row: span 2; width: 80px; height: 80px; background: color-mix(in srgb, var(--glow) 45%, transparent); }
+  .up b { font-weight: 400; font-size: 30px; align-self: end; }
+  .up small { grid-column: 2; align-self: start; opacity: 0.85; }
+  .up .go { grid-column: 3; grid-row: 1 / span 2; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--glow); color: #000; }
+  .up .go .icon { width: 34px; height: 34px; }
+  /* Today and the practice, in Learn with one door. */
+  .side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; }
+  .row { --r: 24px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 20px; min-height: 96px; padding: 0 24px; }
+  .row .disc { grid-row: span 2; width: 60px; height: 60px; }
+  .row .disc .icon { width: 32px; height: 32px; }
+  .row b { font-weight: 400; font-size: 26px; align-self: end; }
+  .row small { align-self: start; opacity: 0.85; grid-column: 2; }
+  .row .dots { grid-row: span 2; }
+  h2 { font-size: 20px; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.75; margin: 8px 4px -4px;
+    text-shadow: 0 1px 3px rgb(0 0 0 / 0.6); }
+  /* Take cards: a part's chapters as cards, two to four across. */
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+  .card { --r: 24px; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 16px; min-height: 104px; padding: 14px 20px; }
+  .card .disc { grid-row: span 2; width: 60px; height: 60px; }
+  .card .disc .icon { width: 32px; height: 32px; }
+  .card b { font-weight: 400; font-size: 24px; align-self: end; }
+  .card.now { box-shadow: inset 0 0 0 2px var(--glow); }
+  .card.done .disc { background: color-mix(in srgb, var(--glow) 45%, transparent); }
+  .card small { align-self: start; font-size: 16px; opacity: 0.8; }
+  .acts { display: flex; gap: 6px; align-items: center; }
+  .acts i { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.45); }
+  .acts i.on { background: var(--glow); box-shadow: none; }
+  .acts i.now { box-shadow: inset 0 0 0 3px var(--glow); }
+  .acts .icon { width: 18px; height: 18px; color: var(--glow); }
+  /* Take path: the chapters as discs on a line, scrolling sideways, parts over them, and
+     the chapter on show open under it. */
+  .trail { --r: 28px; display: flex; align-items: flex-end; gap: 0; overflow-x: auto; padding: 20px 24px 16px; }
+  .part { display: flex; flex-direction: column; gap: 10px; }
+  .part > span { font-size: 16px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.7; padding-left: 6px; white-space: nowrap; }
+  .stops { display: flex; align-items: center; }
+  .stop { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 112px; font-size: 16px; text-align: center; }
+  .stop::before { content: ''; position: absolute; top: 36px; left: -50%; width: 100%; height: 4px; background: rgb(255 255 255 / 0.18); z-index: -1; }
+  .stop.done::before, .stop.now::before { background: var(--glow); }
+  .part:first-child .stop:first-child::before { display: none; }
+  .stop.done .disc { background: color-mix(in srgb, var(--glow) 45%, transparent); }
+  .stop.now .disc { width: 88px; height: 88px; margin-top: -8px; background: var(--glow); color: #000; box-shadow: 0 0 24px color-mix(in srgb, var(--glow) 60%, transparent); }
+  .stop.locked .disc .icon { opacity: 0.4; }
+  .stop span { opacity: 0.9; line-height: 1.15; }
+  /* A chapter's activities as tiles: the kind's icon, the step's words, the stars. */
+  .chapter { --r: 28px; display: flex; flex-direction: column; gap: 14px; padding: 20px 24px; }
+  .chapter header { display: flex; align-items: center; gap: 16px; }
+  .chapter header b { font-weight: 400; font-size: 30px; }
+  .chapter header small { margin-left: auto; opacity: 0.8; }
+  .steps { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px; }
+  .step { flex-direction: column; gap: 6px; min-height: 132px; padding: 10px 8px; text-align: center; font-size: 18px; line-height: 1.15; }
+  .step .icon { width: 36px; height: 36px; }
+  .step em { font-style: normal; font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.7; }
+  .step .st { display: flex; color: var(--glow); }
+  .step .st .icon { width: 16px; height: 16px; }
+  .step.lockd { opacity: 0.45; }
+  .note { font-size: 17px; opacity: 0.8; }
+  @container (orientation: portrait) {
+    .top { flex-wrap: wrap; flex: none; }
+    .top .end { width: 100%; margin: 0; }
+    .joined .tile { flex: 1; min-width: 0; }
+    .side { grid-template-columns: 1fr; }
+    .cards { grid-template-columns: 1fr; }
+  }
+  @container (max-height: 599px) and (orientation: landscape) {
+    .up { min-height: 88px; } .up .disc { width: 60px; height: 60px; }
+    .step { min-height: 108px; }
+  }
+
+  /* A drill or a mini-game: the puzzle's layout (puzzle.html). */
+  .game { display: grid; grid-template-columns: var(--side) minmax(0, 1fr) var(--side); gap: 24px; --side: 232px; }
+  .col { display: flex; flex-direction: column; gap: 12px; }
+  #board { place-self: center; width: min(var(--h), 100%); }
+  .way { display: flex; flex-direction: column; gap: 20px; padding: 20px; }
+  .way .tile { justify-content: flex-start; }
+  .play { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px 16px 16px; height: 504px; text-align: center; }
+  .goal .icon { width: 40px; height: 40px; color: var(--glow); }
+  .goal b { display: block; font-weight: 400; }
+  .pips { display: flex; gap: 8px; }
+  .pips i { width: 16px; height: 16px; border-radius: 50%; background: var(--glow); }
+  .pips i.off { background: rgb(255 255 255 / 0.25); }
+  .stars { display: flex; gap: 6px; color: var(--glow); }
+  .stars .icon { width: 40px; height: 40px; }
+  .roles { display: flex; gap: 8px; width: 100%; }
+  .roles .tile { flex: 1; flex-direction: column; gap: 4px; min-width: 0; padding: 8px 0; font-size: 18px; }
+  .roles .tile .piece, .roles .tile .badge { width: 44px; }
+  .next { margin-top: auto; width: 100%; flex-direction: column; min-height: 120px; gap: 8px; font-size: 26px; }
+  .next .icon { width: 48px; height: 48px; }
+  .badge { position: relative; display: grid; place-items: center; flex: none; aspect-ratio: 1; }
+  .badge .piece { position: absolute; inset: 0; }
+  .badge img { position: relative; z-index: 2; width: 56%; opacity: 0.8; }
+  .sq .hare { position: absolute; inset: 11%; z-index: 2; display: grid; place-items: center; pointer-events: none; }
+  .sq .hare img { width: 56%; opacity: 0.8; }
+  .sq .goalstar { position: absolute; inset: 24%; z-index: 2; color: var(--glow); filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5)); }
+  .sq .goalstar .icon { width: 100%; height: 100%; }
+  .sq .rock { position: absolute; inset: 16%; border-radius: 30%; background: radial-gradient(circle at 35% 30%, #9a958c, #5d5953 70%);
+    box-shadow: 0 3px 6px rgb(0 0 0 / 0.45); }
+  .sq .line { position: absolute; inset: 0; background: color-mix(in srgb, var(--glow) 18%, transparent); }
+  @container (max-height: 599px) and (orientation: landscape) {
+    .game { --side: 192px; }
+    .way .tile, .col > .tile { flex-direction: column; gap: 4px; justify-content: center; min-height: 96px; font-size: 20px; padding: 0; }
+    .play { height: auto; flex: 1; }
+    .next { min-height: 88px; }
+  }
+  @container (orientation: portrait) {
+    .game { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr) auto; }
+    .col.left { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .way { display: contents; }
+    .left .tile { flex-direction: column; gap: 4px; justify-content: center; min-height: 96px; min-width: 0; padding: 0; font-size: 20px; }
+    .way .tile { background: var(--glass-tint); }
+    #board { width: min(var(--w), 100%); }
+    .play { height: auto; display: grid; grid-template-columns: 1fr 1fr; text-align: left; gap: 12px 16px; }
+    .next { grid-column: span 2; flex-direction: row; min-height: 88px; }
+    .roles { grid-column: span 2; }
+  }
+</style>
+</head>
+<body>
+<main class="screen" id="app"></main>
+<script>
+  const P = Draughts.params, icon = Draughts.icon;
+  const view = P.get('view') || 'map', door = P.get('door') === '1' ? 1 : 2, take = P.get('take') || 'cards';
+  const at = Math.max(1, Number(P.get('at') ?? 4));   // the chapter the player is on, from 1
+  const keep = (extra) => { const q = new URLSearchParams(P); Object.entries(extra).forEach(([k, v]) => q.set(k, v)); return `learn.html?${q}`; };
+
+  // Icons this page adds to the shared set.
+  const MORE = {
+    diag: '<path d="M6 18 18 6"/><path d="M10 6h8v8"/>',
+    chain: '<circle cx="5" cy="17" r="2.5"/><path d="M7 15c1.5-4 3.5-4 5 0s3.5 4 5 0"/><circle class="solid" cx="19" cy="9" r="2.5"/>',
+    block: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 12h16"/>',
+    gap: '<path d="M12 20V5"/><path d="M7 10l5-5 5 5"/><path d="M3 14h5M16 14h5"/>',
+    tempo: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9.5 2.5h5"/>',
+    opp: '<circle cx="12" cy="6" r="3"/><circle class="solid" cx="12" cy="18" r="3"/><path d="M12 10v4"/>',
+    kings: '<path d="M3 15 2 7l4 3 3-5 3 5 4-3-1 8z"/><path d="M14 19l5-4 3 2-1 4z"/>',
+    win: '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M12 14v4M8 21h8"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',
+  };
+  const ic = (name) => (MORE[name] ? `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${MORE[name]}</svg>` : icon(name));
+
+  // The path, as tasks/113-learning-path/README.md lists it: each chapter its icon, its
+  // name, and its activities (kind, words). Part 1 opens in order; the later parts with it.
+  const KIND = { show: ['hand', 'Show'], try: ['star', 'Try'], puzzle: ['puzzle', 'Puzzle'], game: ['newGame', 'Game'], check: ['check', 'Check'] };
+  const PARTS = [
+    ['Rules', [
+      ['diag', 'Moving', [['show', 'A step forward'], ['try', 'Grab the stars'], ['try', 'Round the rocks'], ['game', 'Hare and hounds']]],
+      ['captures', 'Taking', [['show', 'Jump to take'], ['try', 'Take it'], ['show', 'Backward too'], ['show', 'You must take'], ['puzzle', 'Which one?'], ['game', 'First to take']]],
+      ['chain', 'Many in one', [['show', 'Keep jumping'], ['try', 'Take them all'], ['show', 'Take the most'], ['puzzle', 'The safe way'], ['check', 'Many in one']]],
+      ['crown', 'Kings', [['show', 'Become a king'], ['show', 'Kings fly'], ['show', 'Take from afar'], ['try', 'Land to go on'], ['puzzle', 'Passing the row'], ['game', 'First to king'], ['check', 'Kings']]],
+      ['win', 'Winning', [['show', 'Take the last one'], ['puzzle', 'Leave no move'], ['game', 'Mini draughts'], ['check', 'The rules']]],
+    ]],
+    ['Playing', [
+      ['shield', 'Watch your men', [['show', 'Under attack'], ['puzzle', 'Run'], ['puzzle', 'Cover'], ['puzzle', 'The safe move'], ['check', '']]],
+      ['target', 'Give and take', [['show', 'Give one, take two'], ['puzzle', ''], ['puzzle', ''], ['game', 'Giveaway'], ['check', '']]],
+      ['block', 'Blocking', [['show', 'No move left'], ['puzzle', ''], ['game', 'Blockade'], ['check', '']]],
+      ['gap', 'Breakthrough', [['show', 'Through the gap'], ['puzzle', ''], ['game', 'First to king, five men'], ['check', '']]],
+      ['crown', 'Kings at work', [['show', 'King against men'], ['game', "King's chase"], ['puzzle', ''], ['game', 'Catch the king'], ['check', '']]],
+    ]],
+    ['Tactics', [
+      ['tempo', 'Tempo', [['show', 'The free move'], ['puzzle', ''], ['puzzle', ''], ['check', '']]],
+      ['target', 'Named shots', [['show', 'Kung Fu'], ['show', 'Philippe'], ['show', 'Haarlem'], ['puzzle', ''], ['check', '']]],
+    ]],
+    ['Endgames', [
+      ['opp', 'Opposition', [['show', 'Who moves'], ['puzzle', ''], ['check', '']]],
+      ['kings', 'Kings against a king', [['show', 'The long diagonal'], ['game', 'Four against one'], ['check', '']]],
+    ]],
+  ];
+  const CH = PARTS.flatMap(([part, chs], p) => chs.map(([i, name, acts]) => ({ part, p, i, name, acts })));
+  CH.forEach((c, k) => { c.n = k + 1; });
+  const rulesDone = at > 5;
+  // A chapter's state: done before the player's, open when it is theirs or its part is
+  // open, else locked. Part 1 opens in order; the later parts once part 1 is done.
+  const state = (c) => (c.n < at ? 'done' : c.n === at ? 'now' : c.p > 0 && rulesDone ? 'open' : 'locked');
+  // Activities done in the player's chapter: the first two.
+  const doneIn = (c) => (state(c) === 'done' ? c.acts.length : state(c) === 'now' ? 2 : 0);
+  const STARS = [3, 2, 3, 3, 1, 3, 2];
+  const cur = CH[at - 1];
+
+  const acts = (c) => c.acts.map((a, k) => (k < doneIn(c) ? '<i class="on"></i>' : k === doneIn(c) && state(c) === 'now' ? '<i class="now"></i>' : '<i></i>')).join('');
+  const drawer = (act) => (act[0] === 'game' ? 'game' : act[0] === 'try' ? 'try' : act[0] === 'show' ? 'show' : 'puzzle');
+  const hrefOf = (act) => ({ show: 'tutorial.html?view=step&step=6', puzzle: 'puzzle.html', try: keep({ view: 'try' }), game: keep({ view: 'game' }), check: 'puzzle.html' })[drawer(act) === 'show' ? 'show' : act[0]];
+
+  // The next activity, one lit row.
+  function upNext() {
+    const a = cur.acts[doneIn(cur)];
+    return `<a class="up glass" href="${hrefOf(a)}"><span class="disc">${ic(cur.i)}</span><b>${a[1] || cur.name}</b>` +
+      `<small>${cur.name} · ${KIND[a[0]][1]} · ${doneIn(cur) + 1} of ${cur.acts.length}</small><span class="go">${icon('next')}</span></a>`;
+  }
+  // One chapter's activities as tiles.
+  function chapterCard(c) {
+    const tiles = c.acts.map((a, k) => {
+      const done = k < doneIn(c), now = state(c) === 'now' && k === doneIn(c), locked = state(c) === 'locked';
+      const st = done ? `<span class="st">${[0, 1, 2].map((s) => icon(s < STARS[k % 7] ? 'star' : 'starOff')).join('')}</span>` : '';
+      return `<a class="tile step${now ? ' on' : ''}${locked ? ' lockd' : ''}" href="${hrefOf(a)}">${ic(KIND[a[0]][0])}` +
+        `<em>${KIND[a[0]][1]}</em><span>${a[1] || '&nbsp;'}</span>${st}</a>`;
+    }).join('');
+    const has = c.acts.some((a) => a[0] === 'check');
+    return `<section class="chapter glass"><header><span class="disc">${ic(c.i)}</span><b>${c.name}</b>` +
+      `<small>${doneIn(c)} / ${c.acts.length}</small></header><div class="steps">${tiles}</div>` +
+      (has && state(c) !== 'done' ? `<span class="note">Know it already? The check alone finishes the chapter.</span>` : '') + `</section>`;
+  }
+  // Today and the practice, inside Learn when it is the one door.
+  function practice() {
+    const today = rulesDone
+      ? `<a class="row glass" href="puzzle.html?daily=1"><span class="disc">${icon('today')}</span><b>Today</b><small>2 to go</small>${Draughts.dots(2, 4)}</a>`
+      : `<div class="row glass locked"><span class="disc">${icon('lock')}</span><b>Today</b><small>Opens after the rules</small></div>`;
+    const lib = `<a class="row glass" href="puzzles.html"><span class="disc">${icon('puzzle')}</span><b>Practice</b><small>Puzzles of the chapters done</small></a>`;
+    return `<div class="side">${today}${lib}</div>`;
+  }
+
+  function home() {
+    const app = document.getElementById('app');
+    app.className = 'screen home';
+    const learnNote = `<small>${cur.name} ${Draughts.dots(doneIn(cur), cur.acts.length, doneIn(cur))}</small>`;
+    const rows = [
+      `<a class="item primary" href="${keep({ view: 'map' })}" data-icon="book">Learn${door === 1 && rulesDone ? `<small>${Draughts.dots(2, 4)}</small>` : learnNote}</a>`,
+      `<a class="item outlined" href="setup.html" data-icon="newGame">New game<small><span data-icon="computer"></span>easy</small></a>`,
+      door === 2 ? `<a class="item" href="puzzles.html" data-icon="puzzle">Puzzles<small>${rulesDone ? Draughts.dots(2, 4) : '14 / 40'}</small></a>` : '',
+      `<a class="item results" href="results.html" data-icon="bars">Results<small>800</small></a>`,
+      `<a class="item" href="settings.html" data-icon="gear">Settings</a>`,
+    ];
+    app.innerHTML = `<nav class="menu glass"><div class="mark"><span class="piece solo white king"></span><h1>Draughts</h1></div>${rows.join('')}</nav>` +
+      `<div class="stage"><div class="board" id="hb"></div></div>`;
+    Draughts.board(document.getElementById('hb'), Draughts.start(10));
+  }
+
+  function map() {
+    const app = document.getElementById('app');
+    app.className = 'screen learn';
+    let body = upNext();
+    if (door === 1) body += practice();
+    if (take === 'path') {
+      const trail = PARTS.map(([part], p) => `<div class="part"><span>${part}</span><div class="stops">` +
+        CH.filter((c) => c.p === p).map((c) => `<a class="stop ${state(c)}" href="${keep({ view: 'chapter', ch: c.n })}"><span class="disc">` +
+          `${state(c) === 'locked' ? icon('lock') : ic(c.i)}</span><span>${c.name}</span></a>`).join('') + `</div></div>`).join('');
+      body += `<div class="trail glass">${trail}</div>` + chapterCard(cur);
+    } else {
+      body += PARTS.map(([part], p) => `<h2>${part}</h2><div class="cards">` + CH.filter((c) => c.p === p).map((c) => {
+        const s = state(c);
+        const foot = s === 'locked' ? `<small>${c.p === 0 ? 'After ' + CH[c.n - 2].name : 'After the rules'}</small>`
+          : s === 'done' ? `<span class="acts">${icon('check')}</span>` : `<span class="acts">${acts(c)}</span>`;
+        return `<a class="card glass ${s}${s === 'locked' ? ' locked' : ''}" href="${keep({ view: 'chapter', ch: c.n })}">` +
+          `<span class="disc">${s === 'locked' ? icon('lock') : ic(c.i)}</span><b>${c.name}</b>${foot}</a>`;
+      }).join('') + `</div>`).join('');
+    }
+    app.innerHTML = `<div class="top"><a class="tile glass" href="${keep({ view: 'home' })}" data-icon="back">Back</a><h1>Learn</h1>` +
+      `<div class="end joined glass"><a class="tile on">International<small>10 × 10</small></a>` +
+      `<a class="tile">Brazilian<small>8 × 8</small></a><a class="tile">Russian<small>8 × 8</small></a></div></div>` +
+      `<div class="scroll">${body}</div>`;
+  }
+
+  function chapter() {
+    const app = document.getElementById('app');
+    const c = CH[Math.min(CH.length, Math.max(1, Number(P.get('ch') ?? at))) - 1];
+    app.className = 'screen learn';
+    app.innerHTML = `<div class="top"><a class="tile glass" href="${keep({ view: 'map' })}" data-icon="back">Back</a><h1>${c.part}</h1></div>` +
+      `<div class="scroll">${chapterCard(c)}</div>`;
+  }
+
+  // A drill on the board, or a mini-game: the puzzle's layout, its goal and how far.
+  function onBoard(kind) {
+    document.body.dataset.screen = 'board';
+    const app = document.getElementById('app');
+    app.className = 'screen game';
+    const left = `<div class="col left"><a class="tile glass" href="${keep({ view: 'chapter', ch: at })}" data-icon="back">Back</a>` +
+      `<div class="glass way"><a class="tile" href="settings.html" data-icon="gear">Settings</a><a class="tile" data-icon="restart">Start over</a></div></div>`;
+    let panel, opts;
+    if (kind === 'try') {
+      // Moving's first drill: the man grabs every star, men only forward, round the rocks,
+      // in six moves (c1-d2-c3-b4-c5-d6-e7, the one way); the first two drills light the
+      // moves, as lichess's first levels show arrows.
+      panel = `<div class="goal">${icon('star')}<b>Grab every star</b><small>in 6 moves</small></div>` +
+        `<div class="pips">${'<i></i>'.repeat(6)}</div><div class="stars">${icon('star').repeat(3)}</div>` +
+        `<a class="tile next dim" data-icon="next">Next</a>`;
+      const star = `<i class="goalstar">${icon('star')}</i>`, rock = '<i class="rock"></i>';
+      opts = { white: ['c1'], selected: 'c1', targets: ['b2', 'd2'], marks: { d2: star, c5: star, e7: star, d4: rock, e3: rock } };
+    } else {
+      // Hare and hounds: four hounds step forward only, the hare either way, no captures;
+      // the hare wins once it is past every hound, the hounds when it has no move.
+      const hare = '<i class="hare"><img src="../assets/badges/hare.svg" alt=""></i>';
+      panel = `<div class="goal">${icon('target')}<b>Get past the hounds</b><small>Your move</small></div>` +
+        `<div class="roles"><a class="tile on"><span class="badge"><span class="piece solo white"></span><img src="../assets/badges/hare.svg" alt=""></span>Hare</a>` +
+        `<a class="tile"><span class="piece solo black"></span>Hounds</a></div>` +
+        `<div class="stars">${icon('star').repeat(3)}</div><a class="tile next dim" data-icon="next">Next</a>`;
+      opts = { white: ['d4'], black: ['b6', 'c7', 'e7', 'g7'], marks: { d4: hare }, last: ['f8', 'g7'] };
+    }
+    app.innerHTML = `${left}<div id="board"></div><div class="col"><div class="glass play">${panel}</div></div>`;
+    Draughts.board(document.getElementById('board'), opts);
+  }
+
+  ({ home, map, chapter, try: () => onBoard('try'), game: () => onBoard('game') })[view]?.();
+  Draughts.init();
+</script>
+</body>
+</html>
