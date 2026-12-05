@@ -1,9 +1,10 @@
 # 113: Learn, Puzzles, and Mini-games, the concept
 
-Status: for the user to sign off (2026-12-05, second round). No UI: what each place holds,
-how a player finds it, and what to build first. The sources are in
-[research.md](research.md), the decisions it builds on in [README.md](README.md).
-[concept.html](concept.html) is this page with pictures.
+Status: signed off with the user's answers (2026-12-05, second round), save Puzzles' More
+and Again, which the prototype decides. No UI: what each place holds, how a player finds
+it, and what to build first and next. The sources are in [research.md](research.md), the
+decisions in [README.md](README.md). [concept.html](concept.html) is this page with
+pictures.
 
 ## In short
 
@@ -11,16 +12,17 @@ Three places beside a game, each with a door on home, none a path anyone must ta
 
 - **Learn** is How to play, kept as it is, with two small sets beside it: Rules in
   action (the puzzles' Learn theme, moved here) and First steps, three slow sets of star
-  walks and captures for the youngest, found in the list or pointed to.
-- **Puzzles** keeps Today at its centre and lets a player go on: another set at their
-  level once the day's is done, every theme open with a practice at their level, and the
-  puzzles they missed to play again. The course's themes grow along the KNDB line.
+  walks and captures for the youngest, found in the list.
+- **Puzzles** keeps Today at its centre, open from the start, and every theme open with
+  its course levels and a practice at the player's level. The course's themes grow along
+  the KNDB line (the Dutch federation's youth course). Whether a player can also go on
+  after the day's set (More) and replay the ones missed (Again) is for the prototype.
 - **Mini-games** are a door of their own: games with one changed rule, each played
-  against the computer or a friend, from either side. The first three are First to the
-  crown, King's chase, and Give-away, all on the draughts' own board with its own rules
-  and only the end changed. Hare and hounds, Mini draughts, and Catch the king follow.
-- A parent or trainer pins any Learn set or mini-game to a player's home; a link that
-  opens one comes later.
+  against the computer, from either side where the sides differ. The first set: First to
+  the crown, King's chase, Give-away, and Fewer men (one or two rows each). The next,
+  soon after: Hare and hounds, Mini draughts, Catch the king, and Winning a won position.
+- Nothing for trainers or parents: they open the set or game a child needs. Learn links
+  to a mini-game where one fits naturally. No web links of any kind.
 
 Home's order: Continue, New game, Learn, Puzzles, Mini-games.
 
@@ -31,16 +33,14 @@ Home's order: Continue, New game, Learn, Puzzles, Mini-games.
 The doors, top to bottom:
 
 1. **Continue** or **Replay**, as now.
-2. A **pinned** set or game, when a parent or trainer has pinned one
-   ([pointing](#finding-and-pointing)).
-3. **New game**, as now.
-4. **Learn**, on home for good, replacing How to play's row. While a player is still
+2. **New game**, as now.
+3. **Learn**, on home for good, replacing How to play's row. While a player is still
    learning (`shell::past_basics`), it is lit and its note is How to play's progress
    ("3 / 10 steps"); after that it is a quiet row. Its icon is the man walking to a
    target (`01-moving`).
-5. **Puzzles**, as now: today's dots, a check once the day's set is solved.
-6. **Mini-games**, a door of its own, with the hare and hounds icon (`03-games`).
-7. The games played with the rating, and Settings, as now.
+4. **Puzzles**, as now: today's dots, a check once the day's set is solved.
+5. **Mini-games**, a door of its own, with the hare and hounds icon (`03-games`).
+6. The games played with the rating, and Settings, as now.
 
 **Learn after New game.** New game is the door most players need on most days, a child
 who already plays among them. A new player is already offered How to play on their
@@ -48,9 +48,8 @@ player card ("Do you know how to play?"), so Learn needn't be first to be found;
 unlike How to play's row today, which leaves home once the basics are known and moved
 the rows under it, Learn never leaves, so the doors keep their places. It stays lit while
 the player is learning, which is what the tester who missed the tutorial needed
-(2026-11-19). Learn before Puzzles, because a beginner needs it first and Today opens only
-after the basics. Mini-games last of the three, because they are a side door, found or
-pointed to.
+(2026-11-19). Learn before Puzzles, because a beginner needs it first. Mini-games last of
+the three, because they are a side door, found when wanted.
 
 Home grows by two rows for a player past the basics (one for a beginner, whose How to play
 row becomes Learn). Where the rows don't fit they already scroll; a phone in landscape
@@ -132,37 +131,35 @@ nothing. These are the brief's movement and
 capture drills, the lichess Learn stars, and the Ukrainian programme's walks along a
 diagonal, one idea a level.
 
-Later sets, if the first three are used: **Be careful** (tap every piece that must take,
-the Ukrainian programme's game) and **Breakthrough** (one man past a blocker to the king
-row).
+Later sets, if the first three are used, under working names (neither is a programme's
+official name; both are named when built): one to tap every piece that must take (the
+Ukrainian 2015 programme's classroom game, "Be careful!" in translation) and one to take
+a man past a blocker to the king row (Goedemoed's pre-course lesson "breakthrough"; not
+the modern board game of that name).
 
-### Finding and pointing
+### Finding
 
-- **Found**: every set has its row in Learn, every mini-game its row in Mini-games, each
-  with its icon, so a child who can't read finds them by picture.
-- **Pinned**: a parent or trainer on the child's device opens a set or a game and pins
-  it to a player. The player's home then shows it as a row under Continue, with its icon,
-  until it is unpinned or done (a set's last level, a mini-game won from each side). One
-  pin per player, nothing leaves the device.
-- **A link**, later: `https://kaitk.github.io/draughts/go/<id>` opens the set or game for
-  the player on the device (an Android App Link, an iOS universal link), and a static
-  page says what it is and where to get the app. A trainer prints its QR code for a
-  club. It needs the page, the links' platform files, and a small hook in the Java class.
-- Every set and game has a stable id, as puzzles have, which pins and links name.
+- Every set has its row in Learn, every mini-game its row in Mini-games, each with its
+  icon, so a child who can't read finds them by picture. A parent or trainer opens the
+  one a child needs; the app adds nothing for them (2026-12-05).
+- Where a set and a mini-game teach the same thing, the set's end may offer the game, as
+  How to play's end offers its ways on. Only where it fits naturally.
+- Every set and game has a stable id, as puzzles have, which its results are kept by.
 
-### The basics, and what they open
+### The basics
 
 `shell::past_basics` stays, with one of its three tests renamed: How to play played to its
 end in any draughts, a game against the computer won, or half of Rules in action solved in
-any draughts. It now decides two things:
+any draughts. It now decides only whether Learn is lit on home, as it decides How to
+play's row now.
 
-- whether Learn is lit on home, as it decides How to play's row now;
-- whether Today is open. Today opened once all of Learn was solved in any draughts
-  (2026-11-14); a grown-up who knows draughts had to solve 12 easy puzzles to reach it.
-  Past the basics is enough: the day's pick keeps to the themes opened (Captures, the
-  themes with a course puzzle solved, the rest by the rating), which keeps a beginner on
-  easy captures. A daily puzzle may still use a rule only Rules in action showed (the
-  uncrowned pass); it then teaches it, as a puzzle's wrong move shows why.
+**Today is open from the start** (2026-12-05), as other apps' daily puzzles are. It
+opened once all of Learn was solved in any draughts (2026-11-14), so a grown-up who knew
+draughts had to solve 12 easy puzzles to reach it. The day's pick keeps to the themes
+opened (Captures, the themes with a course puzzle solved, the rest by the rating), which
+keeps a beginner on easy captures. A daily puzzle may still use a rule only Rules in
+action showed (the uncrowned pass); it then teaches it, as a puzzle's wrong move shows
+why.
 
 The rating's first value (`shell::first_rating`) counts Rules in action's stars with the
 course's, as it counted Learn's.
@@ -171,30 +168,34 @@ course's, as it counted Learn's.
 
 ![Shots](icons/05-tactics.svg) ![Endgame](icons/06-endgame.svg)
 
-The more advanced practice. Today opens once the player is past the basics; the rest is
-open from the start. Four parts, in this order:
+The more advanced practice. Nothing in it is locked (2026-12-05): no app studied keeps
+its puzzles behind its daily one. In this order:
 
 1. **Today**, at the head: the day's few puzzles at the player's rating, a warm-up, the
    middle, and a stretch, picked as now (`puzzles::pick`), the same all day, gone the
    next.
-2. **More**, once the day's set is solved: under the moon, another set of the same size
-   by the same pick, as many times as the player wants. It replaces "No one more after
-   the day's set: the moon ends the day" (2026-11-14), revisited 2026-12-05: the moon
-   still says the day is done, and More is a quiet offer, not a goal.
-3. **Again**, once there is any: the library puzzles whose first try won fewer than three
-   stars, the newest first, played for stars and unrated; one solved with three leaves.
-   Missed puzzles never come back by themselves, as in lichess and chess.com.
-4. **Themes**, the library: every theme open from the start, since Learn's gate has left
-   with it. A theme's page holds its course levels as now (made by hand, in the order the
-   courses teach them, stars by id, unrated) and, under them, **Practice**: puzzles of
-   that theme from the library at the player's rating, one after another, as lichess's
-   themes run its feed.
+2. **Themes**, the library: every theme open from the start. A theme's page holds its
+   course levels as now (made by hand, in the order the courses teach them, stars by id,
+   unrated) and, under them, **Practice**: puzzles of that theme from the library at the
+   player's rating, one after another, as lichess's themes run its feed.
+
+**Open, for the prototype to decide** (the user is unsure of both):
+
+- **More**: once the day's set is solved, another set by the same pick, as many times as
+  wanted; it would replace "the moon ends the day" (2026-11-14). The others don't do it
+  this way: lichess's and chess.com's daily puzzle is one for everyone, and their "more"
+  is a rated feed open at any time, not a set after the daily. The nearest in ours is a
+  theme's Practice, or a mixed Practice of all themes, lichess's default feed.
+- **Again**: the library puzzles whose first try won fewer than three stars, played again
+  unrated. lichess keeps this in its dashboard (a replay of the ones missed) and
+  chess.com in Custom Puzzles (failed only), both a step away from the main screen, not
+  a row of their own.
 
 **The rating** stays Elo's, per player and draughts, moved by a library puzzle's first
-try wherever it is played: Today, More, or a theme's practice. The course and Rules in
-action don't move it; they seed it, as now. It shows as a number on the puzzles' head
-beside the draughts switch, as the games' rating shows on home, and still not on the
-puzzle screen.
+try wherever it is played, Today or a theme's practice, as lichess's feed does
+(2026-12-05). The course and Rules in action don't move it; they seed it, as now. Where
+it shows, a number on the puzzles' head beside the draughts switch or elsewhere, is for
+the prototype; still not on the puzzle screen.
 
 **Not now**: a streak of days (rejected 2026-11-14, kept: a missed day is a loss); a
 clock (Puzzle Rush, Storm), which rewards guessing and goes against "do not require
@@ -210,10 +211,10 @@ diagonal; `06-endgame`), the named shots (Sijbrands), and Opening traps. Russian
 Brazilian take the same themes where their rules allow, their Endgame with three kings
 against one. Shots may take the `05-tactics` icon in place of its target.
 
-**Supply.** More and Practice drain the library faster. International's has 3,664
+**Supply.** Practice (and More, if kept) drains the library faster. International's has 3,664
 puzzles, 293 rated 1,500 or more; Russian's 2,341, 44 of them; Brazilian's 2,110, 68.
 Russian's and Brazilian's libraries hold only Captures, Crowning and Shots. A strong
-grown-up who plays More runs out at the top in days on 8×8, so the pick steps down when a
+grown-up who practises a lot runs out at the top in days on 8×8, so the pick steps down when a
 band runs dry, as lichess's does, and task 097's refill matters more.
 
 Set against the references:
@@ -221,9 +222,9 @@ Set against the references:
 | | lidraughts | lichess | chess.com | Draughts, proposed |
 | --- | --- | --- | --- | --- |
 | Daily | One for all, by votes | One for all | One for all, five hearts | A few, at the player's rating |
-| More at your level | Rated feed | Rated feed, difficulty offset | Rated, 3 a day free | More sets, rated |
+| More at your level | Rated feed | Rated feed, difficulty offset | Rated, 3 a day free | A theme's practice; More sets, open |
 | Themes | None | Many, each a feed | Custom, unrated | Course levels and a rated practice |
-| Missed again | No | Dashboard's replay | Custom, failed only | Again, unrated |
+| Missed again | No | Dashboard's replay | Custom, failed only | Again, open |
 | Timed or races | None | Storm, Streak, Racer | Rush, Battle | None now; Climb later, untimed |
 | Which games | International, Frisian, Russian | chess | chess | International, Brazilian, Russian |
 
@@ -233,21 +234,27 @@ Set against the references:
 
 Short games with one changed rule, each teaching one idea of the real game by playing it.
 They are a door of their own and not steps of anything: a child finds one, a parent or
-trainer pins one, Learn and Puzzles link to one at a natural point. Each:
+trainer opens one, Learn links to one where it fits. Each:
 
 - uses the board it needs, whatever draughts is chosen, and the chosen draughts' rules
   where it keeps them;
-- is played against the computer (easy, medium, hard, as New game) or a friend on the
-  same device;
-- can be played from either side, and an asymmetric one asks which;
-- keeps the player's results per game and side, which its row shows.
+- is played against the computer (easy, medium, hard, as New game);
+- can be played from either side, and one whose sides differ asks which: each side
+  teaches something (2026-12-05);
+- keeps the player's results per game and side, which its row shows, and never moves
+  the games' rating.
 
-### The first three
+**Not now: a friend on the same device.** Two people are better served by a real board.
+It may come if it fits the menus naturally and is cheap, for a trainer playing the
+second side to teach (2026-12-05).
 
-Recommended because all three use the rules engine as it is, on the boards the app
-already draws, with only a start and an end changed; they span a race anyone gets at once,
-an asymmetric chase, and a game that turns the rules inside out; and all three are
-Van der Wal's games of the week, the 10×10 course's own.
+### The first set
+
+The first three use the rules engine as it is, on the boards the app already draws, with
+only a start and an end changed; they span a race anyone gets at once, an asymmetric
+chase, and a game that turns the rules inside out; all three are Van der Wal's games of
+the week, the 10×10 course's own. The fourth, Fewer men, is what trainers use with
+beginners, and the cheapest of all.
 
 **First to the crown** (an icon to draw: two men racing to a crown). The race to a king.
 
@@ -260,7 +267,7 @@ Van der Wal's games of the week, the 10×10 course's own.
 - Sides: the same game for both, white moves first.
 - The computer: the normal search with a king made scored as a win, and its levels as in
   a game. Ten men leave hard little it can't see.
-- Links: Rules in action's end; the Crowning theme's page.
+- Linked from: Rules in action's end.
 
 <!-- board size=10 white=a1,c1,e1,g1,i1 black=b10,d10,f10,h10,j10 caption="First to the crown on 10×10." -->
 
@@ -280,7 +287,7 @@ Van der Wal's games of the week, the 10×10 course's own.
 - Sides: either; the row keeps the best score from each.
 - The computer: the normal search with the score as its evaluation; five pieces, so even
   medium sees far. Easy leaves a man unguarded, as a person does.
-- Links: First steps' King walk, at its end; the King shots theme's page.
+- Linked from: First steps' King walk, at its end.
 
 <!-- board size=10 white=a1,c1,g1,i1 black=Kf10 caption="King's chase on 10×10, a first guess at the start." -->
 
@@ -296,14 +303,30 @@ Van der Wal's games of the week, the 10×10 course's own.
 - Sides: the same game for both.
 - The computer: the normal search with the end turned round (no move is a win) and its
   evaluation turned round (fewer pieces and fewer moves are better). Its levels hold.
-- Links: First steps' Take them all, at its end; the Shots theme's page (give men, then
-  take more).
+- Linked from: First steps' Take them all, at its end.
 
 <!-- board size=10 white=a1,c1,e1,g1,i1,b2,d2,f2,h2,j2,a3,c3,e3,g3,i3,b4,d4,f4,h4,j4 black=a7,c7,e7,g7,i7,b8,d8,f8,h8,j8,a9,c9,e9,g9,i9,b10,d10,f10,h10,j10 caption="Give-away starts as a game does." -->
 
-### Later
+**Fewer men** (`02-taking` until it has its own). The real game with fewer pieces, as
+trainers start beginners.
 
-In the order to build them:
+- Board and start: the draughts' own, each side's men on fewer rows than the game's:
+  one or two on 8×8 (three in a game), one to three on 10×10 (four in a game).
+- Rules: the draughts' own, the end and the draw rules as in a game.
+- For: a beginner past How to play, whose first games are short and whose board isn't
+  full; a grown-up teaching a child.
+- Sides: the same game for both.
+- The computer: the normal search and levels. `rules::make_variant` already takes the
+  rows a side starts with, so the start is one value; whether the computer leans on the
+  full start anywhere (an opening book, tables) is for the code review.
+- Linked from: How to play's end, beside New game.
+
+<!-- board size=8 white=a1,c1,e1,g1,b2,d2,f2,h2 black=a7,c7,e7,g7,b8,d8,f8,h8 caption="Fewer men on 8×8, two rows each." -->
+
+### The next set, soon after
+
+Fixed as the next scope (2026-12-05), in the order to build them, each from either side
+where the sides differ:
 
 1. **Hare and hounds** (`03-games`), on 8×8 in every draughts. Four hounds on the far
    row step one square diagonally forward, one hound a turn; the hare steps one square
@@ -313,15 +336,14 @@ In the order to build them:
    who plays well learns from it (decision 7). The game is small enough to solve whole:
    the computer's hounds play the solved moves at hard and slip at easy; its hare plays
    the line that keeps the hounds thinking longest. The hare is a king that doesn't fly
-   (English's), the hounds men, captures off. Links: First steps' Walk; the Endgame
-   theme.
+   (English's), the hounds men, captures off. Both sides: as the hare, finding the gap;
+   as the hounds, keeping the line.
 2. **Mini draughts**, six men each on 6×6, the whole game in ten minutes: the closest to
    a real game for a young beginner on 10×10, from Van der Wal's lesson 3. It needs a
    6×6 board (rules, the flat and 3D boards, the computer's tables).
 3. **Catch the king** (`06-endgame`): four kings against one on 10×10 (three usually
    can't), three against one on 8×8 (Petrov's triangle, under the 15-move count the app
-   already keeps). Both sides; the lone king's side is a draw to hold. Linked from the
-   Endgame theme, when it comes.
+   already keeps). Both sides; the lone king's side is a draw to hold.
 4. **Winning a won position**: two men up, the strong side wins by taking everything,
    the other by making a king. Composed positions per board; both sides.
 
@@ -329,7 +351,12 @@ In the order to build them:
 Blockade, found in no source and taught by hare and hounds; the club activities (making
 your own combination, draughts with a delay).
 
-## What the engine needs for the first set
+## What the engine needs, a first sketch
+
+For the first and the next set. A sketch, not the design: after the prototype, agents
+read the rules engine, the computer, the game and the menu code, and say the cleanest way
+in, what to reshape and what to leave, with no abstraction added for its own sake.
+
 
 - **`rules` stays as it is.** A mini-game's start is a FEN (`rules::parse_fen`), and
   every move is the draughts' own.
@@ -347,13 +374,15 @@ your own combination, draughts with a delay).
   record work as in a game.
 - **The board**: a man home in the chase lifts off, as a taken piece does.
 - **The player's file**: results per game, draughts and side (`mini.<id>.<draughts> =
-  ...`), and the one pin (`pinned = <id>`).
+  ...`).
 - **Strings** for each game's name, goal and end, in every language.
 
 First steps needs a small runner beside it: one side moves, the other's pieces stay,
 the goal is stars reached or everything taken, and a rock is a square left out of the
-board for that level (a copy of the variant whose mask the level sets). Hare and hounds
-later needs a captures-off flag in `rules::Variant`; Mini draughts a 6×6 variant.
+board for that level (a copy of the variant whose mask the level sets). The next set
+needs a captures-off flag in `rules::Variant` (hare and hounds), a 6×6 variant with its
+flat and 3D boards (Mini draughts), and composed starts (Catch the king, Winning a won
+position).
 
 ## Per-draughts differences
 
@@ -364,7 +393,7 @@ later needs a captures-off flag in `rules::Variant`; Mini draughts a 6×6 varian
 | First to the crown | 10×10, five men; passing the far row in a capture isn't a king | 8×8, four men; as International | 8×8, four men; crowned on the way wins |
 | King's chase | 10×10; the king must take the most | 8×8; the king must take the most | 8×8; the king chooses |
 | Give-away | the majority rule decides much of it | as International | free choice, the classic *поддавки* |
-| Catch the king (later) | four kings against one | three against one, 15 moves | three against one, 15 moves |
+| Catch the king (next) | four kings against one | three against one, 15 moves | three against one, 15 moves |
 | Puzzle library | 3,664, every theme | 2,110, three themes | 2,341, three themes |
 | Curriculum | KNDB line | KNDB line on 8×8 | Russian school's motifs; Ukrainian on-ramp |
 
@@ -375,26 +404,25 @@ in all three draughts: it orders Puzzles' themes and gives the mini-games. The U
 programmes were read (research.md): the 2015 programme is a good on-ramp for ages 5 to 7
 on 8×8 and ends halfway through Van der Wal's first level, and the 2023 and 2025 articles
 are a framework and a study of children's attention, not content. So they sit beside the
-KNDB line, not instead of it, and give First steps its walks and its later Be careful.
+KNDB line, not instead of it, and give First steps its walks and its later sets.
 
 From the brief: goal predicates instead of one line, rule profiles kept out of normal
 play, one idea per exercise with few pieces, both sides of an asymmetric game, and every
 position our own with the source of its idea recorded. Its Russian default and its school
 beside the rest are not taken.
 
-## Questions for the user
+## Decided, and still open
 
-1. **Learn after New game, for good, lit while learning?** Recommended: yes, so the doors
-   never move. The other way is today's: first and lit until the basics, then below.
-2. **Mini-games a door of their own from the first three?** Recommended: yes; three games
-   with a growing list are enough, and inside Learn they would read as lessons. The other
-   way: a row in Learn until there are six.
-3. **Does More move the rating?** Recommended: yes, every library puzzle's first try moves
-   it wherever it is played, as lichess's feed does, so the rating keeps up with a player
-   who plays a lot. The other way: More and Practice unrated, the rating Today's alone.
-4. **The first three: First to the crown, King's chase, Give-away?** Recommended: yes,
-   none needing a new board. The other way: Mini draughts in Give-away's place, nearer a
-   real game for a young beginner, at the cost of a 6×6 board.
-5. **Pointing: the pin first, the link later?** Recommended: yes; the pin works on the
-   child's own device with nothing online. The other way: the link first, for clubs
-   whose trainer isn't at the child's device.
+Decided by the user (2026-12-05):
+
+1. Learn after New game, for good, lit while learning.
+2. Mini-games a door of their own from the first set.
+3. Every library puzzle's first try moves the rating, wherever it is played.
+4. The first set: First to the crown, King's chase, Give-away, and Fewer men; the next
+   set soon after.
+5. No pins, no links outside the app, nothing added for trainers or parents.
+6. Today open from the start; nothing in Puzzles locked.
+7. Mini-games against the computer only; a friend's side later at most.
+
+Still open, for the prototype: More and Again in Puzzles, where the rating shows, and the
+names of everything in English and Estonian.

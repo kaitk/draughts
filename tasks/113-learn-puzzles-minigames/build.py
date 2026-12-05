@@ -1,4 +1,4 @@
-"""Builds tasks/113-learning-path/concept.html from concept.md (a small Markdown subset,
+"""Builds tasks/113-learn-puzzles-minigames/concept.html from concept.md (a small Markdown subset,
 plus <!-- board ... --> comments drawn as inline SVG). Usage: md2html.py IN.md OUT.html"""
 import html
 import re

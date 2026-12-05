@@ -1,0 +1,88 @@
+# 113: Learn, Puzzles, and Mini-games
+
+Status: in-progress (2026-12-05: the concept signed off with the user's answers; the
+prototype next)
+
+An epic: the subtasks below, one file each, in order. The app teaches in three places
+that grew apart: How to play (10 rule steps, 11 in Russian, moves lit), the puzzles'
+course (Learn's 12 puzzles repeat the same rules without lit moves, then Captures,
+Crowning, Shots, King shots and Safe move), and Today's rated puzzles. A brief for a
+"draughts school" (2026-12-04, written with ChatGPT, local, not in git) adds movement and
+capture drills, mini-games, kings, tactics and endgames. The user wants the flow designed
+again from first principles rather than a school added beside the rest.
+
+- [research.md](research.md): the sources, the KNDB line (the Dutch federation's youth
+  course, Van der Wal, Wiersma, Sijbrands) the baseline, the Ukrainian programmes read,
+  other apps' puzzles, the mini-games' rules.
+- [concept.md](concept.md), read as [concept.html](concept.html) with its board diagrams
+  (`python -I build.py concept.md concept.html` after an edit; a board is a
+  `<!-- board ... -->` comment in the Markdown): Learn, Puzzles, Mini-games, home.
+- [icons/](icons/): six drawn for the brief, renamed from Estonian to English
+  (liikumine, löömine, mängud, tamm, kavalus, lõppmäng), used for the sections and tuned
+  where they need it.
+
+## Subtasks
+
+| # | Subtask | Status |
+| --- | --- | --- |
+| 01 | [The concept](01-concept.md) | done |
+| 02 | [The prototype](02-prototype.md) | todo |
+| 03 | [The code review](03-code-review.md) | todo, after 02 |
+| 04 | [The first mini-games](04-first-minigames.md) | todo, after 03 |
+| 05 | [Learn](05-learn.md) | todo, after 03 |
+| 06 | [Puzzles](06-puzzles.md) | todo, after 03 |
+| 07 | [The next mini-games](07-next-minigames.md) | todo, after 04 |
+
+04, 05 and 06 may run side by side once 03 has said where each touches the code. Each
+records its decisions in `docs/decisions/` and updates `docs/architecture/` as it lands
+(`AGENTS.md`).
+
+## Decisions (2026-12-05)
+
+The first round, one path replacing How to play and the course, with chapters, kinds of
+activity and mini-games as its steps, was rejected: one path everyone must take is wrong
+for an app that is for anyone, it threw away a tutorial that works, stars-and-rocks
+drills suit a four-year-old but not everyone, and the mini-games don't form a
+progression. Its prototype is in git history at 831a176f. Then, on that round and the
+concept:
+
+1. **Three things, not one path**: Learn (How to play and simple first exercises),
+   Puzzles (the more advanced practice, Today at its centre), and Mini-games (a door of
+   their own, not steps of a progression).
+2. **For anyone**, adults and children alike, not built around ages 4 to 6. Exercises for
+   the youngest are optional, never a path everyone must take.
+3. **How to play stays** as Learn's base, changed only where there is a reason.
+4. **Nothing for trainers or parents**: no pins, no links outside the app of any kind.
+   They open the set or game a child needs. Learn may link to a mini-game where one fits
+   naturally. Offering a mini-game from a player's weak spots is a later idea.
+5. **Mini-games use the board they need**, whatever draughts is chosen.
+6. **Mini-games against the computer only.** A friend on the same device is better served
+   by a real board; it may come if it fits the menus naturally and cheaply, for a trainer
+   playing the second side.
+7. **Both sides** of a mini-game whose sides differ are playable: each teaches something.
+8. **No voice** for now; a child who can't read plays with an adult beside them.
+9. **Hare and hounds is not a first game**: it is harder than the rest.
+10. **Learn after New game** on home, for good, lit while the player is learning.
+    Mini-games a door of their own from the first set.
+11. **Today open from the start**, nothing in Puzzles locked, as in other apps.
+12. **The rating** moves with every library puzzle's first try, wherever it is played.
+13. **The first set**: First to the crown, King's chase, Give-away, and Fewer men (one or
+    two rows each, as trainers start beginners). **The next set**, soon after: Hare and
+    hounds, Mini draughts on 6×6, Catch the king, Winning a won position.
+14. **The curriculum's baseline** is the KNDB line in all three draughts; the Ukrainian
+    programmes, read, sit beside it for the youngest on 8×8.
+15. **Order of work**: concept, prototype, a code review, then the build, each round in
+    a session or agent of its own.
+
+Open, for the prototype: Puzzles' More (another set after the day's) and Again (the ones
+missed), which the user doubts; where the puzzle rating shows; the names in English and
+Estonian.
+
+## Acceptance criteria
+
+- [x] The brief checked against its sources, and the 10×10 material found
+- [x] The concept, signed off by the user with their answers
+- [ ] The prototype, signed off by the user
+- [ ] The code review's way in, agreed with the user
+- [ ] The first set, Learn and Puzzles built and checked on the Mac and the tablet
+- [ ] The next set built
