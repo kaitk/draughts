@@ -680,9 +680,9 @@ fn tabs(g: gui::Gui&) {
     var picker = showing(shell::PICKER, home::NO_SETUP);
     at_rest(picker, g);
     let rows = drive::tiles(g);
-    drive::tap(picker, g, drive::tile(g, drive::LEARN_ROW), 2.0);
+    drive::tap(picker, g, drive::tile(g, drive::THEME_ROW), 2.0);
     drive::idle(picker, g, 2.1);
-    print("the puzzles' Learn row: theme ", picker.theme, ", tiles ", rows, " then ", drive::tiles(g));
+    print("the puzzles' first theme row (Captures): theme ", picker.theme, ", tiles ", rows, " then ", drive::tiles(g));
 }
 
 fn main() {

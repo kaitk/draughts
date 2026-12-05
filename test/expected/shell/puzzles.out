@@ -1,9 +1,10 @@
 loaded: true, 84 puzzles
 puzzles: picker library
-  tiles 11, locks 6, lit 1, stars won 0, out 0, marks 1 1 1 1 1
-captures tapped: picker library
-learn tapped: picker learn
-  tiles 13, locks 0, lit 1, stars won 0, out 36, levels 1 1 1
+  tiles 10, locks 0, lit 1, stars won 0, out 0, marks 0 1 1 1 1
+captures tapped: picker captures
+  tiles 12, locks 0, lit 1, stars won 0, out 30, Practice's play 2
+Rules in action's page: picker learn
+  tiles 13, locks 0, lit 1, stars won 0, out 36, levels 1 1 2
 the first puzzle: puzzle 1, W:W32,41:B6,28, playing, misses 0, stars 3, moves left 1
 b2 tapped: puzzle 1, W:W32,41:B6,28, playing, misses 1, stars 2, moves left 1, red ring on b2, ghost false
   try again true, animating at 3.5 s true, at 3.7 s false
@@ -38,8 +39,7 @@ puzzle 33: puzzle 33, B:W27,28,31,37,42,47:B1,8,13,16,17,21, playing, misses 0, 
 read back: 2 1 3; the older key 3, odd ones ignored: 0 0
 puzzles: picker captures
 back: picker library
-  tiles 11, locks 6, lit 1, stars won 0, out 0
-six of Learn solved: tiles 11, locks 1, lit 1, stars won 0, out 0
+  tiles 10, locks 0, lit 1, stars won 0, out 0
   17 took 11, the reply: puzzle 20, W:W6,47:B27, playing, misses 0, stars 3, moves left 1
 Learn's last solved: puzzle 20, B:WK1,47:B27, solved, misses 0, stars 3, moves left 1
 next: picker library

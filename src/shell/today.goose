@@ -27,11 +27,12 @@ fn today_of(sh: Shell&) -> settings::Today& { return sh.prefs.today[puzzles::loa
 
 // Today's puzzles ready for home and the library to show: a new day picked where the day
 // differs from the one kept, and the table read where the day, the set, or the player
-// changed. Only while home or the library shows, the day known, and Today open.
+// changed. Only while home or the library shows and the day is known. Today is open from
+// the start (docs/decisions/puzzles.md, 2026-12-05).
 fn sync_daily(sh: Shell&) {
     guard sh.screen == HOME || sh.screen == PICKER else { return; }
     let set = puzzles::loaded;
-    guard sh.day >= 0 && picker::today_open(sh.prefs) else { return; }
+    guard sh.day >= 0 else { return; }
     if today_of(sh).day != sh.day { new_day(sh); }
     let d .= sh.daily;
     guard d.set != set || d.day != today_of(sh).day || d.player != playing_id(sh) else { return; }
@@ -71,8 +72,7 @@ fn new_day(sh: Shell&) {
 }
 
 // A draughts' first puzzle rating: the best the player has in any draughts, a rating
-// there or else one from its course's stars against three a puzzle. Today opens in every
-// draughts once one draughts' Learn is solved (picker::today_open), so a player who
+// there or else one from its course's stars against three a puzzle, so a player who
 // learned elsewhere starts where they stand there, not at the floor of a course they
 // haven't played; the rating's large first steps move it quickly if that is too high.
 fn first_rating(p: settings::Settings&) -> i64 {
@@ -122,6 +122,7 @@ fn show_day(sh: Shell&) {
 fn play_daily(sh: Shell&, k: i64, now: f64 = 0.0) {
     guard k >= 0 && k < sh.daily.list.len else { return; }
     puzzle::open_daily(sh.puzzle, sh.daily.list[k], k);
+    sh.practice = -1;
     show_day(sh);
     sh.theme = -1;
     go_to(sh, PUZZLE, now);
@@ -138,8 +139,73 @@ fn play_library(sh: Shell&, id: i64, now: f64 = 0.0) {
     guard puzzles::entry_by_id(sh.library_text, puzzles::library, id, pz) else { return; }
     puzzle::open_daily(sh.puzzle, pz, puzzles::MAX_DAILY);
     sh.puzzle.day_n = 0;
+    sh.practice = -1;
     sh.theme = -1;
     go_to(sh, PUZZLE, now);
+}
+
+// The puzzle rating in the set shown, as the library's and a theme's head show it: the
+// one kept, or before any puzzle has moved it, the one it will start from.
+fn shown_rating(sh: Shell&) -> i64 {
+    let r = sh.prefs.puzzle_rating[puzzles::loaded];
+    return if r > 0 { r } else { first_rating(sh.prefs) };
+}
+
+// Opens a Practice puzzle of theme t at `now`, from its page through a transition, from
+// another at once: of the theme's library puzzles not had yet, one near the player's
+// rating (puzzles::pick, a day of one), marked had; its first try moves the rating. Once
+// the theme has none left, one had before but the one just played, which moves nothing.
+// False, changing nothing, where the library has none of the theme.
+fn play_practice(sh: Shell&, t: i64, now: f64 = 0.0) -> bool {
+    if sh.library != puzzles::loaded || sh.library_text.len == 0 { load_library(sh); }
+    let set = puzzles::loaded;
+    let p .= sh.prefs;
+    if p.puzzle_rating[set] == 0 { p.puzzle_rating[set] = first_rating(p); }
+    var one = puzzles::Day { list: [] };
+    puzzles::pick(puzzles::library, sh.day, playing_id(sh), p.puzzle_rating[set], rules::bit(t), p.seen[set], 1, one);
+    let fresh = one.list.len > 0;
+    if !fresh {
+        var last: u64[puzzles::SEEN_WORDS] = [0; puzzles::SEEN_WORDS];
+        if sh.practice == t && sh.puzzle.daily >= 0 && sh.puzzle.own.id >= 1 {
+            let id = sh.puzzle.own.id - 1;
+            last[id / 64] |= rules::bit(id % 64);
+        }
+        puzzles::pick(puzzles::library, sh.day, playing_id(sh), p.puzzle_rating[set], rules::bit(t), last, 1, one);
+    }
+    guard one.list.len > 0 else { return false; }
+    var pz = default<puzzles::Puzzle>();
+    guard puzzles::entry_by_id(sh.library_text, puzzles::library, one.list[0], pz) else { return false; }
+    if fresh { p.seen[set][one.list[0] / 64] |= rules::bit(one.list[0] % 64); }
+    sh.changed = true;
+    puzzle::open_daily(sh.puzzle, pz, puzzles::MAX_DAILY);
+    sh.puzzle.day_n = 0;
+    sh.practice = t;
+    sh.practice_rated = fresh;
+    sh.theme = t;
+    sh.puzzle_from = PICKER;
+    go_to(sh, PUZZLE, now);
+    return true;
+}
+
+// A Practice puzzle solved with `won` stars: its first try moves the puzzle rating.
+fn practice_solved(sh: Shell&, won: i64) {
+    guard sh.practice_rated else { return; }
+    sh.practice_rated = false;
+    rate_first_try(sh, sh.puzzle.own.id - 1, won);
+}
+
+// Library puzzle `id`'s first try, solved with `won` stars, moves the puzzle rating by
+// its difficulty, the record staying flawless while every first try has three stars.
+fn rate_first_try(sh: Shell&, id: i64, won: i64) {
+    let set = puzzles::loaded;
+    let p .= sh.prefs;
+    let i = puzzles::place_of(puzzles::library, id);
+    guard i >= 0 else { return; }
+    p.puzzle_rating[set] = puzzles::rated(p.puzzle_rating[set], p.puzzle_rated[set], puzzles::library.list[i].difficulty,
+                                          won, p.puzzle_flawless[set]);
+    p.puzzle_rated[set] += 1;
+    p.puzzle_flawless[set] = p.puzzle_flawless[set] && won == 3;
+    sh.changed = true;
 }
 
 // Today's puzzle at place k solved with `won` stars: the most kept, and its first solve
@@ -150,15 +216,7 @@ fn daily_solved(sh: Shell&, k: i64, won: i64) {
     let p .= sh.prefs;
     let t .= p.today[set];
     guard k >= 0 && k < t.picked.list.len else { return; }
-    if t.stars[k] == 0 {
-        let i = puzzles::place_of(puzzles::library, t.picked.list[k]);
-        if i >= 0 {
-            p.puzzle_rating[set] = puzzles::rated(p.puzzle_rating[set], p.puzzle_rated[set], puzzles::library.list[i].difficulty,
-                                                  won, p.puzzle_flawless[set]);
-            p.puzzle_rated[set] += 1;
-            p.puzzle_flawless[set] = p.puzzle_flawless[set] && won == 3;
-        }
-    }
+    if t.stars[k] == 0 { rate_first_try(sh, t.picked.list[k], won); }
     if won > t.stars[k] { t.stars[k] = won as u8; }
     sh.changed = true;
     show_day(sh);

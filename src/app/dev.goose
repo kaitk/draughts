@@ -120,12 +120,17 @@ fn setup(f: flags::Flags&, sh: shell::Shell&, prefs: settings::Settings) {
     // The puzzles are of the flags' draughts, loaded at launch, so home doesn't load the
     // player's set back on the way.
     let to_puzzles = sh.screen == shell::PICKER || sh.screen == shell::PUZZLE || f.go == shell::PICKER
-                     || f.go == shell::PUZZLE || f.puzzle >= 0 || f.library >= 1;
+                     || f.go == shell::PUZZLE || f.puzzle >= 0 || f.library >= 1 || f.page >= 0 || f.practice >= 0;
     if f.variant >= 0 && to_puzzles { sh.prefs.variant = f.variant; }
     if f.puzzle >= 0 && puzzles::find(puzzles::all, f.puzzle) >= 0 && f.go != shell::PUZZLE {
         shell::play_puzzle(sh, puzzles::find(puzzles::all, f.puzzle));
     }
     if f.library >= 1 { shell::play_library(sh, f.library - 1); }
+    if f.page >= 0 {
+        sh.screen = shell::PICKER;
+        sh.theme = f.page;
+    }
+    if f.practice >= 0 { shell::play_practice(sh, f.practice); }
 }
 
 // --puzzler: the player named `name` playing, made if there is none, their Learn solved

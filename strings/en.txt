@@ -155,8 +155,14 @@ theme.safe_move = Safe move
 puzzles.level1 = Easy
 puzzles.level2 = Harder
 puzzles.level3 = Hardest
-# "{}", the puzzles still to solve in Learn to open a theme.
-puzzles.locked = Solve {} more in Learn
+# A theme's Practice, beside its levels (under them in portrait): its title, its line,
+# and its tile, which plays the theme's library puzzles at the player's rating, one
+# after another.
+puzzles.practice = Practice
+puzzles.practice_line = At your level, one after another.
+puzzles.practice_play = Play
+# The puzzle rating beside the library's and a theme's title, after its number.
+puzzles.rating = rating
 # Where the 3D board goes while it gets ready.
 board.preparing = Setting up the board…
 

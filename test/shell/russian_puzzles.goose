@@ -48,8 +48,8 @@ fn icons(g: gui::Gui&, icon: i64) -> i64 {
     return n;
 }
 
-// The library as the last frame declared it: its tiles (back, a row per theme, how to
-// play), locks, and each theme's mark.
+// The library as the last frame declared it: its tiles (back, the switch, a row per theme
+// but Learn's, and Today's row), locks, and each theme's mark.
 fn library(g: gui::Gui&) -> u8[>..] {
     return str("tiles ", drive::tiles(g), ", locks ", icons(g, gui::LOCK), ", marks ", icons(g, gui::BOOK), " ",
                icons(g, gui::JUMPS), " ", icons(g, gui::CROWN), " ", icons(g, gui::TARGET), " ", icons(g, gui::KING));
@@ -89,8 +89,10 @@ fn main() {
     drive::idle(sh, g, 0.5);
     show(sh, "puzzles");
     print("  ", library(g));
-    drive::tap(sh, g, drive::tile(g, drive::LEARN_ROW), 0.6);   // learn
-    show(sh, "learn tapped");
+    // Rules in action's page, Learn's theme, which Learn opens, not the library.
+    sh.theme = puzzles::LEARN;
+    drive::idle(sh, g, 0.6);
+    show(sh, "Rules in action's page");
     print("  tiles ", drive::tiles(g));
 
     // Learn's ninth: h4 takes three, crowned on d8 on the way.
@@ -126,7 +128,8 @@ fn main() {
     show(sh, "puzzles");
     var themes = 0;
     for t in puzzles::THEMES { if puzzles::theme_count(puzzles::all, t) > 0 { themes++; } }
-    print("  back, a row per theme of the set, and how to play: ", drive::tiles(g) == themes + drive::LEARN_ROW + 1, ", king shots' mark ",
+    print("  back, the switch, a row per theme of the set but Learn's, and Today's: ", drive::tiles(g) == drive::THEME_ROW + themes - 1 + 1,
+          ", king shots' mark ",
           icons(g, gui::KING));
     print("  kept: ", kept(sh));
 }

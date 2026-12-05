@@ -1,8 +1,7 @@
 // The daily puzzles in the shell (shell/today.goose), headless, on a test
 // library of 200 one-move captures written as the generated file is, difficulties 300 to
-// 2290, Captures and Shots by turns. Today is locked until Learn is solved, all of it: the
-// library ends with its locked row, home notes the puzzles solved in the set. Once open,
-// a new day picks today's four at the player's rating, seeded from the course's stars,
+// 2290, Captures and Shots by turns. Today is open from the start, nothing solved: a new
+// day picks today's four at the player's rating, seeded from the course's stars,
 // from Captures alone while no Shots puzzle is solved, marks them had, and keeps them in
 // the player's file; the same day keeps them, home and the library shown again. A daily
 // puzzle opens from its tile in Today's row, and the rest of the row, its mark, words, and
@@ -15,10 +14,9 @@
 // The test library's ids run against its order, so a record by id is read through the
 // index. A player's file from before the library had ids, its puzzles kept by their
 // lines then, reads today's puzzles and those had as the same puzzles of the built-in
-// library, whose first puzzles' ids are those lines. Learn solved in any draughts opens
-// Today in all: Russian's alone opens International's, whose first rating is the best
-// the player has, Russian's course's or Russian's rating, whose 900 opens Shots to the
-// pick with no Shots puzzle solved. With Learn alone solved, a rating of 599 opens only
+// library, whose first puzzles' ids are those lines. With Russian's Learn solved,
+// International's first rating is the best the player has, Russian's course's or
+// Russian's rating, whose 900 opens Shots to the pick with no Shots puzzle solved. With Learn alone solved, a rating of 599 opens only
 // what the course has (Learn, and Captures always), 600 Crowning, Shots, and King shots
 // too, 800 Safe move as well. Three first solves of three stars keep the rating's step
 // at its first; a fourth of one star ends that and takes the step by count, and a
@@ -137,7 +135,7 @@ fn library_line(sh: shell::Shell&, g: gui::Gui&) -> u8[>..] {
         for r, k in tiles { if r == q.rect { lit = k; } }
     }
     return str(tiles.len, " tiles, lit ", lit, ", calendar ", icons(g, gui::TODAY), ", moon ", icons(g, gui::MOON), ", locks ",
-               icons(g, gui::LOCK), ", how to play's mark ", icons(g, gui::HOW));
+               icons(g, gui::LOCK));
 }
 
 // What home's Puzzles row shows of today: its dots, or the check.
@@ -500,28 +498,12 @@ fn main() {
     var sh = fresh(text);
     print("the library: ", puzzles::library.list.len, " puzzles");
     print("Today's tiles' ids ", picker::TODAY_IDS, " to ", picker::TODAY_IDS + puzzles::MAX_DAILY - 1, ", the picker's ", gui::PICKER_IDS,
-          " to ", gui::PICKER_IDS + gui::IDS_SPAN[5] - 1, ", How to play's ", picker::LEARN_ID);
+          " to ", gui::PICKER_IDS + gui::IDS_SPAN[5] - 1, ", Practice's ", picker::PRACTICE_ID);
 
-    // Locked: one Learn puzzle short of all.
-    let learn = puzzles::theme_count(puzzles::all, puzzles::LEARN);
-    var k = 0;
-    for p in puzzles::all.list {
-        guard p.theme == puzzles::LEARN && k < learn - 1 else { continue; }
-        sh.prefs.stars[SET][p.id] = 2;
-        k++;
-    }
-    home(sh, g, 0.0);
-    let solved, all = picker::solved_all(sh.prefs.stars[SET]);
-    print("Learn but one: open ", picker::today_open(sh.prefs), ", ", picker::today_more(sh.prefs.stars[SET]),
-          " more; home notes ", solved, " / ", all, ", ", home_line(g));
-    library(sh, g, 0.1);
-    print("  the library: ", library_line(sh, g), "; ", record(sh));
-
-    // Learn's last solved: Today opens, and the day is picked.
-    learn_all(sh);
+    // Open from the start: nothing solved, home picks the day.
     sh.changed = false;
     home(sh, g, 0.2);
-    print("all of Learn: open ", picker::today_open(sh.prefs), "; ", record(sh), "; to save ", sh.changed);
+    print("nothing solved: ", record(sh), "; to save ", sh.changed);
     print("  home: ", home_line(g));
     var written: u8[>..] = [];
     settings::write(sh.prefs, written);
@@ -608,6 +590,9 @@ fn main() {
     // Themes by the rating, and the step while the record is flawless.
     by_rating(text, g);
 
+    // A theme's Practice.
+    practice(text, g);
+
     // The layouts.
     layouts(text, g, 4);
     layouts(text, g, 8);
@@ -616,33 +601,70 @@ fn main() {
     homes(text, g);
 }
 
-// Russian's Learn solved, International's not touched, International's set shown: one
-// Learn puzzle short, Today stays shut; all of it, Today opens there too, and the day's
-// rating starts from Russian's course stars, the best the player has; a Russian rating
-// of 900 already, it starts from that.
+// Russian's Learn solved, International's not touched, International's set shown: the
+// day's rating starts from Russian's course stars, the best the player has; a Russian
+// rating of 900 already, it starts from that.
 fn elsewhere(text: const u8[:], g: gui::Gui&) {
     let c .= puzzles::course(rules::RUSSIAN);
-    var learn = 0;
-    for t in c.themes { if t == puzzles::LEARN { learn++; } }
     for rated in [0, 900] {
         var sh = fresh(text);
         sh.prefs.puzzle_rating[rules::RUSSIAN] = rated;
-        var k = 0;
-        for id, i in c.ids {
-            guard c.themes[i] == puzzles::LEARN else { continue; }
-            k++;
-            if k < learn || rated > 0 { sh.prefs.stars[rules::RUSSIAN][id] = 3; }
-        }
-        if rated == 0 {
-            home(sh, g, 0.0);
-            print("Russian's Learn but one, International shown: open ", picker::today_open(sh.prefs), ", today's ",
-                  sh.prefs.today[SET].picked.list.len);
-            for id, i in c.ids { if c.themes[i] == puzzles::LEARN { sh.prefs.stars[rules::RUSSIAN][id] = 3; } }
-        }
+        for id, i in c.ids { if c.themes[i] == puzzles::LEARN { sh.prefs.stars[rules::RUSSIAN][id] = 3; } }
         home(sh, g, 1.0);
-        print("Russian's Learn", if rated > 0 { ", rated 900" } else { "" }, ": open ", picker::today_open(sh.prefs), ", ", home_line(g),
-              "; ", record(sh));
+        print("Russian's Learn", if rated > 0 { ", rated 900" } else { "" }, ": ", home_line(g), "; ", record(sh));
     }
+}
+
+// The Practice puzzle playing: its theme, its difficulty and theme in the library, and
+// whether its first try is still to move the rating; then the record.
+fn practice_line(sh: shell::Shell&) -> u8[>..] {
+    let i = puzzles::place_of(puzzles::library, sh.puzzle.own.id - 1);
+    let e = puzzles::library.list[i];
+    return str("practice ", sh.practice, ", ", e.difficulty, if e.theme == puzzles::SHOTS { "s" } else { "c" }, ", to rate ",
+               sh.practice_rated, "; ", record(sh));
+}
+
+// Practice: Captures' row in the library opens its page, whose last tile is Practice's
+// play; it opens one of Captures' library puzzles near the player's rating, not had
+// before, marked had, with no dots. Its first solve moves the rating, and a solve again
+// after start over doesn't; next opens another, and back goes to Captures' page. With
+// every Captures puzzle had, play opens one had before but the one just played, which
+// moves nothing. King shots, which the test library hasn't, shows no Practice.
+fn practice(text: const u8[:], g: gui::Gui&) {
+    var sh = fresh(text);
+    library(sh, g, 0.0);
+    drive::tap(sh, g, drive::tile(g, drive::THEME_ROW), 0.1);
+    drive::idle(sh, g, 0.5);
+    print("Captures' row: theme ", sh.theme, ", Practice's marks ", icons(g, gui::NEXT));
+    drive::tap(sh, g, drive::tile(g, drive::tiles(g) - 1), 0.6);
+    drive::idle(sh, g, 1.6);
+    print("  play: ", playing(sh, g), "; ", practice_line(sh));
+    solve(sh, g, 1, 2.0);
+    print("  solved with a miss: won ", sh.puzzle.won, "; ", practice_line(sh));
+    drive::tap(sh, g, drive::tile(g, 2), 5.0);              // start over
+    solve(sh, g, 0, 5.5);
+    print("  again: won ", sh.puzzle.won, "; ", practice_line(sh));
+    let first = sh.puzzle.own.id;
+    next(sh, g, 8.0);
+    print("  next: ", playing(sh, g), ", another ", sh.puzzle.own.id != first, "; ", practice_line(sh));
+    solve(sh, g, 0, 9.0);
+    print("  solved: ", practice_line(sh));
+    drive::tap(sh, g, drive::tile(g, 0), 12.0);             // back
+    drive::idle(sh, g, 13.0);
+    print("  back: screen ", sh.screen == shell::PICKER, ", theme ", sh.theme);
+    for e in puzzles::library.list {
+        if e.theme == puzzles::CAPTURES { sh.prefs.seen[SET][e.id / 64] |= rules::bit(e.id % 64); }
+    }
+    let last = sh.puzzle.own.id;
+    print("every Captures puzzle had: play ", shell::play_practice(sh, puzzles::CAPTURES, 14.0), ", not the last ",
+          sh.puzzle.own.id != last, "; ", practice_line(sh));
+    drive::idle(sh, g, 15.0);
+    solve(sh, g, 0, 15.5);
+    print("  solved: ", practice_line(sh));
+    sh.screen = shell::PICKER;
+    sh.theme = puzzles::KING_SHOTS;
+    drive::idle(sh, g, 18.0);
+    print("King shots' page: Practice's marks ", icons(g, gui::NEXT), ", play ", shell::play_practice(sh, puzzles::KING_SHOTS, 18.1));
 }
 
 // The themes the day may pick with Learn alone solved, by the rating; then four first

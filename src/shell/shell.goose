@@ -171,7 +171,7 @@ struct Shell {
     to_view:   view3d::View = view3d::View {},
     puzzle:    puzzle::Play,                  // the puzzle playing, or last played
     // How to play, and the screen it was opened from, where its back goes:
-    // Learn, home (a new player's question), or the puzzles' library; the screen a
+    // Learn or home (a new player's question); the screen a
     // puzzle's back goes to, the puzzles to pick from or Learn (Rules in action); and the
     // First steps level playing, or last played.
     lesson:      tutorial::Lesson,
@@ -179,6 +179,10 @@ struct Shell {
     puzzle_from: i64 = PICKER,
     first:       first_steps::Run,
     theme:       i64 = -1,                    // the theme the picker shows, -1 its library
+    // The theme of the Practice puzzle playing, else -1; and whether its first try is still
+    // to move the puzzle rating (a puzzle not had before, not yet solved).
+    practice:       i64  = -1,
+    practice_rated: bool = false,
     // A transition: the screen it leaves, or -1, and when it began; and this frame, how
     // far it has gone, eased, 0..1, and where the screen left and the one come to put the
     // board. `setup_when_left` is home's column as home had it when left, a setup whose
@@ -393,6 +397,7 @@ fn open_settings(sh: Shell&, from: i64, now: f64) {
 // a transition, from another puzzle at once.
 fn play_puzzle(sh: Shell&, index: i64, now: f64 = 0.0) {
     puzzle::open(sh.puzzle, index);
+    sh.practice = -1;
     sh.theme = puzzles::all.list[index].theme;
     go_to(sh, PUZZLE, now);
 }
@@ -485,7 +490,7 @@ fn play(sh: Shell&, now: f64) {
 // solved half of Rules in action (the puzzles' Learn theme) in any draughts.
 fn past_basics(p: settings::Settings&) -> bool {
     for v in rules::VARIANT_COUNT { if p.learned[v] >= tutorial::count(v as u8) { return true; } }
-    return p.won || picker::themes_open(p);
+    return p.won || picker::rules_half_solved(p);
 }
 
 // What home's continue goes back to: the game and whose it is; none while the game is
@@ -878,9 +883,10 @@ fn puzzle_screen(sh: Shell&, g: gui::Gui&, area: float4, now: f64) -> bool {
     sh.out.layout = l.board;
     let ev, changed = puzzle::frame(pl, g, l, now, sh.out.ui_pieces);
     aimed(sh, l, pl.cam, now);
-    // Solved: the stars kept are the most it has won; one of today's moves the rating
-    // the first time.
-    if ev.solved && pl.daily >= 0 { daily_solved(sh, pl.daily, pl.won); }
+    // Solved: the stars kept are the most it has won; one of today's, or of a Practice,
+    // moves the rating the first time.
+    if ev.solved && sh.practice >= 0 { practice_solved(sh, pl.won); }
+    else if ev.solved && pl.daily >= 0 { daily_solved(sh, pl.daily, pl.won); }
     if ev.solved && pl.daily < 0 {
         let id = puzzle::current(pl).id;
         if pl.won > sh.prefs.stars[puzzles::loaded][id] {
@@ -889,13 +895,17 @@ fn puzzle_screen(sh: Shell&, g: gui::Gui&, area: float4, now: f64) -> bool {
         }
     }
     if ev.go == puzzle::PUZZLES {
-        if pl.daily >= 0 { sh.theme = -1; }
+        // Today's back to the library, a Practice's to its theme's page.
+        if pl.daily >= 0 && sh.practice < 0 { sh.theme = -1; }
         if sh.puzzle_from == LEARN { leave_rules(sh, now); } else { go_to(sh, PICKER, now); }
     }
     if ev.go == puzzle::SETTINGS {
         open_settings(sh, PUZZLE, now);
     }
-    if ev.go == puzzle::NEXT && pl.daily >= 0 {
+    if ev.go == puzzle::NEXT && sh.practice >= 0 {
+        // On through the theme's Practice, and back to its page once it has none.
+        if !play_practice(sh, sh.practice, now) { go_to(sh, PICKER, now); }
+    } else if ev.go == puzzle::NEXT && pl.daily >= 0 {
         // On through today's, and after the last back to the library.
         daily_next(sh, pl.daily, now);
     } else if ev.go == puzzle::NEXT {
@@ -924,8 +934,7 @@ fn in_tile(sh: Shell&, spot: float4, scale: f32) -> board::Layout {
 // frame both show them: `spot` the tile the board grows out of, `variant` the switch's.
 fn declare_picker(sh: Shell&, g: gui::Gui&, area: float4, spot: float4&, variant: i64&) -> i64, i64 {
     let pick, item = picker::frame(g, area, sh.prefs.stars[puzzles::loaded], sh.puzzle.index, sh.theme, spot, variant,
-                                   learned(sh), tutorial::count(sh.prefs.variant as u8), today_of(sh), sh.puzzle.daily,
-                                   picker::today_open(sh.prefs));
+                                   today_of(sh), sh.puzzle.daily, shown_rating(sh));
     return pick, item;
 }
 
@@ -935,7 +944,6 @@ fn picker_screen(sh: Shell&, g: gui::Gui&, area: float4, now: f64) -> bool {
     var spot = float4 { 0.0, 0.0, 0.0, 0.0 };
     var variant = sh.prefs.variant;
     let pick, item = declare_picker(sh, g, area, spot, variant);
-    if pick == picker::LEARN { open_how_to_play(sh, PICKER, now); }
     if pick == picker::SWITCHED {
         // The library's switch is settings' draughts: new games' too, saved as settings
         // saves it, and home's count over the set it shows. The next frame shows it.
@@ -950,10 +958,13 @@ fn picker_screen(sh: Shell&, g: gui::Gui&, area: float4, now: f64) -> bool {
     } else if pick == picker::TODAY {
         sh.puzzle_from = PICKER;
         play_daily(sh, item, now);
+    } else if pick == picker::PRACTICE {
+        play_practice(sh, item, now);
     }
     // No board at rest: it lies off the screen. Coming from a puzzle, or going to one,
     // it is the puzzle's, in its tile.
-    if sh.from == PUZZLE || pick == picker::PUZZLE || pick == picker::TODAY { sh.out.layout = in_tile(sh, spot, g.scale); }
+    let going = pick == picker::PUZZLE || pick == picker::TODAY || (pick == picker::PRACTICE && sh.screen == PUZZLE);
+    if sh.from == PUZZLE || going { sh.out.layout = in_tile(sh, spot, g.scale); }
     else { sh.out.layout = board::layout_at(-2.0 * area.z, 0.0, 0.5 * area.z, g.scale, sh.out.layout.n); }
     return pick != picker::NOTHING;
 }

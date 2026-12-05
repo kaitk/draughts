@@ -104,6 +104,7 @@ common ones:
 | `--variant`, `--clock 5+3`, `--computer white\|black`, `--level` | a new game of that kind |
 | `--screen NAME` | open a screen: `game`, `settings`, `setup`, `friend`, `computer`, `puzzles`, `results`, `tutorial` (`--step N`), `ask`, `replay` (`--ply N`, `--history FILE`, `--best on`) |
 | `--puzzle ID` | open a puzzle; its taps go to its board |
+| `--page THEME`, `--practice THEME` | open a theme's page (`captures`, `shots`, ...), or a Practice puzzle of it, marked had in the player's file |
 | `--go NAME`, `--hold 0.4` | switch screens through the transition on the second frame; hold it part of the way |
 | `--win 1.2` | hold a win's celebration at that time |
 | `--card refused\|offer\|give-up\|gave-up\|agreed` | the game's card in the middle from the second frame, or its end given up or agreed (a game against the computer that ends moves the player's rating) |

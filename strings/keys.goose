@@ -116,7 +116,10 @@ let KEYS = [
     "puzzles.level1",
     "puzzles.level2",
     "puzzles.level3",
-    "puzzles.locked",
+    "puzzles.practice",
+    "puzzles.practice_line",
+    "puzzles.practice_play",
+    "puzzles.rating",
     "board.preparing",
     "draw",
     "draw.repeat",
@@ -484,322 +487,328 @@ let THEME_SAFE_MOVE = 108;
 let PUZZLES_LEVEL1 = 109;
 let PUZZLES_LEVEL2 = 110;
 let PUZZLES_LEVEL3 = 111;
-// "{}", the puzzles still to solve in Learn to open a theme.
-let PUZZLES_LOCKED = 112;
+// A theme's Practice, beside its levels (under them in portrait): its title, its line,
+// and its tile, which plays the theme's library puzzles at the player's rating, one
+// after another.
+let PUZZLES_PRACTICE = 112;
+let PUZZLES_PRACTICE_LINE = 113;
+let PUZZLES_PRACTICE_PLAY = 114;
+// The puzzle rating beside the library's and a theme's title, after its number.
+let PUZZLES_RATING = 115;
 // Where the 3D board goes while it gets ready.
-let BOARD_PREPARING = 113;
+let BOARD_PREPARING = 116;
 // A drawn game's word, where "White wins" goes; then why, on the draw's card, with
 // "{}" each side's moves the count was of.
-let DRAW = 114;
-let DRAW_REPEAT = 115;
-let DRAW_KINGS = 116;
-let DRAW_BALANCE = 117;
-let DRAW_LONE = 118;
+let DRAW = 117;
+let DRAW_REPEAT = 118;
+let DRAW_KINGS = 119;
+let DRAW_BALANCE = 120;
+let DRAW_LONE = 121;
 // A draw the players agreed, on the draw's card under "Draw".
-let DRAW_AGREED = 119;
+let DRAW_AGREED = 122;
 // The draw tile beside start over while both sides have a king: against the computer,
 // an offer (a friend's game shows "draw" and ends the game at once).
-let GAME_OFFER_DRAW = 120;
+let GAME_OFFER_DRAW = 123;
 // The computer's refusal, a card in the middle: its title, and its line, "@" where the
 // computer's icon stands for "The computer" (put it where the language's grammar wants
 // the computer named).
-let REFUSED_TITLE = 121;
-let REFUSED_NOTE = 122;
+let REFUSED_TITLE = 124;
+let REFUSED_NOTE = 125;
 // The computer's own offer, a card in the middle, answered by "draw" or this.
-let OFFER_TITLE = 123;
-let OFFER_PLAY_ON = 124;
+let OFFER_TITLE = 126;
+let OFFER_PLAY_ON = 127;
 // Start over in a game against the computer from the child's fifth move: its card's
 // title, line, and two answers.
-let GIVE_UP_TITLE = 125;
-let GIVE_UP_NOTE = 126;
-let GIVE_UP_YES = 127;
-let GIVE_UP_NO = 128;
+let GIVE_UP_TITLE = 128;
+let GIVE_UP_NOTE = 129;
+let GIVE_UP_YES = 130;
+let GIVE_UP_NO = 131;
 // The win's card for the computer after the child gave up, under who won.
-let GAVE_UP_WHITE = 129;
-let GAVE_UP_BLACK = 130;
+let GAVE_UP_WHITE = 132;
+let GAVE_UP_BLACK = 133;
 // The countdown under whose turn: "{}" moves, more than one; the strong side must take
 // the lone king within "{}" of its moves; the position come twice, and under it a third
 // time draws; the short form between the clocks, over or before the moves left, and
 // before "2/3" for the position come twice.
-let COUNT_DRAW = 131;
-let COUNT_DRAW_ONE = 132;
-let COUNT_WHITE = 133;
-let COUNT_WHITE_ONE = 134;
-let COUNT_BLACK = 135;
-let COUNT_BLACK_ONE = 136;
-let COUNT_TWICE = 137;
-let COUNT_THIRD = 138;
-let COUNT_SHORT = 139;
-let COUNT_REPEATED = 140;
+let COUNT_DRAW = 134;
+let COUNT_DRAW_ONE = 135;
+let COUNT_WHITE = 136;
+let COUNT_WHITE_ONE = 137;
+let COUNT_BLACK = 138;
+let COUNT_BLACK_ONE = 139;
+let COUNT_TWICE = 140;
+let COUNT_THIRD = 141;
+let COUNT_SHORT = 142;
+let COUNT_REPEATED = 143;
 // The lookout's toggle (the threats past the player's sight), the hint's tile, and its
 // word once it has lit the piece to move.
-let GAME_LOOKOUT = 141;
-let GAME_HINT = 142;
-let GAME_WHERE_TO = 143;
+let GAME_LOOKOUT = 144;
+let GAME_HINT = 145;
+let GAME_WHERE_TO = 146;
 // The moves panel's row: hidden, the list, or the list with marks.
-let SETTINGS_MOVES = 144;
-let MOVES_HIDDEN = 145;
-let MOVES_LIST = 146;
-let MOVES_MARKS = 147;
+let SETTINGS_MOVES = 147;
+let MOVES_HIDDEN = 148;
+let MOVES_LIST = 149;
+let MOVES_MARKS = 150;
 // The results screen: its title, the rating's heading, the levels' results'
 // heading, a game against a friend in the list, and the list with no game yet.
-let RESULTS_TITLE = 148;
-let RESULTS_RATING = 149;
-let RESULTS_COMPUTER = 150;
-let RESULTS_FRIEND = 151;
-let RESULTS_NONE = 152;
+let RESULTS_TITLE = 151;
+let RESULTS_RATING = 152;
+let RESULTS_COMPUTER = 153;
+let RESULTS_FRIEND = 154;
+let RESULTS_NONE = 155;
 // A date as the language writes it: {d} the day, {dd} the day in two figures, {mm} the
 // month in two figures, {mon} its short name (month.*), {y} the year.
-let DATE_FORMAT = 153;
+let DATE_FORMAT = 156;
 // The months' short names from January: MONTH_JAN + month - 1.
-let MONTH_JAN = 154;
-let MONTH_FEB = 155;
-let MONTH_MAR = 156;
-let MONTH_APR = 157;
-let MONTH_MAY = 158;
-let MONTH_JUN = 159;
-let MONTH_JUL = 160;
-let MONTH_AUG = 161;
-let MONTH_SEP = 162;
-let MONTH_OCT = 163;
-let MONTH_NOV = 164;
-let MONTH_DEC = 165;
+let MONTH_JAN = 157;
+let MONTH_FEB = 158;
+let MONTH_MAR = 159;
+let MONTH_APR = 160;
+let MONTH_MAY = 161;
+let MONTH_JUN = 162;
+let MONTH_JUL = 163;
+let MONTH_AUG = 164;
+let MONTH_SEP = 165;
+let MONTH_OCT = 166;
+let MONTH_NOV = 167;
+let MONTH_DEC = 168;
 // The moves panel before the first move.
-let MOVES_NONE = 166;
+let MOVES_NONE = 169;
 // A friend's setup: the board turns to who plays, or stays, the same for both, each with
 // its note; and the row's name.
-let BOARD_TURNS = 167;
-let BOARD_TURNS_NOTE = 168;
-let BOARD_STAYS = 169;
-let BOARD_STAYS_NOTE = 170;
-let SETUP_BOARD = 171;
+let BOARD_TURNS = 170;
+let BOARD_TURNS_NOTE = 171;
+let BOARD_STAYS = 172;
+let BOARD_STAYS_NOTE = 173;
+let SETUP_BOARD = 174;
 // Settings' move list: what the chosen tile shows, under the row.
-let MOVES_HIDDEN_NOTE = 172;
-let MOVES_LIST_NOTE = 173;
-let MOVES_MARKS_NOTE = 174;
+let MOVES_HIDDEN_NOTE = 175;
+let MOVES_LIST_NOTE = 176;
+let MOVES_MARKS_NOTE = 177;
 // A mark's word (the list's legend), then its _tip line (the popover); in ai::judge's
 // order from ONLY.
-let MARK_ONLY = 175;
-let MARK_ONLY_TIP = 176;
-let MARK_BEST = 177;
-let MARK_BEST_TIP = 178;
-let MARK_GOOD = 179;
-let MARK_GOOD_TIP = 180;
-let MARK_INACCURACY = 181;
-let MARK_INACCURACY_TIP = 182;
-let MARK_MISTAKE = 183;
-let MARK_MISTAKE_TIP = 184;
-let MARK_BLUNDER = 185;
-let MARK_BLUNDER_TIP = 186;
+let MARK_ONLY = 178;
+let MARK_ONLY_TIP = 179;
+let MARK_BEST = 180;
+let MARK_BEST_TIP = 181;
+let MARK_GOOD = 182;
+let MARK_GOOD_TIP = 183;
+let MARK_INACCURACY = 184;
+let MARK_INACCURACY_TIP = 185;
+let MARK_MISTAKE = 186;
+let MARK_MISTAKE_TIP = 187;
+let MARK_BLUNDER = 188;
+let MARK_BLUNDER_TIP = 189;
 // A past game's replay: its title, the label on a game played from a replay's
 // move, which counts for nothing, the line over its list at the start, before the first
 // move, its button that plays on from the move shown, and why a game from it doesn't
 // count, in full.
-let REPLAY_TITLE = 187;
-let REPLAY_NO_COUNT = 188;
-let REPLAY_START = 189;
-let REPLAY_PLAY = 190;
-let REPLAY_NO_COUNT_WHY = 191;
+let REPLAY_TITLE = 190;
+let REPLAY_NO_COUNT = 191;
+let REPLAY_START = 192;
+let REPLAY_PLAY = 193;
+let REPLAY_NO_COUNT_WHY = 194;
 // A replay's line about the best move in place of the move shown: what was best,
 // followed by the move; that the move shown was the best; that it was forced, a capture or
 // an only move (white's then black's); and the end of the game.
-let REPLAY_BEST_WAS = 192;
-let REPLAY_WAS_BEST = 193;
-let REPLAY_TAKE_WHITE = 194;
-let REPLAY_TAKE_BLACK = 195;
-let REPLAY_ONE_WHITE = 196;
-let REPLAY_ONE_BLACK = 197;
-let REPLAY_ENDED = 198;
+let REPLAY_BEST_WAS = 195;
+let REPLAY_WAS_BEST = 196;
+let REPLAY_TAKE_WHITE = 197;
+let REPLAY_TAKE_BLACK = 198;
+let REPLAY_ONE_WHITE = 199;
+let REPLAY_ONE_BLACK = 200;
+let REPLAY_ENDED = 201;
 // A desktop's quit asks first (home::ask_quit): the question, and the button that keeps
 // the app open.
-let QUIT_ASK = 199;
-let QUIT_CANCEL = 200;
+let QUIT_ASK = 202;
+let QUIT_CANCEL = 203;
 // How to play: home's row, the library's, the tutorial's; a new player's
 // question, and its answers; "{} short steps", under show me; the end's card; the last
 // step's next; "{} / {} steps", the library's row; the end's way home; back a step, beside
 // next; the first step's
 // lines while the other side moves, and after.
-let HOW_TITLE = 201;
-let HOW_ASK = 202;
-let HOW_SHOW = 203;
-let HOW_KNOWN = 204;
-let HOW_STEPS = 205;
-let HOW_DONE = 206;
-let HOW_FINISH = 207;
-let HOW_STEP_COUNT = 208;
-let HOW_HOME = 209;
-let HOW_BACK = 210;
-let HOW_MOVE_REPLY = 211;
-let HOW_MOVE_AGAIN = 212;
+let HOW_TITLE = 204;
+let HOW_ASK = 205;
+let HOW_SHOW = 206;
+let HOW_KNOWN = 207;
+let HOW_STEPS = 208;
+let HOW_DONE = 209;
+let HOW_FINISH = 210;
+let HOW_STEP_COUNT = 211;
+let HOW_HOME = 212;
+let HOW_BACK = 213;
+let HOW_MOVE_REPLY = 214;
+let HOW_MOVE_AGAIN = 215;
 // The steps, three keys each from how.move (strings::HOW_STEP): the rule's name, its
 // line, and what is said once it is played; in the order tutorial::STEPS names them.
-let HOW_MOVE = 213;
-let HOW_MOVE_LINE = 214;
-let HOW_MOVE_WELL = 215;
-let HOW_JUMP = 216;
-let HOW_JUMP_LINE = 217;
-let HOW_JUMP_WELL = 218;
-let HOW_MUST = 219;
-let HOW_MUST_LINE = 220;
-let HOW_MUST_WELL = 221;
-let HOW_CHAIN = 222;
-let HOW_CHAIN_LINE = 223;
-let HOW_CHAIN_WELL = 224;
-let HOW_MOST = 225;
-let HOW_MOST_LINE = 226;
-let HOW_MOST_WELL = 227;
-let HOW_ANY = 228;
-let HOW_ANY_LINE = 229;
-let HOW_ANY_WELL = 230;
-let HOW_KING = 231;
-let HOW_KING_LINE = 232;
-let HOW_KING_WELL = 233;
-let HOW_FLY = 234;
-let HOW_FLY_LINE = 235;
-let HOW_FLY_WELL = 236;
-let HOW_AFAR = 237;
-let HOW_AFAR_LINE = 238;
-let HOW_AFAR_WELL = 239;
-let HOW_KING_CHAIN = 240;
-let HOW_KING_CHAIN_LINE = 241;
-let HOW_KING_CHAIN_WELL = 242;
-let HOW_WAY = 243;
-let HOW_WAY_LINE = 244;
-let HOW_WAY_WELL = 245;
-let HOW_WIN = 246;
-let HOW_WIN_LINE = 247;
-let HOW_WIN_WELL = 248;
+let HOW_MOVE = 216;
+let HOW_MOVE_LINE = 217;
+let HOW_MOVE_WELL = 218;
+let HOW_JUMP = 219;
+let HOW_JUMP_LINE = 220;
+let HOW_JUMP_WELL = 221;
+let HOW_MUST = 222;
+let HOW_MUST_LINE = 223;
+let HOW_MUST_WELL = 224;
+let HOW_CHAIN = 225;
+let HOW_CHAIN_LINE = 226;
+let HOW_CHAIN_WELL = 227;
+let HOW_MOST = 228;
+let HOW_MOST_LINE = 229;
+let HOW_MOST_WELL = 230;
+let HOW_ANY = 231;
+let HOW_ANY_LINE = 232;
+let HOW_ANY_WELL = 233;
+let HOW_KING = 234;
+let HOW_KING_LINE = 235;
+let HOW_KING_WELL = 236;
+let HOW_FLY = 237;
+let HOW_FLY_LINE = 238;
+let HOW_FLY_WELL = 239;
+let HOW_AFAR = 240;
+let HOW_AFAR_LINE = 241;
+let HOW_AFAR_WELL = 242;
+let HOW_KING_CHAIN = 243;
+let HOW_KING_CHAIN_LINE = 244;
+let HOW_KING_CHAIN_WELL = 245;
+let HOW_WAY = 246;
+let HOW_WAY_LINE = 247;
+let HOW_WAY_WELL = 248;
+let HOW_WIN = 249;
+let HOW_WIN_LINE = 250;
+let HOW_WIN_WELL = 251;
 // The daily puzzles: the library's Today row, its note, and settings' row.
-let DAILY_TODAY = 249;
-let DAILY_LEFT = 250;
-let DAILY_TOMORROW = 251;
-let SETTINGS_DAILY = 252;
+let DAILY_TODAY = 252;
+let DAILY_LEFT = 253;
+let DAILY_TOMORROW = 254;
+let SETTINGS_DAILY = 255;
 // Under a daily puzzle's goal: the day's first, and its last.
-let DAILY_WARMUP = 253;
-let DAILY_STRETCH = 254;
+let DAILY_WARMUP = 256;
+let DAILY_STRETCH = 257;
 // Home's Puzzles row once all of today's are solved, before its check where it fits.
-let DAILY_HOME_TOMORROW = 255;
+let DAILY_HOME_TOMORROW = 258;
 // Settings' Sound section, between Look and Game.
-let SETTINGS_SOUND = 256;
+let SETTINGS_SOUND = 259;
 // Its one row: the speaker's tile, which mutes and unmutes, and the slider.
-let SETTINGS_VOLUME = 257;
+let SETTINGS_VOLUME = 260;
 // The speaker's tile's name, for a screen reader: it turns the sound off and on.
-let SETTINGS_MUTE = 258;
+let SETTINGS_MUTE = 261;
 // Settings' About: its row at the foot, beside the privacy note, and the dialog it opens
 // over settings, of the build and what the app draws with. The values (versions, names,
 // "4× MSAA") stay as they are in every language.
-let ABOUT_ROW = 259;
-let ABOUT_COPY = 260;
-let ABOUT_COPIED = 261;
+let ABOUT_ROW = 262;
+let ABOUT_COPY = 263;
+let ABOUT_COPIED = 264;
 // The dialog's three groups.
-let ABOUT_BUILD = 262;
-let ABOUT_GRAPHICS = 263;
-let ABOUT_BOARD_3D = 264;
+let ABOUT_BUILD = 265;
+let ABOUT_GRAPHICS = 266;
+let ABOUT_BOARD_3D = 267;
 // The build's lines.
-let ABOUT_VERSION = 265;
-let ABOUT_COMMIT = 266;
-let ABOUT_SYSTEM = 267;
+let ABOUT_VERSION = 268;
+let ABOUT_COMMIT = 269;
+let ABOUT_SYSTEM = 270;
 // The graphics' lines: the renderer (gfx or ngfx), its graphics API, the GPU's name, and
 // the display's refresh rate.
-let ABOUT_RENDERER = 268;
-let ABOUT_DRIVER = 269;
-let ABOUT_GPU = 270;
-let ABOUT_DISPLAY = 271;
+let ABOUT_RENDERER = 271;
+let ABOUT_DRIVER = 272;
+let ABOUT_GPU = 273;
+let ABOUT_DISPLAY = 274;
 // The 3D board's lines: its antialiasing, its shadow's filter as "{} taps", and the side
 // of its baked surfaces in pixels.
-let ABOUT_ANTIALIASING = 272;
-let ABOUT_SHADOWS = 273;
-let ABOUT_TAPS = 274;
-let ABOUT_SURFACES = 275;
+let ABOUT_ANTIALIASING = 275;
+let ABOUT_SHADOWS = 276;
+let ABOUT_TAPS = 277;
+let ABOUT_SURFACES = 278;
 // The system's battery saver, on or off; and under it, on Android, that it keeps the
 // display at 60 Hz.
-let ABOUT_SAVER = 276;
-let ABOUT_ON = 277;
-let ABOUT_OFF = 278;
-let ABOUT_CAPPED = 279;
+let ABOUT_SAVER = 279;
+let ABOUT_ON = 280;
+let ABOUT_OFF = 281;
+let ABOUT_CAPPED = 282;
 // Under the antialiasing when the app lowered it from 4× MSAA for a slow device.
-let ABOUT_LOWERED = 280;
+let ABOUT_LOWERED = 283;
 // Under the 3D board's group while the board is flat.
-let ABOUT_NOT_IN_USE = 281;
+let ABOUT_NOT_IN_USE = 284;
 // Home's Mini-games row (home::menu), and the mini-games' list's title (minis.goose).
-let HOME_MINIGAMES = 282;
+let HOME_MINIGAMES = 285;
 // Each mini-game's name, its idea in a line on the list, and its goal over its choices
 // (game::MINI), in the order race, chase, give-away, fewer men; minis.goose steps through
 // them by offset (MINI_RACE + 3 * game).
-let MINI_RACE = 283;
-let MINI_RACE_IDEA = 284;
-let MINI_RACE_GOAL = 285;
-let MINI_CHASE = 286;
-let MINI_CHASE_IDEA = 287;
-let MINI_CHASE_GOAL = 288;
-let MINI_GIVEAWAY = 289;
-let MINI_GIVEAWAY_IDEA = 290;
-let MINI_GIVEAWAY_GOAL = 291;
-let MINI_FEWER = 292;
-let MINI_FEWER_IDEA = 293;
-let MINI_FEWER_GOAL = 294;
+let MINI_RACE = 286;
+let MINI_RACE_IDEA = 287;
+let MINI_RACE_GOAL = 288;
+let MINI_CHASE = 289;
+let MINI_CHASE_IDEA = 290;
+let MINI_CHASE_GOAL = 291;
+let MINI_GIVEAWAY = 292;
+let MINI_GIVEAWAY_IDEA = 293;
+let MINI_GIVEAWAY_GOAL = 294;
+let MINI_FEWER = 295;
+let MINI_FEWER_IDEA = 296;
+let MINI_FEWER_GOAL = 297;
 // The list's best where there is no win kept: none played yet, or none won.
-let MINI_NOT_PLAYED = 295;
-let MINI_NOT_WON = 296;
+let MINI_NOT_PLAYED = 298;
+let MINI_NOT_WON = 299;
 // King's chase's best on the list, each side's men of four; and on its sides' tiles.
-let MINI_OF_FOUR = 297;
-let MINI_BEST = 298;
+let MINI_OF_FOUR = 300;
+let MINI_BEST = 301;
 // The choice before a game (home's setup): King's chase's side, the king or the men.
-let MINI_PLAY_AS = 299;
-let MINI_THE_KING = 300;
-let MINI_THE_MEN = 301;
+let MINI_PLAY_AS = 302;
+let MINI_THE_KING = 303;
+let MINI_THE_MEN = 304;
 // Fewer men's rows of men, each tile's count.
-let MINI_ROWS = 302;
-let MINI_ONE_ROW = 303;
-let MINI_ROWS_COUNT = 304;
+let MINI_ROWS = 305;
+let MINI_ONE_ROW = 306;
+let MINI_ROWS_COUNT = 307;
 // King's chase's score in the game's panel: men home, men taken.
-let MINI_SCORE = 305;
+let MINI_SCORE = 308;
 // The end's card against the computer: who won, or King's chase's score from the
 // player's side; and under it the best kept, "{}" a level as pick.easy.., or men of four.
-let MINI_WON = 306;
-let MINI_LOST = 307;
-let MINI_MEN_HOME = 308;
-let MINI_KING_TOOK = 309;
-let MINI_BEATEN = 310;
-let MINI_FIRST_BEAT = 311;
-let MINI_BEST_SCORE = 312;
-let MINI_NEW_SCORE = 313;
+let MINI_WON = 309;
+let MINI_LOST = 310;
+let MINI_MEN_HOME = 311;
+let MINI_KING_TOOK = 312;
+let MINI_BEATEN = 313;
+let MINI_FIRST_BEAT = 314;
+let MINI_BEST_SCORE = 315;
+let MINI_NEW_SCORE = 316;
 // King's chase's end: the other side next.
-let MINI_PLAY_KING = 314;
-let MINI_PLAY_MEN = 315;
+let MINI_PLAY_KING = 317;
+let MINI_PLAY_MEN = 318;
 // Learn (learn.goose): home's door, lit while the player is learning, and its page's
 // title; its rows' lines, Rules in action (the puzzles' Learn theme) its second row, and
 // First steps' heading with its line.
-let LEARN_TITLE = 316;
-let LEARN_HOW_LINE = 317;
-let LEARN_RULES = 318;
-let LEARN_RULES_LINE = 319;
-let LEARN_FIRST = 320;
-let LEARN_FIRST_LINE = 321;
+let LEARN_TITLE = 319;
+let LEARN_HOW_LINE = 320;
+let LEARN_RULES = 321;
+let LEARN_RULES_LINE = 322;
+let LEARN_FIRST = 323;
+let LEARN_FIRST_LINE = 324;
 // First steps' sets (first_steps.goose), in the order walk, king walk, take them all,
 // read by offset (STEPS_WALK + 5 * set): the name, its line on Learn, the goal, the line
 // under it in the level, and what a level done says.
-let STEPS_WALK = 322;
-let STEPS_WALK_IDEA = 323;
-let STEPS_WALK_GOAL = 324;
-let STEPS_WALK_LINE = 325;
-let STEPS_WALK_WELL = 326;
-let STEPS_KING = 327;
-let STEPS_KING_IDEA = 328;
-let STEPS_KING_GOAL = 329;
-let STEPS_KING_LINE = 330;
-let STEPS_KING_WELL = 331;
-let STEPS_TAKE = 332;
-let STEPS_TAKE_IDEA = 333;
-let STEPS_TAKE_GOAL = 334;
-let STEPS_TAKE_LINE = 335;
-let STEPS_TAKE_WELL = 336;
+let STEPS_WALK = 325;
+let STEPS_WALK_IDEA = 326;
+let STEPS_WALK_GOAL = 327;
+let STEPS_WALK_LINE = 328;
+let STEPS_WALK_WELL = 329;
+let STEPS_KING = 330;
+let STEPS_KING_IDEA = 331;
+let STEPS_KING_GOAL = 332;
+let STEPS_KING_LINE = 333;
+let STEPS_KING_WELL = 334;
+let STEPS_TAKE = 335;
+let STEPS_TAKE_IDEA = 336;
+let STEPS_TAKE_GOAL = 337;
+let STEPS_TAKE_LINE = 338;
+let STEPS_TAKE_WELL = 339;
 // A move from which the goal can no longer be met, while it slides back.
-let STEPS_NO_STAR = 337;
-let STEPS_NO_TAKE = 338;
+let STEPS_NO_STAR = 340;
+let STEPS_NO_TAKE = 341;
 // A set's last level done: the mini-game that teaches the same, "{}" its name.
-let STEPS_PLAY = 339;
+let STEPS_PLAY = 342;
 // How to play's end card: the lines under its ways on, Rules in action and Fewer men.
-let HOW_RULES_NOTE = 340;
-let HOW_FEWER_NOTE = 341;
-let COUNT = 342;
+let HOW_RULES_NOTE = 343;
+let HOW_FEWER_NOTE = 344;
+let COUNT = 345;

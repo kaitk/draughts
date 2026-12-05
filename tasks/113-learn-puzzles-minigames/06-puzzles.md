@@ -1,6 +1,7 @@
 # 06: Puzzles
 
-Status: todo, after 03
+Status: in-progress (2026-12-05: built and checked on Windows with both renderers; the Mac
+and the tablet to check)
 
 Puzzles as [concept.md](concept.md) gives it and the prototype settled: Today open from
 the start, every theme open, each theme's course levels and a rated Practice at the
@@ -20,9 +21,32 @@ on the puzzle screen as Today does (`puzzle.goose`, `today.goose`), picked by th
 
 ## Acceptance criteria
 
-- [ ] Today's gate removed, the themes open, Practice working per theme
-- [ ] Today's set as now, with no More after it
-- [ ] The rating beside the Puzzles title, on the library and a theme's page
+- [x] Today's gate removed, the themes open, Practice working per theme
+- [x] Today's set as now, with no More after it
+- [x] The rating beside the Puzzles title, on the library and a theme's page
 - [ ] Checked on the Mac and the tablet
-- [ ] `docs/decisions/puzzles.md` (the gate, the moon, the course) and
+- [x] `docs/decisions/puzzles.md` (the gate, the moon, the course) and
       `docs/architecture/puzzles.md` updated
+
+## As built (2026-12-05)
+
+- `picker.goose`: no gate or locks; the library is back, the title, the rating
+  (`picker::rating_pill`), the switch, Today's row, and a row per theme but Learn's
+  (Rules in action, opened from Learn; How to play's row and tile are gone too). A
+  theme's page has the rating in its head and, where the set's library has puzzles of the
+  theme (`picker::has_practice`; Russian's and Brazilian's: Captures, Crowning, Shots),
+  Practice: a column at the right in landscape, a row at the foot in portrait.
+- `today.goose`: `play_practice` picks with `puzzles::pick` as a day of one puzzle in the
+  theme, marks it had, and opens it on the puzzle screen (`daily = MAX_DAILY`, no dots);
+  `practice_solved` and `daily_solved` share `rate_first_try`; `shown_rating` is the
+  rating or, before any, `first_rating`. Next plays on, back goes to the theme's page.
+  With the theme all had, Play repeats one had, unrated.
+- Home's Puzzles row always shows today's dots (no solved count before Today).
+- Dev flags: `--page THEME`, `--practice THEME` (`puzzles::THEME_NAMES`).
+- Tests: `test/shell/today.goose` (open from the start; Practice: pick, rating moved once,
+  next, back, all had, a theme with no library puzzles), the layout tests with Practice's
+  tile on every page size (`picker`, `sizes`).
+- Endgame isn't built: new themes belong to task 097's refill.
+- Checked headless on Windows with gfx and ngfx at 1280 × 800 and 800 × 1280: the
+  library, Captures' page with Practice, and a Practice puzzle. No Android device was
+  attached, and the Mac wasn't to hand.

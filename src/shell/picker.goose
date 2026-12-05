@@ -1,8 +1,10 @@
 // The puzzles to pick from (rendering.md, "Controls", Puzzle picker;
 // docs/architecture/puzzles.md, "The screen"): the library, a glass row per theme under
-// back, the title, and the draughts switch, with How to play's and Today's rows; and a
-// theme's page, its levels each a row of the puzzles' tiles. The other themes open once
-// half of Learn is solved, Today once all of it is. No board shows behind it.
+// back, the title, the puzzle rating, and the draughts switch, over Today's row and a row
+// per theme; and a theme's page, its levels each a row of the puzzles' tiles, and its
+// Practice beside them (under them in portrait) where the library has puzzles of the
+// theme. Nothing is locked. Learn's theme, Rules in action, is opened from Learn, not
+// here. No board shows behind it.
 namespace picker;
 import std;
 import vec;
@@ -12,24 +14,25 @@ import strings from "../../strings";
 import puzzles from "../puzzles";
 
 // What the screen asks for: the shared asks (gui::ASK_NOTHING..) and its own, on from
-// gui::ASK_OWN; frame returns which puzzle beside PUZZLE and TODAY.
+// gui::ASK_OWN; frame returns which puzzle beside PUZZLE and TODAY, the theme beside
+// PRACTICE.
 let NOTHING = gui::ASK_NOTHING;
 let BACK = gui::ASK_BACK;   // home
 let SHOWN = gui::ASK_SHOWN; // a theme's page opened or left: drawn again
 let SWITCHED = gui::ASK_OWN; // other draughts chosen on the library's switch
-let LEARN = gui::ASK_OWN + 1; // how to play, the library's first row
+let PRACTICE = gui::ASK_OWN + 1; // a theme's Practice played, by the theme
 let PUZZLE = gui::ASK_OWN + 2; // a puzzle tapped, by its index in puzzles::all
 let TODAY = gui::ASK_OWN + 3; // one of today's puzzles tapped, by its place in them
 
 // The widget ids, from gui::PICKER_IDS, each on from the one before by as many as it
 // takes, so no two meet; test/gui/ids keeps IDS_END inside the picker's range.
 let BACK_ID = gui::PICKER_IDS;
-let LEARN_ID = BACK_ID + 1;         // How to play, a row or a tile
-let THEME_IDS = LEARN_ID + 1;       // the themes' rows, one a theme
+let THEME_IDS = BACK_ID + 1;        // the themes' rows, one a theme
 let SWITCH_IDS = THEME_IDS + puzzles::THEMES; // the draughts switch's tiles (settings::DRAUGHTS)
 let TODAY_IDS = SWITCH_IDS + 3;     // today's tiles
 let TODAY_ID = TODAY_IDS + puzzles::MAX_DAILY; // Today's row's head, its mark and words (today_row)
-let LIBRARY_LIST = TODAY_ID + 1;    // the scrolling lists (gui::scroll_begin): the library,
+let PRACTICE_ID = TODAY_ID + 1;     // a theme's Practice's play
+let LIBRARY_LIST = PRACTICE_ID + 1; // the scrolling lists (gui::scroll_begin): the library,
 let PAGE_LIST = LIBRARY_LIST + 1;   // and a theme's page, plus the theme
 let PUZZLE_IDS = PAGE_LIST + puzzles::THEMES; // a puzzle's tile, by its index in puzzles::all
 let IDS_END = PUZZLE_IDS + puzzles::MAX_PUZZLES;
@@ -51,32 +54,9 @@ fn solved(stars: const u8[:], theme: i64) -> i64 {
     return n;
 }
 
-// How many more of Learn's puzzles open the other themes, 0 once they are open.
-fn to_open(stars: const u8[:]) -> i64 {
-    let half = (puzzles::theme_count(puzzles::all, puzzles::LEARN) + 1) / 2;
-    return max(0, half - solved(stars, puzzles::LEARN));
-}
-
-// Whether a theme is open: Learn always, the others once half of Learn is solved.
-fn open(stars: const u8[:], theme: i64) -> bool { theme == puzzles::LEARN || to_open(stars) == 0 }
-
-// How many of the set's Learn puzzles are still to solve before Today opens: all of
-// Learn, the rules a daily puzzle may use.
-fn today_more(stars: const u8[:]) -> i64 { puzzles::theme_count(puzzles::all, puzzles::LEARN) - solved(stars, puzzles::LEARN) }
-
-// Whether Today is open, in every draughts: all of Learn solved in any one draughts'
-// course (docs/decisions/puzzles.md, 2026-11-14).
-fn today_open(s: settings::Settings&) -> bool {
-    for set in puzzles::SETS {
-        let k, n = learn_solved(s.stars[set], set);
-        if n > 0 && k == n { return true; }
-    }
-    return false;
-}
-
-// Whether the other themes are open in any draughts: half of its course's Learn solved,
-// as to_open counts in the set loaded.
-fn themes_open(s: settings::Settings&) -> bool {
+// Whether half of Rules in action (the course's Learn theme) is solved in any draughts:
+// one of the ways a player is past the basics (shell::past_basics).
+fn rules_half_solved(s: settings::Settings&) -> bool {
     for set in puzzles::SETS {
         let k, n = learn_solved(s.stars[set], set);
         if n > 0 && k >= (n + 1) / 2 { return true; }
@@ -97,12 +77,11 @@ fn learn_solved(stars: const u8[:], set: i64) -> i64, i64 {
     return k, n;
 }
 
-// The puzzles of the set solved, any stars, and how many it has: home's note before Today
-// opens.
-fn solved_all(stars: const u8[:]) -> i64, i64 {
-    var n = 0;
-    for p in puzzles::all.list { if stars[p.id] > 0 { n++; } }
-    return n, puzzles::all.list.len;
+// Whether a theme has a Practice: the library has puzzles of it (Russian's and
+// Brazilian's hold only Captures, Crowning, and Shots).
+fn has_practice(theme: i64) -> bool {
+    for e in puzzles::library.list { if e.theme == theme { return true; } }
+    return false;
 }
 
 // The level of today's puzzle k of n, its bars: the warm-up 1, the middle ones 2, the
@@ -172,25 +151,68 @@ fn level_nth(theme: i64, level: i64, k: i64) -> i64 {
 
 fn line_h(g: gui::Gui&, face: i64) -> f32 { g.faces[face].ascent - g.faces[face].descent }
 
-// Declares the screen in `area`, the screen's safe area, with the stars won so far:
-// the library while `theme` is -1, else that theme's page. Sets `spot` to the tile of the
-// puzzle tapped, or else of puzzle `at` (an index in puzzles::all, or -1 for none), which
-// a puzzle's board grows out of and shrinks back into. Returns BACK, SHOWN (having set
+// Declares the screen in `area`, the screen's safe area, with the stars won so far and
+// the player's puzzle `rating` beside the title: the library while `theme` is -1, else
+// that theme's page. Sets `spot` to the tile of the puzzle tapped, or else of puzzle `at`
+// (an index in puzzles::all, or -1 for none: on a page, its Practice's play), which a
+// puzzle's board grows out of and shrinks back into. Returns BACK, SHOWN (having set
 // `theme`), SWITCHED (having set `variant`, the player's draughts, from the library's
-// switch), LEARN, PUZZLE with the index in puzzles::all of the puzzle tapped, or NOTHING,
-// and the puzzle (-1 for none).
+// switch), PUZZLE with the index in puzzles::all of the puzzle tapped, PRACTICE with the
+// theme, or NOTHING, and the puzzle (-1 for none).
 //
 // With `today`, the player's daily puzzles in the set, and `today_at` the one
 // playing (its place in them, or -1), whose tile the board grows out of: a tap on one
 // returns TODAY and its place.
 fn frame(g: gui::Gui&, area: float4, stars: const u8[:], at: i64, theme: i64&, spot: float4&, variant: i64&,
-         learned: i64, steps: i64, today: settings::Today&, today_at: i64, opened: bool) -> i64, i64 {
+         today: settings::Today&, today_at: i64, rating: i64) -> i64, i64 {
     if theme < 0 {
-        let pick, item = library(g, area, stars, at, theme, spot, variant, learned, steps, today, today_at, opened);
+        let pick, item = library(g, area, stars, at, theme, spot, variant, today, today_at, rating);
         return pick, item;
     }
-    let pick, item = page(g, area, stars, at, theme, spot);
+    let pick, item = page(g, area, stars, at, theme, spot, rating);
     return pick, item;
+}
+
+// The puzzle rating as the library's and a theme's head show it
+// (prototypes/puzzles-practice.html): the results' bars in the glow, the number, and
+// with `worded` the word "rating" after it, on glass RATING_PAD dp in from its sides.
+let RATING_ICON = 26.0;
+let RATING_GAP = 10.0;
+let RATING_PAD = 18.0;
+let RATING_H = 64.0;        // dp tall at most, centered down the head's row
+fn rating_w(g: gui::Gui&, rating: i64, worded: bool) -> f32 {
+    let u = g.scale;
+    var n: u8[..16] = [];
+    format(n, rating);
+    var w = (2.0 * RATING_PAD + RATING_ICON + RATING_GAP) * u + gui::text_width(g, gui::HEADING, n[..]);
+    if worded { w += 8.0 * u + gui::text_width(g, gui::SMALL, strings::get(strings::PUZZLES_RATING)); }
+    return w;
+}
+fn rating_pill(g: gui::Gui&, r: float4, rating: i64, worded: bool) {
+    let u = g.scale;
+    gui::glass(g, r, 22.0);
+    var n: u8[..16] = [];
+    format(n, rating);
+    let word = strings::get(strings::PUZZLES_RATING);
+    let nw = gui::text_width(g, gui::HEADING, n[..]);
+    var w = (RATING_ICON + RATING_GAP) * u + nw;
+    if worded { w += 8.0 * u + gui::text_width(g, gui::SMALL, word); }
+    // Narrower than that (under back, beside a phone's levels), the number alone.
+    let bars = w <= r.z - 16.0 * u;
+    if !bars { w = nw; }
+    var c = gui::center(r, w, r.w);
+    if bars {
+        let s = RATING_ICON * u;
+        gui::glyph_icon(g, gui::center(gui::cut_left(c, s), s, s), gui::LEVEL + 2, gui::ON, 0.0, 1.0);
+        gui::cut_left(c, RATING_GAP * u);
+    }
+    gui::text(g, gui::HEADING, gui::cut_left(c, nw), n[..], 1.0, 0.0, gui::LEFT);
+    guard worded else { return; }
+    gui::cut_left(c, 8.0 * u);
+    // The word on the number's baseline.
+    let base = c.y + 0.5 * (c.w - line_h(g, gui::HEADING)) + g.faces[gui::HEADING].ascent;
+    let sr = float4 { c.x, base - g.faces[gui::SMALL].ascent, c.z, line_h(g, gui::SMALL) };
+    gui::text(g, gui::SMALL, sr, word, 0.66, 0.0, gui::LEFT);
 }
 
 // Back (gui::back) in r: the arrow and "Back" on a glass tile, side by side or, `stacked`,
@@ -203,20 +225,13 @@ fn back(g: gui::Gui&, r: float4, stacked: bool = false) -> bool {
 fn back_w(g: gui::Gui&) -> f32 { gui::back_width(g, strings::get(strings::NAV_BACK)) }
 
 // A theme's mark, a disc `size` dp across centered in r: its icon on the glow color at
-// 20%, or plain at 6% with a lock badge while the theme is shut.
-fn mark(g: gui::Gui&, r: float4, theme: i64, size: f32, opened: bool) {
-    let u = g.scale;
-    let m = size * u;
+// 20%.
+fn mark(g: gui::Gui&, r: float4, theme: i64, size: f32) {
+    let m = size * g.scale;
     let disc = gui::center(r, m, m);
-    if opened { gui::glow_fill(g, disc, 0.2, 0.5 * m); }
-    else { gui::rounded_rect(g, disc, float4 { 1.0, 1.0, 1.0, 0.06 }, 0.5 * m); }
+    gui::glow_fill(g, disc, 0.2, 0.5 * m);
     let s = 0.57 * m;
-    gui::glyph_icon(g, gui::center(disc, s, s), MARKS[theme], gui::PLAIN, 0.0, if opened { 1.0 } else { 0.45 });
-    guard !opened else { return; }
-    let b = 30.0 * u;
-    let badge = float4 { disc.x + disc.z + 4.0 * u - b, disc.y + disc.w + 4.0 * u - b, b, b };
-    gui::rounded_rect(g, badge, float4 { 1.0, 1.0, 1.0, 0.25 }, 0.5 * b);
-    gui::glyph_icon(g, gui::center(badge, 18.0 * u, 18.0 * u), gui::LOCK, gui::PLAIN, 0.0, 1.0);
+    gui::glyph_icon(g, gui::center(disc, s, s), MARKS[theme], gui::PLAIN, 0.0, 1.0);
 }
 
 // "n / total" of a theme, into out.
@@ -225,12 +240,10 @@ fn count_of(stars: const u8[:], theme: i64, out: u8[..64]&) {
 }
 
 // A theme's row in the library: its mark, name, puzzles solved ("n / total", a check once
-// all are), and a bar of them, or for a shut theme how many more Learn wants. Puzzles,
-// not stars: a count of stars sends a child back over solved puzzles for the last ones.
-// True when tapped while open.
+// all are), and a bar of them. Puzzles, not stars: a count of stars sends a child back
+// over solved puzzles for the last ones. True when tapped.
 fn theme_row(g: gui::Gui&, r: float4, theme: i64, stars: const u8[:], phone: bool) -> bool {
     let u = g.scale;
-    let opened = open(stars, theme);
     // A glass card as a level's on a theme's page, lit only while pressed: a plain tile
     // (white at 10%) barely shows over the sharp photograph.
     gui::glass(g, r, 22.0);
@@ -239,81 +252,33 @@ fn theme_row(g: gui::Gui&, r: float4, theme: i64, stars: const u8[:], phone: boo
     gui::cut_left(c, (if phone { 12.0 } else { 20.0 }) * u);
     gui::cut_right(c, (if phone { 18.0 } else { 26.0 }) * u);
     let size: f32 = min(if phone { 64.0 } else { 88.0 }, r.w / u - 24.0);    // a row given up height keeps 12 dp round it
-    mark(g, gui::cut_left(c, size * u), theme, size, opened);
+    mark(g, gui::cut_left(c, size * u), theme, size);
     gui::cut_left(c, (if phone { 18.0 } else { 22.0 }) * u);
     let name_h = line_h(g, gui::LABEL);
-    let under = if opened { 8.0 * u } else { line_h(g, gui::SMALL) };
-    let tall = name_h + 10.0 * u + under;
+    let tall = name_h + 10.0 * u + 8.0 * u;
     var b = float4 { c.x, c.y + 0.5 * (c.w - tall), c.z, tall };
     var top = gui::cut_top(b, name_h);
     gui::cut_top(b, 10.0 * u);
     let name = strings::get(NAMES[theme]);
-    if opened {
-        // The puzzles solved of those there are, a check before them once all are, and the
-        // bar under the name as far as they go, as How to play's row.
-        let won = solved(stars, theme);
-        let all = puzzles::theme_count(puzzles::all, theme);
-        var n: u8[..64] = [];
-        strings::fill_in(n, strings::PUZZLES_STARS, [won, all]);
-        let w = gui::text_width(g, gui::BODY, n[..]);
-        gui::text(g, gui::BODY, gui::cut_right(top, w), n[..], 0.66, 0.0, gui::RIGHT);
-        if won >= all && all > 0 {
-            gui::cut_right(top, 6.0 * u);
-            let k = 22.0 * u;
-            gui::glyph_icon(g, gui::center(gui::cut_right(top, k), k, k), gui::CHECK, gui::ON, 0.0, 1.0);
-        }
-        gui::cut_right(top, gui::PAD * u);
-        let bar = gui::cut_top(b, 8.0 * u);
-        gui::rounded_rect(g, bar, float4 { 1.0, 1.0, 1.0, 0.14 }, 4.0 * u);
-        let k = (won as f32) / max(1, all);
-        if k > 0.0 { gui::glow_fill(g, float4 { bar.x, bar.y, bar.z * k, bar.w }, 1.0, 4.0 * u); }
-    } else {
-        var more: u8[..64] = [];
-        strings::fill_in(more, strings::PUZZLES_LOCKED, [to_open(stars)]);
-        gui::text(g, gui::face_that_fits(g, gui::SMALL, more[..], b.z), b, more[..], 0.66, 0.0, gui::LEFT);
-    }
-    gui::text(g, gui::face_that_fits(g, gui::LABEL, name, top.z), top, name, if opened { 1.0 } else { 0.66 }, 0.0,
-              gui::LEFT);
-    return tapped && opened;
-}
-
-// How to play's row in the library: its mark (the finger on a disc of the glow at 40%), its
-// name, the steps played ("✓ n / total steps"), and a bar of them. True when tapped.
-fn learn_row(g: gui::Gui&, r: float4, learned: i64, steps: i64, phone: bool) -> bool {
-    let u = g.scale;
-    gui::glass(g, r, 22.0);
-    let tapped = gui::tile(g, LEARN_ID, r, gui::NO_ICON, gui::ROW, 22.0);
-    var c = r;
-    gui::cut_left(c, (if phone { 12.0 } else { 20.0 }) * u);
-    gui::cut_right(c, (if phone { 18.0 } else { 26.0 }) * u);
-    let m = min(if phone { 56.0 } else { 72.0 }, r.w / u - 16.0) * u;
-    let disc = gui::center(gui::cut_left(c, m), m, m);
-    gui::glow_fill(g, disc, 0.4, 0.5 * m);
-    let s = 0.57 * m;
-    gui::glyph_icon(g, gui::center(disc, s, s), gui::HOW, gui::PLAIN, 0.0, 1.0);
-    gui::cut_left(c, (if phone { 18.0 } else { 22.0 }) * u);
-    let name_h = line_h(g, gui::LABEL);
-    let tall = name_h + 18.0 * u;
-    var b = float4 { c.x, c.y + 0.5 * (c.w - tall), c.z, tall };
-    var top = gui::cut_top(b, name_h);
-    gui::cut_top(b, 10.0 * u);
+    // The puzzles solved of those there are, a check before them once all are, and the bar
+    // under the name as far as they go.
+    let won = solved(stars, theme);
+    let all = puzzles::theme_count(puzzles::all, theme);
     var n: u8[..64] = [];
-    let done = clamp(learned, 0, steps);
-    strings::fill_in(n, strings::HOW_STEP_COUNT, [done, steps]);
+    strings::fill_in(n, strings::PUZZLES_STARS, [won, all]);
     let w = gui::text_width(g, gui::BODY, n[..]);
     gui::text(g, gui::BODY, gui::cut_right(top, w), n[..], 0.66, 0.0, gui::RIGHT);
-    if done >= steps && steps > 0 {
+    if won >= all && all > 0 {
         gui::cut_right(top, 6.0 * u);
         let k = 22.0 * u;
         gui::glyph_icon(g, gui::center(gui::cut_right(top, k), k, k), gui::CHECK, gui::ON, 0.0, 1.0);
     }
     gui::cut_right(top, gui::PAD * u);
-    let name = strings::get(strings::HOW_TITLE);
-    gui::text(g, gui::face_that_fits(g, gui::LABEL, name, top.z), top, name, 1.0, 0.0, gui::LEFT);
     let bar = gui::cut_top(b, 8.0 * u);
     gui::rounded_rect(g, bar, float4 { 1.0, 1.0, 1.0, 0.14 }, 4.0 * u);
-    let k = (done as f32) / max(1, steps);
+    let k = (won as f32) / max(1, all);
     if k > 0.0 { gui::glow_fill(g, float4 { bar.x, bar.y, bar.z * k, bar.w }, 1.0, 4.0 * u); }
+    gui::text(g, gui::face_that_fits(g, gui::LABEL, name, top.z), top, name, 1.0, 0.0, gui::LEFT);
     return tapped;
 }
 
@@ -375,8 +340,8 @@ fn title(g: gui::Gui&, r: float4) {
 // How wide the title wants to be.
 fn title_width(g: gui::Gui&) -> f32 { gui::text_width(g, gui::LABEL, strings::get(strings::HOME_PUZZLES)) }
 
-// Today's row: its padding, its mark, and its gap after the mark, as How to
-// play's row; its tiles a tap square each, TODAY_GAP apart at least, and under the head
+// Today's row: its padding, its mark, its gap after the mark, and its head's height
+// (today_dp); its tiles a tap square each, TODAY_GAP apart at least, and under the head
 // where they don't fit beside it, TODAY_FOOT dp above the row's foot.
 let TODAY_GAP = 10.0;
 let TODAY_FOOT = 16.0;
@@ -386,7 +351,7 @@ fn row_pads(phone: bool) -> f32, f32 {
 }
 fn mark_dp(phone: bool) -> f32 { if phone { 56.0 } else { 72.0 } }
 fn mark_gap(phone: bool) -> f32 { if phone { 18.0 } else { 22.0 } }
-fn learn_dp(phone: bool) -> f32 { if phone { gui::tap_size() } else { 104.0 } }
+fn today_dp(phone: bool) -> f32 { if phone { gui::tap_size() } else { 104.0 } }
 
 // How wide Today's words want to be: its name, or the longest note.
 fn today_words(g: gui::Gui&) -> f32 {
@@ -416,35 +381,34 @@ fn today_lines(w: f32, n: i64, phone: bool, u: f32) -> i64, i64 {
     return (n + lines - 1) / lines, lines;
 }
 
-// How tall Today's row is, w pixels wide, with n puzzles: as How to play's with the tiles
+// How tall Today's row is, w pixels wide, with n puzzles: today_dp with the tiles
 // beside its head, else the head and the tiles' lines under it.
 fn today_h(g: gui::Gui&, w: f32, n: i64, phone: bool) -> f32 {
     let u = g.scale;
-    let head = learn_dp(phone) * u;
+    let head = today_dp(phone) * u;
     if today_beside(g, w, n, phone) { return max(head, (gui::tap_size() + 2.0 * 8.0) * u); }
     let per, lines = today_lines(w, n, phone, u);
     return head + lines * gui::tap_size() * u + (lines - 1) * TODAY_GAP * u + TODAY_FOOT * u;
 }
 
 // Today's mark, a disc `m` pixels across centered in r: the calendar on the glow at 40%,
-// the moon once all are solved; shut, plain at 6% with the lock.
-fn today_mark(g: gui::Gui&, r: float4, m: f32, icon: i64, opened: bool) {
+// the moon once all are solved.
+fn today_mark(g: gui::Gui&, r: float4, m: f32, icon: i64) {
     let disc = gui::center(r, m, m);
-    if opened { gui::glow_fill(g, disc, 0.4, 0.5 * m); }
-    else { gui::rounded_rect(g, disc, float4 { 1.0, 1.0, 1.0, 0.06 }, 0.5 * m); }
+    gui::glow_fill(g, disc, 0.4, 0.5 * m);
     let s = 0.57 * m;
-    gui::glyph_icon(g, gui::center(disc, s, s), icon, gui::PLAIN, 0.0, if opened { 1.0 } else { 0.45 });
+    gui::glyph_icon(g, gui::center(disc, s, s), icon, gui::PLAIN, 0.0, 1.0);
 }
 
-// A name over a note in c, centered down it, the name dim with `dim`.
-fn name_note(g: gui::Gui&, c: float4, name: const u8[:], note: const u8[:], dim: bool) {
+// A name over a note in c, centered down it.
+fn name_note(g: gui::Gui&, c: float4, name: const u8[:], note: const u8[:]) {
     let u = g.scale;
     let name_h = line_h(g, gui::LABEL);
     let note_h = line_h(g, gui::SMALL);
     var b = gui::center(c, c.z, name_h + 6.0 * u + note_h);
     let top = gui::cut_top(b, name_h);
     gui::cut_top(b, 6.0 * u);
-    gui::text(g, gui::face_that_fits(g, gui::LABEL, name, top.z), top, name, if dim { 0.66 } else { 1.0 }, 0.0, gui::LEFT);
+    gui::text(g, gui::face_that_fits(g, gui::LABEL, name, top.z), top, name, 1.0, 0.0, gui::LEFT);
     gui::text(g, gui::face_that_fits(g, gui::SMALL, note, b.z), b, note, 0.66, 0.0, gui::LEFT);
 }
 
@@ -480,7 +444,7 @@ fn today_row(g: gui::Gui&, r: float4, t: settings::Today&, at: i64, spot: float4
     gui::cut_left(c, pl * u);
     gui::cut_right(c, pr * u);
     let beside = today_beside(g, r.z, n, phone);
-    var head = if beside { c } else { gui::cut_top(c, learn_dp(phone) * u) };
+    var head = if beside { c } else { gui::cut_top(c, today_dp(phone) * u) };
     let m = mark_dp(phone) * u;
     let mark_at = gui::cut_left(head, m);
     gui::cut_left(head, mark_gap(phone) * u);
@@ -490,11 +454,11 @@ fn today_row(g: gui::Gui&, r: float4, t: settings::Today&, at: i64, spot: float4
     // The row's tile, the whole row: the puzzles' tiles, declared after it, take the
     // presses and the hover over them (gui::press_widget, the last under the pointer).
     let opened = gui::tile(g, TODAY_ID, r, gui::NO_ICON, gui::ROW, 22.0);
-    today_mark(g, mark_at, m, if done >= n { gui::MOON } else { gui::TODAY }, true);
+    today_mark(g, mark_at, m, if done >= n { gui::MOON } else { gui::TODAY });
     var note: u8[..64] = [];
     if done >= n { note.append(strings::get(strings::DAILY_TOMORROW)); }
     else { strings::fill_in(note, strings::DAILY_LEFT, [n - done]); }
-    name_note(g, head, strings::get(strings::DAILY_TODAY), note[..], false);
+    name_note(g, head, strings::get(strings::DAILY_TODAY), note[..]);
     // The tiles in lines as even as they go, each line spread across the row under the head
     // (TODAY_GAP apart at least, 40 dp at most), or beside it at its right.
     var per = n;
@@ -520,38 +484,13 @@ fn today_row(g: gui::Gui&, r: float4, t: settings::Today&, at: i64, spot: float4
     return pick;
 }
 
-// Today's row while it is shut: its mark with the lock, its name, and how many more of
-// Learn's puzzles open it.
-fn today_locked(g: gui::Gui&, r: float4, stars: const u8[:], phone: bool) {
-    let u = g.scale;
-    gui::glass(g, r, 22.0);
-    var c = r;
-    let pl, pr = row_pads(phone);
-    gui::cut_left(c, pl * u);
-    gui::cut_right(c, pr * u);
-    let m = mark_dp(phone) * u;
-    today_mark(g, gui::cut_left(c, m), m, gui::LOCK, false);
-    gui::cut_left(c, mark_gap(phone) * u);
-    var more: u8[..64] = [];
-    strings::fill_in(more, strings::PUZZLES_LOCKED, [today_more(stars)]);
-    name_note(g, c, strings::get(strings::DAILY_TODAY), more[..], true);
-}
-
-// How to play as a tile beside the title (once Today heads the list in
-// landscape): its mark on glass, a tap square. True when tapped.
-fn learn_tile(g: gui::Gui&, r: float4) -> bool {
-    gui::glass(g, r, 22.0);
-    return gui::tile(g, LEARN_ID, r, gui::HOW, gui::ROW, 22.0);
-}
-
-// The library: back, the title, the draughts switch, and a row per theme the set has.
-// In landscape the switch stands at the title row's right where the two fit, else (in
-// portrait, a small window) in a row of its own under the title. A tap on the switch
-// sets `variant` and returns SWITCHED, the list back at its top. Over the themes How to
-// play's row, or Today's once it is open (frame), and under them Today's locked row, or
-// in portrait How to play's once Today is open.
+// The library: back, the title, the puzzle rating after it, the draughts switch, and
+// Today's row over a row per theme the set has. In landscape the switch stands at the
+// title row's right where the two fit, else (in portrait, a small window) in a row of its
+// own under the title, and the rating at the title row's right. A tap on the switch sets
+// `variant` and returns SWITCHED, the list back at its top.
 fn library(g: gui::Gui&, area: float4, stars: const u8[:], at: i64, theme: i64&, spot: float4&,
-           variant: i64&, learned: i64, steps: i64, today: settings::Today&, today_at: i64, opened: bool) -> i64, i64 {
+           variant: i64&, today: settings::Today&, today_at: i64, rating: i64) -> i64, i64 {
     let u = g.scale;
     let landscape = area.z >= area.w;
     let phone = gui::phone(area, u);
@@ -560,43 +499,40 @@ fn library(g: gui::Gui&, area: float4, stars: const u8[:], at: i64, theme: i64&,
     var item = -1;
     let gap = gui::PAD * u;
     let n_today = today.picked.list.len;
-    // How to play beside the title once Today heads the list, in landscape.
-    let how_tile = opened && landscape;
-    let how_w = if how_tile { (16.0 + gui::tap_size()) * u } else { 0.0 };
     let sw_w = switch_width(g);
     let sw_h = switch_row_h() * u;
     let rim = SWITCH_PAD * u;
+    // The rating's word only in a landscape not a phone's, as the prototype has it.
+    let worded = landscape && !phone;
+    let rating_room = 16.0 * u + rating_w(g, rating, worded);
     // The head row tops the rows, as wide as they are and lined up with them
-    // (rendering.md, "The way back"): back at its left, the title
-    // HEAD_GAP after it, How to play's tile after the title, and the switch at the row's
-    // right, its glass's rim above and below the row. Where they don't fit, back gives up
-    // its word for a tap's square; where even that doesn't, the switch takes a row of its
-    // own under the head, as wide as the rows. Guessed here against the rows' width in
-    // portrait (one column) and the page's in landscape, where the head's height only
-    // matters on a phone, whose rows take the page's width; settled once it is known.
-    let rest = HEAD_GAP * u + title_width(g) + how_w + 24.0 * u + sw_w;
+    // (rendering.md, "The way back"): back at its left, the title HEAD_GAP after it, the
+    // rating after the title, and the switch at the row's right, its glass's rim above
+    // and below the row. Where they don't fit, back gives up its word for a tap's square;
+    // where even that doesn't, the switch takes a row of its own under the head, as wide
+    // as the rows. Guessed here against the rows' width in portrait (one column) and the
+    // page's in landscape, where the head's height only matters on a phone, whose rows
+    // take the page's width; settled once it is known.
+    let rest = HEAD_GAP * u + title_width(g) + rating_room + 24.0 * u + sw_w;
     let guess_w = if landscape { page.z } else { min(page.z, COLUMN * u) };
     var beside = gui::tap_size() * u + rest <= guess_w;
     var head = if beside { gui::tap_size() * u + gap } else { gui::tap_size() * u + gap + sw_h + gap };
     // A variant's set may leave a theme out (Russian's has no king shots): its row too.
+    // Learn's theme, Rules in action, is Learn's.
     var rows = 0;
-    for t in puzzles::THEMES { if puzzles::theme_count(puzzles::all, t) > 0 { rows++; } }
+    for t in puzzles::THEMES { if t != puzzles::LEARN && puzzles::theme_count(puzzles::all, t) > 0 { rows++; } }
     // In portrait the rows give up height to fit the page under the switch's row (a
     // foldable, a 9:16 phone), down to the gui::tap_size() a tap wants; where even that
     // doesn't fit, they keep their height and scroll.
     var row_h = (if phone { 96.0 } else { 124.0 }) * u;
-    // How to play's row over them, across the columns, or Today's once it is open, which
-    // is as tall as its tiles want at the width of one column, or of the two where there
-    // are two; and under them Today's locked row, or How to play's in portrait once Today
-    // is open.
-    let learn_h = learn_dp(phone) * u;
+    // Today's row over them, across the columns, as tall as its tiles want at the width
+    // of one column, or of the two where there are two.
     let one_w = min(page.z, COLUMN * u);
-    var first_h = if opened { today_h(g, one_w, n_today, phone) } else { learn_h };
+    var first_h = today_h(g, one_w, n_today, phone);
     var first = first_h + gap;
-    let end = if !opened || !landscape { gap + learn_h } else { 0.0 };
-    let fit = floor((page.w - head - first - end - (rows - 1) * gap) / rows);
+    let fit = floor((page.w - head - first - (rows - 1) * gap) / rows);
     if !landscape && fit >= gui::tap_size() * u { row_h = min(row_h, fit); }
-    let one = first + rows * row_h + (rows - 1) * gap + end;
+    let one = first + rows * row_h + (rows - 1) * gap;
     // Two columns in landscape where two fit the width (a tablet, a wide window) or one
     // doesn't fit the height (a phone); one in portrait, scrolling where it must.
     let wide = page.z >= 2.0 * NARROWEST * u + gap;
@@ -605,33 +541,29 @@ fn library(g: gui::Gui&, area: float4, stars: const u8[:], at: i64, theme: i64&,
     // The rows start under the head and center across the page.
     let col_w = min((page.z - (cols - 1) * gap) / cols, COLUMN * u);
     let w = cols * col_w + (cols - 1) * gap;
-    if opened {
-        first_h = today_h(g, w, n_today, phone);
-        first = first_h + gap;
-    }
+    first_h = today_h(g, w, n_today, phone);
+    first = first_h + gap;
     let y = page.y;
     let x = page.x + floor(0.5 * (page.z - w) + 0.5);
-    let worded = back_w(g) + rest <= w;
-    beside = worded || gui::tap_size() * u + rest <= w;
+    let back_worded = back_w(g) + rest <= w;
+    beside = back_worded || gui::tap_size() * u + rest <= w;
     head = if beside { gui::tap_size() * u + gap } else { gui::tap_size() * u + gap + sw_h + gap };
     // The switch at the row's right, ending with the rows.
-    let named = worded || !beside;
+    let named = back_worded || !beside;
     let tapped, trail, top = gui::head(g, BACK_ID, float4 { x, y, w, gui::tap_size() * u }, strings::get(strings::NAV_BACK),
                                        if named { back_w(g) } else { gui::tap_size() * u }, if named { gui::MIDDLE } else { gui::ARROW_ONLY },
                                        HEAD_GAP * u, if beside { sw_w } else { 0.0 }, if beside { 24.0 * u } else { 0.0 });
     if tapped { pick = BACK; }
     let sw = if beside { float4 { trail.x, trail.y - rim, sw_w, sw_h } }
              else { float4 { x, y + gui::tap_size() * u + gap, w, sw_h } };
-    if how_tile {
-        // How to play's tile after the title, as far along as the title's words.
-        let tw = min(title_width(g), top.z - how_w);
-        let tile = float4 { top.x + tw + 16.0 * u, top.y + floor(0.5 * (top.w - gui::tap_size() * u) + 0.5), gui::tap_size() * u,
-                            gui::tap_size() * u };
-        title(g, float4 { top.x, top.y, tw, top.w });
-        if learn_tile(g, tile) { pick = LEARN; }
-    } else {
-        title(g, top);
-    }
+    // The rating after the title's words, or at the row's right where the switch went
+    // under it; the title gives up room to it.
+    let rw = rating_room - 16.0 * u;
+    let tw = min(title_width(g), top.z - rating_room);
+    let rx = if beside { top.x + tw + 16.0 * u } else { top.x + top.z - rw };
+    let rh = min(RATING_H * u, top.w);
+    rating_pill(g, float4 { rx, top.y + floor(0.5 * (top.w - rh) + 0.5), rw, rh }, rating, worded);
+    title(g, float4 { top.x, top.y, max(0.0, rx - 16.0 * u - top.x), top.w });
     if switch(g, sw, variant) {
         gui::scroll_set(g, LIBRARY_LIST, 0.0);
         pick = SWITCHED;
@@ -640,10 +572,10 @@ fn library(g: gui::Gui&, area: float4, stars: const u8[:], at: i64, theme: i64&,
     // under the title row, shown down to the screen's foot.
     let list_top = y + head;
     let view = float4 { area.x, list_top, area.z, g.insets.w + area.y + area.w - list_top };
-    let off = gui::scroll_begin(g, LIBRARY_LIST, view, first + per * row_h + (per - 1) * gap + end + gui::PAD_WIDE * u);
+    let off = gui::scroll_begin(g, LIBRARY_LIST, view, first + per * row_h + (per - 1) * gap + gui::PAD_WIDE * u);
     var k = 0;
     for t in puzzles::THEMES {
-        guard puzzles::theme_count(puzzles::all, t) > 0 else { continue; }
+        guard t != puzzles::LEARN && puzzles::theme_count(puzzles::all, t) > 0 else { continue; }
         let r = float4 { x + (k / per) * (col_w + gap), list_top - off + first + (k % per) * (row_h + gap), col_w, row_h };
         k++;
         if at >= 0 && puzzles::all.list[at].theme == t { spot = float4 { r.x, r.y, r.w, r.w }; }
@@ -652,19 +584,11 @@ fn library(g: gui::Gui&, area: float4, stars: const u8[:], at: i64, theme: i64&,
             pick = SHOWN;
         }
     }
-    // The rows over and under them, declared after them so the themes' tiles keep their
-    // order: How to play, or Today, heading the list; Today shut, or How to play, ending it.
-    let end_row = float4 { x, list_top - off + first + per * row_h + (per - 1) * gap + gap, w, learn_h };
-    if opened {
-        let tapped = today_row(g, float4 { x, list_top - off, w, first_h }, today, today_at, spot, phone);
-        if tapped >= 0 {
-            pick = TODAY;
-            item = tapped;
-        }
-        if !landscape && learn_row(g, end_row, learned, steps, phone) { pick = LEARN; }
-    } else {
-        if learn_row(g, float4 { x, list_top - off, w, learn_h }, learned, steps, phone) { pick = LEARN; }
-        today_locked(g, end_row, stars, phone);
+    // Today heading the list, declared after the themes so their tiles keep their order.
+    let tapped_today = today_row(g, float4 { x, list_top - off, w, first_h }, today, today_at, spot, phone);
+    if tapped_today >= 0 {
+        pick = TODAY;
+        item = tapped_today;
     }
     gui::scroll_end(g);
     return pick, item;
@@ -724,13 +648,95 @@ fn tightest(t: i64, w: f32, short: bool, phone: bool, u: f32) -> f32 {
     return lv - between;
 }
 
-// A theme's page: back, the theme's head (its mark, name, and count), and its levels,
-// each its label (the level's mark and name) beside its tiles, or over them where four
-// tiles don't fit beside it. Where that leaves the page taller than the screen (a phone
-// with its insets), in landscape the mark and count stand under back in place of the
-// head, and in portrait each level's label is its mark alone beside its tiles, spaced as
-// on a phone in landscape.
-fn page(g: gui::Gui&, area: float4, stars: const u8[:], at: i64, theme: i64&, spot: float4&) -> i64, i64 {
+// A theme's Practice (prototypes/puzzles-practice.html): on glass its title, its line,
+// and its play, which plays the theme's library puzzles at the player's rating one after
+// another. In landscape a column PRACTICE_W wide, the play under the words and a disc
+// over them where the page isn't short; in portrait a row under the levels, the words at
+// its left and the play PRACTICE_PLAY_W wide at its right.
+let PRACTICE_W = 300.0;
+let PRACTICE_W_SHORT = 260.0;
+let PRACTICE_PLAY_W = 170.0;
+let PRACTICE_DISC = 72.0;
+
+// How far in from its sides Practice keeps its words, across and down.
+fn practice_pads(landscape: bool, short: bool) -> f32, f32 {
+    if !landscape { return 20.0, 18.0; }
+    if short { return 16.0, 16.0; }
+    return 24.0, 24.0;
+}
+
+// Its line's face: the body's in a landscape not short, else the small one.
+fn practice_face(landscape: bool, short: bool) -> i64 { if landscape && !short { gui::BODY } else { gui::SMALL } }
+
+// How tall Practice is w pixels wide.
+fn practice_h(g: gui::Gui&, w: f32, landscape: bool, short: bool) -> f32 {
+    let u = g.scale;
+    let px, py = practice_pads(landscape, short);
+    let face = practice_face(landscape, short);
+    let line = strings::get(strings::PUZZLES_PRACTICE_LINE);
+    if !landscape {
+        let words_w = w - 2.0 * px * u - (16.0 + PRACTICE_PLAY_W) * u;
+        let words = line_h(g, gui::LABEL) + 6.0 * u
+                    + gui::wrapped(g, face, float4 { 0.0, 0.0, words_w, 0.0 }, line, 1.0, gui::LEFT, 1.25, false);
+        return max(gui::tap_size() * u, words) + 2.0 * py * u;
+    }
+    var h = 2.0 * py * u + line_h(g, gui::LABEL) + 8.0 * u;
+    h += gui::wrapped(g, face, float4 { 0.0, 0.0, w - 2.0 * px * u, 0.0 }, line, 1.0, gui::LEFT, 1.25, false);
+    h += (if short { 16.0 + gui::tap_size() } else { 22.0 + 104.0 }) * u;
+    if !short { h += (PRACTICE_DISC + 14.0) * u; }
+    return h;
+}
+
+// Practice in r: true when its play is tapped; `play` set to where the play is.
+fn practice(g: gui::Gui&, r: float4, landscape: bool, short: bool, play: float4&) -> bool {
+    let u = g.scale;
+    gui::glass(g, r, 28.0);
+    let px, py = practice_pads(landscape, short);
+    let face = practice_face(landscape, short);
+    var c = r;
+    gui::cut_left(c, px * u);
+    gui::cut_right(c, px * u);
+    gui::cut_top(c, py * u);
+    gui::cut_bottom(c, py * u);
+    let name = strings::get(strings::PUZZLES_PRACTICE);
+    let line = strings::get(strings::PUZZLES_PRACTICE_LINE);
+    if landscape {
+        if !short {
+            let m = PRACTICE_DISC * u;
+            let disc = gui::cut_top(c, m);
+            let d = float4 { disc.x, disc.y, m, m };
+            gui::glow_fill(g, d, 0.2, 0.5 * m);
+            let s = 0.5 * m;
+            gui::glyph_icon(g, gui::center(d, s, s), gui::NEXT, gui::PLAIN, 0.0, 1.0);
+            gui::cut_top(c, 14.0 * u);
+        }
+        play = gui::cut_bottom(c, (if short { gui::tap_size() } else { 104.0 }) * u);
+        let name_r = gui::cut_top(c, line_h(g, gui::LABEL));
+        gui::text(g, gui::face_that_fits(g, gui::LABEL, name, name_r.z), name_r, name, 1.0, 0.0, gui::LEFT);
+        gui::cut_top(c, 8.0 * u);
+        gui::wrapped(g, face, c, line, 0.66, gui::LEFT);
+    } else {
+        play = gui::cut_right(c, PRACTICE_PLAY_W * u);
+        gui::cut_right(c, 16.0 * u);
+        let words_h = line_h(g, gui::LABEL) + 6.0 * u + gui::wrapped(g, face, c, line, 1.0, gui::LEFT, 1.25, false);
+        var b = gui::center(c, c.z, words_h);
+        let name_r = gui::cut_top(b, line_h(g, gui::LABEL));
+        gui::text(g, gui::face_that_fits(g, gui::LABEL, name, name_r.z), name_r, name, 1.0, 0.0, gui::LEFT);
+        gui::cut_top(b, 6.0 * u);
+        gui::wrapped(g, face, b, line, 0.66, gui::LEFT);
+    }
+    return gui::labelled(g, PRACTICE_ID, play, gui::NEXT, 36.0, strings::get(strings::PUZZLES_PRACTICE_PLAY), gui::LABEL,
+                         gui::MIDDLE, gui::PRIMARY);
+}
+
+// A theme's page: back, the theme's head (its mark, name, count, and the puzzle rating),
+// its levels, each its label (the level's mark and name) beside its tiles, or over them
+// where four tiles don't fit beside it, and its Practice where the library has puzzles of
+// the theme, at the right in landscape and under the levels in portrait. Where that
+// leaves the page taller than the screen (a phone with its insets), in landscape the mark,
+// count, and rating stand under back in place of the head, and in portrait each level's
+// label is its mark alone beside its tiles, spaced as on a phone in landscape.
+fn page(g: gui::Gui&, area: float4, stars: const u8[:], at: i64, theme: i64&, spot: float4&, rating: i64) -> i64, i64 {
     let u = g.scale;
     let t = theme;
     let landscape = area.z >= area.w;
@@ -739,6 +745,18 @@ fn page(g: gui::Gui&, area: float4, stars: const u8[:], at: i64, theme: i64&, sp
     var room = gui::inset(area, (if phone { MARGIN_PHONE } else { MARGIN }) * u);
     var pick = NOTHING;
     var item = -1;
+    // Practice's room: a column at the right in landscape, a row at the foot in portrait.
+    let practice_on = has_practice(t);
+    var aside = float4 { 0.0, 0.0, 0.0, 0.0 };
+    if practice_on && landscape {
+        aside = gui::cut_right(room, (if short { PRACTICE_W_SHORT } else { PRACTICE_W }) * u);
+        gui::cut_right(room, (if short { 16.0 } else { MARGIN }) * u);
+    }
+    if practice_on && !landscape {
+        aside = gui::cut_bottom(room, practice_h(g, room.z, false, false));
+        gui::cut_bottom(room, gui::PAD * u);
+    }
+    let worded = landscape && !phone;
     var column = room;
     if landscape {
         // Back as wide as its word wants, or a tap with the word under the arrow where the
@@ -782,30 +800,40 @@ fn page(g: gui::Gui&, area: float4, stars: const u8[:], at: i64, theme: i64&, sp
     let w = if above > 0.0 { room.z } else { min(room.z, widest + 2.0 * pad_x + label) };
     let x = room.x + floor(0.5 * (room.z - w) + 0.5);
     var y = if landscape { room.y + max(0.0, floor(0.5 * (room.w - h) + 0.5)) } else { room.y };
+    let top_y = y;
     var n: u8[..64] = [];
     count_of(stars, t, n);
+    let rh = (if short { 52.0 } else { 56.0 }) * u;
     if in_column {
-        // The mark and the count under back.
+        // The mark, the count, and the rating under back.
         gui::cut_top(column, gui::PAD * u);
-        mark(g, gui::cut_top(column, 52.0 * u), t, 52.0, true);
+        mark(g, gui::cut_top(column, 52.0 * u), t, 52.0);
         gui::cut_top(column, 6.0 * u);
         gui::text(g, gui::SMALL, gui::cut_top(column, line_h(g, gui::SMALL)), n[..], 0.66, 0.0, gui::CENTER);
+        gui::cut_top(column, gui::PAD * u);
+        rating_pill(g, gui::cut_top(column, rh), rating, false);
         y -= between;
     } else {
-        // The head: back in portrait, the mark, the name, and the count.
+        // The head: back in portrait, the mark, the name, the count, and the rating, the
+        // mark left out where the name wouldn't fit beside them (a phone in portrait).
         var head = float4 { x, y, w, head_h };
         y += head_h;
         if !landscape {
             if back(g, gui::cut_left(head, back_w(g))) { pick = SHOWN; }
             gui::cut_left(head, gui::PAD_WIDE * u);
         }
-        let m: f32 = if short { 52.0 } else if landscape { 60.0 } else { 64.0 };
-        mark(g, gui::cut_left(head, m * u), t, m, true);
-        gui::cut_left(head, gui::PAD_WIDE * u);
+        let rw = rating_w(g, rating, worded);
+        rating_pill(g, gui::center(gui::cut_right(head, rw), rw, rh), rating, worded);
+        gui::cut_right(head, gui::PAD_WIDE * u);
         let count_w = gui::text_width(g, gui::BODY, n[..]);
         gui::text(g, gui::BODY, gui::cut_right(head, count_w + 8.0 * u), n[..], 0.66, 0.0, gui::LEFT);
         gui::cut_right(head, gui::PAD * u);
         let name = strings::get(NAMES[t]);
+        let m: f32 = if short { 52.0 } else if landscape { 60.0 } else { 64.0 };
+        if landscape || head.z - (m + gui::PAD_WIDE) * u >= gui::text_width(g, gui::LABEL, name) {
+            mark(g, gui::cut_left(head, m * u), t, m);
+            gui::cut_left(head, gui::PAD_WIDE * u);
+        }
         gui::text(g, gui::face_that_fits(g, gui::LABEL, name, head.z), head, name, 1.0, 0.0, gui::LEFT);
     }
     // In portrait the levels scroll under the head where they run past the page's foot
@@ -813,8 +841,9 @@ fn page(g: gui::Gui&, area: float4, stars: const u8[:], at: i64, theme: i64&, sp
     // past it (Shots' three levels on a phone), in their own column.
     let scrolls = !landscape || h > room.w;
     if scrolls {
-        let view = if landscape { float4 { x, y, w, g.insets.w + area.y + area.w - y } }
-                   else { float4 { area.x, y, area.z, g.insets.w + area.y + area.w - y } };
+        // Over Practice's row in portrait, the levels end at its top.
+        let foot = if practice_on && !landscape { room.y + room.w } else { g.insets.w + area.y + area.w };
+        let view = if landscape { float4 { x, y, w, foot - y } } else { float4 { area.x, y, area.z, foot - y } };
         y -= gui::scroll_begin(g, PAGE_LIST + t, view, lv + gui::PAD_WIDE * u);
     }
     let lit = first_open(stars, t);
@@ -872,6 +901,19 @@ fn page(g: gui::Gui&, area: float4, stars: const u8[:], at: i64, theme: i64&, sp
         }
     }
     if scrolls { gui::scroll_end(g); }
+    if practice_on {
+        // Practice's column from the head's top, as tall as it wants, or its row at the foot as
+        // wide as the levels; its play is where a Practice puzzle's board grows out of and shrinks
+        // back into.
+        let r = if landscape { float4 { aside.x, top_y, aside.z, min(practice_h(g, aside.z, true, short), room.y + room.w - top_y) } }
+                else { float4 { x, aside.y, w, aside.w } };
+        var play = r;
+        if practice(g, r, landscape, short, play) {
+            pick = PRACTICE;
+            item = t;
+        }
+        if at < 0 { spot = play; }
+    }
     if pick == SHOWN { theme = -1; }
     return pick, item;
 }

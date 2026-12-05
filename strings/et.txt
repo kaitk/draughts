@@ -129,7 +129,10 @@ theme.safe_move = Ohutu käik
 puzzles.level1 = Kerge
 puzzles.level2 = Raskem
 puzzles.level3 = Kõige raskem
-puzzles.locked = Ava: lahenda Õpis veel {}
+puzzles.practice = Harjuta
+puzzles.practice_line = Sinu tasemel, üks teise järel.
+puzzles.practice_play = Mängi
+puzzles.rating = reiting
 board.preparing = Panen kabelauda paika…
 
 draw = Viik

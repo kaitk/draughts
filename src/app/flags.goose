@@ -74,13 +74,17 @@ struct Flags {
     rows:    i64 = -1,
     puzzle:  i64 = -1,      // --puzzle ID: that puzzle, its taps on its board
     library: i64 = -1,      // --library N: the draughts' daily library puzzle of id N - 1 (tools/puzzles.goose tempt's N), as a puzzle
+    // --page THEME: the puzzles' page of that theme (puzzles::THEME_NAMES); --practice
+    // THEME: a Practice puzzle of it, marked had in the player's file
+    page:     i64 = -1,
+    practice: i64 = -1,
     // --step N: how to play's step N (from 1), its taps on its board; --step end its end's
     // card (STEP_END). --screen tutorial opens it, --screen ask a new player's question.
     step: i64  = -1,
     ask:  bool = false,
     // --screen learn: Learn's page; --screen steps --set walk|king|take: First steps' set at
     // --step's level (from 1), its taps on its board
-    set:  i64  = -1,
+    set: i64 = -1,
     // --history FILE: the games the results screen and a replay read, in place of the
     // playing player's history (a history file's lines, shell/history.goose)
     history: u8[..512],
@@ -294,6 +298,8 @@ fn parse(argv: u8[:][>..]) -> Flags {
             if ok && n >= 1 { f.library = n; }
         }
         if a == "--set" { for id, i in first_steps::IDS { if v == id { f.set = i; } } }
+        if a == "--page" { for name, i in puzzles::THEME_NAMES { if v == name { f.page = i; } } }
+        if a == "--practice" { for name, i in puzzles::THEME_NAMES { if v == name { f.practice = i; } } }
         if a == "--step" {
             let n, ok = parse_int(v);
             if ok && n >= 1 { f.step = n; }

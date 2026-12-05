@@ -580,7 +580,6 @@ fn menu(ui_pieces: board::Overlay&, g: gui::Gui&, c: float4, gear: bool, below: 
     let icons = [gui::NEXT, gui::HOW, gui::NEW_GAME, gui::PUZZLE, gui::GAMES];
     let keys = [strings::HOME_CONTINUE, strings::LEARN_TITLE, strings::HOME_NEW_GAME, strings::HOME_PUZZLES, strings::HOME_MINIGAMES];
     let set = puzzles::loaded;
-    let daily = picker::today_open(s);
     var k = 0;                  // the rows shown so far
     for row in ORDER {
         guard shows(resume, row) else { continue; }
@@ -595,9 +594,6 @@ fn menu(ui_pieces: board::Overlay&, g: gui::Gui&, c: float4, gear: bool, below: 
             if gui::row(g, ROW_IDS + CONTINUE_ROW, r, gui::REPLAY, strings::get(strings::HOME_REPLAY), said[..], false, true, true) { pick = REPLAY; }
             continue;
         }
-        var stars: u8[..64] = [];
-        let won, all = picker::solved_all(s.stars[set]);
-        if !daily { strings::fill_in(stars, strings::PUZZLES_STARS, [won, all]); }
         // New game notes the opponent its setup keeps, the computer's icon and level or a
         // friend's; it is outlined where it isn't lit.
         let opponent = if s.friend { strings::LEVEL_FRIEND } else { LEVEL_NOTES[s.level] };
@@ -605,7 +601,7 @@ fn menu(ui_pieces: board::Overlay&, g: gui::Gui&, c: float4, gear: bool, below: 
         if row == LEARN_ROW && resume.learn { strings::fill_in(steps, strings::HOW_STEP_COUNT, [resume.learned, resume.steps]); }
         let note = if row == CONTINUE_ROW && resume.note >= 0 { strings::get(resume.note) }
                    else if row == LEARN_ROW { steps[..] }
-                   else if row == NEW_GAME_ROW { strings::get(opponent) } else if row == PUZZLES_ROW && all > 0 { stars[..] } else { "" };
+                   else if row == NEW_GAME_ROW { strings::get(opponent) } else { "" };
         let mark = if row != NEW_GAME_ROW { gui::NO_ICON } else if s.friend { gui::FRIEND } else { gui::COMPUTER };
         // Learn while the player is learning: a faint glow and a ring in it round the row.
         if row == LEARN_ROW && resume.learn && !lit {
@@ -615,7 +611,7 @@ fn menu(ui_pieces: board::Overlay&, g: gui::Gui&, c: float4, gear: bool, below: 
         if gui::row(g, ROW_IDS + row, r, icons[row], strings::get(keys[row]), note, lit, true, row == NEW_GAME_ROW && !lit, mark) {
             pick = ways[row];
         }
-        if row == PUZZLES_ROW && daily { today_dots(g, r, s.today[set]); }
+        if row == PUZZLES_ROW { today_dots(g, r, s.today[set]); }
     }
     // The games: the player's rating in their draughts once they have one.
     var rating: u8[..16] = [];

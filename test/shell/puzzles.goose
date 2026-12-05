@@ -1,7 +1,8 @@
 // The puzzles (shell/picker.goose, shell/puzzle.goose), headless, driven through the
-// pointer as the app drives them. Home's puzzles opens the library: back and a row per
-// theme, Learn open and the other four shut, each with its lock. Learn's row opens its
-// page: back and its twelve tiles in three levels, the first lit. A puzzle opens on a
+// pointer as the app drives them. Home's puzzles opens the library: back, the switch, a
+// row per theme but Learn's, and Today's row, none shut. Captures' row opens its page,
+// with its Practice's play. Rules in action's page (Learn's theme, which Learn opens):
+// back and its twelve tiles in three levels, the first lit. A puzzle opens on a
 // tap. A tap that isn't a move is a miss: a star goes out and "try again" shows for two
 // seconds, after which nothing animates. Solved, the stars won are kept in the player's
 // settings (the most a puzzle has won), next lights and opens the next puzzle. A wrong
@@ -13,8 +14,8 @@
 // piece lit until it is solved, and is solved by taps there. Settings opened from a
 // puzzle go back to it as it was; a puzzle isn't saved with the game, which brings back
 // the picker instead. Stars are kept under
-// `stars.international`, and an older file's `stars` is read as it. Half of Learn solved
-// opens the other themes. Next after a theme's last puzzle goes back to the library. In
+// `stars.international`, and an older file's `stars` is read as it. Next after a theme's
+// last puzzle goes back to the library. In
 // portrait the theme's tiles keep 88 dp. Where squares, the board, and tiles lie prints
 // verbose (DRAUGHTS_TEST_VERBOSE); by default the checks they stand for.
 import std;
@@ -102,10 +103,13 @@ fn main() {
     show(sh, "puzzles");
     print("  ", picker(g), ", marks ", icons(g, gui::BOOK), " ", icons(g, gui::JUMPS), " ", icons(g, gui::CROWN), " ",
           icons(g, gui::TARGET), " ", icons(g, gui::KING));
-    drive::tap(sh, g, drive::tile(g, drive::LEARN_ROW + 1), 0.6); // captures: shut, nothing
+    drive::tap(sh, g, drive::tile(g, drive::THEME_ROW), 0.6);   // captures, open
     show(sh, "captures tapped");
-    drive::tap(sh, g, drive::tile(g, drive::LEARN_ROW), 0.7);   // learn
-    show(sh, "learn tapped");
+    print("  ", picker(g), ", Practice's play ", icons(g, gui::NEXT));
+    // Rules in action's page, Learn's theme, which Learn opens, not the library.
+    sh.theme = puzzles::LEARN;
+    drive::idle(sh, g, 0.7);
+    show(sh, "Rules in action's page");
     print("  ", picker(g), ", levels ", icons(g, gui::LEVEL), " ", icons(g, gui::LEVEL + 1), " ",
           icons(g, gui::LEVEL + 2));
 
@@ -206,8 +210,7 @@ fn main() {
     show(sh, "21 takes two");
     print("  the turn piece unlit once solved: ", sh.out.ui_pieces[0].ring.y == 0.0);
 
-    // The stars read back from the file, and an older file's key; half of Learn solved
-    // opens the other themes.
+    // The stars read back from the file, and an older file's key.
     var out: u8[>..] = [];
     settings::write(sh.prefs, out);
     let back = settings::parse(out);
@@ -220,9 +223,6 @@ fn main() {
     drive::tap(sh, g, drive::tile(g, 0), 30.5);             // back to the library
     show(sh, "back");
     print("  ", picker(g));
-    for id in [3, 8, 6, 9] { sh.prefs.stars[rules::INTERNATIONAL][id] = 3; }
-    drive::idle(sh, g, 30.6);
-    print("six of Learn solved: ", picker(g));
 
     // Next after the theme's last puzzle: the library.
     shell::play_puzzle(sh, index(20), 31.0);

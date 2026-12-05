@@ -134,9 +134,9 @@ fn screens(o: i64, gear: i64) {
     check("the mini-games", [4 + o]);
     check("a mini-game's setup", [4 + o, 4]);
     check("the results", [5 + o]);
-    check("a theme", [3 + o, drive::LEARN_ROW]);
-    check("a puzzle", [3 + o, drive::LEARN_ROW, 1]);
-    check("settings from a puzzle", [3 + o, drive::LEARN_ROW, 1, 1]);
+    check("a theme", [3 + o, drive::THEME_ROW]);
+    check("a puzzle", [3 + o, drive::THEME_ROW, 1]);
+    check("settings from a puzzle", [3 + o, drive::THEME_ROW, 1, 1]);
 }
 
 fn main() {

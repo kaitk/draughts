@@ -380,11 +380,11 @@ otherwise, and with the 3D board, portrait: a bar above the board and the play b
 wordmark and rows 88 dp tall: Continue (when there is a game to resume, `shell::resume`),
 New game with the setup's opponent at its end, Learn ([Learn](#learn); lit, with a ring in
 the glow and How to play's steps played as its note, while the player is still learning:
-until a tutorial is played to its end, a game against the computer won, or the other
-puzzle themes opened, `shell::past_basics`), Replay in Continue's place once the last game has ended
+until a tutorial is played to its end, a game against the computer won, or half of Rules
+in action solved, `shell::past_basics`), Replay in Continue's place once the last game has ended
 (its note how it ended and against whom, on time where a clock ran out, outlined over New game, which is lit; it opens
-that game's [replay](#a-games-replay), whose back goes home), Puzzles (solved count, or today's dots once
-[daily puzzles](puzzles.md#daily-puzzles) open, smaller where they would come within
+that game's [replay](#a-games-replay), whose back goes home), Puzzles (today's dots,
+[daily puzzles](puzzles.md#daily-puzzles), smaller where they would come within
 16 dp of the label), the games played with the rating
 ([results](#the-results-screen)), and Settings. A row's note keeps 12 dp from its label,
 shrinking to fit down to 80% and left out below that (a long translation in landscape's
@@ -430,16 +430,23 @@ a tap round it. The app fills the card (`app.goose`'s `fill_about`, `about.c`): 
 at start, the system and the GPU's name (from Metal, or a Vulkan instance of its own) the
 first time it opens, the rest each frame it shows.
 
-**The puzzles** (`prototypes/puzzles.html`): a library of themes and a theme's page. The
-library has back, the title, the draughts switch (the setup's choice, one setting), and a
-glass row per theme with its mark, its puzzles solved (a check once all are), and a bar;
-locked themes show what unlocks them. How to play's row, and Today's row once open, head the list
-([daily puzzles](puzzles.md#daily-puzzles)). Today's row holds a tile per puzzle, and the
-row itself is a tile round them that opens the first unsolved, or the first once all are
-(`picker::today_row`). Rows are one column in portrait and two in
-landscape where they fit, scrolling where they don't. A theme's page lists its levels as
-rows of tiles with 0 to 3 stars, scrolling under its head where they run past the foot
-(International's three levels of Shots on a small phone in landscape).
+**The puzzles** (`prototypes/puzzles-practice.html`): a library of themes and a theme's
+page, nothing locked. The library has back, the title, the puzzle rating beside it (the
+results' bars in the glow and the number on glass, "rating" after it in a landscape not a
+phone's; at the head row's right in portrait), the draughts switch (the setup's choice, one
+setting), Today's row heading the list ([daily puzzles](puzzles.md#daily-puzzles)), and a
+glass row per theme with its mark, its puzzles solved (a check once all are), and a bar.
+Learn's theme isn't listed: it is Rules in action, opened from [Learn](#learn). Today's row
+holds a tile per puzzle, and the row itself is a tile round them that opens the first
+unsolved, or the first once all are (`picker::today_row`). Rows are one column in portrait
+and two in landscape where they fit, scrolling where they don't. A theme's page has its
+head (the mark, the name, the count, and the rating), its levels as rows of tiles with 0
+to 3 stars, scrolling under its head where they run past the foot (International's three
+levels of Shots on a small phone in landscape), and its Practice
+([puzzles](puzzles.md#practice)) where the library has puzzles of the theme: a glass column
+at the right in landscape (300 dp, 260 in a short one), its disc, "Practice", a line, and
+a primary Play; in portrait a row at the foot as wide as the levels, the words at its left
+and Play at its right. A Practice puzzle's board grows out of Play.
 
 **A puzzle** (`prototypes/puzzle.html`): the game's layout; on the right whose puzzle it
 is, the goal's icon and words, the three stars at stake, and next (dim until solved). A
