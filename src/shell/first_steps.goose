@@ -431,8 +431,34 @@ fn words(r: Run&, g: gui::Gui&, c: float4, ui_pieces: board::Overlay&, dot: f32,
     if rest.w >= 26.0 * u { left_of(r, g, gui::cut_top(rest, 26.0 * u), ui_pieces); }
 }
 
+// The room the offer's words get in a tile w wide: what is left of it beside the icon.
+fn offer_room(g: gui::Gui&, w: f32) -> f32 { w - (14.0 + 32.0 + 12.0 + 10.0) * g.scale }
+
+// The offer's words, "Play" with the game's name, in said.
+fn offer_words(r: Run&, said: u8[..64]&) {
+    strings::fill_in_word(said, strings::STEPS_PLAY, strings::get(game::mini_name(OFFERS[r.set])));
+}
+
+// The face the offer's words take in w, and whether they wrap: one line in the body's
+// face or the small one, else wrapped in the small one (a narrow phone's portrait column).
+fn offer_face(g: gui::Gui&, said: const u8[:], w: f32) -> i64, bool {
+    let f = gui::face_that_fits(g, gui::BODY, said, w);
+    return f, gui::text_width(g, f, said) > w;
+}
+
+// The offer's height in a tile w wide: a tap's, or two lines' with room round them.
+fn offer_h(r: Run&, g: gui::Gui&, w: f32) -> f32 {
+    let tap = gui::tap_size() * g.scale;
+    var said: u8[..64] = [];
+    offer_words(r, said);
+    let room = offer_room(g, w);
+    let f, wraps = offer_face(g, said[..], room);
+    guard wraps else { return tap; }
+    return max(tap, gui::wrapped(g, f, float4 { 0.0, 0.0, room, 0.0 }, said[..], 1.0, gui::LEFT, 1.15, false) + 20.0 * g.scale);
+}
+
 // The last level's way on to its mini-game in r, once its goal is met: the game's icon
-// and "Play" with its name. True when tapped.
+// and "Play" with its name, on two lines where one is too narrow. True when tapped.
 fn offer(r: Run&, g: gui::Gui&, c: float4) -> bool {
     let mini = OFFERS[r.set];
     let u = g.scale;
@@ -444,8 +470,14 @@ fn offer(r: Run&, g: gui::Gui&, c: float4) -> bool {
     gui::glyph_icon(g, gui::center(gui::cut_left(t, k), k, k), game::MINI[mini].icon, gui::PLAIN, 0.0, 1.0);
     gui::cut_left(t, 12.0 * u);
     var said: u8[..64] = [];
-    strings::fill_in_word(said, strings::STEPS_PLAY, strings::get(game::mini_name(mini)));
-    gui::text(g, gui::face_that_fits(g, gui::BODY, said[..], t.z), t, said[..], 1.0, 0.0, gui::LEFT);
+    offer_words(r, said);
+    let f, wraps = offer_face(g, said[..], t.z);
+    guard wraps else {
+        gui::text(g, f, t, said[..], 1.0, 0.0, gui::LEFT);
+        return tapped;
+    }
+    let h = gui::wrapped(g, f, t, said[..], 1.0, gui::LEFT, 1.15, false);
+    gui::wrapped(g, f, float4 { t.x, t.y + 0.5 * (t.w - h), t.z, h }, said[..], 1.0, gui::LEFT, 1.15);
     return tapped;
 }
 
@@ -478,7 +510,7 @@ fn panel_frame(r: Run&, g: gui::Gui&, l: panel::Layout, now: f64, ui_pieces: boa
         var next = gui::cut_bottom(right, if l.is_3d { panel::stack_h() * u } else { panel::tall(l, u) });
         gui::cut_bottom(right, space);
         if more {
-            if offer(r, g, gui::cut_bottom(right, tap)) { ask = OFFER; }
+            if offer(r, g, gui::cut_bottom(right, offer_h(r, g, right.z))) { ask = OFFER; }
             gui::cut_bottom(right, space);
         }
         gui::cut_top(right, 8.0 * u);
@@ -491,8 +523,9 @@ fn panel_frame(r: Run&, g: gui::Gui&, l: panel::Layout, now: f64, ui_pieces: boa
     // Portrait: the words at the left, next at the right, the offer over it.
     var next = gui::cut_right(right, min(200.0 * u, 0.36 * right.z));
     gui::cut_right(right, space);
-    if more && next.w >= 2.0 * tap + space {
-        if offer(r, g, gui::cut_top(next, tap)) { ask = OFFER; }
+    let oh = if more { offer_h(r, g, next.z) } else { 0.0 };
+    if more && next.w >= oh + tap + space {
+        if offer(r, g, gui::cut_top(next, oh)) { ask = OFFER; }
         gui::cut_top(next, space);
     }
     words(r, g, right, ui_pieces, 10.0, 6.0);
