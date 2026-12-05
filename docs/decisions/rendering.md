@@ -566,6 +566,10 @@ Task 074 (2026-11-11) and 078 (2026-11-13):
   hounds win", a friend's King's chase "The men win, 3 to 1"), and show each side's
   piece as the board has it, rather than a game's White and Black and a crowned winner,
   which showed the hounds' win as a crowned light piece under "White wins".
+- King's chase's side tiles are 100 dp tall (2026-12-05, `home::SIDE_NOTED_H`): their
+  piece, the side's name and its best ("Best 2 / 4") need about 80 dp, and a stacked
+  tile's 72 put the piece over the tile's top and clipped the best at its foot. The other
+  games' side tiles, a piece and a name, keep the 72.
 - No moves in a mini-game (2026-12-05), replacing its moves' list: a mini-game keeps no
   moves, so its list said "No moves yet" above the board all game, even at the end. It
   is laid out as a game with the moves hidden is, whatever the Moves setting.

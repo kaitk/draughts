@@ -602,7 +602,7 @@ two rows to a line in landscape. A row opens home's setup in the mini-games' mod
 has, lifted into functions both call (`against_group`, `sides_group`, `turns_group`):
 against a friend or the computer at a level; against the computer the side, by its name
 where the sides differ (`game::Mini.sides`: King's chase's men or king with the best of
-each, the hounds or the hare, the kings or the lone king, two ahead or two behind), else
+each, its tiles 100 dp tall to hold the piece, the name and the best, the hounds or the hare, the kings or the lone king, two ahead or two behind), else
 by its color; with a friend the board's turning; Fewer men's rows of men. Mini draughts'
 6×6 board is the flat and 3D boards' own, sized by the row's `size`. The board beside it shows the game's start, and back goes to the
 list.

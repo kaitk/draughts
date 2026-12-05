@@ -192,8 +192,18 @@ fn quit_row(landscape: bool, rows: i64, height: f32, u: f32, small: bool = false
 let GOAL_H = 30.0;
 fn choices_height(setup: i64 = NEW_GAME, mini: i64 = 0) -> f32 {
     guard setup == MINI_PICK else { return FIRST_GROUP_H + 3.0 * GROUP_H + 3.0 * gui::stacked_tile_height() + BOARD_TILE_H; }
-    let rows = if mini == game::MINI_FEWER { GROUP_H + BOARD_TILE_H } else { 0.0 };
-    return GOAL_H + FIRST_GROUP_H + GROUP_H + 2.0 * gui::stacked_tile_height() + rows;
+    let m = clamp(mini, 0, game::MINIS - 1);
+    let rows = if m == game::MINI_FEWER { GROUP_H + BOARD_TILE_H } else { 0.0 };
+    return GOAL_H + FIRST_GROUP_H + gui::stacked_tile_height() + GROUP_H + side_tile_height(m) + rows;
+}
+
+// How tall a mini-game's side tiles are in dp: their piece over the side's name, and in
+// King's chase the best kept under it (Settings.mini_best), which a stacked tile's 72 dp
+// can't hold: SIDE_NOTED_H, the picture, the word and the note with room above and below.
+// With a friend the board's turning keeps a stacked tile's height in that room.
+let SIDE_NOTED_H = 100.0;
+fn side_tile_height(mini: i64) -> f32 {
+    return if mini == game::MINI_CHASE { max(gui::stacked_tile_height(), SIDE_NOTED_H) } else { gui::stacked_tile_height() };
 }
 
 // How tall the setup's column is unscrolled: back and the title, the choices, and play.
@@ -964,10 +974,10 @@ fn against_group(g: gui::Gui&, list: float4&, s: settings::Settings&, name_h: f3
 // none), side `on` lit, each side's piece as `looks` has it (board::CROWN for a king).
 // Returns the side tapped, or -1.
 fn sides_group(ui_pieces: board::Overlay&, g: gui::Gui&, list: float4&, name: i64, on: i64, words: i64[2],
-               notes: u8[..64][2]&, looks: i64[2]) -> i64 {
+               notes: u8[..64][2]&, looks: i64[2], tile_h: f32 = gui::stacked_tile_height()) -> i64 {
     let u = g.scale;
     var chosen = -1;
-    let sides = group(g, list, name, gui::stacked_tile_height());
+    let sides = group(g, list, name, tile_h);
     for i in 2 {
         let tapped, pic = gui::pick(g, COLOR_IDS + i, across(sides, 2, i, u), 30.0, strings::get(words[i]), notes[i][..], on == i,
                                     true);
@@ -1099,7 +1109,8 @@ fn choose_mini(ui_pieces: board::Overlay&, g: gui::Gui&, content: float4, apart:
             }
         }
         let side = sides_group(ui_pieces, g, list, if differ { strings::MINI_PLAY_AS } else { strings::SETUP_COLOR }, s.mini_side,
-                               game::MINI[mini].sides, notes, [game::side_look(mini, 0), game::side_look(mini, 1)]);
+                               game::MINI[mini].sides, notes, [game::side_look(mini, 0), game::side_look(mini, 1)],
+                               side_tile_height(mini));
         if side >= 0 {
             s.mini_side = side;
             ask = CHANGED;
