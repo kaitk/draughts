@@ -222,7 +222,7 @@ the plain word (Goedemoed's "endgame", Estonian *lõppmäng* in his course).
 
 ## Part 2: the Estonian hand-off
 
-For the model that proposes the Estonian. Give it this part with `strings/et.txt`,
+For the model that proposes the Estonian; the prompt built from it is [names-et-prompt.md](names-et-prompt.md). Give it this part with `strings/et.txt`,
 `docs/product.md`, and `agents/writing.md`'s "Reviewing a translation" (its notes on
 *tamm*, *nupp*, *võtma* and the second-grader's Estonian), and the names above.
 Proposals go to a file, not into `strings/et.txt`.

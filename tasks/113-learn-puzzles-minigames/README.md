@@ -105,7 +105,7 @@ On the names (2026-12-05), the English chosen from [names.md](names.md)'s candid
 
 - [x] The brief checked against its sources, and the 10×10 material found
 - [x] The concept, signed off by the user with their answers
-- [ ] The prototype, signed off by the user
+- [x] The prototype, signed off by the user (2026-12-05)
 - [ ] The code review's way in, agreed with the user
 - [ ] The first set, Learn and Puzzles built and checked on the Mac and the tablet
 - [ ] The next set built
