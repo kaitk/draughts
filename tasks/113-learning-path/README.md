@@ -55,6 +55,13 @@ door or two, made it confusing. The prototype is in git history at 831a176f.
 11. **Order of work.** First the concept, signed off by the user; then a UI prototype;
     then agents build it. Each round runs in a session or agent of its own.
 
+## The concept
+
+[concept.md](concept.md), read as [concept.html](concept.html) with its board diagrams
+(`python -I build.py concept.md concept.html` after an edit; a board is a
+`<!-- board ... -->` comment in the Markdown). It answers the questions below and asks
+the user five of its own.
+
 ## Open for the concept
 
 - Where Learn sits on home: before New game or after it.
