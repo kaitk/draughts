@@ -238,7 +238,7 @@ th { background: var(--code); }
 tr:last-child td { border-bottom: 0; }
 .icons { display: flex; flex-wrap: wrap; gap: 14px; margin: 0.6em 0 1em; }
 .icons figure { margin: 0; text-align: center; width: 76px; }
-.icons img { width: 52px; height: 52px; display: block; margin: 0 auto; }
+.icons img { width: 52px; height: 52px; display: block; margin: 0 auto; padding: 9px; box-sizing: border-box; border-radius: 50%; background: #ece5da; color: #2b2723; }
 .icons figcaption { font-size: 0.75rem; color: var(--muted); line-height: 1.25; margin-top: 3px; }
 .boards { display: flex; flex-wrap: wrap; gap: 18px; margin: 1.2em 0; align-items: flex-start; }
 .board { margin: 0; flex: 0 1 auto; }

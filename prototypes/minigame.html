@@ -11,7 +11,9 @@
      settings and start over at the left; at the right whose turn, the goal in the panel
      as a puzzle's is (the game's icon, its name, the side's aim), the score as the four
      men, each home, taken or still out, and undo. The board from the player's side.
-     ?side=men|king (men): the player's side, the computer the other. &view=end, the end's
+     ?side=men|king (men): the player's side, the computer the other. ?friend=1: two
+     people on the device, whose turn named by its side, the board turned to who plays,
+     and the end saying who won, keeping no best. &view=end, the end's
      card: the score in the game's words, the best kept, and on to play again, play the
      other side, or back to the mini-games. &v=intl|brazilian|russian (intl). */
   .game { display: grid; grid-template-columns: var(--side) minmax(0, 1fr) var(--side); gap: 24px; --side: 232px; }
@@ -23,7 +25,7 @@
   .turn { display: grid; justify-items: center; gap: 10px; }
   .turn .piece { width: 64px; }
   .goal { display: grid; justify-items: center; gap: 6px; }
-  .goal img { width: 48px; height: 48px; }
+  .goal .icon { width: 40px; height: 40px; color: var(--glow); }
   .goal b { font-weight: 400; font-size: 24px; }
   .goal small { font-size: 18px; line-height: 1.3; }
   /* The score: the four men in a row, each as it stands. */
@@ -51,7 +53,7 @@
     .play { flex: 1; gap: 8px; padding: 12px; }
     .turn { grid-auto-flow: column; align-items: center; font-size: 20px; }
     .turn .piece { width: 36px; }
-    .goal img { display: none; }
+    .goal .icon { display: none; }
     .goal b { font-size: 21px; }
     .goal small { font-size: 16px; }
     .man { width: 30px; }
@@ -69,7 +71,7 @@
     .turn { grid-column: 1 / -1; grid-auto-flow: column; justify-content: start; align-items: center; gap: 12px; }
     .turn .piece { width: 40px; }
     .goal { justify-items: start; grid-template-columns: auto 1fr; column-gap: 12px; }
-    .goal img { grid-row: span 2; width: 44px; height: 44px; }
+    .goal .icon { grid-row: span 2; width: 36px; height: 36px; }
     .score { grid-column: 1; justify-items: start; }
     .undo { grid-column: 2; grid-row: 2 / span 2; height: 100%; }
   }
@@ -112,8 +114,7 @@
 </main>
 <script>
   const P = Draughts.params, icon = Draughts.icon, $ = (id) => document.getElementById(id);
-  const ICONS = '../tasks/113-learn-puzzles-minigames/icons/';
-  const king = P.get('side') === 'king', end = P.get('view') === 'end';
+  const friend = P.get('friend') === '1', king = !friend && P.get('side') === 'king', end = P.get('view') === 'end';
   const v = ['intl', 'brazilian', 'russian'].includes(P.get('v')) ? P.get('v') : 'intl', N = v === 'intl' ? 10 : 8;
   // Halfway through: one man home, one taken, two still out; the king near them.
   const MEN = N === 10 ? ['c5', 'h4'] : ['b4', 'g3'], KING = N === 10 ? 'e7' : 'd6';
@@ -123,24 +124,29 @@
   // The board from the player's side: the king's player sees it turned.
   const t = king ? turnSq : (s) => s;
   Draughts.board($('board'), { n: N, white: MEN.map(t), black: [t(KING)], kings: [t(KING)], last: [t(N === 10 ? 'b8' : 'a7'), t(KING)] });
-  const aim = king ? 'Take the men before they reach the far row.' : 'Bring your men to the far row. The king hunts them.';
-  $('play').innerHTML = `<div class="turn"><span class="piece solo ${king ? 'black king' : 'white'} ring"></span>Your turn</div>` +
-    `<div class="goal"><img src="${ICONS}04-king.svg" alt=""><b>King’s chase</b><small>${aim}</small></div>` +
+  const aim = friend ? 'White’s men run for the far row; Black’s king hunts them.'
+    : king ? 'Take the men before they reach the far row.' : 'Bring your men to the far row. The king hunts them.';
+  // Whose turn: "Your turn" against the computer; with a friend the side's, as a game's.
+  const turnWords = friend ? 'White’s turn' : 'Your turn';
+  $('play').innerHTML = `<div class="turn"><span class="piece solo ${king ? 'black king' : 'white'} ring"></span>${turnWords}</div>` +
+    `<div class="goal">${icon('king')}<b>King’s chase</b><small>${aim}</small></div>` +
     `<div class="score"><span class="men">${STATE.map(man).join('')}</span><small>${king ? '1 taken, 1 got home' : '1 home, 1 taken'}</small></div>` +
     `<a class="tile undo" data-icon="undo">Undo move</a>`;
   if (end) {
     $('board').classList.add('dimmed');
     // The end: three men home, one taken, the score in the side's words.
     const FIN = ['home', 'home', 'taken', 'home'];
-    const title = king ? 'You took 1 of 4' : '3 men home!';
-    const best = king ? 'Your best as the king: 3 of 4' : 'Your best as the men: 3 of 4, new!';
+    // With a friend: who won, the score in the game's words, no best kept.
+    const title = friend ? 'White wins, 3 to 1' : king ? 'You took 1 of 4' : '3 men home!';
+    const best = friend ? '<small>3 men home, the king took 1</small>'
+      : `<small class="best">${icon('star')}${king ? 'Your best as the king: 3 of 4' : 'Your best as the men: 3 of 4, new!'}</small>`;
     const other = king ? `${'<span class="piece solo white"></span>'.repeat(2)}Play the men` : '<span class="piece solo black king"></span>Play the king';
     document.querySelector('.screen').insertAdjacentHTML('beforeend', `<div class="veil"><div class="glass card">` +
       `<span class="men">${FIN.map(man).join('')}</span><h1>${title}</h1>` +
-      `<small class="best">${icon('star')}${best}</small>` +
+      best +
       `<div class="two"><a class="tile" href="minigames.html" data-icon="back">Mini-games</a>` +
-      `<a class="tile primary" href="?side=${king ? 'king' : 'men'}" data-icon="restart">Play again</a></div>` +
-      `<a class="tile other" href="?side=${king ? 'men' : 'king'}">${other}</a></div></div>`);
+      `<a class="tile primary" href="?${friend ? 'friend=1' : `side=${king ? 'king' : 'men'}`}" data-icon="restart">Play again</a></div>` +
+      (friend ? '' : `<a class="tile other" href="?side=${king ? 'men' : 'king'}">${other}</a>`) + `</div></div>`);
   }
   Draughts.init();
 </script>

@@ -22,7 +22,7 @@
   .way .tile { justify-content: flex-start; }
   .rule { display: flex; flex-direction: column; gap: 14px; padding: 20px 20px 16px; min-height: 504px; }
   .set { display: flex; align-items: center; gap: 12px; font-size: 26px; }
-  .set img { width: 48px; height: 48px; }
+  .set .icon { width: 44px; height: 44px; }
   .dots { display: flex; gap: 8px; }
   .dots i { width: 12px; height: 12px; border-radius: 50%; background: rgb(255 255 255 / 0.22); }
   .dots i.done { background: color-mix(in srgb, var(--glow) 60%, transparent); }
@@ -40,7 +40,7 @@
   .next .icon { width: 44px; height: 44px; }
   .next.primary { box-shadow: inset 0 0 0 2px var(--glow); }
   .offer { justify-content: flex-start; min-height: 72px; font-size: 20px; white-space: normal; text-align: left; }
-  .offer img { width: 36px; height: 36px; }
+  .offer .icon { width: 32px; height: 32px; flex: none; }
   .offer small { display: block; font-size: 15px; }
   /* The level's own marks: a star to collect, a rock no piece may stand on. */
   .sq .star { position: absolute; inset: 22%; color: var(--glow); }
@@ -55,7 +55,7 @@
     .game { --side: 200px; }
     .way .tile, .col > .tile { flex-direction: column; gap: 4px; justify-content: center; min-height: 96px; font-size: 20px; padding: 0; }
     .rule { min-height: 0; flex: 1; gap: 8px; padding: 14px; }
-    .set { font-size: 22px; } .set img { width: 36px; height: 36px; }
+    .set { font-size: 22px; } .set .icon { width: 32px; height: 32px; }
     .rule h2 { font-size: 24px; }
     .rule p { font-size: 17px; }
     .left-to .icon, .left-to .piece { width: 24px; height: 24px; }
@@ -102,22 +102,21 @@
 </main>
 <script>
   const P = Draughts.params, icon = Draughts.icon, $ = (id) => document.getElementById(id);
-  const ICONS = '../tasks/113-learn-puzzles-minigames/icons/';
   // One position per set, its levels' first idea: the man's walk round rocks, the king
   // stopping on stars far along its diagonals, the man's captures, the last backward.
   const SETS = {
-    walk: { name: 'Walk', icon: '01-moving', goal: 'Collect every star', line: 'Your man steps forward on the diagonal. Rocks are in the way.',
+    walk: { name: 'Walk', icon: 'walk', goal: 'Collect every star', line: 'Your man steps forward on the diagonal. Rocks are in the way.',
       well: 'All the stars!', piece: 'c1', stars: ['e3', 'f6', 'd8'], rocks: ['d4', 'e5', 'b2'], black: [] },
-    king: { name: 'King walk', icon: '04-king', goal: 'Collect every star', line: 'A king goes as far as it likes on a diagonal. Stop on each star.',
+    king: { name: 'King walk', icon: 'king', goal: 'Collect every star', line: 'A king goes as far as it likes on a diagonal. Stop on each star.',
       well: 'All the stars!', piece: 'a1', king: true, stars: ['e5', 'b8', 'g3'], rocks: ['f6', 'c5'], black: [],
-      offer: ['04-king', 'King’s chase', 'A king against four men', 'minigames.html?view=pick&game=chase'] },
-    take: { name: 'Take them all', icon: '02-taking', goal: 'Take every piece', line: 'Jump over a dark piece onto the free square behind it. Backwards too.',
+      offer: ['king', 'King’s chase', 'A king against four men', 'minigames.html?view=pick&game=chase'] },
+    take: { name: 'Take them all', icon: 'take', goal: 'Take every piece', line: 'Jump over a dark piece onto the free square behind it. Backwards too.',
       well: 'You took them all!', piece: 'b2', stars: [], rocks: [], black: ['c3', 'e5', 'e7', 'c7'],
-      offer: ['02-taking', 'Give-away', 'Lose all your pieces to win', 'minigames.html?view=pick&game=giveaway'] },
+      offer: ['take', 'Give-away', 'Lose all your pieces to win', 'minigames.html?view=pick&game=giveaway'] },
   };
   const id = Object.keys(SETS).includes(P.get('set')) ? P.get('set') : 'walk', S = SETS[id];
   const level = Math.max(1, Math.min(6, Number(P.get('level') ?? 3))), lit = level <= 2, lastLevel = level === 6;
-  $('set').innerHTML = `<img src="${ICONS}${S.icon}.svg" alt="">${S.name}`;
+  $('set').innerHTML = `${icon(S.icon)}${S.name}`;
   $('dots').innerHTML = Array.from({ length: 6 }, (_, k) => `<i class="${k < level - 1 ? 'done' : k === level - 1 ? 'now' : ''}"></i>`).join('');
   $('goal').textContent = S.goal;
 
@@ -197,7 +196,7 @@
       $('next').classList.replace('dim', 'primary');
       if (lastLevel && S.offer) {
         const [f, name, what, href] = S.offer;
-        $('foot').insertAdjacentHTML('afterbegin', `<a class="tile offer" href="${href}"><img src="${ICONS}${f}.svg" alt=""><span>Play ${name}<small>${what}</small></span></a>`);
+        $('foot').insertAdjacentHTML('afterbegin', `<a class="tile offer" href="${href}">${icon(f)}<span>Play ${name}<small>${what}</small></span></a>`);
       }
     } else $('line').textContent = S.line;
     draw();

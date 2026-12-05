@@ -31,7 +31,6 @@
     background: color-mix(in srgb, var(--glow) 20%, transparent); }
   .lit .disc { background: color-mix(in srgb, var(--glow) 40%, transparent); }
   .disc .icon { width: 38px; height: 38px; }
-  .disc img { width: 46px; height: 46px; }
   .row b { grid-column: 2; font-weight: 400; font-size: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .row .what { grid-column: 2 / 4; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .row .stars { grid-column: 3; grid-row: 1; display: flex; align-items: center; gap: 6px; }
@@ -51,7 +50,6 @@
     .rows { gap: 12px 14px; align-content: start; }
     .row, .row.small { min-height: 0; padding: 12px 16px; gap: 0 14px; }
     .disc { width: 56px; height: 56px; }
-    .disc img { width: 38px; height: 38px; }
     .row b { font-size: 26px; }
     .row.small .what { display: none; }
     .row .got { margin-top: 6px; }
@@ -75,7 +73,7 @@
   .card h1 { font-size: 40px; }
   .answers { display: grid; grid-auto-flow: column; grid-auto-columns: 250px; gap: 16px; }
   .answer { flex-direction: column; gap: 10px; min-height: 176px; padding: 16px; font-size: 28px; white-space: normal; }
-  .answer .icon, .answer img { width: 56px; height: 56px; }
+  .answer .icon { width: 56px; height: 56px; }
   .answer span { display: grid; gap: 4px; justify-items: center; }
   .answer small { font-size: 18px; }
   .answer.primary small { color: var(--fg); }
@@ -91,7 +89,7 @@
     .card > .piece { width: 56px; }
     .card h1 { font-size: 30px; }
     .answer { min-height: 132px; font-size: 26px; }
-    .answer .icon, .answer img { width: 44px; height: 44px; }
+    .answer .icon { width: 44px; height: 44px; }
     .card .home-link { min-height: 56px; }
   }
 </style>
@@ -100,11 +98,8 @@
 <main id="app" class="screen"></main>
 <script>
   const P = Draughts.params, icon = Draughts.icon, app = document.getElementById('app');
-  const ICONS = '../tasks/113-learn-puzzles-minigames/icons/';
-  const img = (f) => `<img src="${ICONS}${f}.svg" alt="">`;
-  // How to play's icon, a finger tapping (tutorial.html), and New game's plus.
-  const TAP = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13V6.5a1.6 1.6 0 0 1 3.2 0V12"/><path d="M13.2 11.5a1.6 1.6 0 0 1 3.2 0v1"/>' +
-    '<path d="M16.4 12.5a1.6 1.6 0 0 1 3.1.5v2.5a6 6 0 0 1-6 6h-1a5.5 5.5 0 0 1-4.4-2.2l-2.7-3.6a1.5 1.5 0 0 1 2.3-1.9L10 15.5"/><path d="M7.2 6.5a4.4 4.4 0 0 1 8.8 0"/></svg>';
+  const img = icon;
+  const TAP = icon('how');
   const steps = (done, n) => `<span class="steps">${Array.from({ length: n }, (_, k) => `<i class="${k < done ? 'on' : ''}"></i>`).join('')}</span>`;
 
   if (P.get('view') === 'done') done(); else list();
@@ -127,9 +122,9 @@
       `<small class="stars">${icon('star')}14 / 36</small><small class="what">The rules again, on your own</small>` +
       `<span class="got"><span class="bar"><i style="width:${100 * 14 / 36}%"></i></span></span></a>` +
       `<div class="head2"><h2>First steps</h2><small>Slow and simple, for the youngest</small></div>` +
-      set('01-moving', 'Walk', 'A man collects the stars', 2, 'walk') +
-      set('04-king', 'King walk', 'A king goes far', 0, 'king') +
-      set('02-taking', 'Take them all', 'Jump them, one by one', 0, 'take') +
+      set('walk', 'Walk', 'A man collects the stars', 2, 'walk') +
+      set('king', 'King walk', 'A king goes far', 0, 'king') +
+      set('take', 'Take them all', 'Jump them, one by one', 0, 'take') +
       `</div>`;
   }
 
@@ -141,7 +136,7 @@
     app.innerHTML = `<section class="card glass"><span class="piece solo white king"></span><h1>You know the moves!</h1>` +
       `<div class="answers"><a class="tile answer primary" href="puzzle.html">${icon('book')}<span>Rules in action<small>Try them on your own</small></span></a>` +
       `<a class="tile answer" href="setup.html">${icon('newGame')}<span>New game<small>The computer, easy</small></span></a>` +
-      `<a class="tile answer" href="minigames.html?view=pick&game=fewer">${img('08-fewer')}<span>Fewer men<small>A short first game</small></span></a></div>` +
+      `<a class="tile answer" href="minigames.html?view=pick&game=fewer">${img('fewer')}<span>Fewer men<small>A short first game</small></span></a></div>` +
       `<a class="tile home-link" href="learn.html?howto=10">${icon('back')}Learn</a></section>`;
   }
 </script>

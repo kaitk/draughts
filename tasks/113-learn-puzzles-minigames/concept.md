@@ -18,9 +18,10 @@ Three places beside a game, each with a door on home, none a path anyone must ta
   the KNDB line (the Dutch federation's youth course). Whether a player can also go on
   after the day's set (More) and replay the ones missed (Again) is for the prototype.
 - **Mini-games** are a door of their own: games with one changed rule, each played
-  against the computer, from either side where the sides differ. The first set: First to
-  the crown, King's chase, Give-away, and Fewer men (one or two rows each). The next,
-  soon after: Hare and hounds, Mini draughts, Catch the king, and Winning a won position.
+  against a friend or the computer, from either side where the sides differ. The first
+  set: First to the crown, King's chase, Give-away, and Fewer men (one or two rows each).
+  The next, soon after: Hare and hounds, Mini draughts, Catch the king, and Winning a
+  won position.
 - Nothing for trainers or parents: they open the set or game a child needs. Learn links
   to a mini-game where one fits naturally. No web links of any kind.
 
@@ -28,7 +29,7 @@ Home's order: Continue, New game, Learn, Puzzles, Mini-games.
 
 ## Home
 
-![Learn](icons/01-moving.svg) ![Mini-games](icons/03-games.svg)
+![Mini-games](icons/03-games.svg)
 
 The doors, top to bottom:
 
@@ -36,8 +37,8 @@ The doors, top to bottom:
 2. **New game**, as now.
 3. **Learn**, on home for good, replacing How to play's row. While a player is still
    learning (`shell::past_basics`), it is lit and its note is How to play's progress
-   ("3 / 10 steps"); after that it is a quiet row. Its icon is the man walking to a
-   target (`01-moving`).
+   ("3 / 10 steps"); after that it is a quiet row. Its icon is How to play's, the finger
+   tapping (`gui::HOW`), as the row it replaces had (2026-12-05).
 4. **Puzzles**, as now: today's dots, a check once the day's set is solved.
 5. **Mini-games**, a door of its own, with the hare and hounds icon (`03-games`).
 6. The games played with the rating, and Settings, as now.
@@ -241,15 +242,16 @@ trainer opens one, Learn links to one where it fits. Each:
 
 - uses the board it needs, whatever draughts is chosen, and the chosen draughts' rules
   where it keeps them;
-- is played against the computer (easy, medium, hard, as New game);
+- is played against a friend or the computer (easy, medium, hard), the opponents New
+  game offers (2026-12-05, replacing "the computer only");
 - can be played from either side, and one whose sides differ asks which: each side
   teaches something (2026-12-05);
 - keeps the player's results per game and side, which its row shows, and never moves
   the games' rating.
 
-**Not now: a friend on the same device.** Two people are better served by a real board.
-It may come if it fits the menus naturally and is cheap, for a trainer playing the
-second side to teach (2026-12-05).
+**A friend on the same device** (2026-12-05, replacing "not now" of the same morning):
+a trainer or a parent plays the second side at a child's pace with no board to hand. A
+friend's game keeps no best result: the row's results are against the computer.
 
 ### The first set
 
@@ -425,7 +427,8 @@ Decided by the user (2026-12-05):
    set soon after.
 5. No pins, no links outside the app, nothing added for trainers or parents.
 6. Today open from the start; nothing in Puzzles locked.
-7. Mini-games against the computer only; a friend's side later at most.
+7. Mini-games against a friend or the computer, New game's opponents (replacing "the
+   computer only", the same day).
 
 Still open, for the prototype: More and Again in Puzzles, where the rating shows, and the
 names of everything in English and Estonian.

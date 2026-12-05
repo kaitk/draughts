@@ -22,8 +22,8 @@ no build step. Fonts load from the jsDelivr CDN, so they need internet access. S
 | `learn.html` | Task 113's Learn: How to play (lit until played to its end, `?howto=N` steps done), Rules in action, and First steps' Walk, King walk and Take them all, each with its icon and progress; `?view=done` How to play's end card with its ways on (Rules in action, New game, Fewer men) |
 | `learn-level.html` | One First steps level, playable: `?set=walk\|king\|take`, `&level=1..6` (moves lit on 1 and 2), `&solved=1`; the last level done offers the mini-game teaching the same (King's chase, Give-away) |
 | `puzzles-practice.html` | Task 113's puzzles: Today at the head, open from the start, a row per theme; `?view=theme&theme=captures` a theme's course levels with Practice beside them. Takes: `?today=4&more=1` More after the day's set, `&again=1` Again for the ones missed, `&rating=head\|rows\|none` where the rating shows |
-| `minigames.html` | Task 113's mini-games: the list (icon, the idea, the best result per side); `?view=pick&game=race\|chase\|giveaway\|fewer` the choice of side (and Fewer men's rows) and level beside the start; `&v=brazilian\|russian` 8 × 8 |
-| `minigame.html` | King's chase on the board, its goal and score in the panel: `?side=men\|king`, `&view=end` the end's card |
+| `minigames.html` | Task 113's mini-games: the list (icon, the idea, the best result per side); `?view=pick&game=race\|chase\|giveaway\|fewer` whom to play as New game (a friend, or the computer at a level; `&friend=1`), the side against the computer or the board's turning with a friend, Fewer men's rows, beside the start; `&v=brazilian\|russian` 8 × 8 |
+| `minigame.html` | King's chase on the board, its goal and score in the panel: `?side=men\|king` against the computer, `?friend=1` a friend's game, `&view=end` the end's card |
 
 Every page takes the same few parameters, none needed:
 

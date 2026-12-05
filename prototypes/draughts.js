@@ -153,6 +153,28 @@ const Draughts = (() => {
     // The handshake crossed out, cut clear round the slash so the two don't tangle.
     handshakeOff: '<mask id="hs-off" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="white"/><path d="M2.5 21.5 21.5 2.5" stroke="black" stroke-width="6"/></mask><g mask="url(#hs-off)"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.47 6.47a1 1 0 1 0 3-3"/><path d="M3 4h8"/></g><path d="M2.5 21.5 21.5 2.5"/>',
     flag: '<path d="M5 22V3"/><path class="solid" d="M5 3.5h13l-2.8 4.5 2.8 4.5H5z"/>',
+    // How to play: a finger tapping, a ring over its tip (gui::HOW).
+    how: '<path d="M10 13V6.5a1.6 1.6 0 0 1 3.2 0V12"/><path d="M13.2 11.5a1.6 1.6 0 0 1 3.2 0v1"/>' +
+      '<path d="M16.4 12.5a1.6 1.6 0 0 1 3.1.5v2.5a6 6 0 0 1-6 6h-1a5.5 5.5 0 0 1-4.4-2.2l-2.7-3.6a1.5 1.5 0 0 1 2.3-1.9L10 15.5"/><path d="M7.2 6.5a4.4 4.4 0 0 1 8.8 0"/>',
+    // Task 113's icons, the brief's six and two more redrawn in this set's style (the
+    // masters in tasks/113-learn-puzzles-minigames/icons/): a light man is a ring, a dark
+    // man a disc, every line clear of a disc by 1.5 units or more.
+    walk: '<circle cx="5.6" cy="18.4" r="3.6"/><path d="M9.4 14.6 14.4 9.6" stroke-dasharray="0.1 2.9"/>' +
+      '<path class="solid" d="M18 2.6l1.5 3.05 3.36.49-2.43 2.37.57 3.35L18 10.28l-3 1.58.57-3.35-2.43-2.37 3.36-.49z"/>',
+    take: '<circle cx="5" cy="19" r="3.2"/><circle class="solid" cx="12.8" cy="13.2" r="3.4"/>' +
+      '<path d="M4.6 14.2C4.8 7.6 10 4.2 19 5"/><path d="M16 2.4l3.2 2.6-2.6 3.1"/>',
+    games: '<circle class="solid" cx="3.6" cy="6" r="2.1"/><circle class="solid" cx="9.2" cy="6" r="2.1"/>' +
+      '<circle class="solid" cx="14.8" cy="6" r="2.1"/><circle class="solid" cx="20.4" cy="6" r="2.1"/><circle cx="12" cy="17.5" r="3.6"/>',
+    king: '<circle cx="12" cy="12" r="9.5"/><path class="solid" d="M7.3 15.6 6.4 9l3.5 2.6L12 7.2l2.1 4.4L17.6 9l-.9 6.6z"/>',
+    shots: '<circle cx="4" cy="19.5" r="2.8"/><circle class="solid" cx="9.5" cy="16.5" r="2.4"/><circle class="solid" cx="17" cy="16.5" r="2.4"/>' +
+      '<path d="M4 15.6C4 9 9.5 7.5 13 11.6 16.5 7.5 21 8.6 21 13.6"/><path d="M18.8 11.7l2.2 2.4 2-2.5"/>',
+    endgame: '<circle cx="8" cy="8" r="5.6"/><path class="solid" d="M5.6 10.1 5.2 6.7l1.6 1.2L8 5.6l1.2 2.3 1.6-1.2-.4 3.4z"/>' +
+      '<circle class="solid" cx="17" cy="17" r="4.6"/>',
+    race: '<path class="solid" d="M7.6 9.4 6.8 3.4l3.1 2.2L12 2.2l2.1 3.4 3.1-2.2-.8 6z"/>' +
+      '<circle cx="5" cy="19" r="3.4"/><circle class="solid" cx="19" cy="19" r="3.4"/>' +
+      '<path d="M7.6 15.2 10 12.2M16.4 15.2 14 12.2" stroke-dasharray="0.1 2.6"/>',
+    fewer: '<circle class="solid" cx="7.5" cy="5.5" r="3.2"/><circle class="solid" cx="16.5" cy="5.5" r="3.2"/>' +
+      '<circle cx="7.5" cy="18.5" r="3.2"/><circle cx="16.5" cy="18.5" r="3.2"/><path d="M3 12h18" stroke-dasharray="0.1 3.6"/>',
     up: '<path d="M6 15l6-6 6 6"/>',
     left: '<path d="M15 6l-6 6 6 6"/>',
     right: '<path d="M9 6l6 6-6 6"/>',

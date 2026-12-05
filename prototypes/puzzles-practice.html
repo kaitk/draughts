@@ -35,7 +35,6 @@
   .disc { grid-row: span 2; width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center;
     background: color-mix(in srgb, var(--glow) 20%, transparent); }
   .disc .icon { width: 38px; height: 38px; }
-  .disc img { width: 46px; height: 46px; }
   .theme b { font-weight: 400; font-size: 30px; align-self: end; white-space: nowrap; }
   .theme > small { align-self: end; display: flex; align-items: center; gap: 6px; }
   .theme small .icon { width: 16px; height: 16px; color: var(--glow); }
@@ -124,8 +123,6 @@
 <main class="screen" id="app"></main>
 <script>
   const P = Draughts.params, icon = Draughts.icon, app = document.getElementById('app');
-  const ICONS = '../tasks/113-learn-puzzles-minigames/icons/';
-  const img = (f, cls = '') => `<img class="${cls}" src="${ICONS}${f}.svg" alt="">`;
   const today = Number(P.get('today') ?? 2), more = P.get('more') === '1', again = P.get('again') === '1';
   const where = ['head', 'rows', 'none'].includes(P.get('rating')) ? P.get('rating') : 'head';
   const RATING = '1,240';
@@ -133,9 +130,9 @@
   // The themes along the KNDB line: Shots takes the brief's tactics icon, and Endgame, the
   // next theme, its own.
   const THEMES = [['captures', 'captures', 'Captures', 21, 45], ['crowning', 'crown', 'Crowning', 12, 36],
-    ['shots', '@05-tactics', 'Shots', 9, 45], ['kingshots', 'crown', 'King shots', 3, 30],
-    ['safe', 'shield', 'Safe move', 22, 30], ['endgame', '@06-endgame', 'Endgame', 0, 30]];
-  const mark = (m) => (m[0] === '@' ? img(m.slice(1)) : icon(m));
+    ['shots', 'shots', 'Shots', 9, 45], ['kingshots', 'crown', 'King shots', 3, 30],
+    ['safe', 'shield', 'Safe move', 22, 30], ['endgame', 'endgame', 'Endgame', 0, 30]];
+  const mark = icon;
   const back = `<a class="tile glass" href="${P.get('view') === 'theme' ? '?' + new URLSearchParams([...P].filter(([k]) => !['view', 'theme'].includes(k))) : 'home-learn.html'}" data-icon="back">Back</a>`;
 
   if (P.get('view') === 'theme') theme(); else library();
@@ -183,7 +180,7 @@
           `<span class="st">${[0, 1, 2].map((j) => icon(j < k ? 'star' : 'starOff')).join('')}</span></a>`).join('') + `</div></section>`;
     }).join('');
     const rated = where === 'rows' ? `<span class="rated">${icon('bars')}At your rating, ${RATING}</span>` : '';
-    app.innerHTML = `<div class="top">${back}<h1>${mark(m).replace('<svg class="icon"', '<svg class="icon ic"').replace('class=""', 'class="ic"')}${name}</h1>` +
+    app.innerHTML = `<div class="top">${back}<h1>${mark(m).replace('<svg class="icon"', '<svg class="icon ic"')}${name}</h1>` +
       `${ratingHead}<span class="end"></span></div>` +
       `<div class="course">${levels}</div>` +
       `<aside class="practice glass"><span class="disc">${icon('next')}</span><h2>Practice</h2>` +

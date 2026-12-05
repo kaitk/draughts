@@ -18,8 +18,10 @@ again from first principles rather than a school added beside the rest.
   (`python -I build.py concept.md concept.html` after an edit; a board is a
   `<!-- board ... -->` comment in the Markdown): Learn, Puzzles, Mini-games, home.
 - [icons/](icons/): six drawn for the brief, renamed from Estonian to English
-  (liikumine, löömine, mängud, tamm, kavalus, lõppmäng), used for the sections and tuned
-  where they need it.
+  (liikumine, löömine, mängud, tamm, kavalus, lõppmäng), and two more (First to the crown,
+  Fewer men), redrawn in the app's icon style for the prototype (2026-12-05): one color,
+  a 24-unit grid, a light man a ring and a dark man a disc. The brief's originals are in
+  git history (c5fb6d7f).
 
 ## Subtasks
 
@@ -56,9 +58,12 @@ concept:
    They open the set or game a child needs. Learn may link to a mini-game where one fits
    naturally. Offering a mini-game from a player's weak spots is a later idea.
 5. **Mini-games use the board they need**, whatever draughts is chosen.
-6. **Mini-games against the computer only.** A friend on the same device is better served
-   by a real board; it may come if it fits the menus naturally and cheaply, for a trainer
-   playing the second side.
+6. **Mini-games against a friend or the computer** (the user, 2026-12-05, after the
+   prototype's first round; it replaces "against the computer only" of the same morning,
+   which held that two people are better served by a real board). Every mini-game offers
+   New game's opponents: a friend, or the computer easy, medium or hard. A trainer or a
+   parent can then play a child at the child's pace with no board to hand, taking the
+   second side to teach, and the choice costs little: New game's setup already has it.
 7. **Both sides** of a mini-game whose sides differ are playable: each teaches something.
 8. **No voice** for now; a child who can't read plays with an adult beside them.
 9. **Hare and hounds is not a first game**: it is harder than the rest.
