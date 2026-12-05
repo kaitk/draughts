@@ -72,6 +72,7 @@ fn chase_now(gm: Game&) -> i64, i64 {
 // idea, or King's chase's score.
 fn goal_help(gm: Game&, h: panel::Help&) {
     guard gm.mini >= 0 else { return; }
+    h.undo = !ended(gm);
     h.goal_icon = MINI[gm.mini].icon;
     h.goal_name = mini_name(gm.mini);
     h.goal_line.clear();

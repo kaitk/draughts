@@ -604,8 +604,8 @@ no hint, lookout, draw tile or moves' marks. Its end card (`game::mini_card`,
 `prototypes/minigame.html?view=end`) says won or lost and the best kept (with a friend
 who won, King's chase with its score: "White wins, 3 to 1"), over two tiles with their
 words, Mini-games and Play again, and against the computer a row under them playing the
-other side, its piece beside its word ("Play the king", "Play black"). The way out goes
-back to the list.
+other side, its piece beside its word ("Play the king", "Play black"). Once it has
+ended, undo move is dimmed and takes no tap. The way out goes back to the list.
 
 The best is kept in the player's file per game, draughts and side
 (`mini.<game>.<draughts>`): the highest level beaten, or King's chase's men of four (home

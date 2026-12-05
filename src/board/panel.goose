@@ -69,6 +69,9 @@ struct Help {
     goal_icon: i64      = gui::NO_ICON,
     goal_name: i64      = -1,
     goal_line: u8[..64] = [],
+    // Whether undo move takes a tap: not once a mini-game has ended, when it is dimmed
+    // as the hint is at a game's end.
+    undo: bool = true,
 }
 
 // A panel's room inside its glass, in dp: IN_ACROSS across its narrow way and IN_ALONG
@@ -1102,13 +1105,19 @@ fn draw_tile(g: gui::Gui&, l: Layout, o: Out, help: Help) -> bool {
         if l.mode != COMPACT { gui::under_tile(g, r, 22.0); }
         return gui::labelled(g, DRAW_ID, r, gui::HANDSHAKE, 34.0, word, gui::HEADING, o.arrange, gui::PLAIN, on);
     }
+    return icon_tile(g, DRAW_ID, r, gui::HANDSHAKE, on);
+}
+
+// A tile of its icon alone in r, as gui::button's, drawn at 35% and taking no tap where
+// it isn't `on`. True when tapped.
+fn icon_tile(g: gui::Gui&, id: i64, r: float4, icon: i64, on: bool) -> bool {
     let u = g.scale;
-    let clicked, p = gui::press_widget_if_on(g, DRAW_ID, r, on);
+    let clicked, p = gui::press_widget_if_on(g, id, r, on);
     let a: f32 = if on { 1.0 } else { 0.35 };
     gui::add(g, gui::Quad { rect: r, color: float4 { 1.0, 1.0, 1.0, a }, look: float4 { gui::BUTTON, 22.0 * u, 0.0, p },
-                            extra: float4 { u, gui::PLAIN, gui::hover(g, DRAW_ID), 0.0 } });
+                            extra: float4 { u, gui::PLAIN, gui::hover(g, id), 0.0 } });
     let side = 0.5 * min(r.z, r.w);
-    gui::glyph_icon(g, gui::center(r, side, side), gui::HANDSHAKE, gui::PLAIN, p, a);
+    gui::glyph_icon(g, gui::center(r, side, side), icon, gui::PLAIN, p, a);
     return clicked;
 }
 
@@ -1489,8 +1498,10 @@ fn game(g: gui::Gui&, l: Layout, c: Clocks, side: i64, won: bool, drawn: bool, n
     if rest.z > 0.0 { countdown(g, rest, note); }
     let undo_word = strings::get(strings::GAME_UNDO_MOVE);
     if p.undo_as == ICON {
-        if gui::button(g, gui::PANEL_IDS + 3, p.undo, gui::UNDO) { chosen = UNDO; }
-    } else if gui::labelled(g, gui::PANEL_IDS + 3, p.undo, gui::UNDO, p.undo_icon, undo_word, gui::HEADING, p.undo_as) {
+        if help.undo { if gui::button(g, gui::PANEL_IDS + 3, p.undo, gui::UNDO) { chosen = UNDO; } }
+        else { icon_tile(g, gui::PANEL_IDS + 3, p.undo, gui::UNDO, false); }
+    } else if gui::labelled(g, gui::PANEL_IDS + 3, p.undo, gui::UNDO, p.undo_icon, undo_word, gui::HEADING, p.undo_as, gui::PLAIN,
+                            help.undo) {
         chosen = UNDO;
     }
     if help.goal_icon != gui::NO_ICON {

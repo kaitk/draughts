@@ -516,6 +516,13 @@ Task 074 (2026-11-11) and 078 (2026-11-13):
   and there is no lookout or moves' marks, since the point is to work the goal out. Its
   end card says won or lost, and the best kept so far. Rejected: a game screen of its
   own, which would repeat the board, the panel and the moves.
+- A mini-game's end (2026-12-05, task 113's 07): the card's tiles carry their words as
+  the prototype has them (Mini-games, Play again, and against the computer the other
+  side, in every mini-game since each plays from either side), replacing the game end's
+  two icon tiles, which said too little on a card a child reads. Once it has ended, undo
+  move is dimmed and takes no tap, as the hint is at a game's end: a mini-game's end is
+  kept at once, its best with it, and its card says what comes next. A game's undo
+  still takes its ending back ([ai](ai.md)).
 
 ### Board and pieces
 
