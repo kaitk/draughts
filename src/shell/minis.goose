@@ -1,9 +1,10 @@
 // The mini-games' list (prototypes/minigames.html; rendering.md, "Mini-games"): back and
 // the title, as the puzzles' library has them but with no draughts switch (each game whose
 // draughts matter picks it in its setup), over a glass row per game: its icon on a disc,
-// its name, its idea in a line, and the best kept over every draughts, the highest level
-// beaten or King's chase's most men of four on either side. A row opens home's setup in
-// the mini-games' mode. No board shows behind it.
+// its name, its idea in a line, and the best kept over every draughts (Mini draughts' in
+// Russian, the only one it plays), the highest level beaten or King's chase's most men of
+// four on either side. A row opens home's setup in the mini-games' mode. No board shows
+// behind it.
 namespace minis;
 import std;
 import vec;
@@ -65,7 +66,7 @@ fn frame(ui_pieces: board::Overlay&, g: gui::Gui&, area: float4, best: i64[2][3]
     let y = list_top + max(0.0, floor(0.5 * (room - all) + 0.5)) - off;
     for mini in game::MINIS {
         let r = float4 { x + (mini % cols) * (col_w + gap), y + (mini / cols) * (row_h + gap), col_w, row_h };
-        if row(ui_pieces, g, r, mini, best_over_draughts(best[mini]), phone) {
+        if row(ui_pieces, g, r, mini, best_over_draughts(best[mini], game::MINI[mini].base), phone) {
             pick = GAME;
             item = mini;
         }
@@ -75,10 +76,14 @@ fn frame(ui_pieces: board::Overlay&, g: gui::Gui&, area: float4, best: i64[2][3]
 }
 
 // A game's best on each side over every draughts (-1 where none was played): the list
-// shows what the player has done in the game, whichever draughts it was in.
-fn best_over_draughts(best: i64[2][3]&) -> i64[2] {
+// shows what the player has done in the game, whichever draughts it was in; a game played
+// in one draughts only (`base`, Mini.base) its best there.
+fn best_over_draughts(best: i64[2][3]&, base: i64) -> i64[2] {
     var most: i64[2] = [-1, -1];
-    for d in 3 { for side in 2 { most[side] = max(most[side], best[d][side]); } }
+    for d in 3 {
+        guard base < 0 || d == settings::draughts_index(base) else { continue; }
+        for side in 2 { most[side] = max(most[side], best[d][side]); }
+    }
     return most;
 }
 

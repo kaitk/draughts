@@ -570,13 +570,14 @@ Task 074 (2026-11-11) and 078 (2026-11-13):
   mini-games' list: the list's games don't all depend on the draughts, and a switch over
   Hare and hounds said otherwise. The setup offers the draughts beside whom to play and
   the side for each game whose board or rules depend on them: Race to king, King's chase,
-  Give-away, Fewer men and Two ahead (the board), Catch the king (four kings on 10×10,
-  three on 8×8), and Mini draughts (6×6 in each, Russian's rules apart from the others',
-  International's and Brazilian's the same there). Hare and hounds is the same game in
-  every draughts, 8×8 with no captures, and shows none. The list shows each game's best
-  over every draughts, which is honest whichever draughts was played and needs nothing
-  remembered about the last setup; the bests are still kept per draughts. The setup's
-  draughts is settings' own, as the switch's was.
+  Give-away, Fewer men and Two ahead (the board), and Catch the king (four kings on
+  10×10, three on 8×8). Hare and hounds is the same game in every draughts, 8×8 with no
+  captures, and shows none. Mini draughts plays Russian's rules only (the user, the same
+  day, replacing a choice of three that played Russian's 6×6 and the others' alike), so
+  it shows none either and its list's best is its Russian best (`game::Mini.base`). The
+  list shows each game's best over every draughts, which is honest whichever draughts was
+  played and needs nothing remembered about the last setup; the bests are still kept per
+  draughts. The setup's draughts is settings' own, as the switch's was.
 - King's chase's side tiles are 100 dp tall (2026-12-05, `home::SIDE_NOTED_H`): their
   piece, the side's name and its best ("Best 2 / 4") need about 80 dp, and a stacked
   tile's 72 put the piece over the tile's top and clipped the best at its foot. The other

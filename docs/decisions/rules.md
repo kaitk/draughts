@@ -108,7 +108,10 @@ tell an agreed draw from a game going on.
   first set's; Mini draughts is a `GAME` on 6×6 with two rows of men, a row per draughts
   after Fewer men's (`small_row`). Its perft at depth 10 agrees with `test/perft.py`'s
   (Russian 361,986; International and Brazilian 329,982), and the random games' compare
-  is clean.
+  is clean. The app plays only Russian's (2026-12-05, the user): the International and
+  Brazilian 6×6 rows stay in the table, unused by the app, since the rows are made per
+  draughts and the rules' tests and perft check them; dropping them would renumber the
+  table for nothing gained.
 - **Hare and hounds** is on 8×8 in every draughts, International's too, as the concept
   has it: four hounds on their first row, men that never crown (their promotion row is
   empty), against a hare, a king that steps one square (`flying` false), moving first.

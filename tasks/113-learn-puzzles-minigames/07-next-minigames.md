@@ -74,6 +74,13 @@ with the smooth, toothless mouth; named in `badges::piece_icon_svg`,
 and 800×1280, in play and at the end card (the wolf at 1280×800); the Mac and the tablet
 not yet.
 
+## Mini draughts in Russian only (2026-12-05)
+
+The user's choice: Mini draughts plays Russian's 6×6 rules whatever draughts the player
+last chose, so its setup has no draughts choice (as Hare and hounds) and the list shows
+its Russian best. The International and Brazilian 6×6 rows stay in `rules::VARIANTS`,
+unused by the app, still checked by perft and the rules' tests.
+
 ## Every level beatable (2026-12-05)
 
 The user's rule: on both sides of every mini-game, a strong player beats the computer at
@@ -109,7 +116,7 @@ rest none), else values the position as it stands. Hard against the strong playe
 | Fewer men, 2 rows | white / black | 2/2 → 5, 2/2 → 5 | 0/0 → 4, 2/2 → 5 | 1/1 → 6, 4/4 → 6 |
 | Fewer men, 3 rows | white / black | 3/3 → 7, 6/6 → (not measured at 80) | (10×10 only) | |
 | Hare and hounds | the hare / the hounds | 0/0 → 2, 10/10 → 10 (one table for every draughts) | | |
-| Mini draughts | white / black | 0/0 → 1, 1/0 → 5 | 0/0 → 1, 1/0 → 5 | 0/0 → 3, 0/2 → 2 |
+| Mini draughts | white / black | 0/0 → 1, 1/0 → 5 | 0/0 → 1, 1/0 → 5 | 0/0 → 3, 0/2 → 2 (since played in Russian only) |
 | Catch the king | the kings / the lone king (D) | 10 → 10, D 1/1 → 0 | 10 → 10, D 0/0 → 2 | 10 → 10, D 0/0 → 2 |
 | Two ahead | ahead / behind | 10 → 10, 2/2 → 2 | 10 → 10, 0/0 → 6 of 30 | 10 → 10, 0/0 → 3 of 30 |
 

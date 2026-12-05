@@ -598,18 +598,19 @@ Home's Mini-games row opens their list (`src/shell/minis.goose`, a `KINDS` row w
 board): back and the title, as the puzzles' library has them but with no draughts switch,
 over a glass row per game with its icon, name, idea, and the best kept over every
 draughts (each side's highest level beaten, or King's chase's most men, in whichever
-draughts), two rows to a line in landscape. A row opens home's setup in the mini-games'
-mode (`home::MINI_PICK`): the game's icon, name and goal, then the groups New game's setup
-has, lifted into functions both call (`against_group`, `draughts_group`, `sides_group`,
-`turns_group`): against a friend or the computer at a level; the draughts, settings'
-own, for every game but Hare and hounds (`game::Mini.draughts`), each tile's board the
-game's (Mini draughts' 6×6, bare where the start is composed); against the computer the
-side, by its name where the sides differ (`game::Mini.sides`: King's chase's men or king
-with the best of each in the draughts chosen, its tiles 100 dp tall to hold the piece,
-the name and the best, the hounds or the hare, the kings or the lone king, two ahead or
-two behind), else by its color; with a friend the board's turning; Fewer men's rows of
-men. Mini draughts'
-6×6 board is the flat and 3D boards' own, sized by the row's `size`. The board beside it shows the game's start, and back goes to the
+draughts; Mini draughts' in Russian), two rows to a line in landscape. A row opens home's
+setup in the mini-games' mode (`home::MINI_PICK`): the game's icon, name and goal, then
+the groups New game's setup has, lifted into functions both call (`against_group`,
+`draughts_group`, `sides_group`, `turns_group`): against a friend or the computer at a
+level; the draughts, settings' own, for every game but Hare and hounds and Mini draughts
+(`game::Mini.draughts`; Mini draughts plays Russian's 6×6 whatever was chosen,
+`Mini.base`), each tile's board the game's (bare where the start is composed); against
+the computer the side, by its name where the sides differ (`game::Mini.sides`: King's
+chase's men or king with the best of each in the draughts chosen, its tiles 100 dp tall
+to hold the piece, the name and the best, the hounds or the hare, the kings or the lone
+king, two ahead or two behind), else by its color; with a friend the board's turning;
+Fewer men's rows of men. Mini draughts' 6×6 board is the flat and 3D boards' own, sized
+by the row's `size`. The board beside it shows the game's start, and back goes to the
 list.
 
 Play (`shell::play_mini`, `src/shell/play_mini.goose`) starts the game on the game screen

@@ -31,7 +31,9 @@ let MINIS = 8;
 // (`turns`), and how each side's piece shows wherever it shows alone (`looks`): a man (0)
 // or crowned (board::CROWN), or its icon (board::HARE, HOUND), as on the board. Whether
 // its board or rules depend on the draughts (`draughts`), so its setup offers them: all
-// but Hare and hounds, the same game on 8×8 in every draughts, with no captures.
+// but Hare and hounds, the same game on 8×8 in every draughts, with no captures, and Mini
+// draughts, which plays one draughts' rules whatever the player chose (`base`, -1 for the
+// player's): Russian's.
 struct Mini {
     id:       const u8[:],
     goal:     i64,
@@ -42,6 +44,7 @@ struct Mini {
     turns:    i64[2] = [strings::TURN_WHITE, strings::TURN_BLACK],
     looks:    i64[2] = [0, 0],
     draughts: bool   = true,
+    base:     i64    = -1,
 }
 let MINI: Mini[MINIS] = [
     Mini { id: "race", goal: rules::KING_WINS, icon: gui::RACE },
@@ -53,7 +56,7 @@ let MINI: Mini[MINIS] = [
     Mini { id: "hare", goal: rules::HARE, icon: gui::HARE, sides: [strings::MINI_THE_HARE, strings::MINI_THE_HOUNDS],
            play: [strings::MINI_PLAY_HARE, strings::MINI_PLAY_HOUNDS], wins: [strings::MINI_HARE_WINS, strings::MINI_HOUNDS_WIN],
            turns: [strings::MINI_HARE_TURN, strings::MINI_HOUNDS_TURN], looks: [board::HARE, board::HOUND], draughts: false },
-    Mini { id: "small", goal: rules::GAME, icon: gui::SMALL_BOARD },
+    Mini { id: "small", goal: rules::GAME, icon: gui::SMALL_BOARD, draughts: false, base: rules::RUSSIAN },
     Mini { id: "catch", goal: rules::CATCH_KING, icon: gui::CATCH, sides: [strings::MINI_THE_KINGS, strings::MINI_THE_LONE_KING],
            play: [strings::MINI_PLAY_KINGS, strings::MINI_PLAY_LONE_KING],
            wins: [strings::MINI_KINGS_WIN, strings::MINI_LONE_KING_WINS],
@@ -66,9 +69,10 @@ fn mini_name(mini: i64) -> i64 { strings::MINI_RACE + 3 * mini }
 fn mini_idea(mini: i64) -> i64 { strings::MINI_RACE_IDEA + 3 * mini }
 fn mini_goal(mini: i64) -> i64 { strings::MINI_RACE_GOAL + 3 * mini }
 
-// The row of rules::VARIANTS mini-game `mini` plays on draughts `base`: Fewer men's
-// with `rows` rows of men a side, Mini draughts' on 6×6.
-fn mini_row(mini: i64, base: u8, rows: i64) -> u8 {
+// The row of rules::VARIANTS mini-game `mini` plays on draughts `chosen`, or on its own
+// (Mini.base): Fewer men's with `rows` rows of men a side, Mini draughts' Russian 6×6.
+fn mini_row(mini: i64, chosen: u8, rows: i64) -> u8 {
+    let base = if MINI[mini].base >= 0 { MINI[mini].base as u8 } else { chosen };
     guard mini != MINI_FEWER else { return rules::fewer_row(base, clamp(rows, 1, fewer_most(base))); }
     guard mini != MINI_SMALL else { return rules::small_row(base); }
     return rules::row_of(base, MINI[mini].goal);

@@ -972,8 +972,8 @@ fn against_group(g: gui::Gui&, list: float4&, s: settings::Settings&, name_h: f3
 }
 
 // The draughts, cut from the list, each with its board at the start: New game's, or with
-// `mini` a mini-game's, each board as that game's row has it (Mini draughts' 6×6), its rows
-// of men where the game starts from rows, else bare (a composed start). True when
+// `mini` a mini-game's, each board as that game's row has it, its rows of men where the
+// game starts from rows, else bare (a composed start). True when
 // a tap changed s.variant, which also keeps Fewer men's rows within the new draughts'.
 fn draughts_group(g: gui::Gui&, list: float4&, s: settings::Settings&, mini: i64) -> bool {
     let u = g.scale;
@@ -981,9 +981,9 @@ fn draughts_group(g: gui::Gui&, list: float4&, s: settings::Settings&, mini: i64
     let kinds = group(g, list, strings::SETUP_DRAUGHTS, BOARD_TILE_H);
     for v, i in settings::DRAUGHTS {
         let row .= rules::VARIANTS[if mini < 0 { v as u8 } else { game::mini_row(mini, v as u8, s.mini_rows) }];
-        let size = if row.size == 6 { strings::SIZE_6 } else { settings::DRAUGHTS_SIZES[i] };
         let tapped, pic = gui::pick(g, DRAUGHTS_IDS + i, draughts_tile(g, kinds, i), MINI_SIZE,
-                                    strings::get(settings::DRAUGHTS_KEYS[i]), strings::get(size), s.variant == v, true);
+                                    strings::get(settings::DRAUGHTS_KEYS[i]), strings::get(settings::DRAUGHTS_SIZES[i]),
+                                    s.variant == v, true);
         let men = row.goal == rules::GAME || row.goal == rules::KING_WINS || row.goal == rules::NO_MOVE_WINS;
         gui::mini(g, pic, MINI_SIZE * u, row.size, if men { row.rows } else { 0 }, 1.0);
         if tapped {
