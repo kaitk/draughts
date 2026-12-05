@@ -13,18 +13,22 @@
      right. Portrait: the board on top, the column a sheet under it, settings a gear
      beside the wordmark. New game is outlined under Continue, its note the opponent the
      setup keeps.
-     Task 113: Learn after New game, for good, lit while the player is learning
-     (?learning=1, How to play's progress its note) and a quiet row after; Mini-games a door
-     of its own after Puzzles. The rows scroll under the wordmark where they don't fit. */
+     Task 113: Learn after New game, lit while the player is learning (?learning=1, How to
+     play's progress its note) and a quiet row after; Mini-games a door of its own after
+     Puzzles. The rows scroll under the wordmark where they don't fit.
+     Past the basics Results and Learn change places (?swap=0 not). Takes on keeping
+     home from crowding (?group=tiles|fold, ?fit=1), below. */
   .home { display: grid; grid-template-columns: 440px 1fr; padding: 0; }
-  .menu { --r: 0 32px 32px 0; display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  .menu { --r: 0 32px 32px 0; display: flex; flex-direction: column; justify-content: center; gap: 0;
     margin-left: calc(-1 * var(--il)); padding: 24px 32px 24px calc(32px + var(--il)); }
-  .mark { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+  .mark { flex: none; display: flex; align-items: center; gap: 14px; height: 72px; margin-bottom: 14px; }
   .mark .piece { width: 56px; }
   .mark h1 { font-size: 64px; letter-spacing: 0.06em; }
   .gear { display: none; margin-left: auto; }
   .gear .icon { width: 40px; height: 40px; opacity: 0.85; }
-  .item { flex: none; display: flex; align-items: center; gap: 18px; min-height: 88px; padding: 0 18px; border-radius: 20px; font-size: 30px; }
+  .item { flex: none; display: flex; align-items: center; gap: 18px; height: var(--row, 88px); padding: 0 18px;
+    border-radius: 20px; font-size: 30px; color: inherit; font: inherit; font-size: 30px; border: 0; background: none;
+    text-align: left; cursor: pointer; }
   .item .icon { width: 34px; height: 34px; opacity: 0.85; }
   .item.primary { background: color-mix(in srgb, var(--glow) 24%, transparent); }
   .item small { margin-left: auto; display: flex; align-items: center; gap: 8px; }
@@ -32,41 +36,78 @@
   .item small .dots .icon { opacity: 1; }
   .item.outlined { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25); }
   /* Learn, lit while learning: the glow's ring and a faint fill, its note How to play's steps. */
-  .item.lit { background: color-mix(in srgb, var(--glow) 12%, transparent); box-shadow: inset 0 0 0 2px var(--glow); }
-  .item.lit small { color: var(--fg); }
+  .item.lit, .tile.lit { background: color-mix(in srgb, var(--glow) 12%, transparent); box-shadow: inset 0 0 0 2px var(--glow); }
+  .item.lit small, .tile.lit small { color: var(--fg); }
   .rows { display: flex; flex-direction: column; gap: 2px; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+  .rows.more { mask-image: linear-gradient(#000 calc(100% - 72px), transparent); }
   .stage { position: relative; display: grid; place-items: center; padding: 112px 40px 40px; }
   #board { width: min(100%, var(--h) - 88px); }
-  .chip { position: absolute; left: 24px; top: 24px; display: flex; align-items: center; }
+  .chip { position: absolute; left: 24px; top: 24px; display: flex; align-items: center; z-index: 2; }
   .chip .badge { width: 64px; margin: 12px; }
   .chip span:last-child { --r: 22px; padding: 10px 16px 10px 28px; margin-left: -24px; font-size: 30px; }
   .badge { position: relative; display: grid; place-items: center; flex: none; aspect-ratio: 1; }
   .badge .piece { position: absolute; inset: 0; }
   .badge img { position: relative; z-index: 2; width: 56%; opacity: 0.8; }
-  .x { position: absolute; right: calc(24px + var(--ir)); top: calc(24px + var(--it)); width: 88px; height: 88px;
-    display: grid; place-items: center; opacity: 0.8; }
+  .x { position: absolute; right: 24px; top: 24px; width: 88px; height: 88px;
+    display: grid; place-items: center; opacity: 0.8; z-index: 2; }
   .x .icon { width: 34px; height: 34px; stroke-width: 2.8; }
+
+  /* group=tiles: Learn, Puzzles and Mini-games one row of three tiles, each its icon over
+     its word and a note (How to play's steps, today's dots); a word that doesn't fit
+     breaks. */
+  .trio { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; height: var(--tiles, 120px); }
+  .trio .tile { flex-direction: column; gap: 4px; min-width: 0; min-height: 0; padding: 8px 6px; border-radius: 20px;
+    font-size: 26px; line-height: 1.05; white-space: normal; text-align: center; overflow-wrap: anywhere; }
+  .trio .tile small { font-size: 15px; height: 18px; display: flex; align-items: center; opacity: 0.8; }
+  .trio .tile .dots { gap: 5px; }
+  .trio .tile .dots i { width: 11px; height: 11px; }
+  .trio .tile .icon { width: 32px; height: 32px; opacity: 0.85; }
+
+  /* group=fold: the three under one row, Practice, that opens in place: its chevron turns
+     down and the three show under it, indented on a line. Closed, its note is today's
+     dots; open, Puzzles' row has them. It starts open while learning. */
+  .fold { flex: none; display: flex; flex-direction: column; gap: 2px; }
+  .fold .head small .chev { width: 26px; height: 26px; opacity: 0.8; transition: rotate 0.15s; }
+  .fold.open .head small .chev { rotate: 90deg; }
+  .fold.open .head small .dots { display: none; }
+  .fold .kids { display: none; flex-direction: column; gap: 2px; margin-left: 34px; padding-left: 10px;
+    border-left: 2px solid rgb(255 255 255 / 0.18); }
+  .fold.open .kids { display: flex; }
+
+  /* fit=1: where the board gave way so that every row fits, its old size dashed and the
+     two sizes in dp (the old one as the scrolling sheet leaves it); a prototype's note,
+     not the app's. */
+  .ghost { display: none; position: absolute; border: 2px dashed rgb(255 255 255 / 0.7); border-radius: 6px; pointer-events: none; z-index: 1; }
+  .fitnote { display: none; position: absolute; left: 50%; translate: -50% 0; z-index: 3; padding: 6px 14px; border-radius: 16px;
+    background: rgb(0 0 0 / 0.55); color: #fff; font-size: 17px; white-space: nowrap; pointer-events: none; }
+  .home.fitted .ghost, .home.fitted .fitnote { display: block; }
+
+  /* Portrait: laid out as home.goose's layout does (script, below): the sheet as tall as
+     its rows, the last (Results) a row more only where the board keeps its size, else the
+     rows scroll under the wordmark to the screen's foot, the next one faded. Under 760 dp
+     tall (gui::compact) the rows are 72 dp, the wordmark's row 64, the sheet's rim 20. */
   @container (orientation: portrait) {
-    .home { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
-    .stage { grid-row: 1; padding: 112px 24px 24px; }
-    #board { width: clamp(128px, var(--h) - 700px, 100%); }
-    /* The rows scroll under the wordmark where they do not fit. */
-    .menu { --r: 32px 32px 0 0; justify-content: start; max-height: calc(var(--h) * 0.66);
-      min-height: 0; margin: 0 calc(-1 * var(--ir)) calc(-1 * var(--ib)) calc(-1 * var(--il));
-      padding: 24px calc(32px + var(--ir)) calc(24px + var(--ib)) calc(32px + var(--il)); }
+    .home { display: block; }
+    .stage { position: absolute; left: 0; right: 0; top: 0; height: var(--stage); padding: 0; display: block; }
+    #board { position: absolute; width: var(--bs); left: calc(50% - var(--bs) / 2); top: var(--by); }
+    .menu { --r: 32px 32px 0 0; position: absolute; justify-content: start; left: calc(-1 * var(--il));
+      right: calc(-1 * var(--ir)); bottom: calc(-1 * var(--ib)); height: calc(var(--sheet) + var(--ib));
+      padding: var(--rim) calc(32px + var(--ir)) calc(var(--rim) + var(--ib)) calc(32px + var(--il)); }
+    .home.scroll .menu { padding-bottom: 0; }
+    .rows { flex: 1; }
+    .mark { height: var(--markh); margin-bottom: var(--below); }
     .gear { display: block; }
     .item.settings { display: none; }
-    .rows { mask-image: linear-gradient(#000 calc(100% - 40px), transparent); }
   }
   @container (max-width: 420px) {
     .mark h1 { font-size: 48px; }
   }
+  .home.small .mark h1 { font-size: 52px; }
   @container (max-height: 599px) and (orientation: landscape) {
     .mark { margin-bottom: 0; }
     .mark h1 { font-size: 48px; }
     .gear { display: block; }
-    .item.settings, .item.results { display: none; }
-    .rows { mask-image: linear-gradient(#000 calc(100% - 40px), transparent); }
+    .item.settings { display: none; }
   }
 </style>
 </head>
@@ -75,36 +116,165 @@
   <nav class="menu glass">
     <div class="mark"><span class="piece solo white king"></span><h1>Draughts</h1>
       <a class="gear" href="settings.html" data-icon="gear" aria-label="Settings"></a></div>
-    <div class="rows">
-    <a class="item primary" href="game.html" data-icon="next">Continue<small>easy</small></a>
-    <a class="item outlined new-game" href="setup.html" data-icon="newGame">New game<small><span data-icon="computer"></span>easy</small></a>
-    <a class="item learn" href="learn.html" data-icon="how">Learn<small></small></a>
-    <a class="item" href="puzzles-practice.html" data-icon="puzzle">Puzzles<small>93 / 222</small></a>
-    <a class="item" href="minigames.html" data-icon="games">Mini-games</a>
-    <a class="item results" href="results.html" data-icon="bars">Results<small>800</small></a>
-    <a class="item settings" href="settings.html" data-icon="gear">Settings</a>
-    </div>
+    <div class="rows"></div>
   </nav>
   <div class="stage">
     <a class="chip" href="players.html"><span class="badge"><span class="piece solo white"></span>
       <img src="../assets/badges/fox.svg" alt=""></span><span class="glass">Alex</span></a>
     <div id="board"></div>
+    <div class="ghost"></div>
+    <div class="fitnote"></div>
   </div>
   <a class="x" data-icon="x" aria-label="Close"></a>
 </main>
 <script>
-  Draughts.board(document.getElementById('board'), Draughts.start(8));
-  // Puzzles' row shows today's dots, ?today=N puzzles solved (2) of 4; Today is open from
-  // the start, so there is no locked state. ?learning=1: a player still learning, Learn
-  // lit with How to play's steps as its note; else a quiet row.
-  const today = Number(Draughts.params.get('today') ?? 2);
-  document.querySelector('.item[href="puzzles-practice.html"] small').innerHTML = Draughts.dots(today, 4);
-  if (Draughts.params.get('learning') === '1') {
-    const learn = document.querySelector('.item.learn');
-    learn.classList.add('lit');
-    learn.querySelector('small').textContent = '3 / 10 steps';
+  // Parameters, all optional:
+  //   ?learning=1  a player still learning: Learn lit, How to play's steps its note, third;
+  //                else past the basics (shell::past_basics, which hid How to play's row
+  //                from task 097: How to play played to its end in any draughts, a game
+  //                won against the computer, or half of a Rules in action set solved):
+  //                Results third and Learn a quiet row in Results' place, last (the swap,
+  //                chosen 2026-12-05, the base the other takes build on).
+  //   ?today=N     today's puzzles solved (2) of 4, Puzzles' dots.
+  //   ?group=tiles Learn, Puzzles and Mini-games one row of three tiles.
+  //   ?group=fold  the three under one row, Practice, that opens in place; open from the
+  //                start while learning, closed after.
+  //   ?swap=0      without the swap: Learn third and Results last whatever the player
+  //                has done.
+  //   ?fit=1       portrait: every row on the sheet, the board giving way for the last,
+  //                its old size dashed.
+  const P = Draughts.params;
+  const learning = P.get('learning') === '1';
+  const group = P.get('group');
+  const swap = P.get('swap') !== '0' && !learning;
+  const fit = P.get('fit') === '1';
+  const today = Number(P.get('today') ?? 2);
+  const dots = Draughts.dots(today, 4);
+
+  const ROW = {
+    continue: '<a class="item primary" href="game.html" data-icon="next">Continue<small>easy</small></a>',
+    newGame: '<a class="item outlined" href="setup.html" data-icon="newGame">New game<small><span data-icon="computer"></span>easy</small></a>',
+    learn: `<a class="item learn${learning ? ' lit' : ''}" href="learn.html" data-icon="how">Learn<small>${learning ? '3 / 10 steps' : ''}</small></a>`,
+    puzzles: `<a class="item" href="puzzles-practice.html" data-icon="puzzle">Puzzles<small>${dots}</small></a>`,
+    games: '<a class="item" href="minigames.html" data-icon="games">Mini-games</a>',
+    results: '<a class="item results" href="results.html" data-icon="bars">Results<small>800</small></a>',
+    settings: '<a class="item settings" href="settings.html" data-icon="gear">Settings</a>',
+    tiles: '<div class="trio">'
+      + `<a class="tile col${learning ? ' lit' : ''}" href="learn.html"><span data-icon="how"></span>Learn<small>${learning ? '3 / 10' : ''}</small></a>`
+      + `<a class="tile col" href="puzzles-practice.html"><span data-icon="puzzle"></span>Puzzles<small>${dots}</small></a>`
+      + '<a class="tile col" href="minigames.html"><span data-icon="games"></span>Mini-games<small></small></a></div>',
+    fold: `<div class="fold${learning ? ' open' : ''}"><button class="item head" data-icon="target">Practice`
+      + `<small>${dots}<span class="chev" data-icon="right"></span></small></button><div class="kids">`,
+  };
+  ROW.fold += ROW.learn + ROW.puzzles + ROW.games + '</div></div>';
+
+  // The rows in order, settings last (a row in a tall landscape, else the gear).
+  const three = group === 'tiles' ? ['tiles'] : group === 'fold' ? ['fold'] : ['learn', 'puzzles', 'games'];
+  let order;
+  if (!swap) order = ['continue', 'newGame', ...three, 'results'];
+  else if (group) order = ['continue', 'newGame', 'results', ...three];
+  else order = ['continue', 'newGame', 'results', 'puzzles', 'games', 'learn'];
+  order.push('settings');
+  const rows = document.querySelector('.rows');
+  rows.innerHTML = order.map((k) => ROW[k]).join('');
+  const foldEl = rows.querySelector('.fold');
+  if (foldEl) {
+    foldEl.querySelector('.head').addEventListener('click', () => { foldEl.classList.toggle('open'); faded(); });
   }
+
+  // The rows fade at the foot while there are more below.
+  function faded() {
+    rows.classList.toggle('more', rows.scrollTop + rows.clientHeight < rows.scrollHeight - 1);
+  }
+  rows.addEventListener('scroll', faded);
+
+  // Portrait, as home.goose's layout and sheet_board do, in dp. The board: as large as
+  // 80% of the width and 60% of the height, keeping 40 dp above and below (24 where that
+  // leaves it under 40% of the width); where it reaches the X's row (128 dp), moved under
+  // it and shrunk to keep 24 dp above the sheet; under 128 dp it isn't shown.
+  const CLEAR = 24 + 88 + 16;
+  function sheetBoard(w, stage, h) {
+    const room = Math.max(stage - 80, Math.min(stage - 48, 0.4 * w));
+    let size = Math.min(0.8 * w, 0.6 * h, room), y = 0.5 * (stage - size);
+    if (0.5 * (w + size) > w - CLEAR && y < CLEAR) { y = CLEAR; size = Math.min(size, stage - 24 - y); }
+    return { size: Math.max(0, size), y };
+  }
+  const home = document.querySelector('.home');
+  const scale = () => home.getBoundingClientRect().width / home.clientWidth;
+  const px = (v) => `${Math.round(v * 10) / 10}px`;
+  function layout() {
+    const W = home.clientWidth, H = home.clientHeight;
+    const portrait = H >= W;
+    const small = portrait && H < 760;
+    home.classList.toggle('small', small);
+    home.classList.remove('scroll', 'fitted');
+    const s = home.style;
+    const row = small ? 72 : 88, mark = small ? 64 : 72, rim = small ? 20 : 32;
+    const tiles = small ? 108 : 120;
+    s.setProperty('--row', `${row}px`);
+    s.setProperty('--tiles', `${tiles}px`);
+    if (!portrait) { faded(); return; }
+    const ib = parseFloat(getComputedStyle(document.body).getPropertyValue('--ib')) || 0;
+    // Each row's height as home opens (settings is the gear), the last the row the sheet
+    // adds only where the board keeps its size.
+    const hs = order.filter((k) => k !== 'settings').map((k) => k === 'tiles' ? tiles
+      : k === 'fold' && learning ? 4 * row + 3 * 2 : row);
+    const n = hs.length, sum = (a) => a.reduce((x, y) => x + y, 0);
+    const first = sum(hs.slice(0, -1)) + 2 * (n - 2);
+    const below = small ? 12 : Math.min(14, Math.max(8, H - 8 - (72 + sum(hs) + 2 * (n - 1))));
+    const least = mark + below + first, more = hs[n - 1] + 2;
+    const kept = sheetBoard(W, H - least - 2 * rim, H), grown = sheetBoard(W, H - least - more - 2 * rim, H);
+    const would = kept.size > grown.size + 0.5;
+    const scroll = would && !fit;
+    // The board over a sheet with `content` dp of rows. It moves under the chip's row
+    // where it would reach the chip: the app does so only where it keeps its size, else
+    // leaves the chip over the board's corner (a fold open, fit on a phone); here it
+    // shrinks to clear it, as it does the X.
+    const chipEnd = document.querySelector('.chip').getBoundingClientRect().right / scale() - home.getBoundingClientRect().left / scale();
+    const over = (content) => {
+      const stage = H - content - 2 * rim, b = sheetBoard(W, stage, H);
+      if (b.y < CLEAR && 0.5 * (W - b.size) < chipEnd) { b.y = CLEAR; b.size = Math.min(b.size, stage - 24 - CLEAR); }
+      return b;
+    };
+    const scrolled = least + Math.max(0, 60 - rim - ib);
+    const content = scroll ? scrolled : least + more;
+    const sheet = content + 2 * rim, stage = H - sheet;
+    const b = over(content), was = over(scrolled);
+    const shown = b.size >= 128;
+    home.classList.toggle('scroll', scroll);
+    s.setProperty('--markh', `${mark}px`);
+    s.setProperty('--below', `${below}px`);
+    s.setProperty('--rim', `${rim}px`);
+    s.setProperty('--sheet', px(sheet));
+    s.setProperty('--stage', px(stage));
+    s.setProperty('--bs', px(shown ? b.size : 0));
+    s.setProperty('--by', px(b.y));
+    document.getElementById('board').style.visibility = shown ? '' : 'hidden';
+    if (fit && would) {
+      home.classList.add('fitted');
+      const g = document.querySelector('.ghost');
+      Object.assign(g.style, { width: px(was.size), height: px(was.size), left: px((W - was.size) / 2), top: px(was.y) });
+      const note = document.querySelector('.fitnote');
+      note.style.top = px(Math.max(b.y + (shown ? b.size : 0) + 4, 4));
+      note.textContent = `board ${Math.round(was.size)} → ${shown ? Math.round(b.size) : 'none'} dp`
+        + (shown ? ` (−${Math.round(100 * (1 - b.size / was.size))}%)` : '');
+    }
+    // What fits unscrolled, for checking: the rows whose foot is above the sheet's foot.
+    window.homeLayout = { W, H: Math.round(H), small, scroll, board: Math.round(shown ? b.size : 0),
+      kept: Math.round(kept.size), grown: Math.round(grown.size) };
+    faded();
+  }
+
+  Draughts.board(document.getElementById('board'), Draughts.start(8));
   Draughts.init();
+  layout();
+  addEventListener('resize', () => requestAnimationFrame(() => { layout(); Draughts.sync(); }));
+  document.fonts.ready.then(faded);
+  // The rows wholly on the screen unscrolled, for checking (agent-browser eval).
+  window.visibleRows = () => [...rows.querySelectorAll(':scope > .item, :scope > .trio, .fold > .head, .fold.open .kids > .item')]
+    .filter((e) => e.offsetParent && e.getBoundingClientRect().bottom <= Math.min(innerHeight, rows.getBoundingClientRect().bottom - (rows.classList.contains('more') ? 30 : 0)) + 0.5)
+    .map((e) => e.classList.contains('trio') ? 'tiles'
+      : [...e.childNodes].find((t) => t.nodeType === 3 && t.textContent.trim()).textContent.trim());
 </script>
 </body>
 </html>

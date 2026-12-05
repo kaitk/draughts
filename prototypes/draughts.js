@@ -19,10 +19,13 @@ const Draughts = (() => {
   // its points. A desktop in dp (gui::DESKTOP_DP, 0.75 points a dp, up to 0.9 on a
   // 1440-point screen): a MacBook's 1512 × 982 points, a 27" 2560 × 1440, and a 34"
   // ultrawide's 3440 × 1440. Without ?device= the window is the screen, with no insets.
+  // `mini` is the iPhone 13 mini in the app's dp: the density floor (gui::scale_of, 0.75
+  // of its 3× scale) lays its 1125 px out 500 dp across, not 375.
   const DEVICES = {
     tablet: [1280, 800, [0, 0, 0, 0], [0, 0, 0, 0]],
     pixel: [1066, 480, [0, 0, 37, 52], [52, 0, 37, 0]],
     iphone: [812, 375, [0, 50, 21, 50], [50, 0, 34, 0]],
+    mini: [1083, 500, [0, 67, 30, 67], [67, 0, 45, 0]],
     mac: [2016, 1309, [0, 0, 0, 0], [0, 0, 0, 0]],
     desktop: [2844, 1600, [0, 0, 0, 0], [0, 0, 0, 0]],
     ultrawide: [3822, 1600, [0, 0, 0, 0], [0, 0, 0, 0]],
