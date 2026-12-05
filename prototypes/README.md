@@ -18,6 +18,12 @@ no build step. Fonts load from the jsDelivr CDN, so they need internet access. S
 | `players.html` | Who's playing, over home |
 | `settings.html` | Settings beside the preview board: Look, Sound (the Volume row: a speaker and a slider), and Game, with About at its foot; one group at a time on a phone; `?about=mac\|tablet\|a33\|iphone\|flat` About's card open with a device's sample values |
 | `tutorial.html` | How to play: a new player's question (`?view=ask`), the steps played on the board (`?view=step&step=N`, `&v=intl\|brazilian\|russian`), and the end's ways on (`?view=done`) |
+| `home-learn.html` | Task 113's home: Learn after New game, lit with How to play's steps as its note while the player is learning (`?learning=1`), a quiet row after; Mini-games after Puzzles; the rows scroll where they don't fit |
+| `learn.html` | Task 113's Learn: How to play (lit until played to its end, `?howto=N` steps done), Rules in action, and First steps' Walk, King walk and Take them all, each with its icon and progress; `?view=done` How to play's end card with its ways on (Rules in action, New game, Fewer men) |
+| `learn-level.html` | One First steps level, playable: `?set=walk\|king\|take`, `&level=1..6` (moves lit on 1 and 2), `&solved=1`; the last level done offers the mini-game teaching the same (King's chase, Give-away) |
+| `puzzles-practice.html` | Task 113's puzzles: Today at the head, open from the start, a row per theme; `?view=theme&theme=captures` a theme's course levels with Practice beside them. Takes: `?today=4&more=1` More after the day's set, `&again=1` Again for the ones missed, `&rating=head\|rows\|none` where the rating shows |
+| `minigames.html` | Task 113's mini-games: the list (icon, the idea, the best result per side); `?view=pick&game=race\|chase\|giveaway\|fewer` the choice of side (and Fewer men's rows) and level beside the start; `&v=brazilian\|russian` 8 × 8 |
+| `minigame.html` | King's chase on the board, its goal and score in the panel: `?side=men\|king`, `&view=end` the end's card |
 
 Every page takes the same few parameters, none needed:
 

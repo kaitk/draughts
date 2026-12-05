@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draughts: puzzles with practice</title>
+<link rel="stylesheet" href="draughts.css">
+<script src="draughts.js"></script>
+<style>
+  /* The puzzles (task 113), from puzzles.html: How to play and Learn have moved to Learn,
+     and nothing is locked. Today heads the library, open from the start; a row per theme
+     under it, the course's stars and a bar. A theme's page (?view=theme) holds its course
+     levels as rows of tiles and, beside them (under them in portrait), Practice: that
+     theme's library puzzles at the player's rating, one after another.
+     ?today=N solved (2) of 4. The takes, for the user to choose:
+       &more=1     once the day's set is solved (today=4), More: another set by the same
+                   pick, in place of "New puzzles tomorrow"
+       &again=1    Again: the library puzzles missed (under three stars), played again
+                   unrated, a row at the library's end
+       &rating=head|rows|none  where the rating shows: beside the title (head, the
+                   default), on the rated rows, Today's and Practice (rows), or only in
+                   Results (none) */
+  .lib { display: flex; flex-direction: column; gap: 20px; }
+  .top h1 { text-shadow: 0 0 6px rgb(0 0 0 / 0.5), 0 2px 4px rgb(0 0 0 / 0.5); }
+  .top h1 .ic { width: 40px; height: 40px; vertical-align: -7px; margin-right: 10px; }
+  .joined .tile { flex-direction: column; gap: 0; font-size: 20px; border-radius: 22px; }
+  .joined .tile small { font-size: 15px; }
+  /* The rating beside the title (rating=head): the results' bars and the number. */
+  .rating { --r: 22px; display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 0 20px; font-size: 26px; }
+  .rating .icon { width: 26px; height: 26px; color: var(--glow); }
+  .rating small { font-size: 15px; }
+  .rows { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: grid; grid-template-columns: repeat(2, minmax(0, 420px));
+    grid-auto-rows: max-content; justify-content: center; align-content: center; gap: 16px 24px; }
+  .theme { --r: 24px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 20px; min-height: 112px; padding: 0 24px; }
+  .disc { grid-row: span 2; width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center;
+    background: color-mix(in srgb, var(--glow) 20%, transparent); }
+  .disc .icon { width: 38px; height: 38px; }
+  .disc img { width: 46px; height: 46px; }
+  .theme b { font-weight: 400; font-size: 30px; align-self: end; white-space: nowrap; }
+  .theme > small { align-self: end; display: flex; align-items: center; gap: 6px; }
+  .theme small .icon { width: 16px; height: 16px; color: var(--glow); }
+  .wide { grid-column: 1 / -1; min-height: 104px; }
+  .wide .disc { background: color-mix(in srgb, var(--glow) 40%, transparent); }
+  .theme .note { grid-column: 2; align-self: start; display: flex; gap: 14px; }
+  .note .rated { display: inline-flex; align-items: center; gap: 5px; color: var(--fg); }
+  .mini { grid-row: span 2; display: flex; gap: 10px; }
+  .mini .tile { min-width: 0; width: 76px; min-height: 76px; padding: 0; flex-direction: column; gap: 6px; }
+  .mini .tile .icon { width: 18px; height: 18px; }
+  .mini .rise { display: flex; align-items: end; gap: 3px; height: 18px; }
+  .mini .rise i { width: 5px; border-radius: 2px; background: rgb(255 255 255 / 0.3); }
+  .mini .rise i.on { background: var(--fg); }
+  .mini .st { display: flex; color: var(--glow); }
+  .mini .more { width: auto; padding: 0 18px; flex-direction: row; gap: 8px; font-size: 22px; }
+  .mini .more .icon { width: 26px; height: 26px; }
+  .bar { grid-column: 2 / 4; align-self: start; height: 8px; border-radius: 4px; background: rgb(255 255 255 / 0.12); }
+  .bar i { display: block; height: 100%; border-radius: inherit; background: var(--glow); }
+  .again .disc { background: rgb(255 255 255 / 0.1); }
+  @container (max-height: 599px) and (orientation: landscape) {
+    .theme { min-height: 96px; }
+    .wide { min-height: 96px; }
+    .disc { width: 60px; height: 60px; }
+    .rows { gap: 12px 16px; align-content: start; mask-image: linear-gradient(#000 calc(100% - 32px), transparent); }
+    .top .rating { min-height: 56px; padding: 0 14px; }
+    .rating small { display: none; }
+  }
+  @container (orientation: portrait) {
+    .top { flex-wrap: wrap; flex: none; }
+    .top .end { width: 100%; margin: 0; }
+    .top .rating { margin-left: auto; }
+    .joined .tile { flex: 1; min-width: 0; }
+    .rows { grid-template-columns: minmax(0, 600px); align-content: start; mask-image: linear-gradient(#000 calc(100% - 32px), transparent); }
+    .theme { min-height: 96px; }
+    .mini { grid-column: 1 / -1; grid-row: 3; justify-content: space-between; padding: 8px 0 16px; }
+    .wide .note { grid-row: 2; }
+    .top .rating { min-height: 56px; padding: 0 14px; }
+    .rating small { display: none; }
+    .mini .tile { flex: 1; width: auto; }
+    .mini .more { flex: 1.4; }
+  }
+
+  /* A theme's page: the course's levels, a row of tiles each, scrolling; Practice beside. */
+  .page { display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: auto minmax(0, 1fr); gap: 20px 24px; }
+  .page .top { grid-column: 1 / -1; }
+  .course { min-height: 0; overflow-y: auto; scrollbar-width: none; display: grid; align-content: start; gap: 12px; }
+  .level { --r: 24px; display: grid; gap: 12px; padding: 16px 20px 20px; }
+  .level h2 { font-size: 22px; display: flex; align-items: center; gap: 12px; }
+  .level h2 small { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+  .level h2 small .icon { width: 15px; height: 15px; color: var(--glow); }
+  .levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
+  .levels .tile { min-width: 0; min-height: 64px; padding: 0; border-radius: 14px; flex-direction: column; gap: 2px; font-size: 20px; }
+  .levels .st { display: flex; color: var(--glow); }
+  .levels .st .icon { width: 12px; height: 12px; }
+  .practice { --r: 28px; display: flex; flex-direction: column; gap: 14px; padding: 24px; align-self: start; }
+  .practice .disc { width: 72px; height: 72px; }
+  .practice h2 { font-size: 32px; }
+  .practice p { font-size: 20px; line-height: 1.35; color: var(--fg-dim); }
+  .practice .rated { display: flex; align-items: center; gap: 8px; font-size: 20px; }
+  .practice .rated .icon { width: 22px; height: 22px; color: var(--glow); }
+  .practice .go { min-height: 104px; font-size: 28px; margin-top: 8px; }
+  .practice .go .icon { width: 36px; height: 36px; }
+  @container (max-height: 599px) and (orientation: landscape) {
+    .page { grid-template-columns: minmax(0, 1fr) 260px; gap: 12px 16px; }
+    .practice { padding: 16px; gap: 8px; }
+    .practice .disc { display: none; }
+    .practice h2 { font-size: 26px; }
+    .practice p { font-size: 17px; }
+    .practice .go { min-height: 80px; }
+    .course { mask-image: linear-gradient(#000 calc(100% - 32px), transparent); }
+  }
+  @container (orientation: portrait) {
+    .page { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+    .page .top .end, .page .top h1 .ic { display: none; }
+    .course { mask-image: linear-gradient(#000 calc(100% - 32px), transparent); }
+    .practice { display: grid; grid-template-columns: minmax(0, 1fr) 170px; gap: 6px 16px; padding: 18px 20px; }
+    .practice .disc { display: none; }
+    .practice > :not(.go, .copy) { grid-column: 1; }
+    .practice h2 { font-size: 28px; }
+    .practice p { font-size: 17px; }
+    .practice .go { grid-column: 2; grid-row: 1 / span 3; margin: 0; min-height: 0; }
+  }
+</style>
+</head>
+<body>
+<main class="screen" id="app"></main>
+<script>
+  const P = Draughts.params, icon = Draughts.icon, app = document.getElementById('app');
+  const ICONS = '../tasks/113-learn-puzzles-minigames/icons/';
+  const img = (f, cls = '') => `<img class="${cls}" src="${ICONS}${f}.svg" alt="">`;
+  const today = Number(P.get('today') ?? 2), more = P.get('more') === '1', again = P.get('again') === '1';
+  const where = ['head', 'rows', 'none'].includes(P.get('rating')) ? P.get('rating') : 'head';
+  const RATING = '1,240';
+  const ratingHead = where === 'head' ? `<span class="rating glass">${icon('bars')}${RATING}<small>rating</small></span>` : '';
+  // The themes along the KNDB line: Shots takes the brief's tactics icon, and Endgame, the
+  // next theme, its own.
+  const THEMES = [['captures', 'captures', 'Captures', 21, 45], ['crowning', 'crown', 'Crowning', 12, 36],
+    ['shots', '@05-tactics', 'Shots', 9, 45], ['kingshots', 'crown', 'King shots', 3, 30],
+    ['safe', 'shield', 'Safe move', 22, 30], ['endgame', '@06-endgame', 'Endgame', 0, 30]];
+  const mark = (m) => (m[0] === '@' ? img(m.slice(1)) : icon(m));
+  const back = `<a class="tile glass" href="${P.get('view') === 'theme' ? '?' + new URLSearchParams([...P].filter(([k]) => !['view', 'theme'].includes(k))) : 'home-learn.html'}" data-icon="back">Back</a>`;
+
+  if (P.get('view') === 'theme') theme(); else library();
+  Draughts.init();
+
+  function library() {
+    app.className = 'screen lib';
+    // Today: a tile per puzzle, its level's bars and its stars; all solved, the moon and
+    // "New puzzles tomorrow", or with More a tile for another set.
+    const STARS = [3, 2, 1, 2], LEVEL = [1, 2, 2, 3];
+    const tiles = LEVEL.map((lv, i) => {
+      const won = i < today ? STARS[i] : 0, lit = i === today ? ' on' : '';
+      return `<a class="tile${lit}" href="puzzle.html?daily=1"><span class="rise">${[1, 2, 3].map((k) =>
+        `<i class="${k <= lv ? 'on' : ''}" style="height:${6 * k}px"></i>`).join('')}</span>` +
+        `<span class="st">${[0, 1, 2].map((k) => icon(k < won ? 'star' : 'starOff')).join('')}</span></a>`;
+    }).join('') + (today >= 4 && more ? `<a class="tile more primary" href="puzzle.html?daily=1">${icon('plus')}More</a>` : '');
+    const left = today < 4 ? `${4 - today} to go` : more ? 'Done! Another set?' : 'New puzzles tomorrow';
+    const rated = where === 'rows' ? `<span class="rated">${icon('bars')}${RATING}</span>` : '';
+    const params = new URLSearchParams(P); params.set('view', 'theme');
+    app.innerHTML = `<div class="top">${back}<h1>Puzzles</h1>${ratingHead}` +
+      `<div class="end joined glass"><a class="tile on">International<small>10 × 10</small></a>` +
+      `<a class="tile">Brazilian<small>8 × 8</small></a><a class="tile">Russian<small>8 × 8</small></a></div></div>` +
+      `<div class="rows"><div class="theme glass wide"><span class="disc">${icon(today >= 4 && !more ? 'moon' : 'today')}</span><b>Today</b>` +
+      `<span class="mini">${tiles}</span><small class="note"><span>${left}</span>${rated}</small></div>` +
+      THEMES.map(([id, m, name, n, all]) => { params.set('theme', id);
+        return `<a class="theme glass" href="?${params}"><span class="disc">${mark(m)}</span><b>${name}</b>` +
+        `<small>${icon('star')}${n} / ${all}</small><span class="bar"><i style="width:${100 * n / all}%"></i></span></a>`; }).join('') +
+      (again ? `<a class="theme glass wide again" href="puzzle.html"><span class="disc">${icon('restart')}</span><b>Again</b>` +
+        `<small>7 to try</small><small class="note">The ones you missed, not rated</small></a>` : '') + `</div>`;
+  }
+
+  // A theme's page: its course in three levels (Captures' 15 puzzles, five a level), and
+  // its Practice.
+  function theme() {
+    app.className = 'screen page';
+    const t = THEMES.find((x) => x[0] === P.get('theme')) || THEMES[0], [, m, name, n] = t;
+    // The stars won per puzzle, the first n stars spread over the first puzzles.
+    const per = []; let s = n; for (let i = 0; i < t[4] / 3; i++) { const k = Math.min(3, s); per.push(k); s -= k; }
+    let at = per.findIndex((k) => k === 0);
+    const size = per.length / 3;
+    const levels = [0, 1, 2].map((lv) => {
+      const from = lv * size, here = per.slice(from, from + size), got = here.reduce((a, b) => a + b, 0);
+      return `<section class="level glass"><h2>Level ${lv + 1}<small>${icon('star')}${got} / ${here.length * 3}</small></h2><div class="levels">` +
+        here.map((k, i) => `<a class="tile${from + i === at ? ' on' : ''}" href="puzzle.html">${from + i + 1}` +
+          `<span class="st">${[0, 1, 2].map((j) => icon(j < k ? 'star' : 'starOff')).join('')}</span></a>`).join('') + `</div></section>`;
+    }).join('');
+    const rated = where === 'rows' ? `<span class="rated">${icon('bars')}At your rating, ${RATING}</span>` : '';
+    app.innerHTML = `<div class="top">${back}<h1>${mark(m).replace('<svg class="icon"', '<svg class="icon ic"').replace('class=""', 'class="ic"')}${name}</h1>` +
+      `${ratingHead}<span class="end"></span></div>` +
+      `<div class="course">${levels}</div>` +
+      `<aside class="practice glass"><span class="disc">${icon('next')}</span><h2>Practice</h2>` +
+      `<p>${name} at your level, one after another.</p>${rated}` +
+      `<a class="tile primary go" href="puzzle.html" data-icon="next">Play</a></aside>`;
+  }
+</script>
+</body>
+</html>

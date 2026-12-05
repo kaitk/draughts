@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draughts: mini-games</title>
+<link rel="stylesheet" href="draughts.css">
+<script src="draughts.js"></script>
+<style>
+  /* Mini-games (task 113): the list, from the puzzles' library, and the choice before a
+     game (?view=pick), from home's setup.
+     The list: back, the title, the draughts switch (a game takes the draughts' board and
+     rules); a row per game, its icon, name, the idea in a line, and the best result: the
+     highest level beaten, or for King's chase each side's best score.
+     ?view=pick&game=race|chase|giveaway|fewer: the game's name and goal, then its
+     choices, each a row of tiles: the side (King's chase: the king or the men; the others
+     white or black), Fewer men's rows, the level; Play. Beside it the board the game
+     starts on, from the player's side. &v=intl|brazilian|russian (intl). */
+  .lib { display: flex; flex-direction: column; gap: 20px; }
+  .top h1 { text-shadow: 0 0 6px rgb(0 0 0 / 0.5), 0 2px 4px rgb(0 0 0 / 0.5); }
+  .joined .tile { flex-direction: column; gap: 0; font-size: 20px; border-radius: 22px; }
+  .joined .tile small { font-size: 15px; }
+  .rows { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: grid; grid-template-columns: repeat(2, minmax(0, 520px));
+    grid-auto-rows: max-content; justify-content: center; align-content: center; gap: 16px 24px; }
+  .row { --r: 24px; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto auto;
+    align-content: center; gap: 0 20px; min-height: 140px; padding: 14px 24px; }
+  .disc { grid-row: 1 / 4; width: 80px; height: 80px; border-radius: 50%; display: grid; place-items: center;
+    background: color-mix(in srgb, var(--glow) 20%, transparent); }
+  .disc img { width: 54px; height: 54px; }
+  .row b { font-weight: 400; font-size: 30px; white-space: nowrap; }
+  .row .what { font-size: 18px; }
+  .best { display: flex; align-items: center; gap: 18px; margin-top: 10px; font-size: 18px; min-height: 28px; }
+  .best > span { display: flex; align-items: center; gap: 8px; }
+  .best .piece { width: 26px; }
+  .best .icon { width: 20px; height: 20px; color: var(--glow); stroke-width: 3; }
+  .best .new { color: var(--fg-dim); }
+  .pips { display: flex; gap: 5px; }
+  .pips i { width: 10px; height: 10px; border-radius: 50%; background: currentColor; opacity: 0.25; }
+  .pips i.full { opacity: 0.9; background: var(--glow); }
+  @container (max-height: 599px) and (orientation: landscape) {
+    .rows { gap: 12px 16px; align-content: start; }
+    .row { min-height: 0; padding: 10px 18px; gap: 0 16px; }
+    .disc { width: 64px; height: 64px; }
+    .disc img { width: 44px; height: 44px; }
+    .row b { font-size: 26px; }
+    .row .what { display: none; }
+    .best { margin-top: 6px; }
+  }
+  @container (orientation: portrait) {
+    .top { flex-wrap: wrap; flex: none; }
+    .top .end { width: 100%; margin: 0; }
+    .joined .tile { flex: 1; min-width: 0; }
+    .rows { grid-template-columns: minmax(0, 600px); align-content: start; }
+    .row { min-height: 132px; }
+  }
+
+  /* The choice before a game: home's setup column, the board beside it. */
+  .home { display: grid; grid-template-columns: 460px 1fr; padding: 0; }
+  .menu { --r: 0 32px 32px 0; display: grid; align-content: center; gap: 6px 24px;
+    margin-left: calc(-1 * var(--il)); padding: 24px 32px 24px calc(32px + var(--il)); }
+  .head { display: flex; align-items: center; gap: 14px; font-size: 34px; }
+  .head .tile { padding: 0; }
+  .head img { width: 48px; height: 48px; }
+  .goal { font-size: 20px; color: var(--fg-dim); margin: 2px 0 6px; }
+  .menu h2 { margin-top: 8px; font-size: 18px; color: var(--fg-dim); }
+  .tiles { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
+  .tiles .tile { min-width: 0; font-size: 20px; border-radius: 16px; }
+  .tiles .tile.col { white-space: normal; text-align: center; }
+  .tile > .piece { width: 34px; }
+  .tile .board { width: 56px; }
+  .side .tile.col { min-height: 104px; }
+  .side .tile .pieces { display: flex; gap: 2px; }
+  .side .tile .pieces .piece { width: 26px; }
+  .part { display: contents; }
+  .play { margin-top: 16px; min-height: 88px; font-size: 30px; justify-content: center; }
+  .play .icon { width: 34px; height: 34px; }
+  .stage { display: grid; place-items: center; padding: 40px; }
+  #board { width: min(100%, var(--h) - 32px); }
+  @container (max-height: 599px) and (orientation: landscape) {
+    .home { grid-template-columns: 704px 1fr; }
+    .menu { grid-template-columns: 1fr 1fr; align-content: start; }
+    .part { display: grid; gap: 6px; align-content: start; }
+    .head { font-size: 26px; }
+    .head img { width: 36px; height: 36px; }
+    .goal { font-size: 17px; margin: 0; }
+    .menu h2 { margin-top: 2px; }
+    .tiles .tile { min-height: 72px; }
+    .side .tile.col { min-height: 80px; }
+    .play { margin-top: 10px; }
+  }
+  @container (orientation: portrait) {
+    .home { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+    .stage { grid-row: 1; padding: 24px; }
+    #board { width: clamp(160px, var(--h) - 740px, 100%); }
+    .tiles .tile { min-height: 80px; }
+    .side .tile.col { min-height: 96px; }
+    .menu { --r: 32px 32px 0 0; margin: 0 calc(-1 * var(--ir)) calc(-1 * var(--ib)) calc(-1 * var(--il));
+      padding: 24px calc(32px + var(--ir)) calc(24px + var(--ib)) calc(32px + var(--il)); }
+  }
+</style>
+</head>
+<body>
+<main class="screen" id="app"></main>
+<script>
+  const P = Draughts.params, icon = Draughts.icon, app = document.getElementById('app');
+  const ICONS = '../tasks/113-learn-puzzles-minigames/icons/';
+  const img = (f) => `<img src="${ICONS}${f}.svg" alt="">`;
+  const v = ['intl', 'brazilian', 'russian'].includes(P.get('v')) ? P.get('v') : 'intl', N = v === 'intl' ? 10 : 8;
+  const LEVELS = ['Easy', 'Medium', 'Hard'];
+  const pips = (k) => `<span class="pips">${[0, 1, 2].map((i) => `<i class="${i < k ? 'full' : ''}"></i>`).join('')}</span>`;
+  // The first set. best: the highest level beaten (0 none), or the chase's best score per side.
+  const GAMES = {
+    race: { name: 'First to the crown', icon: '07-race', what: 'Race to make the first king', goal: 'Make a king before the computer does.', best: 2 },
+    chase: { name: 'King’s chase', icon: '04-king', what: 'One king against four men', goal: 'The men try to get home, the king to take them.', king: 3, men: 2 },
+    giveaway: { name: 'Give-away', icon: '02-taking', what: 'Lose all your pieces to win', goal: 'Give all your pieces away. You must still take!', best: 1 },
+    fewer: { name: 'Fewer men', icon: '08-fewer', what: 'A short game with fewer men', goal: 'A real game with fewer men: take them all to win.', best: 0 },
+  };
+  const tabs = `<div class="end joined glass">${[['intl', 'International', '10 × 10'], ['brazilian', 'Brazilian', '8 × 8'], ['russian', 'Russian', '8 × 8']]
+    .map(([k, a, b]) => `<a class="tile${k === v ? ' on' : ''}" href="?v=${k}">${a}<small>${b}</small></a>`).join('')}</div>`;
+
+  if (P.get('view') === 'pick') pick(); else list();
+  Draughts.init();
+  for (const el of document.querySelectorAll('.tile .board[data-rows]')) Draughts.board(el, start(+el.dataset.rows));
+
+  function list() {
+    app.className = 'screen lib';
+    const best = (g) => {
+      if (g.king !== undefined) {
+        return `<span><span class="piece solo black king"></span>${g.king} / 4</span><span><span class="piece solo white"></span>${g.men} / 4</span>`;
+      }
+      return g.best ? `<span>${icon('check')}${pips(g.best)}${LEVELS[g.best - 1]}</span>` : '<span class="new">Not played yet</span>';
+    };
+    app.innerHTML = `<div class="top"><a class="tile glass" href="home-learn.html" data-icon="back">Back</a><h1>Mini-games</h1>${tabs}</div>` +
+      `<div class="rows">${Object.entries(GAMES).map(([id, g]) =>
+        `<a class="row glass" href="?view=pick&game=${id}&v=${v}"><span class="disc">${img(g.icon)}</span><b>${g.name}</b>` +
+        `<small class="what">${g.what}</small><span class="best">${best(g)}</span></a>`).join('')}</div>`;
+  }
+
+  // The start: white's men on the first rows (rows of them: First to the crown one), black's on the last; the
+  // chase, four white men on the first row and a black king in the middle of the far one.
+  function start(rows, game) {
+    const white = [], black = [], kings = [];
+    if (game === 'chase') {
+      white.push(...(N === 10 ? ['a1', 'c1', 'g1', 'i1'] : ['a1', 'c1', 'e1', 'g1']));
+      const k = N === 10 ? 'f10' : 'd8'; black.push(k); kings.push(k);
+      return { n: N, white, black, kings };
+    }
+    for (let y = 0; y < N; y++) for (let x = y % 2; x < N; x += 2) {
+      const sq = String.fromCharCode(97 + x) + (y + 1);
+      if (y < rows) white.push(sq); else if (y >= N - rows) black.push(sq);
+    }
+    return { n: N, white, black, kings };
+  }
+  // The board from the player's side: turned for black (the king's side in the chase).
+  const turn = (pos) => {
+    const t = (sq) => String.fromCharCode(97 + N - 1 - (sq.charCodeAt(0) - 97)) + (N + 1 - +sq.slice(1));
+    return { n: pos.n, white: pos.white.map(t), black: pos.black.map(t), kings: pos.kings.map(t) };
+  };
+
+  function pick() {
+    const id = Object.keys(GAMES).includes(P.get('game')) ? P.get('game') : 'chase', g = GAMES[id];
+    app.className = 'screen home';
+    const tile = (cls, html, on) => `<a class="tile${cls}${on ? ' on' : ''}">${html}</a>`;
+    const side = id === 'chase'
+      ? tile(' col', `<span class="pieces"><span class="piece solo black king"></span></span>The king<small>Best ${g.king} / 4</small>`, false) +
+        tile(' col', `<span class="pieces">${'<span class="piece solo white"></span>'.repeat(4)}</span>The men<small>Best ${g.men} / 4</small>`, true)
+      : tile('', '<span class="piece solo white"></span>White', true) + tile('', '<span class="piece solo black"></span>Black', false);
+    const maxRows = N === 10 ? 3 : 2;
+    const rows = id === 'fewer' ? `<h2>Rows of men</h2><div class="tiles rows-pick">${Array.from({ length: maxRows }, (_, i) =>
+      tile(' col', `<span class="board" data-rows="${i + 1}"></span>${i + 1} ${i ? 'rows' : 'row'}`, i === 0)).join('')}</div>` : '';
+    app.innerHTML = `<nav class="menu glass"><div class="part">` +
+      `<div class="head"><a class="tile" href="minigames.html?v=${v}" data-icon="back" aria-label="Back"></a>${img(g.icon)}${g.name}</div>` +
+      `<p class="goal">${g.goal}</p>` +
+      `<h2>${id === 'chase' ? 'Play as' : 'Your pieces'}</h2><div class="tiles side">${side}</div>${rows}</div>` +
+      `<div class="part"><h2>Level</h2><div class="tiles">${LEVELS.map((l, i) => tile(' col', `${pips(i + 1)}${l}`, i === 0)).join('')}</div>` +
+      `<a class="tile primary play" href="minigame.html?side=men&v=${v}" data-icon="next">Play</a></div></nav>` +
+      `<div class="stage"><div id="board"></div></div>`;
+    // A tap chooses: the board shows the start from the side and with the rows chosen.
+    let rowsOn = 1, mine = 0;
+    const draw = () => {
+      const pos = start(id === 'fewer' ? rowsOn : id === 'race' ? 1 : N === 10 ? 4 : 3, id);
+      Draughts.board(document.getElementById('board'), (id === 'chase' ? mine === 0 : mine === 1) ? turn(pos) : pos);
+      document.querySelector('.play').href = `minigame.html?side=${id === 'chase' && mine === 0 ? 'king' : 'men'}&v=${v}`;
+    };
+    for (const group of document.querySelectorAll('.menu .tiles')) {
+      group.addEventListener('click', (e) => {
+        const t = e.target.closest('.tile'); if (!t) return;
+        [...group.children].forEach((c) => c.classList.toggle('on', c === t));
+        const k = [...group.children].indexOf(t);
+        if (group.classList.contains('side')) mine = k;
+        if (group.classList.contains('rows-pick')) rowsOn = k + 1;
+        draw();
+      });
+    }
+    mine = id === 'chase' ? 1 : 0;
+    draw();
+  }
+</script>
+</body>
+</html>
