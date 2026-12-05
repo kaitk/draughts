@@ -385,6 +385,44 @@ Task 026, `tutorial.html`, 2026-11-13, replacing the earlier first-start pages:
   dot, each about 25 dp to hit.
 - Russian has its own steps where its rules differ.
 
+### Learn
+
+Task 113, `learn.html`, `learn-level.html`, `home-learn.html`, 2026-12-05:
+
+- **Learn's row on home, after New game, for good**, replacing How to play's row, which
+  showed only while the player was learning: the doors keep their places, and the rules
+  stay one tap away once known. While the player is still learning
+  (`shell::past_basics`, unchanged) the row is lit and its note is How to play's steps
+  played. The lit look is the glow's faint fill with a ring in it, which both renderers'
+  widget shaders already draw. Rejected: a row style of its own for one row.
+- **Learn's page** holds How to play, Rules in action, and First steps' three sets, on
+  the mini-games' list's pattern (back, the title, the draughts switch). How to play is
+  lit while it isn't played to its end. Rules in action shows its stars, as a theme in the
+  library does; First steps' sets show their levels done as dots.
+- **Rules in action is the puzzles' Learn theme**, played on the puzzle screen, its back
+  and its end going to Learn (`Shell.puzzle_from`, as `lesson_from` does for How to play).
+- **How to play's end card** offers Rules in action (lit, the keys' first), New game with
+  the opponent its setup keeps, and Fewer men, with back to Learn under them. It replaces
+  Puzzles, New game, and Home: the Learn puzzles it opened are Rules in action now, and
+  Fewer men is a short first game for a child who has just learned the moves. Opened from
+  Learn, How to play's back goes to Learn.
+- **First steps** copies How to play's screen: the board in a puzzle's layout, the panel
+  with the set's name, its levels as dots, the goal, its line, and what is left of it.
+  One side moves; the moves are lit on a set's first two levels. A move from which the
+  goal can't be met any more slides back as a puzzle's wrong move does, costing nothing;
+  a search of the one side's moves finds it, a few hundred positions at most. A man
+  crowned on the way goes no further in that search unless the crowning meets the goal:
+  else a man stepped past a star could crown and come back for it as a king, and nothing
+  would ever slide back. Rocks stop a quiet move that ends on one or passes one; a capture
+  ignores them, and the levels keep rocks out of capture lines. A level done needs no
+  score. The levels done are kept per set, not per draughts (`first_steps.walk = 3`):
+  every draughts plays them on 8×8 with the same goals.
+- **Stars and rocks** on the board: a gold star with a soft halo, and a grey stone with
+  its shadow, drawn by the board shader on the flat board and by the still marks' pass on
+  the 3D board, in both renderers. A star goes once a piece stops on it.
+- On the 3D board's shorter panel, a level's line under the goal is left out where it
+  doesn't fit beside the last level's offer, rather than run under it.
+
 ### The lookout and the hint
 
 `coach.html` round 3 take a (2026-11-09). In compact, hint and undo go to icons where

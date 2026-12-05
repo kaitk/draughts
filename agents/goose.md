@@ -246,6 +246,10 @@ language (a Finnish or Estonian programmer), who should never need the body to k
   `MODULES`; a new uniform, texture, or buffer moves its root, whose order
   `build/ngfx/shaders/<module>.slang`'s header lists and the recorder's `*Root` follows.
   2D roots take `vec4`-sized fields only. Build the ngfx build after any shader change.
+- The ngfx build turns a 3D shader's frame uniforms into `#define`s
+  (`build/ngfx/shaders/r3d_frame.slang`: `#define sh (root.frame->sh)`), so a GLSL local
+  of the same name (`float sh`) breaks only that build, as a type error pointing at the
+  define. gfx's `goose check` passes it.
 - A hidden window ignores injected mouse input until `gfx::inject_focus(true)`;
   `gfx::open_headless` draws with no window. Nuklear's slider drags only from its knob.
 

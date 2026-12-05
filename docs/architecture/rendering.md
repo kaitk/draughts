@@ -378,10 +378,10 @@ otherwise, and with the 3D board, portrait: a bar above the board and the play b
 
 **Home** (`prototypes/home.html`): the scene and the board, and one glass column with the
 wordmark and rows 88 dp tall: Continue (when there is a game to resume, `shell::resume`),
-How to play for a player still learning (under Continue or Replay, else first and lit;
-gone once a tutorial is played to its end, a game against the computer won, or the other
-puzzle themes opened, `shell::past_basics`), New game with the setup's opponent at its
-end, Replay in Continue's place once the last game has ended
+New game with the setup's opponent at its end, Learn ([Learn](#learn); lit, with a ring in
+the glow and How to play's steps played as its note, while the player is still learning:
+until a tutorial is played to its end, a game against the computer won, or the other
+puzzle themes opened, `shell::past_basics`), Replay in Continue's place once the last game has ended
 (its note how it ended and against whom, on time where a clock ran out, outlined over New game, which is lit; it opens
 that game's [replay](#a-games-replay), whose back goes home), Puzzles (solved count, or today's dots once
 [daily puzzles](puzzles.md#daily-puzzles) open, smaller where they would come within
@@ -454,7 +454,9 @@ steps for International and Brazilian, eleven for Russian. Back a step (an arrow
 the first step) plays the step before again: beside next in landscape, under start over
 where the panel is narrower than two taps (a phone), and over next in portrait, whose play
 panel grows to hold both. The last opens a card offering
-Puzzles, New game, and Home. Steps played are kept (`learned.<draughts> = n`).
+Rules in action, New game (with the opponent its setup keeps), and Fewer men, with back to
+Learn under them. Steps played are kept (`learned.<draughts> = n`). Opened from Learn, its
+back goes there; from the player's card, home.
 
 **Players** (`prototypes/players.html`; what a player holds:
 [players](README.md#players)): home's chip opens who's playing, a card of up to four
@@ -480,9 +482,10 @@ What they show is in `docs/product.md` and [ai](ai.md#the-lookout).
 - **The marks** on the board (`board::build_frame_pieces`): a piece in danger is drained (greyed, darker,
   tinted red, `board::DRAINED`); a crowning square is shaded red under a ghost of the other
   side's king; the hint's piece takes the glow ring and its square a light ghost, pulsing
-  twice then holding. A move clears them.
+  twice then holding. A move clears them. First steps' stars (gold, with a halo, where no
+  piece stands) and rocks (grey stones) are marks too (`Marks.star`, `Marks.rock`).
 - **On the 3D board** the same state: drained pieces by a negative seed, ghosts as blended
-  instances, the shaded square in the still marks' pass. They are part of the scene, so
+  instances, the shaded square, the stars and the rocks in the still marks' pass. They are part of the scene, so
   they redraw the board once when they change.
 
 ### What each side has taken
@@ -546,6 +549,32 @@ draughts, opponent, and side, no clock, its moves numbered on from the replay's
 history and moves no rating. The game in progress is set aside (`shell::park`) and comes
 back on leaving (`unpark`). Start over goes back to the replay's position; the way out
 goes back to the replay.
+
+### Learn
+
+Home's Learn row opens Learn's page (`src/shell/learning.goose`, a `KINDS` row with no
+board): back, the title and the draughts switch, as the mini-games' list has them, over
+How to play (lit until played to its end, its steps as dots), Rules in action (its stars
+won of all, and a bar), and First steps' three sets, each with its levels done as dots.
+In wide landscape How to play and Rules in action sit side by side and the sets three to
+a line; else one column.
+
+**Rules in action** is the puzzles' Learn theme played on the puzzle screen; its back and
+the end of its theme go to Learn (`Shell.puzzle_from`).
+
+**First steps** (`src/shell/first_steps.goose`, `prototypes/learn-level.html`): Walk (a
+man collects the stars, round rocks), King walk (a king does, stopping on each), and Take
+them all (a man or a king takes every dark piece), six levels each, on the 8 × 8 board
+under the player's draughts' rules (International's are Brazilian's there). The screen is
+How to play's: the panel holds the set's icon and name, its levels as dots, the goal, its
+line, and what is left of it (the stars, or the dark pieces, faded once taken), with next
+dim until the goal is met. Only white moves; the moves are lit on a set's first two
+levels. A move from which the goal can't be met any more (`first_steps::finishable`, a
+search of white's moves) holds for a moment and slides back, costing nothing. The board
+leaves out a quiet move that ends on a rock or passes one (`board::drop_rocks`). The last
+level's next is done, back to Learn; King walk's and Take them all's also offer King's
+chase and Give-away. The levels done are kept per set (`first_steps.<set> = n`).
+`test/shell/first_steps` solves every level in both rules.
 
 ### Mini-games
 

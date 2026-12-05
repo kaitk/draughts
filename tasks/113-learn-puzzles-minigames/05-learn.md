@@ -1,6 +1,7 @@
 # 05: Learn
 
-Status: todo, after 04's step 0 (home's rows by name)
+Status: in-progress (2026-12-05: built and checked on Windows with both renderers; the
+Mac and the tablet still to check)
 
 Learn as [concept.md](concept.md) gives it: How to play unchanged, Rules in action (the
 puzzles' Learn theme moved here, the same ids and stars, no player's file changed), and
@@ -28,10 +29,42 @@ action and Fewer men. It replaces the decisions on How to play's row
   tutorial's end card, `past_basics`, `puzzle_from`), `board.goose` and the renderers'
   drawing, strings, a `gui` id range.
 
+## The build (2026-12-05)
+
+- Screens: Learn's page (`shell/learning.goose`, `shell::LEARN`), home's Learn row
+  (`home::LEARN_ROW`, lit by the glow's fill and a `gui::RING` quad), First steps
+  (`shell/first_steps.goose`, `shell::FIRST_STEPS`), the shell's side in
+  `shell/lessons.goose`; How to play's new end card (`tutorial::end_card`). Rules in
+  action is `lessons::open_rules`, its back `leave_rules`, by `Shell.puzzle_from`.
+- The board: `Board.stars`, `Board.rocks`, `board::legal` and `drop_rocks` (quiet moves
+  through a rock left out), `Marks.star`, `Marks.rock`; drawn in `draw_gpu`'s board
+  shader and `shaders::MARKS_FRAG` (the 3D field's `w` 2 a star, 3 a rock). A Walk icon
+  (`gui::WALK`); Take them all reuses Give-away's.
+- The player's file: `first_steps.walk|king|take = n`, the levels done per set.
+- Development flags: `--screen learn`; `--screen steps --set walk|king|take --step N`
+  with `--tap`s on the level.
+- The new Estonian (*Õpi*, *Reeglid mängus*, *Alustuseks*, the sets' lines) was written
+  in the build and is worth a review pass.
+- Checked headless at 1280 × 800 and 800 × 1280 on gfx and ngfx: home with Learn lit,
+  Learn, a level in play on both boards, a set's end with its offer, How to play's end
+  card. No Android device was attached.
+
+The levels' shortest ways (`test/shell/first_steps`, the same in Brazilian's and
+Russian's rules), in moves:
+
+| Set | 1 | 2 | 3 | 4 | 5 | 6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Walk | 3 | 3 | 3 | 7 | 5 | 7 |
+| King walk | 2 | 3 | 3 | 3 | 7 | 8 |
+| Take them all | 1 | 1 | 1 | 1 | 1 | 2 |
+
+King walk's last two were 11 and 14 moves first; a star fewer and a king that starts off
+the corner brought them to 7 and 8.
+
 ## Acceptance criteria
 
-- [ ] Learn's screen and home's row as prototyped
-- [ ] Rules in action moved, players' stars kept
-- [ ] First steps' levels, our own, each checked solvable, with their runner and tests
+- [x] Learn's screen and home's row as prototyped
+- [x] Rules in action moved, players' stars kept
+- [x] First steps' levels, our own, each checked solvable, with their runner and tests
 - [ ] Checked on the Mac and the tablet
-- [ ] `docs/decisions/`, `docs/architecture/` and `docs/product.md` updated
+- [x] `docs/decisions/`, `docs/architecture/` and `docs/product.md` updated

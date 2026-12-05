@@ -192,7 +192,9 @@ whose puzzle it is. Their look is in [rendering](rendering.md#controls).
   tile. No puzzle shows a selected piece's targets, whatever the move hints setting: the
   child is to find the move ([product](../product.md)). The selection, the
   glow, and a wrong move's flash still show.
-- **Themes**: Learn is open; the others open once half of Learn is solved, and Today
+- **Themes**: Learn is open, and plays as Rules in action from Learn's page too, its back
+  going there ([Learn](rendering.md#learn)); the others open once half of Learn is solved,
+  and Today
   ([daily puzzles](#daily-puzzles)) once all of it is in any one draughts,
   and inside a theme everything is open. A theme's page lights its first puzzle without
   stars.

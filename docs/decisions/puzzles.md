@@ -25,6 +25,11 @@ goal is the balance.
 ## On the screen
 
 - Learn is open, and the other themes open once half of Learn is solved (2026-11-08).
+- **Learn's theme is Rules in action** on Learn's page (2026-12-05, task 113), played on
+  the puzzle screen with its back and its end going to Learn, replacing the course's
+  Learn theme as a theme only the library opens. The ids and the stars stay
+  (`stars.<draughts>`), so no player's file changes, and half of it still opens the other
+  themes. The library keeps its Learn row for now.
 - No puzzle shows a selected piece's targets, whatever the move hints setting
   (2026-11-08): the child is to find the move ([product](../product.md)).
 - Captures of many jumps are made by hand (2026-11-08), as children often make them jump

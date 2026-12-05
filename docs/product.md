@@ -67,7 +67,10 @@ base.
    (2026-11-07).
 2. **Learning.** Lessons on mini-boards (4×4, 6×6), one rule each, with icons and voice;
    100+ puzzles; endgame drills (2 kings vs 1, Petrov's triangle); child profiles with
-   stars. Sound came earlier, with task 089 (2026-11-16).
+   stars. Learn, a door on home for good, holds How to play, Rules in action (the
+   puzzles' Learn theme), and First steps, three slow sets for the youngest: a man
+   collecting stars round rocks, a king doing the same, and taking every piece of a side
+   that doesn't move, with no score ([rendering](architecture/rendering.md#learn)). Sound came earlier, with task 089 (2026-11-16).
 3. **Looks.** A 3D board from the same game state, and the glass UI from the prototypes
    and design boards. Settings' Board row chooses flat or 3D, the 3D board in the
    season's own material or its wood, stone, or carved board, and every screen with a
