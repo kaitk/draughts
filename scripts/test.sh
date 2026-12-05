@@ -9,7 +9,7 @@
 # 2. test/run_tests.py: the programs under test/<area>/ against their golden output.
 # 3. tools/perft.goose, built natively: move counts from each start position
 #    against published values (International, English, Brazilian) and against
-#    test/perft.py's (Russian).
+#    test/perft.py's (Russian, and Mini draughts' 6×6 boards).
 # 4. test/perft.py compare: random games, every position's moves against the
 #    independent Python generator.
 # 5. test/perft.py puzzles: every puzzle's lines played by it, each position's moves
@@ -51,11 +51,17 @@ check international 8 6483961
 check english 9 3963680
 check russian 9 4570586
 check brazilian 9 4431766
+check russian6 10 361986
+check international6 10 329982
+check brazilian6 10 329982
 
 python3 test/perft.py compare russian 40 120
 python3 test/perft.py compare international 20 150
 python3 test/perft.py compare english 40 120
 python3 test/perft.py compare brazilian 40 120
+python3 test/perft.py compare russian6 40 120
+python3 test/perft.py compare international6 40 120
+python3 test/perft.py compare brazilian6 40 120
 
 python3 test/perft.py puzzles international src/puzzles/international.txt
 python3 test/perft.py puzzles russian src/puzzles/russian.txt

@@ -5,7 +5,11 @@
 // pieces given or blocked; King's chase's man home coming off the board and counted, the
 // king taking a man, and its ends: no man left, the king taken (the men left scoring), the
 // king blocked, the men blocked (the men left the king's); its draw counts off; Fewer
-// men's starts. Positions are small, each made to show the one rule.
+// men's starts. The next set: Hare and hounds' hare first, no captures, hounds stepping
+// forward and never crowned, the hare winning on the hounds' first row, blocked hare and
+// blocked hounds losing, no draw counts; Mini draughts on 6×6, a man crowning on its sixth
+// row; Catch the king's kings; Two ahead's side behind winning by a king, the side ahead
+// by taking all. Positions are small, each made to show the one rule.
 import std;
 import rules from "../../src/rules";
 import check from "../";
@@ -57,6 +61,10 @@ fn main() {
             let v .= rules::VARIANTS[row];
             print("  ", name, " fewer ", rows, ": base ", v.base, ", goal ", v.goal, ", ", rules::fen(rules::start(row)));
         }
+        let small = rules::small_row(d as u8);
+        let p = rules::start(small);
+        print("  ", name, " mini draughts: base ", rules::VARIANTS[small].base, ", goal ", rules::VARIANTS[small].goal, ", ",
+              rules::VARIANTS[small].size, "x", rules::VARIANTS[small].size, ", ", rules::fen(p), ", ", said(result_of(p)));
     }
 
     print("Race to king:");
@@ -120,4 +128,48 @@ fn main() {
     var d = rules::draw_start(road);
     d.road = 10;
     print("  Russian main road: drawn ", rules::draw_reason(d, road), ", countdown ", rules::countdown(d, road).kind);
+
+    print("Hare and hounds:");
+    let hare = rules::row_of(rules::BRAZILIAN, rules::HARE);
+    let hs = rules::start(hare);
+    var hm: rules::Moves = [];
+    rules::generate(hs, hm);
+    print("  start ", rules::fen(hs), ", the hare first: ", hm.len, " moves");
+    // Nobody takes: the hare beside a hound with the square behind it empty steps on.
+    let h1 = check::position(hare, "B:Wc3,a1,e1,g1:BKd4");
+    rules::generate(h1, hm);
+    var takes = 0;
+    for m in hm { if m.captured != 0 { takes += 1; } }
+    print("  hare beside a hound: ", hm.len, " moves, ", takes, " taking");
+    // A hound steps forward only, and on the far row stays a man.
+    let h2 = check::position(hare, "W:Wc7,a1,e1,g1:BKh2");
+    rules::generate(h2, hm);
+    print("  hounds' moves: ", hm.len);
+    play(h2, "c7", "d8");
+    // The hare on the hounds' first row has won.
+    play(check::position(hare, "B:Wa3,c3,e3,g3:BKd2"), "d2", "c1");
+    // The hare left no move has lost; so have hounds left none.
+    print("  hare blocked: ", said(result_of(check::position(hare, "B:Wg7,a1,c1,e1:BKh8"))));
+    print("  hounds blocked: ", said(result_of(check::position(hare, "W:Wb8,d8,f8,h8:BKc3"))));
+    // No draw count runs, though only the hare, a king, moves among the counts' pieces.
+    let hd = check::position(hare, "B:Wa1,c1,e1,g1:BKd4");
+    var hdc = rules::draw_start(hd);
+    hdc.seen = 3;
+    print("  drawn ", rules::draw_reason(hdc, hd));
+    for d in DRAUGHTS { print("  ", rules::VARIANT_NAMES[d], ": ", rules::fen(rules::start(rules::row_of(d as u8, rules::HARE)))); }
+
+    print("Mini draughts:");
+    // A man on the sixth row is crowned; Russian crowns in the middle of a capture.
+    let small = rules::small_row(rules::BRAZILIAN);
+    play(check::position(small, "W:Wc5:Bf2"), "c5", "d6");
+    play(check::position(rules::small_row(rules::RUSSIAN), "W:Wb4:Bc5,e5,b2"), "b4", "f4");
+
+    print("Two ahead:");
+    let two = rules::row_of(rules::RUSSIAN, rules::TWO_AHEAD);
+    // The side behind makes a king: it has won.
+    play(check::position(two, "B:Wa1,c1,g1:Bd2"), "d2", "e1");
+    // The side ahead takes the last piece: the side behind, with no move, has lost.
+    play(check::position(two, "W:Wc3,a1,e1:Bd4"), "c3", "e5");
+    // The side ahead crowning wins nothing yet.
+    play(check::position(two, "W:Wc7,a1,e1:Bd4"), "c7", "d8");
 }

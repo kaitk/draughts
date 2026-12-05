@@ -1,0 +1,12 @@
+international W:W46,47,48,49,50:B17,18,19
+  level 0 against itself: -1/26 -1/26 -1/24
+  level 1 against itself: 1/19 -1/28 1/17
+  level 2 against itself: 1/19 1/31 1/23
+brazilian W:Wa1,c1,e1,g1,h2:Bb6,d6,f6
+  level 0 against itself: -1/20 1/13 -1/20
+  level 1 against itself: 1/19 -1/14 1/17
+  level 2 against itself: 1/13 1/13 1/13
+russian W:Wa1,c1,e1,g1,h2:Bb6,d6,f6
+  level 0 against itself: -1/20 1/13 -1/20
+  level 1 against itself: 1/19 -1/14 1/17
+  level 2 against itself: 1/13 1/13 1/13

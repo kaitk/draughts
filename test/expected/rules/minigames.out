@@ -2,21 +2,33 @@ Starts:
   international goal 1: base 1, W:W46,47,48,49,50:B1,2,3,4,5, going on
   international goal 2: base 1, W:W31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50:B1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20, going on
   international goal 3: base 1, W:W46,47,49,50:BK3, going on
+  international goal 4: base 1, B:W29,30,31,32:BK2, going on
+  international goal 5: base 1, W:W46,47,48,49,50:B17,18,19, going on
+  international goal 6: base 1, W:WK47,K48,K49,K50:BK23, going on
   international fewer 1: base 1, goal 0, W:W46,47,48,49,50:B1,2,3,4,5
   international fewer 2: base 1, goal 0, W:W41,42,43,44,45,46,47,48,49,50:B1,2,3,4,5,6,7,8,9,10
   international fewer 3: base 1, goal 0, W:W36,37,38,39,40,41,42,43,44,45,46,47,48,49,50:B1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+  international mini draughts: base 1, goal 0, 6x6, W:W13,14,15,16,17,18:B1,2,3,4,5,6, going on
   brazilian goal 1: base 3, W:Wa1,c1,e1,g1:Bb8,d8,f8,h8, going on
   brazilian goal 2: base 3, W:Wa1,c1,e1,g1,b2,d2,f2,h2,a3,c3,e3,g3:Bb6,d6,f6,h6,a7,c7,e7,g7,b8,d8,f8,h8, going on
   brazilian goal 3: base 3, W:Wa1,c1,e1,g1:BKd8, going on
+  brazilian goal 4: base 3, B:Wa1,c1,e1,g1:BKd8, going on
+  brazilian goal 5: base 3, W:Wa1,c1,e1,g1,h2:Bb6,d6,f6, going on
+  brazilian goal 6: base 3, W:WKa1,Kc1,Ke1:BKf8, going on
   brazilian fewer 1: base 3, goal 0, W:Wa1,c1,e1,g1:Bb8,d8,f8,h8
   brazilian fewer 2: base 3, goal 0, W:Wa1,c1,e1,g1,b2,d2,f2,h2:Ba7,c7,e7,g7,b8,d8,f8,h8
   brazilian fewer 3: base 3, goal 0, W:Wa1,c1,e1,g1,b2,d2,f2,h2,a3,c3,e3,g3:Bb6,d6,f6,h6,a7,c7,e7,g7,b8,d8,f8,h8
+  brazilian mini draughts: base 3, goal 0, 6x6, W:Wa1,c1,e1,b2,d2,f2:Ba5,c5,e5,b6,d6,f6, going on
   russian goal 1: base 0, W:Wa1,c1,e1,g1:Bb8,d8,f8,h8, going on
   russian goal 2: base 0, W:Wa1,c1,e1,g1,b2,d2,f2,h2,a3,c3,e3,g3:Bb6,d6,f6,h6,a7,c7,e7,g7,b8,d8,f8,h8, going on
   russian goal 3: base 0, W:Wa1,c1,e1,g1:BKd8, going on
+  russian goal 4: base 0, B:Wa1,c1,e1,g1:BKd8, going on
+  russian goal 5: base 0, W:Wa1,c1,e1,g1,h2:Bb6,d6,f6, going on
+  russian goal 6: base 0, W:WKa1,Kc1,Ke1:BKf8, going on
   russian fewer 1: base 0, goal 0, W:Wa1,c1,e1,g1:Bb8,d8,f8,h8
   russian fewer 2: base 0, goal 0, W:Wa1,c1,e1,g1,b2,d2,f2,h2:Ba7,c7,e7,g7,b8,d8,f8,h8
   russian fewer 3: base 0, goal 0, W:Wa1,c1,e1,g1,b2,d2,f2,h2,a3,c3,e3,g3:Bb6,d6,f6,h6,a7,c7,e7,g7,b8,d8,f8,h8
+  russian mini draughts: base 0, goal 0, 6x6, W:Wa1,c1,e1,b2,d2,f2:Ba5,c5,e5,b6,d6,f6, going on
 Race to king:
   c7-b8: B:WKb8:Bh8, home 0, lost
   c5-d6: B:Wd6:Bh8, home 0, going on
@@ -42,3 +54,22 @@ King's chase:
   men with no move: 0:4 over true
   two home, two taken: drawn
   Russian main road: drawn 0, countdown 0
+Hare and hounds:
+  start B:Wa1,c1,e1,g1:BKd8, the hare first: 2 moves
+  hare beside a hound: 3 moves, 0 taking
+  hounds' moves: 6
+  c7-d8: B:Wa1,e1,g1,d8:BKh2, home 0, going on
+  d2-c1: W:Wa3,c3,e3,g3:BKc1, home 0, lost
+  hare blocked: lost
+  hounds blocked: lost
+  drawn 0
+  international: B:W29,30,31,32:BK2
+  brazilian: B:Wa1,c1,e1,g1:BKd8
+  russian: B:Wa1,c1,e1,g1:BKd8
+Mini draughts:
+  c5-d6: B:WKd6:Bf2, home 0, going on
+  b4-f4: B:WKf4:Bb2, home 0, going on
+Two ahead:
+  d2-e1: W:Wa1,c1,g1:BKe1, home 0, lost
+  c3-e5: B:Wa1,e1,e5:B, home 0, lost
+  c7-d8: B:Wa1,e1,Kd8:Bd4, home 0, going on

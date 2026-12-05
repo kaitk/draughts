@@ -53,21 +53,30 @@ let MAX_WAYS = 512;
 
 // What ends a row's game and who wins it (docs/architecture/rules.md, "Mini-games"): a
 // game of draughts, where the side left with no move loses; the first king made wins
-// (Race to king); the side left with no move wins (Give-away); or King's chase, white's
-// men against black's king, scored men home against men taken.
+// (Race to king); the side left with no move wins (Give-away); King's chase, white's
+// men against black's king, scored men home against men taken; Hare and hounds, black's
+// hare winning on white's first row, the hounds by leaving it no move; Two ahead, white
+// two men up winning as in a game, black by making a king; or Catch the king, white's
+// kings against black's lone king, ending as a game does.
 let GAME = 0;
 let KING_WINS = 1;
 let NO_MOVE_WINS = 2;
 let CHASE = 3;
-let GOALS = 4;
+let HARE = 4;
+let TWO_AHEAD = 5;
+let CATCH_KING = 6;
+let GOALS = 7;
 // The men King's chase starts with: its score is out of them.
 let CHASE_MEN = 4;
 // The rows of VARIANTS: each draughts' own (RUSSIAN..), then for each goal after GAME a
 // row per draughts (row_of), then Fewer men's, a row per draughts for each count of rows
-// of men (fewer_row).
+// of men (fewer_row), then Mini draughts', a row per draughts on 6×6 (small_row), played
+// as a game is.
 let FEWER_ROWS = 3;         // Fewer men's rows of men: 1 to 3
 let FEWER_FIRST = GOALS * VARIANT_COUNT;
-let VARIANT_ROWS = FEWER_FIRST + FEWER_ROWS * VARIANT_COUNT;
+let SMALL_FIRST = FEWER_FIRST + FEWER_ROWS * VARIANT_COUNT;
+let VARIANT_ROWS = SMALL_FIRST + VARIANT_COUNT;
+let SMALL_SIZE = 6;         // Mini draughts' board: 6×6, two rows of men a side
 
 // The row of draughts `base` playing to `goal`.
 fn row_of(base: u8, goal: i64) -> u8 { (goal * VARIANT_COUNT + base) as u8 }
@@ -75,10 +84,13 @@ fn row_of(base: u8, goal: i64) -> u8 { (goal * VARIANT_COUNT + base) as u8 }
 // Fewer men's row of draughts `base` with `rows` rows of men a side, 1 to FEWER_ROWS.
 fn fewer_row(base: u8, rows: i64) -> u8 { (FEWER_FIRST + (clamp(rows, 1, FEWER_ROWS) - 1) * VARIANT_COUNT + base) as u8 }
 
+// Mini draughts' row of draughts `base`.
+fn small_row(base: u8) -> u8 { SMALL_FIRST + base }
+
 struct Variant {
     base:          u8,      // the draughts whose rules the row plays under (RUSSIAN..), its draw counts too
     goal:          i64,     // GAME..
-    size:          i64,     // squares per side: 8 or 10
+    size:          i64,     // squares per side: 8 or 10, Mini draughts' 6
     h:             i64,     // dark squares per row
     rows:          i64,     // rows of men each side starts with
     back_captures: bool,    // men capture backward
@@ -87,15 +99,18 @@ struct Variant {
     crowning:      i64,     // CROWN_*
     first:         u8,      // the side that moves first
     algebraic:     bool,    // squares written a1..h8 rather than numbered
-    // Derived by make_variant.
-    mask:      u64,         // every dark square
-    promotion: u64[2],      // the row each side crowns on
-    start:     u64[2],      // each side's men at the start
-    delta:     i64[4],      // the four steps: up-left, up-right, down-left, down-right
-    bit_of:    u8[51],      // square number (1-based, PDN order) to bit
-    number_of: u8[64],      // bit to square number, 0 for none
-    x_of:      u8[64],      // bit to column, from a
-    y_of:      u8[64],      // bit to row, from 1
+    captures:      bool = true, // pieces take; off in Hare and hounds, where nobody takes
+    // Derived by make_variant, the starts set by make_row.
+    start_kings: u64 = 0,   // the start's pieces that are kings (King's chase, Hare and hounds, Catch the king)
+    road:        u64 = 0,   // the long diagonal from a1, the main road on 8×8 (draw.goose)
+    mask:        u64,       // every dark square
+    promotion:   u64[2],    // the row each side crowns on
+    start:       u64[2],    // each side's men at the start
+    delta:       i64[4],    // the four steps: up-left, up-right, down-left, down-right
+    bit_of:      u8[51],    // square number (1-based, PDN order) to bit
+    number_of:   u8[64],    // bit to square number, 0 for none
+    x_of:        u8[64],    // bit to column, from a
+    y_of:        u8[64],    // bit to row, from 1
 }
 
 // A position: pieces by side, which of them are kings, side to move, variant (a row of
@@ -139,6 +154,7 @@ fn make_variant(base: u8, size: i64, rows: i64, back_captures: bool, flying: boo
             guard b >= 0 else { continue; }
             let number = (size - 1 - y) * h + x / 2 + 1;
             v.mask |= bit(b);
+            if x == y { v.road |= bit(b); }
             if y == size - 1 { v.promotion[WHITE] |= bit(b); }
             if y == 0 { v.promotion[BLACK] |= bit(b); }
             if y < rows { v.start[WHITE] |= bit(b); }
@@ -152,15 +168,56 @@ fn make_variant(base: u8, size: i64, rows: i64, back_captures: bool, flying: boo
     return v;
 }
 
-// Draughts `base` with `rows` rows of men a side, or its own rows for 0.
-fn draughts(base: u8, rows: i64 = 0) -> Variant {
+// Draughts `base` with `rows` rows of men a side, or its own rows for 0, on its own board
+// or one `size` squares a side.
+fn draughts(base: u8, rows: i64 = 0, size: i64 = 0) -> Variant {
+    let n = if size > 0 { size } else if base == INTERNATIONAL { 10 } else { 8 };
+    let r = if rows > 0 { rows } else if base == INTERNATIONAL { 4 } else { 3 };
     return match base {
-        RUSSIAN => make_variant(RUSSIAN, 8, if rows > 0 { rows } else { 3 }, true, true, false, CROWN_CONTINUES, WHITE, true),
-        INTERNATIONAL => make_variant(INTERNATIONAL, 10, if rows > 0 { rows } else { 4 }, true, true, true, CROWN_AT_END, WHITE,
-                                      false),
-        ENGLISH => make_variant(ENGLISH, 8, if rows > 0 { rows } else { 3 }, false, false, false, CROWN_ENDS_MOVE, BLACK, false),
-        _ => make_variant(BRAZILIAN, 8, if rows > 0 { rows } else { 3 }, true, true, true, CROWN_AT_END, WHITE, true),
+        RUSSIAN => make_variant(RUSSIAN, n, r, true, true, false, CROWN_CONTINUES, WHITE, true),
+        INTERNATIONAL => make_variant(INTERNATIONAL, n, r, true, true, true, CROWN_AT_END, WHITE, false),
+        ENGLISH => make_variant(ENGLISH, n, r, false, false, false, CROWN_ENDS_MOVE, BLACK, false),
+        _ => make_variant(BRAZILIAN, n, r, true, true, true, CROWN_AT_END, WHITE, true),
     };
+}
+
+// The squares at columns `xs` and rows `ys` (from 0) of v's board, as bits.
+fn squares_at(v: Variant&, xs: const i64[:], ys: const i64[:]) -> u64 {
+    var s: u64 = 0;
+    for x, i in xs { s |= bit(bit_at(v, x, ys[i])); }
+    return s;
+}
+
+// Hare and hounds on 8×8 in every draughts: white's four hounds, men that step forward
+// and never crown, on the first row; black's hare, a king that steps one square, on d8;
+// the hare moves first, and nobody takes.
+fn hare_row(base: u8) -> Variant {
+    var v = draughts(base, 1, 8);
+    v.goal = HARE;
+    v.flying = false;
+    v.captures = false;
+    v.first = BLACK;
+    v.promotion[WHITE] = 0;
+    v.start[BLACK] = squares_at(v, [3], [7]);
+    v.start_kings = v.start[BLACK];
+    return v;
+}
+
+// Catch the king's start (test/ai/catch checks each is a win within the draughts'
+// count): white's kings against black's lone king, on 10×10 four (three can't win there)
+// against the king on the long diagonal, on 8×8 three, holding the main road, which win
+// by Petrov's triangle within the 15 moves.
+fn catch_start(v: Variant&) -> u64[2] {
+    guard v.size == 10 else { return [squares_at(v, [0, 2, 4], [0, 0, 0]), squares_at(v, [5], [7])]; }
+    return [squares_at(v, [2, 4, 6, 8], [0, 0, 0, 0]), squares_at(v, [5], [5])];
+}
+
+// Two ahead's start (tuned by play: test/ai/two_ahead): white's five men at home against
+// black's three come forward, so hard's white takes them all and the easier levels'
+// don't always.
+fn two_ahead_start(v: Variant&) -> u64[2] {
+    guard v.size == 10 else { return [squares_at(v, [0, 2, 4, 6, 7], [0, 0, 0, 0, 1]), squares_at(v, [1, 3, 5], [5, 5, 5])]; }
+    return [squares_at(v, [0, 2, 4, 6, 8], [0, 0, 0, 0, 0]), squares_at(v, [2, 4, 6], [6, 6, 6])];
 }
 
 // King's chase's start (a first guess, tuned by play: test/ai/chase): four white men on
@@ -173,17 +230,25 @@ fn chase_start(v: Variant&) -> u64[2] {
     return [men, bit(king)];
 }
 
-// Row `row` of VARIANTS: a draughts, a mini-game played under one, or Fewer men's.
+// Row `row` of VARIANTS: a draughts, a mini-game played under one, Fewer men's, or Mini
+// draughts'.
 fn make_row(row: i64) -> Variant {
-    if row >= FEWER_FIRST {
-        let k = row - FEWER_FIRST;
-        return draughts((k % VARIANT_COUNT) as u8, k / VARIANT_COUNT + 1);
-    }
     let base = (row % VARIANT_COUNT) as u8;
+    if row >= SMALL_FIRST { return draughts(base, 2, SMALL_SIZE); }
+    if row >= FEWER_FIRST { return draughts(base, (row - FEWER_FIRST) / VARIANT_COUNT + 1); }
     let goal = row / VARIANT_COUNT;
+    guard goal != HARE else { return hare_row(base); }
     var v = draughts(base, if goal == KING_WINS || goal == CHASE { 1 } else { 0 });
     v.goal = goal;
-    if goal == CHASE { v.start = chase_start(v); }
+    if goal == CHASE {
+        v.start = chase_start(v);
+        v.start_kings = v.start[BLACK];
+    }
+    if goal == TWO_AHEAD { v.start = two_ahead_start(v); }
+    if goal == CATCH_KING {
+        v.start = catch_start(v);
+        v.start_kings = v.start[WHITE] | v.start[BLACK];
+    }
     return v;
 }
 
@@ -197,8 +262,7 @@ let VARIANTS: Variant[VARIANT_ROWS] = make_rows();
 
 fn start(variant: u8) -> Position {
     let v .= VARIANTS[variant];
-    let kings = if v.goal == CHASE { v.start[BLACK] } else { 0 };
-    return Position { pieces: v.start, kings: kings, side: v.first, variant: variant };
+    return Position { pieces: v.start, kings: v.start_kings, side: v.first, variant: variant };
 }
 
 // The result of p for the side to move, which has `moves` legal moves: going on, or won,
@@ -209,12 +273,19 @@ let DRAWN = 0;
 let LOST = -1;
 fn result(p: Position&, moves: i64) -> i64 {
     let goal = VARIANTS[p.variant].goal;
-    if goal == GAME { return if moves == 0 { LOST } else { GOING }; }
+    if goal == GAME || goal == CATCH_KING { return if moves == 0 { LOST } else { GOING }; }
     if goal == NO_MOVE_WINS { return if moves == 0 { WON } else { GOING }; }
     if goal == KING_WINS {
         // Only the side that moved can have crowned: the side to move has lost.
         if p.pieces[1 - p.side] & p.kings != 0 { return LOST; }
         if p.pieces[p.side] & p.kings != 0 { return WON; }
+        return if moves == 0 { LOST } else { GOING };
+    }
+    if goal == HARE || goal == TWO_AHEAD {
+        // Black wins on reaching white's first row, the hare, or by a king, Two ahead's
+        // side behind; else the side left with no move loses.
+        let black = p.pieces[BLACK] & (if goal == HARE { VARIANTS[p.variant].promotion[BLACK] } else { p.kings });
+        if black != 0 { return if p.side == BLACK { WON } else { LOST }; }
         return if moves == 0 { LOST } else { GOING };
     }
     let men, king, over = chase_score(p, moves);
@@ -407,7 +478,7 @@ fn captures(p: Position, v: Variant&, out: Moves&) {
 // majority rule a piece that takes fewer than another has no move, yet it can take.
 fn can_take_from(p: Position, sq: i64) -> bool {
     let v .= VARIANTS[p.variant];
-    guard sq >= 0 && p.pieces[p.side] & bit(sq) != 0 else { return false; }
+    guard v.captures && sq >= 0 && p.pieces[p.side] & bit(sq) != 0 else { return false; }
     let s = Search { side: p.side, from: sq as u8, opp: p.pieces[1 - p.side],
                      occ: occupied(p) & ~bit(sq), first: 0, best: 1 };
     return can_take(v, s, sq, p.kings & bit(sq) != 0, 0);
@@ -484,11 +555,12 @@ fn add_quiet(out: Moves&, from: i64, to: i64, crowned: bool) {
 }
 
 // Every legal move of p into out, which it empties first. Capturing is
-// compulsory, so either every move is a capture or none is.
+// compulsory, so either every move is a capture or none is; where the row has no
+// captures (Hare and hounds) every move is quiet.
 fn generate(p: Position, out: Moves&) {
     out.clear();
     let v .= VARIANTS[p.variant];
-    captures(p, v, out);
+    if v.captures { captures(p, v, out); }
     if out.len == 0 { quiet(p, v, out); }
 }
 

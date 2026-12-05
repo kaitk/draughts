@@ -118,7 +118,7 @@ fn walk(variant: u8, fen: const u8[:], script: const u8[:][:], how: Walk, plies:
             if man == want_man && !m.crowned { score += 32; }
             if how.road > 0 {
                 let lone = popcount(p.pieces[p.side]) == 1;
-                let on = rules::ROAD & rules::bit(m.to) != 0;
+                let on = rules::VARIANTS[p.variant].road & rules::bit(m.to) != 0;
                 if lone && on == (ply <= how.road) { score += 2; }
                 if !lone && !on { score += 2; }
             }

@@ -2,7 +2,10 @@
 // end_value): in positions where the goal changes the good move, every level's choice and
 // what a deep search thinks of it, as test/ai/levels does for a game. Race to king: a man
 // crowning wins at once. Give-away: giving a man away is good. King's chase: a man steps
-// home; the king, to move, keeps the men from home.
+// home; the king, to move, keeps the men from home. Hare and hounds: the hounds keep their
+// line; the hare takes the gap. Mini draughts plays on 6×6. Catch the king on 8×8: the
+// kings catch it by the solved way, the lone king holds out. Two ahead: the side behind
+// crowns at once.
 import std;
 import rules from "../../src/rules";
 import ai from "../../src/ai";
@@ -62,4 +65,21 @@ fn main() {
     print("King's chase, the king:");
     // b6 is two steps from home: the king keeps it from there.
     shot(e, rules::row_of(rules::BRAZILIAN, rules::CHASE), "B:Wb6,a1,c1,e1:BKh2");
+    print("Hare and hounds, the hounds:");
+    // b2-a3, b2-c3 and d2-c3 open a gap the hare runs through; the other four keep the
+    // line and win.
+    shot(e, rules::row_of(rules::BRAZILIAN, rules::HARE), "W:Wb2,d2,e1,g1:BKe5");
+    print("Hare and hounds, the hare:");
+    // The hounds left a gap: d4-e3 runs through it fastest, d4-e5 too, d4-c5 loses.
+    shot(e, rules::row_of(rules::BRAZILIAN, rules::HARE), "B:Wa3,c3,e1,g1:BKd4");
+    print("Mini draughts:");
+    shot(e, rules::small_row(rules::RUSSIAN), "W:Wa1,c1,e1,b2,d2,f2:Ba5,c5,e5,b6,d6,f6");
+    print("Catch the king, the kings:");
+    // The start: three kings holding the main road catch the king in 21 plies.
+    shot(e, rules::row_of(rules::RUSSIAN, rules::CATCH_KING), "W:WKa1,Kc1,Ke1:BKf8");
+    print("Catch the king, the lone king:");
+    shot(e, rules::row_of(rules::RUSSIAN, rules::CATCH_KING), "B:WKc3,Kc1,Ke1:BKf8");
+    print("Two ahead, the side behind:");
+    // f2 crowns on e1 or g1 and wins.
+    shot(e, rules::row_of(rules::RUSSIAN, rules::TWO_AHEAD), "B:Wa3,c3,a1,c1,h4:Bf2,b6,d6");
 }

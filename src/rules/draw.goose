@@ -90,15 +90,11 @@ fn same(a: Position&, b: Position&) -> bool {
     && a.home == b.home
 }
 
-// The long diagonal a1–h8 of an 8×8 board, the main road; none on 10×10.
-// Square (i, i) is bit 5i there (rules.goose's layout, h = 4).
-fn make_road() -> u64 {
-    var r: u64 = 0;
-    for i in 8 { r |= bit(5 * i); }
-    return r;
+// Whether p's row keeps no draw counts: King's chase and Hare and hounds.
+fn no_counts(p: Position&) -> bool {
+    let goal = VARIANTS[p.variant].goal;
+    return goal == CHASE || goal == HARE;
 }
-
-let ROAD = make_road();
 
 // The draughts whose draw counts p runs: its row's base (Variant.base), so a row
 // played under a draughts' rules draws as that draughts does.
@@ -163,8 +159,10 @@ fn road_class(p: Position&) -> bool, u8 {
 // Whether the main road's position stands: the lone king on it, and in Russian none of
 // the strong side's pieces.
 fn on_road(p: Position&, strong: u8) -> bool {
-    guard p.pieces[1 - strong] & ROAD != 0 else { return false; }
-    return base_of(p) != RUSSIAN || p.pieces[strong] & ROAD == 0;
+    // The long diagonal from a1 (Variant.road): a1–h8 of 8×8, a1–f6 of Mini draughts' 6×6.
+    let road = VARIANTS[p.variant].road;
+    guard p.pieces[1 - strong] & road != 0 else { return false; }
+    return base_of(p) != RUSSIAN || p.pieces[strong] & road == 0;
 }
 
 // The main road's count after a position p reached with the material as before (`same`).
@@ -257,8 +255,8 @@ fn calm_limit(p: Position&, total: i64) -> i64 {
 // is lost, not drawn: the caller asks only once the game goes on.
 fn draw_reason(d: Draw&, p: Position&) -> i64 {
     // King's chase ends by its score: its men always move on, and its lone king against
-    // three men isn't the main road.
-    guard VARIANTS[p.variant].goal != CHASE else { return NO_DRAW; }
+    // three men isn't the main road. Hare and hounds ends within its hounds' 28 steps.
+    guard !no_counts(p) else { return NO_DRAW; }
     if d.seen >= 3 { return DRAW_REPEAT; }
     if d.lone_kind != LONE_NONE && d.lone >= d.lone_end { return DRAW_LONE; }
     if d.road_state == ROAD_RUNNING && d.road >= d.road_end { return DRAW_LONE; }
@@ -295,7 +293,7 @@ let SOON = 5;
 // to the next. Failing a count, the position come twice.
 fn countdown(d: Draw&, p: Position&) -> Countdown {
     var c = Countdown {};
-    guard VARIANTS[p.variant].goal != CHASE else { return c; }
+    guard !no_counts(p) else { return c; }
     if d.lone_kind != LONE_NONE { strong(c, p, d.lone_end - d.lone, d.lone_side); }
     if d.road_state == ROAD_RUNNING { strong(c, p, d.road_end - d.road, d.road_side); }
     let total = popcount(occupied(p));

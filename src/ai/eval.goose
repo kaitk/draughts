@@ -41,7 +41,10 @@ fn make_weights(variant: u8) -> Weights {
     var w = Weights { king: if v.flying { 300 } else { 150 }, .. };
     // Men gain as they advance, more near the far row, where they are close to
     // crowning; the far row itself is never held by a man.
-    if v.size == 8 {
+    if v.size == 6 {
+        w.adv = [0, 2, 6, 11, 16, 0, 0, 0, 0, 0];
+        w.back = 4;
+    } else if v.size == 8 {
         w.adv = [0, 0, 2, 4, 7, 11, 16, 0, 0, 0];
         w.back = 4;
     } else {
@@ -135,10 +138,13 @@ fn material(w: Weights&, p: rules::Position&, side: i64) -> i64 {
 // The value of p to the side to move, by its row's goal (docs/architecture/ai.md,
 // "Mini-games"): a game's and Race to king's the same, its runaways near a win; Give-away's
 // the material turned round, fewer pieces being better; King's chase's its score so far
-// and the men's way home.
+// and the men's way home; Hare and hounds' its solved value (hare_value), and Catch the
+// king's on 8×8 too (catch_value).
 fn evaluate(p: rules::Position&) -> i64 {
     let w .= WEIGHTS[p.variant];
     let goal = rules::VARIANTS[p.variant].goal;
+    if goal == rules::HARE { return hare_value(p); }
+    if goal == rules::CATCH_KING && three_kings::holds(p) { return catch_value(p); }
     let s = match goal {
         rules::NO_MOVE_WINS => material(w, p, rules::BLACK) - material(w, p, rules::WHITE),
         rules::CHASE => chase_value(w, p),
@@ -146,6 +152,29 @@ fn evaluate(p: rules::Position&) -> i64 {
              - side_value(w, p, rules::BLACK),
     };
     return if p.side == rules::WHITE { s } else { -s };
+}
+
+// Hare and hounds' value to the side to move, from its solved table (hare.goose): a win
+// HARE_WIN less a quarter of the plies to it, a loss the same turned round, so the search
+// wins the fastest and loses the slowest. Small, within the easier levels' margins, so
+// their hounds slip as a child's would and their hare misses a gap; hard's never.
+let HARE_WIN = 30;
+fn hare_value(p: rules::Position&) -> i64 {
+    let win, plies = hare::value(p);
+    let v = HARE_WIN - plies / 4;
+    return if win { v } else { -v };
+}
+
+// Catch the king's value on 8×8 to the side to move, from its solved table
+// (three_kings.goose): a win CATCH_WIN less CATCH_PLY for each ply to it, a loss the
+// same turned round, a draw 0. A ply's step is past hard's margin, so hard catches the
+// king the shortest way, within the 15 moves' count; the easier levels' margins take
+// longer ways, and the count may run out on them.
+let CATCH_WIN = 400;
+let CATCH_PLY = 8;
+fn catch_value(p: rules::Position&) -> i64 {
+    let r, plies = three_kings::value(p);
+    return r * (CATCH_WIN - CATCH_PLY * plies);
 }
 
 // King's chase's value to white, the men: a man home or taken is a man either way, and a

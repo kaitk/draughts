@@ -47,6 +47,10 @@ VARIANTS = {
     # International's rules on 8x8: men take backward, kings fly, the most pieces must
     # be taken, and a man is crowned only where its move ends.
     "brazilian": Variant("brazilian", 8, 3, True, True, True, "end", "w", True),
+    # Mini draughts: each draughts' rules on 6x6, two rows of men a side.
+    "russian6": Variant("russian6", 6, 2, True, True, False, "continue", "w", True),
+    "international6": Variant("international6", 6, 2, True, True, True, "end", "w", False),
+    "brazilian6": Variant("brazilian6", 6, 2, True, True, True, "end", "w", True),
 }
 
 

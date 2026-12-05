@@ -13,6 +13,8 @@
 namespace ai;
 import std;
 import rules from "../rules";
+import .hare;
+import .three_kings;
 import .eval;
 import .search;
 import .lookout;
