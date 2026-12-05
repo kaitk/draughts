@@ -1,9 +1,11 @@
 // Hare and hounds solved (ai/hare.goose) and the computer's levels at it. From every
 // hare's start on the far row, the hare moving first, the hounds win with best play; the
 // table's positions are counted. Then the computer plays it: its hounds at each level's
-// starting skill against the solved hare (the hare's best move, a win the fastest and a
-// loss the slowest), and against the computer's hare at each level, ten seeds each,
-// printing the hounds' wins: hard's hounds never slip, the easier levels' do.
+// starting skill as a mini-game plays it (ai::mini_skill) against the solved hare (the
+// hare's best move, a win the fastest and a loss the slowest), and against the computer's
+// hare at each level, ten seeds each, printing the hounds' wins: hard's hounds, reading
+// the table only near the end, beat every computer hare and slip now and then against the
+// solved one, as every level must be beatable; the easier levels' slip far more.
 import std;
 import rules from "../../src/rules";
 import ai from "../../src/ai";
@@ -68,7 +70,7 @@ fn main() {
         for hare in -1..ai::LEVELS {
             var won = 0;
             for seed: u64 in 1..SEEDS + 1 {
-                if hounds_win(e, row, ai::level_skill(hounds), if hare < 0 { -1 } else { ai::level_skill(hare) }, seed * 1000) { won += 1; }
+                if hounds_win(e, row, ai::mini_skill(ai::level_skill(hounds), row), if hare < 0 { -1 } else { ai::mini_skill(ai::level_skill(hare), row) }, seed * 1000) { won += 1; }
             }
             if hare < 0 { format(t, "  solved ", won, "/", SEEDS); }
             else { format(t, "  level ", hare, " ", won, "/", SEEDS); }

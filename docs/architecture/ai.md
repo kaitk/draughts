@@ -465,8 +465,16 @@ a line where `rules::result` says the game is over. `ai::evaluate` matches on th
   kings' win.
 - Mini draughts and Two ahead: a game's evaluation, on 6×6 with its own advance table.
 
-The solved values are scaled against the levels' margins, so hard plays them and easy
-slips: in `test/ai/hare` easy's hounds never beat the solved hare and hard's always do.
+Every level is beatable by good play from either side
+([decision](../decisions/ai.md#mini-games-2026-12-05-task-113)), so a mini-game plays at
+most at skill 80 (`ai::mini_skill`, Two ahead on 8×8 at 65), and a level reads a solved
+table only for ends within `Params.sight` plies past its search (skill less 68: hard 12,
+easy and medium none). Further off, Hare and hounds is valued by the hare's row and steps
+and the hounds behind it (`hare_guess`) and Catch the king by the kings' places, both
+under any win seen. In `test/ai/hare` hard's hounds beat every computer hare and the
+solved hare beats them 2 games in 10. `tools/minimatch.goose` measures a strong player
+(the solved side, or a search at skill 100 with 3 million nodes) against each level, side
+and draughts.
 
 The search's key hashes the men home. A mini-game against the computer plays at its
 level's skill but never moves it: only a game's end does (`ai::adapt`). `test/ai/aims` checks each aim on positions where the goal

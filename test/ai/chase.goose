@@ -36,7 +36,7 @@ fn main() {
         let row = rules::row_of(d as u8, rules::CHASE);
         print(rules::VARIANT_NAMES[d], " ", rules::fen(rules::start(row)));
         for level in ai::LEVELS {
-            let s = ai::level_skill(level);
+            let s = ai::mini_skill(ai::level_skill(level), row);
             var text: u8[>..] = [];
             for seed: u64 in 1..3 {
                 let m, k, plies = game(e, row, s, s, seed * 1000);

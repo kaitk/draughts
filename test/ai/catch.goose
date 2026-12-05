@@ -60,12 +60,12 @@ fn main() {
         for level in ai::LEVELS {
             var text: u8[>..] = [];
             for seed: u64 in 1..3 {
-                let r, n = game(e, row, ai::level_skill(ai::HARD), ai::level_skill(level), seed * 1000);
+                let r, n = game(e, row, ai::mini_skill(ai::level_skill(ai::HARD), row), ai::mini_skill(ai::level_skill(level), row), seed * 1000);
                 format(text, " ", r, "/", n);
             }
             var own: u8[>..] = [];
             for seed: u64 in 1..3 {
-                let r, n = game(e, row, ai::level_skill(level), ai::level_skill(level), seed * 1000);
+                let r, n = game(e, row, ai::mini_skill(ai::level_skill(level), row), ai::mini_skill(ai::level_skill(level), row), seed * 1000);
                 format(own, " ", r, "/", n);
             }
             print("  hard's kings against level ", level, ":", text, "; level ", level, " against itself:", own);

@@ -27,7 +27,7 @@ fn score_text(v: i64) -> u8[>..] {
 fn shot(e: ai::Engine&, row: u8, fen: const u8[:]) {
     let p = check::position(row, fen);
     var chosen: rules::Move[ai::LEVELS] = [rules::Move { .. }; ai::LEVELS];
-    for level in ai::LEVELS { chosen[level] = ai::think(e, p, ai::level_skill(level), 1); }
+    for level in ai::LEVELS { chosen[level] = ai::think(e, p, ai::mini_skill(ai::level_skill(level), row), 1); }
     ai::begin(e, p, 10, 14, 1000, 300000);
     while e.searching { ai::run(e, 1 << 30); }
     var best = -ai::INF;

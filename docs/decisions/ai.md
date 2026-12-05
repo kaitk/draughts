@@ -177,3 +177,30 @@ nothing, so a loss could be dodged and never reached the rating.
   on the level as they were. The skill follows the player's games; a mini-game's goals,
   boards and starts say little about how the player plays one, and a few wins at Race to
   king would otherwise make the next game harder (`test/shell/adapt`).
+- **Every level beatable by good play (the user, 2026-12-05)**, on both sides of every
+  mini-game, hard still clearly stronger than medium. It replaces, in "Solved where small"
+  above, the levels reading the whole solved table, with which hard's hounds never
+  slipped and hard's kings always caught the king, and it caps the skill the levels'
+  adapting may reach (decision 21's skill, read but never moved by a mini-game):
+  - A mini-game plays at most at skill 80 (`ai::MINI_TOP`, `ai::mini_skill`), hard's
+    skill above it as 80: depth 10 and a margin of 12 rather than 13 to 15 plies, so a
+    strong player wins a drawn game (Mini draughts, Fewer men's one row, King's chase as
+    the men) now and then, which at 90 to 100 they never did.
+  - Two ahead on 8×8 at most at 65 (`AHEAD_TOP`): two men up wins there against all but a
+    slip, and the side behind won 2 of 30 at 70, 0 at 75; at 65, 6 and 3 of 30
+    (Brazilian, Russian), medium's start 9 and 7.
+  - A level reads a solved table only for ends within `Params.sight` plies past its
+    search, skill less 68 (`SIGHT_FROM`): hard's 12 at 80, none for easy and medium. A
+    position whose end lies further is valued as it stands: Hare and hounds by the hare's
+    row, its steps and the hounds behind it (`hare_guess`), Catch the king by the kings'
+    places, under any win seen. At 12 the solved hare beats hard's hounds 2 of 10, the
+    solved lone king holds 2 of 10 against hard's kings; at 16 neither, at 8 the hare 4
+    and the lone king every game.
+  - Measured with `tools/minimatch.goose`: the strong player the solved side or a search
+    at skill 100 with 3 million nodes, every game, draughts, side and level at its start
+    and top ([task 113's 07](../../tasks/113-learn-puzzles-minigames/07-next-minigames.md#every-level-beatable-2026-12-05)).
+  Rejected: a slip rate, a new mechanism where the levels' skill already sets the depth
+  and the choice among moves; a per-game evaluation tuned by hand; the cap for every
+  game's own level, where nothing asked for it. Not met: Catch the king on 10×10 as the
+  lone king, whose start every level from about 30 wins by search alone; it needs hard
+  no stronger than easy's top there, or another start, and is the user's call.

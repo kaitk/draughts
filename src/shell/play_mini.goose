@@ -1,7 +1,7 @@
 // The mini-games' side of the shell (minis.goose's list, home's setup in their mode,
 // game/mini.goose's game): the list, a mini-game started as a trial game (past.goose),
-// and what its end keeps, the best. Against the computer it plays at the level's skill
-// but never moves it. Part of the shell's namespace.
+// and what its end keeps, the best. Against the computer it plays at the level's skill,
+// at most ai::MINI_TOP, but never moves it. Part of the shell's namespace.
 namespace shell;
 import std;
 
@@ -36,7 +36,7 @@ fn play_mini(sh: Shell&, now: f64) {
     sh.past.trial = true;
     let mini = clamp(p.mini, 0, game::MINIS - 1);
     let computer = if p.friend { -1 } else { 1 - clamp(p.mini_side, 0, 1) };
-    game::start_mini(sh.game, mini, mini_row(sh), computer, p.level, p.skill[p.level], p.games);
+    game::start_mini(sh.game, mini, mini_row(sh), computer, p.level, ai::mini_skill(p.skill[p.level], mini_row(sh)), p.games);
     if computer >= 0 {
         p.games += 1;
         sh.changed = true;
@@ -56,7 +56,7 @@ fn mini_events(sh: Shell&, ev: game::Event, now: f64) -> bool {
     let p .= sh.prefs;
     if ev.ended_for_history { mini_ended(sh, ev.winner); }
     if ev.restarted && gm.computer >= 0 {
-        gm.skill = p.skill[clamp(gm.level, game::EASY, game::HARD)];
+        gm.skill = ai::mini_skill(p.skill[clamp(gm.level, game::EASY, game::HARD)], gm.b.variant);
         gm.number = p.games;
         p.games += 1;
         sh.changed = true;

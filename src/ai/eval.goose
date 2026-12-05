@@ -139,12 +139,19 @@ fn material(w: Weights&, p: rules::Position&, side: i64) -> i64 {
 // "Mini-games"): a game's and Race to king's the same, its runaways near a win; Give-away's
 // the material turned round, fewer pieces being better; King's chase's its score so far
 // and the men's way home; Hare and hounds' its solved value (hare_value), and Catch the
-// king's on 8×8 too (catch_value).
-fn evaluate(p: rules::Position&) -> i64 {
+// king's on 8×8 too (catch_value), where the end lies within `sight` plies: further off,
+// what a level would see there without the table.
+fn evaluate(p: rules::Position&, sight: i64 = SEE_ALL) -> i64 {
     let w .= WEIGHTS[p.variant];
     let goal = rules::VARIANTS[p.variant].goal;
-    if goal == rules::HARE { return hare_value(p); }
-    if goal == rules::CATCH_KING && three_kings::holds(p) { return catch_value(p); }
+    if goal == rules::HARE { return hare_value(p, sight); }
+    if goal == rules::CATCH_KING && three_kings::holds(p) {
+        let r, plies = three_kings::value(p);
+        if r != 0 && plies <= sight { return r * (CATCH_WIN - CATCH_PLY * plies); }
+        // A draw, or an end further off: the kings' places alone, well under any win seen.
+        let s = side_value(w, p, rules::WHITE) - side_value(w, p, rules::BLACK);
+        return if r == 0 { 0 } else if p.side == rules::WHITE { s } else { -s };
+    }
     let s = match goal {
         rules::NO_MOVE_WINS => material(w, p, rules::BLACK) - material(w, p, rules::WHITE),
         rules::CHASE => chase_value(w, p),
@@ -154,28 +161,59 @@ fn evaluate(p: rules::Position&) -> i64 {
     return if p.side == rules::WHITE { s } else { -s };
 }
 
-// Hare and hounds' value to the side to move, from its solved table (hare.goose): a win
-// HARE_WIN less a quarter of the plies to it, a loss the same turned round, so the search
-// wins the fastest and loses the slowest. Small, within the easier levels' margins, so
-// their hounds slip as a child's would and their hare misses a gap; hard's never.
+// How far past its search a level reads a solved table by default: all of it (the tests
+// and tools that value positions outright).
+let SEE_ALL = 1000;
+
+// Hare and hounds' value to the side to move, from its solved table (hare.goose) where the
+// end lies within `sight` plies: a win HARE_WIN less a quarter of the plies to it, a loss
+// the same turned round, so the search wins the fastest and loses the slowest. Further
+// off, what can be seen on the board (hare_guess). Small, within the easier levels'
+// margins, so their hounds slip as a child's would and their hare misses a gap.
 let HARE_WIN = 30;
-fn hare_value(p: rules::Position&) -> i64 {
+fn hare_value(p: rules::Position&, sight: i64) -> i64 {
     let win, plies = hare::value(p);
+    guard plies <= sight else { return hare_guess(p); }
     let v = HARE_WIN - plies / 4;
     return if win { v } else { -v };
 }
 
-// Catch the king's value on 8×8 to the side to move, from its solved table
-// (three_kings.goose): a win CATCH_WIN less CATCH_PLY for each ply to it, a loss the
-// same turned round, a draw 0. A ply's step is past hard's margin, so hard catches the
-// king the shortest way, within the 15 moves' count; the easier levels' margins take
-// longer ways, and the count may run out on them.
+// Hare and hounds' value to the side to move with no table: the hare is better the
+// further up it stands and the more squares it can step to, and the hounds better the
+// fewer of their men are left behind it. Under the smallest known win (HARE_WIN less 44
+// plies' worth), so a win seen in the table always counts for more.
+let HARE_ROW = 2;
+let HARE_STEP = 1;
+let HARE_PASSED = 2;
+fn hare_guess(p: rules::Position&) -> i64 {
+    let v .= rules::VARIANTS[p.variant];
+    let hare = p.pieces[rules::WHITE];
+    guard hare != 0 else { return 0; }
+    let at = ctz(hare);
+    let row = v.y_of[at] as i64;
+    let empty = v.mask & ~(p.pieces[rules::WHITE] | p.pieces[rules::BLACK]);
+    var steps = 0;
+    for d in 4 {
+        let to = at + v.delta[d];
+        if rules::on_board(v, to) && empty & rules::bit(to) != 0 { steps += 1; }
+    }
+    // Hounds on the hare's row or below it can no longer stop it.
+    var passed = 0;
+    var x = p.pieces[rules::BLACK];
+    while x != 0 {
+        if v.y_of[ctz(x)] <= row { passed += 1; }
+        x &= x - 1;
+    }
+    let s = HARE_ROW * row + HARE_STEP * steps + HARE_PASSED * passed - 8;
+    return if p.side == rules::WHITE { s } else { -s };
+}
+
+// Catch the king's value on 8×8 (three_kings.goose, read in evaluate): a win CATCH_WIN
+// less CATCH_PLY for each ply to it, a loss the same turned round, a draw 0. A ply's step
+// is past hard's margin, so a level that sees the end catches the king the shortest way;
+// an end past its sight is valued by the kings' places alone (side_value).
 let CATCH_WIN = 400;
 let CATCH_PLY = 8;
-fn catch_value(p: rules::Position&) -> i64 {
-    let r, plies = three_kings::value(p);
-    return r * (CATCH_WIN - CATCH_PLY * plies);
-}
 
 // King's chase's value to white, the men: a man home or taken is a man either way, and a
 // man still out is worth more the nearer home it stands.

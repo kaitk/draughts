@@ -28,28 +28,28 @@ B:Wb6,a1,c1,e1:BKh2  best -124
   level 2: h2-b8  -124
 Hare and hounds, the hounds:
 B:WKd4:Bg7,e7,d8,b8  best 23
-  level 0: b8-c7  23
-  level 1: e7-d6  23
+  level 0: g7-h6  loses in 8 plies (-29992)
+  level 1: g7-f6  -29
   level 2: d8-c7  23
 Hare and hounds, the hare:
 W:WKe5:Bh6,f6,d8,b8  best wins in 5 plies (29995)
-  level 0: e5-d4  29
+  level 0: e5-f4  -23
   level 1: e5-f4  -23
   level 2: e5-d6  wins in 5 plies (29995)
 Mini draughts:
 W:Wa1,c1,e1,b2,d2,f2:Ba5,c5,e5,b6,d6,f6  best -2
   level 0: f2-e3  -4
   level 1: b2-c3  -4
-  level 2: d2-e3  -2
+  level 2: b2-c3  -4
 Catch the king, the kings:
 W:WKa1,Kc1,Ke1:BKf8  best 288
-  level 0: a1-f6  272
-  level 1: e1-f2  272
-  level 2: a1-d4  288
+  level 0: c1-d2  256
+  level 1: c1-b2  256
+  level 2: e1-f2  272
 Catch the king, the lone king:
 B:WKc3,Kc1,Ke1:BKf8  best -288
-  level 0: f8-c5  -288
-  level 1: f8-d6  -288
+  level 0: f8-e7  -304
+  level 1: f8-e7  -304
   level 2: f8-d6  -288
 Two ahead, the side behind:
 B:Wa3,c3,a1,c1,h4:Bf2,b6,d6  best wins in 1 plies (29999)

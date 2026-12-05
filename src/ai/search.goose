@@ -91,6 +91,7 @@ fn begin(e: Engine&, p: rules::Position, depth: i64, extra: i64, margin: i64, li
     e.extra = extra;
     e.margin = margin;
     e.limit = limit;
+    e.sight = SEE_ALL;
     e.nodes = 0;
     e.iteration = 0;
     e.finished = 0;
@@ -225,7 +226,7 @@ fn enter(e: Engine&) {
     }
     let capture = pl.moves[0].captured != 0;
     if f.h <= 0 || ply >= MAX_PLY - 1 || (f.d <= 0 && !capture) {
-        leave(e, evaluate(f.pos));
+        leave(e, evaluate(f.pos, e.sight));
         return;
     }
     // Overlooking: right after its own move it doesn't see the child's captures it
@@ -235,7 +236,7 @@ fn enter(e: Engine&) {
         var seen = 0;
         for i in n { if !overlooked(e, m, pl.moves[i]) { seen += 1; } }
         if seen == 0 {
-            leave(e, evaluate(f.pos));
+            leave(e, evaluate(f.pos, e.sight));
             return;
         }
         rank(e, ply);

@@ -42,6 +42,16 @@ let FIRST_WIN = 16;         // how far a win in a player's very first game again
 // under way then is dropped. It bounds hard's reply time.
 let NODE_LIMIT = 800000;
 
+// Mini-games (docs/architecture/ai.md, "Mini-games"): every level beatable by good play
+// from either side. A mini-game plays at most at MINI_TOP, hard's skill above it as
+// MINI_TOP (mini_skill), so hard's search stops short of solving a small game; Two ahead
+// on 8×8 at most at AHEAD_TOP, its side ahead winning there against all but a slip. And
+// a level reads a solved table (Hare and hounds, Catch the king on 8×8) only for ends
+// within `sight` plies past its search, from SIGHT_FROM up (Params.sight).
+let MINI_TOP = 80;
+let AHEAD_TOP = 65;
+let SIGHT_FROM = 68;
+
 // The widest margin: well under a man, so positional terms never pass off a move that
 // loses one.
 let MAX_MARGIN = 60;
@@ -82,6 +92,7 @@ struct Params {
     temper: i64,            // how much worse a move is for its chance to fall by e
     gift:   i64,            // per thousand moves, how often it leaves the child a chance
     miss:   i64[4],         // per thousand, how often it misses a capture of 1, 2, 3, 4+ pieces (MISS)
+    sight:  i64,            // plies past its search's leaves it reads a solved table (eval.goose)
 }
 
 fn params(skill: i64) -> Params {
@@ -96,7 +107,15 @@ fn params(skill: i64) -> Params {
         temper: temper,
         gift:   max(GIFT_SKILL - s, 0) * GIFT_CHANCE,
         miss:   miss,
+        sight:  max(s - SIGHT_FROM, 0),
     };
+}
+
+// The skill mini-game row `row` plays at for a level's `skill`: at most MINI_TOP, Two
+// ahead's on 8×8 AHEAD_TOP.
+fn mini_skill(skill: i64, row: u8) -> i64 {
+    let v .= rules::VARIANTS[row];
+    return min(skill, if v.goal == rules::TWO_AHEAD && v.size == 8 { AHEAD_TOP } else { MINI_TOP });
 }
 
 // The starting skill of a level.
@@ -127,6 +146,7 @@ root struct Engine {
     killer:     u16[MAX_PLY * 2] = [0; MAX_PLY * 2],
     use_tt:     bool             = true, // off only to test that the table changes no result
     node_limit: i64              = NODE_LIMIT,
+    sight:      i64              = SEE_ALL, // plies past a leaf the search reads a solved table (Params.sight)
     overlooks:  i64              = 100,  // percent of the overlook chances: 0 to measure without
     gifts:      bool             = true, // whether it may leave the child a chance
     blind:      bool,           // whether the search under way may overlook (only the main search)
@@ -214,6 +234,7 @@ fn begin_move(e: Engine&, p: rules::Position, skill: i64, seed: u64) {
     e.gift = rand_int(e.random, 1000) < e.params.gift && e.gifts;
     let margin = if e.gift { max(e.params.margin, GIFT_COST) } else { e.params.margin };
     begin(e, p, e.params.depth, e.params.extra, margin, e.node_limit);
+    e.sight = e.params.sight;
     e.blind = e.overlooks > 0 && e.params.miss[3] > 0;
     e.phase = MAIN;
 }
@@ -369,7 +390,7 @@ fn probe_done(e: Engine&) {
         good += 1;
         best = max(best, e.score[i]);
     }
-    let gain = best - evaluate(e.root);
+    let gain = best - evaluate(e.root, e.sight);
     let ours = -best;
     if gain >= FIND && good <= max(1, n / 3) && ours >= e.best - GIFT_COST && (e.gift_move < 0 || ours > e.gift_score) {
         e.gift_move = e.cands[e.probe];

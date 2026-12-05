@@ -33,15 +33,15 @@ let MINIS = 8;
 // its board or rules depend on the draughts (`draughts`), so its setup offers them: all
 // but Hare and hounds, the same game on 8×8 in every draughts, with no captures.
 struct Mini {
-    id:    const u8[:],
-    goal:  i64,
-    icon:  i64,
-    sides: i64[2] = [strings::COLOR_WHITE, strings::COLOR_BLACK],
-    play:  i64[2] = [strings::MINI_PLAY_WHITE, strings::MINI_PLAY_BLACK],
-    wins:  i64[2] = [strings::WON_WHITE, strings::WON_BLACK],
-    turns: i64[2] = [strings::TURN_WHITE, strings::TURN_BLACK],
-    looks: i64[2] = [0, 0],
-    draughts: bool = true,
+    id:       const u8[:],
+    goal:     i64,
+    icon:     i64,
+    sides:    i64[2] = [strings::COLOR_WHITE, strings::COLOR_BLACK],
+    play:     i64[2] = [strings::MINI_PLAY_WHITE, strings::MINI_PLAY_BLACK],
+    wins:     i64[2] = [strings::WON_WHITE, strings::WON_BLACK],
+    turns:    i64[2] = [strings::TURN_WHITE, strings::TURN_BLACK],
+    looks:    i64[2] = [0, 0],
+    draughts: bool   = true,
 }
 let MINI: Mini[MINIS] = [
     Mini { id: "race", goal: rules::KING_WINS, icon: gui::RACE },

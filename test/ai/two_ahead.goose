@@ -36,7 +36,7 @@ fn main() {
         for level in ai::LEVELS {
             var text: u8[>..] = [];
             for seed: u64 in 1..4 {
-                let r, n = game(e, row, ai::level_skill(level), seed * 1000);
+                let r, n = game(e, row, ai::mini_skill(ai::level_skill(level), row), seed * 1000);
                 format(text, " ", r, "/", n);
             }
             print("  level ", level, " against itself:", text);

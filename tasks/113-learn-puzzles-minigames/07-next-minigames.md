@@ -73,3 +73,63 @@ with the smooth, toothless mouth; named in `badges::piece_icon_svg`,
 `docs/decisions/rendering.md`). Checked on Windows, gfx and ngfx, flat and 3D, 1280×800
 and 800×1280, in play and at the end card (the wolf at 1280×800); the Mac and the tablet
 not yet.
+
+## Every level beatable (2026-12-05)
+
+The user's rule: on both sides of every mini-game, a strong player beats the computer at
+every level. Measured with `tools/minimatch.goose` (`build/minimatch GAME DRAUGHTS 10`):
+the strong player plays the solved moves where there is a table (Hare and hounds, Catch
+the king on 8×8), else searches at skill 100 with 3 million nodes, no overlooks; the
+computer plays each level at its start and its top (easy 8 and 30, medium 40 and 60, hard
+90 and 100), as a player's games may have moved it. Ten games a cell, the strong player's
+wins (W) and, where the goal is a draw, draws (D).
+
+Before, the strong player won every game at easy, and at medium but in two places (below);
+at hard it could not win:
+
+- Hare and hounds, as the hare: 0 at hard and at medium's top (the hounds read the table).
+- Catch the king on 8×8, as the lone king: no draw held at hard, 7 of 10 at medium's top.
+- Catch the king on 10×10, as the lone king: 1 draw at hard, none at medium's top.
+- Two ahead on 8×8, as the side behind: 0 at hard, 1 at medium.
+- King's chase as the men, Fewer men with one row, and Mini draughts: 0 at hard's top
+  (100), the game a draw with best play.
+
+The change (`docs/decisions/ai.md`, "Every level beatable"): a mini-game plays at most at
+skill 80 (`ai::MINI_TOP`), Two ahead on 8×8 at most at 65 (`AHEAD_TOP`); a level reads a
+solved table only for ends within its sight past the search, skill less 68 (hard 12, the
+rest none), else values the position as it stands. Hard against the strong player, before
+(hard's start, 90 / its top, 100) → after (both play at 80, or 65):
+
+| Game | The strong player as | International | Brazilian | Russian |
+| --- | --- | --- | --- | --- |
+| Race to king | white / black | 7/7 → 10, 6/6 → 10 | 8/7 → 10, 8/8 → 10 | 6/5 → 10, 5/4 → 7 |
+| King's chase | the men / the king | 2/0 → 4, 5/5 → 8 | 2/0 → 2, 6/2 → 4 | 2/0 → 2, 6/2 → 4 |
+| Give-away | white / black | 5/5 → 9, 9/7 → 10 | 6/5 → 10, 7/8 → 9 | 9/9 → 9, 8/8 → 9 |
+| Fewer men, 1 row | white / black | 3/2 → 4, 3/3 → 5 | 0/0 → 3, 0/0 → 2 | 0/0 → 2, 1/0 → 2 |
+| Fewer men, 2 rows | white / black | 2/2 → 5, 2/2 → 5 | 0/0 → 4, 2/2 → 5 | 1/1 → 6, 4/4 → 6 |
+| Fewer men, 3 rows | white / black | 3/3 → 7, 6/6 → (not measured at 80) | (10×10 only) | |
+| Hare and hounds | the hare / the hounds | 0/0 → 2, 10/10 → 10 (one table for every draughts) | | |
+| Mini draughts | white / black | 0/0 → 1, 1/0 → 5 | 0/0 → 1, 1/0 → 5 | 0/0 → 3, 0/2 → 2 |
+| Catch the king | the kings / the lone king (D) | 10 → 10, D 1/1 → 0 | 10 → 10, D 0/0 → 2 | 10 → 10, D 0/0 → 2 |
+| Two ahead | ahead / behind | 10 → 10, 2/2 → 2 | 10 → 10, 0/0 → 6 of 30 | 10 → 10, 0/0 → 3 of 30 |
+
+Easy and medium are as before in every game but the two with tables, whose easier levels
+no longer read them: the strong hare wins 10 of 10 at easy and medium (before 10, and 0
+at medium's top), the strong lone king holds 10 of 10 on 8×8 (before 10, 7 at medium's
+top). Two ahead on 8×8 as the side behind at medium: 3 and 1 of 10 at its start (40),
+1 and 1 at its top, as before.
+
+Hard stays clearly stronger than medium: hard against medium's start (40), ten games a
+side in Brazilian, hard won 10 of 10 at Race to king, Give-away and Hare and hounds on
+both sides, 7 to 9 at King's chase and Mini draughts, 5 and 9 at Fewer men's one row (the
+rest drawn), and 9 of 10 at Catch the king's kings; Two ahead's side ahead at hard (65)
+beat medium's side behind 9 of 10, and medium's side ahead won 6 of 10 against hard's
+side behind, the game being two men up. Medium's kings, which no longer read the table,
+catch no lone king on 8×8.
+
+Still not beatable: **Catch the king on 10×10, as the lone king**. The start is a win in 9
+plies that every level from about 30 finds with the search alone (no table there): the
+strong lone king held 0 of 10 at hard (80) and at medium's top, 3 of 10 at medium's start,
+2 of 10 at easy's top. Making it beatable needs hard no stronger than easy's top there, or
+another start: the user's call. And the lone king's goal is a draw, which the bests don't
+count (they keep a win only), so its best line says "Not won yet" whatever it holds.

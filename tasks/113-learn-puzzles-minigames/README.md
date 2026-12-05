@@ -129,6 +129,15 @@ On home's crowding (the user, 2026-12-05, from `home-learn.html`'s takes):
     row scrolls under the fade and the board keeps its size
     ([rendering decisions](../../docs/decisions/rendering.md#learn)).
 
+On the mini-games' levels (the user, 2026-12-05):
+
+26. **Every level beatable by good play**, on both sides of every mini-game, hard still
+    clearly stronger than medium: a mini-game plays at most at skill 80 (Two ahead on
+    8×8 at 65), and a level reads a solved table only for ends within its sight past its
+    search ([ai decisions](../../docs/decisions/ai.md#mini-games-2026-12-05-task-113),
+    the numbers in [07](07-next-minigames.md#every-level-beatable-2026-12-05)). Catch the
+    king on 10×10 as the lone king is not yet beatable at medium or hard.
+
 ## Acceptance criteria
 
 - [x] The brief checked against its sources, and the 10×10 material found
