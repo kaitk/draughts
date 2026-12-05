@@ -2,7 +2,7 @@
 
 Status: todo, after 04
 
-Hare and hounds, Mini draughts on 6×6, Catch the king, and Winning a won position, as
+Hare and hounds, Mini draughts on 6×6, Catch the king, and Two ahead, as
 [concept.md](concept.md) gives them, soon after the first set: both sides of each where
 they differ. Hare and hounds needs captures off and is small enough to solve whole, the
 computer's hounds slipping at easy; Mini draughts needs a 6×6 board in the rules, the

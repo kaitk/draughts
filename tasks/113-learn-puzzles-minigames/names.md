@@ -1,12 +1,40 @@
 # 113: The names
 
-Status: proposed (2026-12-05); the user chooses the English, then takes the second part to
-another model for the Estonian. Nothing in `prototypes/` or `strings/` changes until then.
+Status: the English chosen (2026-12-05); the Estonian next, proposed by another model from
+Part 2. Fewer men's Estonian is already the user's own, *Vähem ridu*.
 
-Part 1 is the English, a working name, what it is, the candidates, and a recommendation
-for each. Part 2 is the Estonian hand-off: what each name means, the terms in
-`strings/et.txt` it should agree with, and the references to check it against, each with
-a URL opened on 2026-12-05.
+The chosen names come first, then how they were weighed and the candidates (Part 1), then
+the Estonian hand-off (Part 2): what each name means, the terms in `strings/et.txt` it
+should agree with, and the references to check it against, each with a URL opened on
+2026-12-05. The decision is the epic's 19th ([README.md](README.md)).
+
+## The chosen names
+
+| Name | What it is | Width at 26 px |
+| --- | --- | --- |
+| Learn | Home's door: How to play, Rules in action, First steps | 61 |
+| Rules in action | The rules again as 12 puzzles, no moves lit | 158 |
+| First steps | Three slow sets for the youngest | 110 |
+| Walk | A man collects the stars | 57 |
+| King walk | A king collects the stars, far along its diagonals | 108 |
+| Take them all | A piece takes every piece of the other side | 146 |
+| Mini-games | Home's door to the short games | 128 |
+| Race to king | The first king wins | 133 |
+| King's chase | One king against four men | 132 |
+| Give-away | The side with no move wins | 115 |
+| Fewer men | The real game with fewer rows of men | 118 |
+| Hare and hounds | Four hounds against a hare, no captures | 185 |
+| Mini draughts | The game on 6×6 | 153 |
+| Catch the king | Kings against a lone king | 159 |
+| Two ahead | Two men up: take them all, or make a king | 117 |
+| Practice | A theme's puzzles at the player's rating | 86 |
+| Endgame | The next puzzles theme | 100 |
+
+Where the user chose against Part 1's recommendation: Rules in action and Walk kept; Race
+to king for First to the crown (not First king wins); Fewer men kept, because it says
+most clearly what it is; Hare and hounds kept for the name and its hare icon, with a
+hounds icon of its own (a howling hound's head) a later idea. The rest follow Part 1:
+Two ahead replaces Winning a won position.
 
 ## How the names were weighed
 
@@ -46,9 +74,9 @@ Source names used below, as each source writes them:
 The Dutch names of the other games of the week weren't found online (only the English
 course is published); *weggeefdammen* was not found either, beyond the brief.
 
-## Part 1: English, for the user to choose
+## Part 1: the candidates weighed
 
-Each: the working name, what it is in the app, the candidates with their width at 26 px,
+The proposal the user chose from (2026-12-05). Each: the working name, what it is in the app, the candidates with their width at 26 px,
 and the recommendation with its reason.
 
 ### Places
@@ -196,8 +224,8 @@ the plain word (Goedemoed's "endgame", Estonian *lõppmäng* in his course).
 
 For the model that proposes the Estonian. Give it this part with `strings/et.txt`,
 `docs/product.md`, and `agents/writing.md`'s "Reviewing a translation" (its notes on
-*tamm*, *nupp*, *võtma* and the second-grader's Estonian), and the English the user
-chose. Proposals go to a file, not into `strings/et.txt`.
+*tamm*, *nupp*, *võtma* and the second-grader's Estonian), and the names above.
+Proposals go to a file, not into `strings/et.txt`.
 
 ### What to tell it first
 
@@ -220,23 +248,23 @@ chose. Proposals go to a file, not into `strings/et.txt`.
 
 ### The names
 
-Each English working name, with the recommended English in brackets where it differs;
-the Estonian follows whichever the user chooses.
+The English the user chose (2026-12-05), each with what it means, the terms it should
+agree with, and the names in other languages to weigh. One is the user's own Estonian
+already: Fewer men is *Vähem ridu*.
 
 1. **Learn**: home's door to How to play and two small sets of exercises; always there,
    lit while the player is still learning. Agree with *Õpi* (now the theme) and *Kuidas
    mängida*, which stays the tutorial's name inside it. A noun or an imperative, as
    *Ülesanded* and *Uus mäng* are nouns.
-2. **Rules in action** (Try the rules): twelve small puzzles that use the rules How to
-   play just taught, with no moves lit, so the player finds them alone. Agree with
-   *Kuidas mängida* and *Õpi*, which it replaces; How to play's steps (*Hüppa ja võta*,
-   *Pead võtma*) show the imperative voice.
-3. **First steps**: the heading over three slow, optional sets for the youngest. Agree
-   with *samm* (How to play's steps: avoid a clash on Learn's page, where "3 / 10
-   sammu" is How to play's note).
-4. **Walk** (Star walk): one man walks forward across the board collecting stars, round
-   rocks it can't stand on. Agree with *nupp* and How to play's *Nupp astub diagonaalil
-   ühe ruudu võrra edasi*.
+2. **Rules in action**: twelve small puzzles that use the rules How to play just taught,
+   with no moves lit, so the player finds them alone. Agree with *Kuidas mängida* and
+   *Õpi*, which it replaces; How to play's steps (*Hüppa ja võta*, *Pead võtma*) show
+   the voice.
+3. **First steps**: the heading over three slow, optional sets for the youngest. Avoid a
+   clash with *samm* / *sammu*: on Learn's page "3 / 10 sammu" is How to play's note.
+4. **Walk**: one man walks forward across the board collecting stars, round rocks it
+   can't stand on. Agree with *nupp* and How to play's *Nupp astub diagonaalil ühe ruudu
+   võrra edasi*.
 5. **King walk**: the same with a king, which goes as far as it likes along a diagonal
    and stops on each star. Agree with *tamm*, *Tamm lendab*, *Tamm saab käia
    diagonaalidel ükskõik kui kaugele*.
@@ -246,10 +274,10 @@ the Estonian follows whichever the user chooses.
 7. **Mini-games**: home's door to short games with one changed rule, each against a
    friend or the computer. Agree with *mäng* (*Uus mäng*); the Russian is *мини-игры*;
    ask whether *minimängud* reads naturally on a door of its own.
-8. **First to the crown** (First king wins): both sides' men start on their back rows;
-   whoever makes a king first wins. Agree with *Saa tammiks* and *tamm*; mind the oak:
-   no crown. KNDB "first to king wins"; Russian games for children name it "who's first"
-   (*кто первый*, wording not verified); lidraughts calls it "Breakthrough".
+8. **Race to king**: both sides' men start on their back rows; whoever makes a king
+   first wins. Agree with *Saa tammiks* and *tamm*; mind the oak: no crown. KNDB "first
+   to king wins"; Russian games for children name it "who's first" (*кто первый*,
+   wording not verified); lidraughts calls it "Breakthrough".
 9. **King's chase**: one king against four men; a man that reaches the far row is home
    and scores, the king scores each man it takes. Agree with *tamm* and *nupp*. KNDB "a
    king's chase"; no Russian or Estonian name found.
@@ -258,16 +286,15 @@ the Estonian follows whichever the user chooses.
     *поддавки* (also *обратные шашки*), Ukrainian *піддавки*, Dutch *weggeefdammen*;
     Estonian club usage may have a name of its own or borrow *poddavki*: ask the model
     what Estonian players say, and prefer it if it is real and plain.
-11. **Fewer men** (Short game): the real game with each side's men on fewer rows (one or
-    two on 8×8, one to three on 10×10), a short first game. Agree with *nupp* (not
-    *kivi*), and with the setup's *Sinu nupud*; its choice is "Rows of men", which needs
-    an Estonian too (*read*).
-12. **Hare and hounds** (Fox and hounds): four hounds on one edge step forward one square,
-    one a turn; the hare steps one square any diagonal way; nobody takes; the hare wins
-    on the hounds' row, the hounds by leaving it no move. Russian *волк и овцы* (or
-    *овца и волки*), Ukrainian *вовк і вівці*, Dutch *schaap en wolf*, Swedish
-    *rävspel*: Estonian children may know it as *hunt ja lambad*, which is not confirmed
-    by any reference found; ask, and say which is used.
+11. **Fewer men**: the real game with each side's men on fewer rows (one or two on 8×8,
+    one to three on 10×10), a short first game. **The user's Estonian: *Vähem ridu*.**
+    Its choice of rows ("Rows of men") should agree with it.
+12. **Hare and hounds**: four hounds on one edge step forward one square, one a turn; the
+    hare steps one square any diagonal way; nobody takes; the hare wins on the hounds'
+    row, the hounds by leaving it no move. Its icon is a hare. Russian *волк и овцы* (or
+    *овца и волки*), Ukrainian *вовк і вівці*, Dutch *schaap en wolf*, English also "fox
+    and hounds". A hare and hounds in Estonian keeps the icon's animal; say whether
+    another name is what Estonian children know.
 13. **Mini draughts**: the whole game on a 6×6 board, six men each. Agree with *Kabe* (the
     game, `setup.draughts`) and *Vene*, *Rahvusvaheline* (the draughts' names); the
     federation's 64- and 100-square names (*64-ruuduline kabe*) suggest the form.
@@ -276,15 +303,14 @@ the Estonian follows whichever the user chooses.
     *tamm* and `draw.lone` (*Üksik tamm pidas vastu*). Goedemoed's Estonian chapter 22 is
     *Kabe püüdmine*, with *kabe* for the king: in the app it would be *tamm*. Russian:
     *треугольник Петрова* (Petrov's triangle) for the method.
-15. **Winning a won position** (Two ahead): two men up; the stronger side wins by taking
-    everything, the other by making a king. Agree with *nupp*, *Saa tammiks*. KNDB
-    "winning a winning position".
+15. **Two ahead**: two men up; the stronger side wins by taking everything, the other by
+    making a king. Agree with *nupp*, *Saa tammiks*. KNDB "winning a winning position".
 16. **Practice**: on a theme's page, that theme's puzzles at the player's level, one after
     another, rated. Agree with *Ülesanded*, *Reiting*, *Soojendus*; the theme's name
     stands beside it.
-17. **Endgame** (a new theme, if the user takes it now): puzzles of king against men,
-    opposition and the long diagonal. Goedemoed's Estonian *Lõppmäng*; agree with the
-    other themes' nouns (*Võtmine*, *Löögid*).
+17. **Endgame**: the next theme, puzzles of king against men, opposition and the long
+    diagonal. Goedemoed's Estonian *Lõppmäng*; agree with the other themes' nouns
+    (*Võtmine*, *Löögid*).
 
 ### References
 

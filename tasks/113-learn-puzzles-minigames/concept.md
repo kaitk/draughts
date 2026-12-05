@@ -19,9 +19,8 @@ Three places beside a game, each with a door on home, none a path anyone must ta
   (More), and replaying the ones missed (Again) is a later idea (2026-12-05).
 - **Mini-games** are a door of their own: games with one changed rule, each played
   against a friend or the computer, from either side where the sides differ. The first
-  set: First to the crown, King's chase, Give-away, and Fewer men (one or two rows each).
-  The next, soon after: Hare and hounds, Mini draughts, Catch the king, and Winning a
-  won position.
+  set: Race to king, King's chase, Give-away, and Fewer men (one or two rows each).
+  The next, soon after: Hare and hounds, Mini draughts, Catch the king, and Two ahead.
 - Nothing for trainers or parents: they open the set or game a child needs. Learn links
   to a mini-game where one fits naturally. No web links of any kind.
 
@@ -101,8 +100,8 @@ does it by walking.
 
 The puzzles' Learn theme, unchanged: 12 puzzles per draughts, the moves not lit, stars
 kept by the same ids under `stars.<draughts>`, so no player's file changes. It is the
-bridge from a tutorial with lit moves to puzzles without them. Its end offers First to
-the crown ([mini-games](#the-first-three)).
+bridge from a tutorial with lit moves to puzzles without them. Its end offers Race to king
+([mini-games](#the-first-set)).
 
 ### First steps
 
@@ -261,7 +260,7 @@ chase, and a game that turns the rules inside out; all three are Van der Wal's g
 the week, the 10×10 course's own. The fourth, Fewer men, is what trainers use with
 beginners, and the cheapest of all.
 
-**First to the crown** (an icon to draw: two men racing to a crown). The race to a king.
+**Race to king** (`07-race`, two men racing to a crown). The race to a king.
 
 - Board and start: the draughts' own. On 10×10 five men each on the back row; on 8×8 four.
 - Rules: the draughts' own; whoever makes a king first wins. A side left with no move
@@ -274,9 +273,9 @@ beginners, and the cheapest of all.
   a game. Ten men leave hard little it can't see.
 - Linked from: Rules in action's end.
 
-<!-- board size=10 white=a1,c1,e1,g1,i1 black=b10,d10,f10,h10,j10 caption="First to the crown on 10×10." -->
+<!-- board size=10 white=a1,c1,e1,g1,i1 black=b10,d10,f10,h10,j10 caption="Race to king on 10×10." -->
 
-<!-- board size=8 white=a1,c1,e1,g1 black=b8,d8,f8,h8 caption="First to the crown on 8×8." -->
+<!-- board size=8 white=a1,c1,e1,g1 black=b8,d8,f8,h8 caption="Race to king on 8×8." -->
 
 **King's chase** (`04-king`). One king against four men.
 
@@ -342,14 +341,15 @@ where the sides differ:
    the computer's hounds play the solved moves at hard and slip at easy; its hare plays
    the line that keeps the hounds thinking longest. The hare is a king that doesn't fly
    (English's), the hounds men, captures off. Both sides: as the hare, finding the gap;
-   as the hounds, keeping the line.
+   as the hounds, keeping the line. Its icon is the hare's (`03-games`), Mini-games'
+   own; a hounds icon of its own, a howling hound's head, is a later idea.
 2. **Mini draughts**, six men each on 6×6, the whole game in ten minutes: the closest to
    a real game for a young beginner on 10×10, from Van der Wal's lesson 3. It needs a
    6×6 board (rules, the flat and 3D boards, the computer's tables).
 3. **Catch the king** (`06-endgame`): four kings against one on 10×10 (three usually
    can't), three against one on 8×8 (Petrov's triangle, under the 15-move count the app
    already keeps). Both sides; the lone king's side is a draw to hold.
-4. **Winning a won position**: two men up, the strong side wins by taking everything,
+4. **Two ahead**: two men up, the strong side wins by taking everything,
    the other by making a king. Composed positions per board; both sides.
 
 **Set aside**: Corners (*уголки*), whose moves are along rows and columns, not draughts;
@@ -367,7 +367,7 @@ in, what to reshape and what to leave, with no abstraction added for its own sak
   every move is the draughts' own.
 - **A package `minigames/`**, pure and headless like `puzzles/`: a fixed table of the
   games (id, board per draughts, start, sides, the end rule) and the end test over a
-  position and the move just played: a king made (First to the crown), no move as a win
+  position and the move just played: a king made (Race to king), no move as a win
   (Give-away), the score and a man home taken off (King's chase). Tested in
   `test/minigames/`.
 - **The computer's aim** (`ai`): a field on start choosing the end test and the
@@ -386,8 +386,8 @@ First steps needs a small runner beside it: one side moves, the other's pieces s
 the goal is stars reached or everything taken, and a rock is a square left out of the
 board for that level (a copy of the variant whose mask the level sets). The next set
 needs a captures-off flag in `rules::Variant` (hare and hounds), a 6×6 variant with its
-flat and 3D boards (Mini draughts), and composed starts (Catch the king, Winning a won
-position).
+flat and 3D boards (Mini draughts), and composed starts (Catch the king, Two
+ahead).
 
 ## Per-draughts differences
 
@@ -395,7 +395,7 @@ position).
 | --- | --- | --- | --- |
 | How to play | 10 steps, Take the most | as International | 11 steps, Choose any, Crowned on the way |
 | First steps | 8×8, its rules there (Brazilian's) | 8×8 | 8×8 |
-| First to the crown | 10×10, five men; passing the far row in a capture isn't a king | 8×8, four men; as International | 8×8, four men; crowned on the way wins |
+| Race to king | 10×10, five men; passing the far row in a capture isn't a king | 8×8, four men; as International | 8×8, four men; crowned on the way wins |
 | King's chase | 10×10; the king must take the most | 8×8; the king must take the most | 8×8; the king chooses |
 | Give-away | the majority rule decides much of it | as International | free choice, the classic *поддавки* |
 | Catch the king (next) | four kings against one | three against one, 15 moves | three against one, 15 moves |
@@ -423,7 +423,7 @@ Decided by the user (2026-12-05):
 1. Learn after New game, for good, lit while learning.
 2. Mini-games a door of their own from the first set.
 3. Every library puzzle's first try moves the rating, wherever it is played.
-4. The first set: First to the crown, King's chase, Give-away, and Fewer men; the next
+4. The first set: Race to king, King's chase, Give-away, and Fewer men; the next
    set soon after.
 5. No pins, no links outside the app, nothing added for trainers or parents.
 6. Today open from the start; nothing in Puzzles locked.

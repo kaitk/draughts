@@ -1,7 +1,7 @@
 # 02: The prototype
 
-Status: in-progress (2026-12-05: the pages and the takes settled; the names proposed in
-[names.md](names.md), the user's choice next)
+Status: done (2026-12-05: the pages, the takes and the English names settled; the names
+in [names.md](names.md))
 
 The concept as static pages in `prototypes/`, so the flow can be judged on a screen:
 clear, easy and natural, a beginner and a grown-up who plays both finding their way.
@@ -44,6 +44,6 @@ Once the screens are settled, the names, as one of the last steps:
 
 - [x] The pages, checked at the three sizes with no errors
 - [x] `prototypes/README.md`'s table updated
-- [ ] The English names chosen with the user, and the Estonian references handed over
+- [x] The English names chosen with the user, and the Estonian references handed over
 - [x] The user's choices on the takes recorded in [README.md](README.md), the takes folded
       away

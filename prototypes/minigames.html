@@ -122,7 +122,7 @@
   const pips = (k) => `<span class="pips">${[0, 1, 2].map((i) => `<i class="${i < k ? 'full' : ''}"></i>`).join('')}</span>`;
   // The first set. best: the highest level beaten (0 none), or the chase's best score per side.
   const GAMES = {
-    race: { name: 'First to the crown', icon: 'race', what: 'Race to make the first king', goal: 'Make a king before the computer does.', best: 2 },
+    race: { name: 'Race to king', icon: 'race', what: 'The first king wins', goal: 'Make a king before the computer does.', best: 2 },
     chase: { name: 'King’s chase', icon: 'king', what: 'One king against four men', goal: 'The men try to get home, the king to take them.', king: 3, men: 2 },
     giveaway: { name: 'Give-away', icon: 'take', what: 'Lose all your pieces to win', goal: 'Give all your pieces away. You must still take!', best: 1 },
     fewer: { name: 'Fewer men', icon: 'fewer', what: 'A short game with fewer men', goal: 'A real game with fewer men: take them all to win.', best: 0 },
@@ -148,7 +148,7 @@
         `<small class="what">${g.what}</small><span class="best">${best(g)}</span></a>`).join('')}</div>`;
   }
 
-  // The start: white's men on the first rows (rows of them: First to the crown one), black's on the last; the
+  // The start: white's men on the first rows (rows of them: Race to king one), black's on the last; the
   // chase, four white men on the first row and a black king in the middle of the far one.
   function start(rows, game) {
     const white = [], black = [], kings = [];

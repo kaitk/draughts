@@ -1,7 +1,7 @@
 # 113: Learn, Puzzles, and Mini-games
 
 Status: in-progress (2026-12-05: the concept signed off with the user's answers; the
-prototype next)
+prototype and the English names settled; the code review next)
 
 An epic: the subtasks below, one file each, in order. The app teaches in three places
 that grew apart: How to play (10 rule steps, 11 in Russian, moves lit), the puzzles'
@@ -18,7 +18,7 @@ again from first principles rather than a school added beside the rest.
   (`python -I build.py concept.md concept.html` after an edit; a board is a
   `<!-- board ... -->` comment in the Markdown): Learn, Puzzles, Mini-games, home.
 - [icons/](icons/): six drawn for the brief, renamed from Estonian to English
-  (liikumine, löömine, mängud, tamm, kavalus, lõppmäng), and two more (First to the crown,
+  (liikumine, löömine, mängud, tamm, kavalus, lõppmäng), and two more (Race to king,
   Fewer men), redrawn in the app's icon style for the prototype (2026-12-05): one color,
   a 24-unit grid, a light man a ring and a dark man a disc. The brief's originals are in
   git history (c5fb6d7f).
@@ -30,7 +30,7 @@ again from first principles rather than a school added beside the rest.
 | # | Subtask | Status |
 | --- | --- | --- |
 | 01 | [The concept](01-concept.md) | done |
-| 02 | [The prototype](02-prototype.md) | in-progress |
+| 02 | [The prototype](02-prototype.md) | done |
 | 03 | [The code review](03-code-review.md) | todo, after 02 |
 | 04 | [The first mini-games](04-first-minigames.md) | todo, after 03 |
 | 05 | [Learn](05-learn.md) | todo, after 03 |
@@ -73,9 +73,9 @@ concept:
     Mini-games a door of their own from the first set.
 11. **Today open from the start**, nothing in Puzzles locked, as in other apps.
 12. **The rating** moves with every library puzzle's first try, wherever it is played.
-13. **The first set**: First to the crown, King's chase, Give-away, and Fewer men (one or
+13. **The first set**: Race to king, King's chase, Give-away, and Fewer men (one or
     two rows each, as trainers start beginners). **The next set**, soon after: Hare and
-    hounds, Mini draughts on 6×6, Catch the king, Winning a won position.
+    hounds, Mini draughts on 6×6, Catch the king, Two ahead.
 14. **The curriculum's baseline** is the KNDB line in all three draughts; the Ukrainian
     programmes, read, sit beside it for the youngest on 8×8.
 15. **Order of work**: concept, prototype, a code review, then the build, each round in
@@ -90,8 +90,16 @@ On the prototype's takes (2026-12-05):
 18. **The rating shows beside the Puzzles title**, on the library and a theme's page;
     still not on the puzzle screen.
 
-Open: the names in English and Estonian (the prototype's last step), proposed in
-[names.md](names.md) for the user to choose.
+On the names (2026-12-05), the English chosen from [names.md](names.md)'s candidates:
+
+19. **The names**: Learn, holding How to play, Rules in action and First steps (Walk,
+    King walk, Take them all); Mini-games: Race to king, King's chase, Give-away, Fewer
+    men, then Hare and hounds, Mini draughts, Catch the king, Two ahead; a theme's
+    Practice; the next theme Endgame. They replace the working names First to the crown
+    and Winning a won position. Fewer men says plainest what it is, and its Estonian is
+    the user's own, *Vähem ridu*. Hare and hounds keeps its name and the hare icon; a
+    hounds icon of its own (a howling hound's head) is a later idea. The rest of the
+    Estonian goes to another model with [names.md](names.md)'s hand-off.
 
 ## Acceptance criteria
 

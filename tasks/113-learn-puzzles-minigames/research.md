@@ -68,8 +68,9 @@ and a mastery check; five puzzles a day. A precedent for this task.
 **Elsewhere**: FFJD's school project (eight one-hour sessions for ages 6 to 8: rules,
 simple capture, majority capture, the king's capture, then reasoning); Poland's under-10
 squad sets (training, not a curriculum); Russian 100-square books by title only. Estonia
-has Goedemoed's Course II and part of III translated on kabeuudised, nothing for
-beginners. Lidraughts has no learn course for any draughts (`/learn` is a 404).
+has Goedemoed's Course I, Course II and part of III translated on kabeuudised
+(*Rahvusvahelise kabe õpik*, `kabekursus1.pdf`; [names.md](names.md) has the links),
+nothing for beginners. Lidraughts has no learn course for any draughts (`/learn` is a 404).
 
 ## 8×8: the preschool programmes
 
