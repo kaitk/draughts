@@ -53,8 +53,10 @@ computer player, and the tests share it.
   `rules::play` returns a new one.
 - **Variant as data** (`rules::Variant`, in `rules::VARIANTS`): board size, starting rows,
   whether men capture backward, flying kings, the majority rule, what crowning mid-capture
-  does, who moves first, and how squares are written. English is implemented from the
-  same fields and checked by perft, though the app doesn't offer it yet.
+  does, who moves first, and how squares are written, and `base`, the draughts whose
+  rules a row plays under: each draughts' own row is its own base, and the draw counts
+  go by the base, not the row. English is implemented from the same fields and checked
+  by perft, though the app doesn't offer it yet.
 - **Move** (`rules::Move`): start and end square, the bitboard of pieces taken, and
   whether it crowns, 16 bytes. `rules::generate` fills a `rules::Moves` buffer the caller
   owns (512 moves), so generating allocates nothing. The most found in any position is

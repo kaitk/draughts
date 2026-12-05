@@ -36,12 +36,20 @@ let NO_SETUP = NOTHING;
 // sets it at launch).
 var closable = true;
 
-let ROWS = 4;               // continue, how to play, new game, puzzles; the games and settings after them
+// The menu's rows by name, each its own widget id (ROW_IDS + the name), and the order
+// they show in (`ORDER`, `shows`); the games, settings and Quit come after them.
+let CONTINUE_ROW = 0;       // continue, or Replay in its place
+let LEARN_ROW = 1;          // how to play
+let NEW_GAME_ROW = 2;
+let PUZZLES_ROW = 3;
+let MINI_GAMES_ROW = 4;     // not shown yet
+let ROWS = 5;               // how many names
+let ORDER = [CONTINUE_ROW, LEARN_ROW, NEW_GAME_ROW, PUZZLES_ROW];
 
 // The widget ids, from gui::HOME_IDS, each on from the one before by as many as it takes,
 // so no two meet; test/gui/ids keeps IDS_END inside home's range.
 let GEAR_ID = gui::HOME_IDS;        // settings' gear beside the wordmark
-let ROW_IDS = GEAR_ID + 1;          // the menu's first ROWS rows (continue or replay, how to play, new game, puzzles),
+let ROW_IDS = GEAR_ID + 1;          // the menu's named rows, ROWS of them,
 let RESULTS_ID = ROW_IDS + ROWS;    // the games,
 let SETTINGS_ID = RESULTS_ID + 1;   // settings,
 let QUIT_ROW_ID = SETTINGS_ID + 1;  // and Quit as rows
@@ -394,16 +402,16 @@ struct Resume {
     ended_opponent: i64  = -1,
 }
 
-// Whether menu row i (continue or replay, how to play, new game, puzzles) shows.
-fn shows(resume: Resume, i: i64) -> bool {
-    if i == 0 { return resume.on || resume.replay; }
-    return i != 1 || resume.learn;
+// Whether the menu's row named `row` (CONTINUE_ROW..) shows where ORDER has it.
+fn shows(resume: Resume, row: i64) -> bool {
+    if row == CONTINUE_ROW { return resume.on || resume.replay; }
+    return row != LEARN_ROW || resume.learn;
 }
 
-// How many of the menu's first ROWS rows show.
+// How many of the menu's named rows show.
 fn rows_of(resume: Resume) -> i64 {
     var n = 0;
-    for i in ROWS { if shows(resume, i) { n++; } }
+    for row in ORDER { if shows(resume, row) { n++; } }
     return n;
 }
 
@@ -549,23 +557,24 @@ fn menu(ui_pieces: board::Overlay&, g: gui::Gui&, c: float4, gear: bool, below: 
         for k in 1..rows_n + 1 { at[k].y -= off; }
         listed = g.quads.len;
     }
+    // Each named row's ask, icon and label, by its name (MINI_GAMES_ROW's come with it).
     let ways = [CONTINUE, LEARN, NEW_GAME, PUZZLES];
     let icons = [gui::NEXT, gui::HOW, gui::NEW_GAME, gui::PUZZLE];
     let keys = [strings::HOME_CONTINUE, strings::HOW_TITLE, strings::HOME_NEW_GAME, strings::HOME_PUZZLES];
     let set = puzzles::loaded;
     let daily = picker::today_open(s);
     var k = 0;                  // the rows shown so far
-    for i in ROWS {
-        guard shows(resume, i) else { continue; }
+    for row in ORDER {
+        guard shows(resume, row) else { continue; }
         let r = at[1 + k];
         // The first row shown is lit, the keys' first choice; after Replay, New game is.
-        let lit = if resume.replay { i == 2 } else { k == 0 };
+        let lit = if resume.replay { row == NEW_GAME_ROW } else { k == 0 };
         k++;
         // Replay in continue's place (Resume.replay).
-        if i == 0 && resume.replay {
+        if row == CONTINUE_ROW && resume.replay {
             var said: u8[..64] = [];
             strings::fill_in_word(said, resume.ended_note, if resume.ended_opponent >= 0 { strings::get(resume.ended_opponent) } else { "" });
-            if gui::row(g, ROW_IDS, r, gui::REPLAY, strings::get(strings::HOME_REPLAY), said[..], false, true, true) { pick = REPLAY; }
+            if gui::row(g, ROW_IDS + CONTINUE_ROW, r, gui::REPLAY, strings::get(strings::HOME_REPLAY), said[..], false, true, true) { pick = REPLAY; }
             continue;
         }
         var stars: u8[..64] = [];
@@ -574,14 +583,14 @@ fn menu(ui_pieces: board::Overlay&, g: gui::Gui&, c: float4, gear: bool, below: 
         // New game notes the opponent its setup keeps, the computer's icon and level or a
         // friend's; it is outlined where it isn't lit.
         let opponent = if s.friend { strings::LEVEL_FRIEND } else { LEVEL_NOTES[s.level] };
-        let note = if i == 0 && resume.note >= 0 { strings::get(resume.note) }
-                   else if i == 1 { strings::get(draughts_key(s.variant)) }
-                   else if i == 2 { strings::get(opponent) } else if i == 3 && all > 0 { stars[..] } else { "" };
-        let mark = if i != 2 { gui::NO_ICON } else if s.friend { gui::FRIEND } else { gui::COMPUTER };
-        if gui::row(g, ROW_IDS + i, r, icons[i], strings::get(keys[i]), note, lit, true, i == 2 && !lit, mark) {
-            pick = ways[i];
+        let note = if row == CONTINUE_ROW && resume.note >= 0 { strings::get(resume.note) }
+                   else if row == LEARN_ROW { strings::get(draughts_key(s.variant)) }
+                   else if row == NEW_GAME_ROW { strings::get(opponent) } else if row == PUZZLES_ROW && all > 0 { stars[..] } else { "" };
+        let mark = if row != NEW_GAME_ROW { gui::NO_ICON } else if s.friend { gui::FRIEND } else { gui::COMPUTER };
+        if gui::row(g, ROW_IDS + row, r, icons[row], strings::get(keys[row]), note, lit, true, row == NEW_GAME_ROW && !lit, mark) {
+            pick = ways[row];
         }
-        if i == 3 && daily { today_dots(g, r, s.today[set]); }
+        if row == PUZZLES_ROW && daily { today_dots(g, r, s.today[set]); }
     }
     // The games: the player's rating in their draughts once they have one.
     var rating: u8[..16] = [];

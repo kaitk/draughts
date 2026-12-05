@@ -12,6 +12,12 @@ checked by perft but not offered in the app.
 The variant is data (`rules::Variant`), not code per variant, so a new one is a row of
 fields and Brazilian is International's rules on 8×8.
 
+A row names the draughts it plays under, `Variant.base` (2026-12-05, task 113), and the
+draw counts switch on it, not on the position's row: a mini-game's row plays under a
+draughts' rules and draws as it does. `VARIANT_COUNT` stays the number of draughts, which
+sizes the player's tables. Rejected: switching on the row, which would leave every new
+row silently without its draughts' draw counts.
+
 International's crowning follows FMJD's Official Rules (Annex 1), art. 3.5 and 4.15: a
 man that passes over the far row during a capture and ends elsewhere stays a man.
 

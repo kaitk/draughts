@@ -103,7 +103,7 @@ fn main() {
     sh.prefs.first_start_done = true;
     drive::idle(sh, g, tick());
     print("home's how to play row: ", shell::resume(sh).learn);
-    press(sh, g, home::ROW_IDS + 1);
+    press(sh, g, home::ROW_IDS + home::LEARN_ROW);
     settle(sh, g, 0.5);
     print("how to play: screen ", sh.screen, " (", shell::TUTORIAL, "), ", state(sh));
     // Next takes no tap before the step is played.
@@ -165,9 +165,9 @@ fn main() {
     drive::idle(kept, g, tick());
     let r = shell::resume(kept);
     var rows: u8[>..] = [];
-    for i in home::ROWS { if home::shows(r, i) { format(rows, " ", i); } }
+    for row in home::ORDER { if home::shows(r, row) { format(rows, " ", row); } }
     var below = false;
-    for s in g.spots { if s.id == home::ROW_IDS + 1 { below = true; } }
+    for s in g.spots { if s.id == home::ROW_IDS + home::LEARN_ROW { below = true; } }
     print("a game kept: continue ", r.on, ", rows", rows[..], ", how to play declared ", below);
     kept.prefs.won = true;
     print("a game won: how to play ", shell::resume(kept).learn);

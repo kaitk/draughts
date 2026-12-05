@@ -414,6 +414,12 @@ its edge. In portrait the table beside the board is off screen; nothing lies in 
 of or behind it, where the controls are.
 The panels' counts stay: in portrait the table beside the board is off screen.
 
+What each side has taken counts against the draughts' full start, not the game's own
+(2026-12-05, task 113): a game set up mid-way or played on from a replay still shows the
+pieces gone from the full set as taken, as a player sees them. Counting against the
+record's start, tried the same day, showed only what was taken since and was rejected as
+wrong.
+
 ### The moves panel and the results screen
 
 Task 074 (2026-11-11) and 078 (2026-11-13):

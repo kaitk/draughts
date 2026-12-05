@@ -14,11 +14,27 @@ wins by force.
 One small commit of the three reshapes ([03](03-code-review.md#report)):
 
 1. `board::taken` counts against the game's own start (`b.rec.start`), not `v.start`
-   (`board.goose:938-940`).
+   (`board.goose:938-940`). Reverted the same day: the user rejected it (below).
 2. Home's rows by name, not index (`home.goose:39`, `:398-402`, `:559-600`, the ids at
    `:44-46`), sized for Continue, New game, Learn, Puzzles and Mini-games.
 3. `rules::Variant` gains `base`, the draughts a row plays under; `draw.goose` and
    `eval.goose` branch on it rather than on `p.variant`.
+
+Done (2026-12-05). What the build needs to know:
+
+- `board::taken` counts against the variant row's `v.start` again (2026-12-05): the
+  user rejected counting against `b.rec.start`, since a game set up mid-way or played on
+  from a replay must still show the pieces gone from the full set as taken. A mini-game
+  counts against its own row's `v.start`, so it never shows pieces it never had, and
+  King's chase subtracts the men home.
+- Home's rows are named (`home::CONTINUE_ROW`..`MINI_GAMES_ROW`, `ROWS = 5` sizing
+  their ids) and shown in `home::ORDER`; `shows` says which show. Mini-games adds its
+  row to `ORDER` and its entries to `menu`'s `ways`, `icons` and `keys`; 05 moves Learn
+  in `ORDER`. The ids past the rows moved up one (`home_keys`, `gui/ids`).
+- `draw.goose` reads the draughts through `base_of(p)`; `eval.goose` had no branch on
+  the draughts (its `WEIGHTS[p.variant]` and `VARIANTS[p.variant]` reads are per row, as
+  they should be), so it is unchanged. `VARIANTS` and `WEIGHTS` are still sized by
+  `VARIANT_COUNT`: the first mini-game row needs a count of rows for both.
 
 ## The way in
 
@@ -46,7 +62,7 @@ One small commit of the three reshapes ([03](03-code-review.md#report)):
 
 ## Acceptance criteria
 
-- [ ] Step 0's three reshapes, committed before 05 starts
+- [x] Step 0's three reshapes, committed before 05 starts
 - [ ] The games' rules pure and headless, with tests
 - [ ] The computer playing each at its levels, the tuning tests per aim
 - [ ] The screens as prototyped, in every language's strings

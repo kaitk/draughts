@@ -52,6 +52,7 @@ let MAX_MOVES = 512;
 let MAX_WAYS = 512;
 
 struct Variant {
+    base:          u8,      // the draughts whose rules the row plays under (RUSSIAN..), its draw counts too
     size:          i64,     // squares per side: 8 or 10
     h:             i64,     // dark squares per row
     rows:          i64,     // rows of men each side starts with
@@ -99,10 +100,10 @@ fn bit_at(v: Variant&, x: i64, y: i64) -> i64 {
     return y * v.h + x / 2 + (y + 1) / 2;
 }
 
-fn make_variant(size: i64, rows: i64, back_captures: bool, flying: bool, majority: bool,
+fn make_variant(base: u8, size: i64, rows: i64, back_captures: bool, flying: bool, majority: bool,
                 crowning: i64, first: u8, algebraic: bool) -> Variant {
     let h = size / 2;
-    var v = Variant { size: size, h: h, rows: rows, back_captures: back_captures,
+    var v = Variant { base: base, size: size, h: h, rows: rows, back_captures: back_captures,
                       flying: flying, majority: majority, crowning: crowning, first: first,
                       algebraic: algebraic, .. };
     v.delta = [h, h + 1, -(h + 1), -h];
@@ -126,10 +127,10 @@ fn make_variant(size: i64, rows: i64, back_captures: bool, flying: bool, majorit
 }
 
 let VARIANTS: Variant[VARIANT_COUNT] = [
-    make_variant(8, 3, true, true, false, CROWN_CONTINUES, WHITE, true),
-    make_variant(10, 4, true, true, true, CROWN_AT_END, WHITE, false),
-    make_variant(8, 3, false, false, false, CROWN_ENDS_MOVE, BLACK, false),
-    make_variant(8, 3, true, true, true, CROWN_AT_END, WHITE, true),
+    make_variant(RUSSIAN, 8, 3, true, true, false, CROWN_CONTINUES, WHITE, true),
+    make_variant(INTERNATIONAL, 10, 4, true, true, true, CROWN_AT_END, WHITE, false),
+    make_variant(ENGLISH, 8, 3, false, false, false, CROWN_ENDS_MOVE, BLACK, false),
+    make_variant(BRAZILIAN, 8, 3, true, true, true, CROWN_AT_END, WHITE, true),
 ];
 
 fn start(variant: u8) -> Position {
