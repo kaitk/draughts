@@ -18,7 +18,7 @@ import shell from "../../src/shell";
 import puzzles from "../../src/puzzles";
 
 fn main() {
-    let names = ["panel", "card", "home", "settings", "who", "picker", "games", "replay", "tutorial", "scroll"];
+    let names = ["panel", "card", "home", "settings", "who", "picker", "games", "replay", "tutorial", "minis", "scroll"];
     assert(names.len == gui::IDS.len && gui::IDS_SPAN.len == gui::IDS.len);
     var wrong = 0;
     for base, i in gui::IDS {
@@ -31,8 +31,8 @@ fn main() {
     }
     // Each screen's named ids against its range, by its place in gui::IDS.
     let ends = [home::IDS_END, settings::IDS_END, player_card::IDS_END, picker::IDS_END, results::IDS_END, replay::IDS_END,
-                tutorial::IDS_END];
-    let ranges = [2, 3, 4, 5, 6, 7, 8];
+                tutorial::IDS_END, minis::IDS_END];
+    let ranges = [2, 3, 4, 5, 6, 7, 8, 9];
     for e, k in ends {
         let i = ranges[k];
         let end = gui::IDS[i] + gui::IDS_SPAN[i];

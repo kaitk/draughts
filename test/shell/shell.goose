@@ -144,7 +144,7 @@ fn main() {
     show(sh, g, "back from the puzzles");
     // Settings, and an idle frame long after the tap: the new screen's first frame is
     // drawn, the next one isn't.
-    let at = drive::tile(g, 4);
+    let at = drive::tile(g, 5);
     drive::frame(sh, g, at, true, true, false, 3.5);
     drive::frame(sh, g, at, false, false, true, 3.52);
     gui::begin(g, gui::Input { at: off, .. }, 1.0, 4.0);

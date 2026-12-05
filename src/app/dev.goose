@@ -31,7 +31,7 @@ fn new(f: flags::Flags&) -> Dev { Dev { go: f.go, .. } }
 // At launch, before the saved game is brought back: the game, settings, position,
 // screen, setup, and puzzle the flags give. Their settings are written only if a tap writes them.
 fn setup(f: flags::Flags&, sh: shell::Shell&, prefs: settings::Settings) {
-    if f.clock >= 0 || f.computer >= 0 {
+    if (f.clock >= 0 || f.computer >= 0) && f.mini < 0 {
         let lv = if f.level >= 0 { f.level } else { prefs.level };
         game::start(sh.game, sh.game.b.variant, max(f.clock, 0), f.computer, lv, prefs.skill[lv], prefs.games);
     }
@@ -55,13 +55,13 @@ fn setup(f: flags::Flags&, sh: shell::Shell&, prefs: settings::Settings) {
     }
     if f.pieces >= 0 { sh.prefs.classic = f.pieces == 1; }
     let fen .= f.fen;
-    if fen.len > 0 {
+    if fen.len > 0 && f.mini < 0 {
         let b .= sh.game.b;
         let p, ok = rules::parse_fen(fen, b.variant);
         guard ok else { abort(str("not a position: ", fen)); }
         board::set(b, p);
     }
-    sh.screen = if f.screen >= 0 { f.screen } else if fen.len > 0 || f.taps.len > 0 || f.clock >= 0 || f.computer >= 0 { shell::GAME } else { shell::HOME };
+    sh.screen = if f.screen >= 0 { f.screen } else if f.mini >= 0 { shell::HOME } else if fen.len > 0 || f.taps.len > 0 || f.clock >= 0 || f.computer >= 0 { shell::GAME } else { shell::HOME };
     // A replay: the newest game of the history read (--history's, else the player's), where
     // it opens or at --ply's move, opened from the results screen as its row's tap does.
     if f.history.len > 0 { sh.history_file.append(f.history[..]); }
@@ -93,6 +93,16 @@ fn setup(f: flags::Flags&, sh: shell::Shell&, prefs: settings::Settings) {
     }
     if f.ask { sh.player_card.state = player_card::ASKING; }
     sh.setup = f.setup;
+    if f.mini >= 0 {
+        sh.setup = home::MINI_PICK;
+        sh.prefs.mini = f.mini;
+        if f.friend >= 0 { sh.prefs.friend = f.friend == 1; }
+        if f.computer >= 0 { sh.prefs.friend = false; }
+        if f.variant >= 0 { sh.prefs.variant = f.variant; }
+        if f.computer >= 0 { sh.prefs.mini_side = 1 - f.computer; }
+        if f.level >= 0 { sh.prefs.level = f.level; }
+        if f.rows >= 1 { sh.prefs.mini_rows = f.rows; }
+    }
     // The settings file stays as it is unless a tap in the setup writes it.
     if f.setup != home::NO_SETUP {
         if f.friend >= 0 { sh.prefs.friend = f.friend == 1; }
@@ -152,7 +162,17 @@ fn puzzler(sh: shell::Shell&, name: const u8[:], rating: i64, variant: i64) {
 fn before(dv: Dev&, f: flags::Flags&, sh: shell::Shell&, now: f64) {
     if dv.go >= 0 && host::frame_count() >= 2 && dv.tapped >= f.taps.len && !sh.game.b.moving
        && (f.win < 0.0 || ((sh.game.won_at >= 0.0 || sh.game.drawn_at >= 0.0) && now > f.win)) {
-        if dv.go == flags::GO_PLAY {
+        if dv.go == flags::GO_PLAY && sh.setup == home::MINI_PICK {
+            // A mini-game as its setup's play, from --fen's position where given.
+            shell::play_mini(sh, now);
+            let b .= sh.game.b;
+            let p, ok = rules::parse_fen(f.fen[..], b.variant);
+            if f.fen.len > 0 && ok {
+                board::set(b, p);
+                sh.game.turn = p.side;
+            }
+            sh.changed = false;
+        } else if dv.go == flags::GO_PLAY {
             // As the setup's play, leaving settings.txt as it is.
             shell::play(sh, now);
             sh.changed = false;

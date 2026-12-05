@@ -286,6 +286,40 @@ let KEYS = [
     "about.capped",
     "about.lowered",
     "about.not_in_use",
+    "home.minigames",
+    "mini.race",
+    "mini.race_idea",
+    "mini.race_goal",
+    "mini.chase",
+    "mini.chase_idea",
+    "mini.chase_goal",
+    "mini.giveaway",
+    "mini.giveaway_idea",
+    "mini.giveaway_goal",
+    "mini.fewer",
+    "mini.fewer_idea",
+    "mini.fewer_goal",
+    "mini.not_played",
+    "mini.not_won",
+    "mini.of_four",
+    "mini.best",
+    "mini.play_as",
+    "mini.the_king",
+    "mini.the_men",
+    "mini.rows",
+    "mini.one_row",
+    "mini.rows_count",
+    "mini.score",
+    "mini.won",
+    "mini.lost",
+    "mini.men_home",
+    "mini.king_took",
+    "mini.beaten",
+    "mini.first_beat",
+    "mini.best_score",
+    "mini.new_score",
+    "mini.play_king",
+    "mini.play_men",
 ];
 
 let LANGUAGE_NAME = 0;
@@ -661,4 +695,50 @@ let ABOUT_CAPPED = 279;
 let ABOUT_LOWERED = 280;
 // Under the 3D board's group while the board is flat.
 let ABOUT_NOT_IN_USE = 281;
-let COUNT = 282;
+// Home's Mini-games row (home::menu), and the mini-games' list's title (minis.goose).
+let HOME_MINIGAMES = 282;
+// Each mini-game's name, its idea in a line on the list, and its goal over its choices
+// (game::MINI), in the order race, chase, give-away, fewer men; minis.goose steps through
+// them by offset (MINI_RACE + 3 * game).
+let MINI_RACE = 283;
+let MINI_RACE_IDEA = 284;
+let MINI_RACE_GOAL = 285;
+let MINI_CHASE = 286;
+let MINI_CHASE_IDEA = 287;
+let MINI_CHASE_GOAL = 288;
+let MINI_GIVEAWAY = 289;
+let MINI_GIVEAWAY_IDEA = 290;
+let MINI_GIVEAWAY_GOAL = 291;
+let MINI_FEWER = 292;
+let MINI_FEWER_IDEA = 293;
+let MINI_FEWER_GOAL = 294;
+// The list's best where there is no win kept: none played yet, or none won.
+let MINI_NOT_PLAYED = 295;
+let MINI_NOT_WON = 296;
+// King's chase's best on the list, each side's men of four; and on its sides' tiles.
+let MINI_OF_FOUR = 297;
+let MINI_BEST = 298;
+// The choice before a game (home's setup): King's chase's side, the king or the men.
+let MINI_PLAY_AS = 299;
+let MINI_THE_KING = 300;
+let MINI_THE_MEN = 301;
+// Fewer men's rows of men, each tile's count.
+let MINI_ROWS = 302;
+let MINI_ONE_ROW = 303;
+let MINI_ROWS_COUNT = 304;
+// King's chase's score in the game's panel: men home, men taken.
+let MINI_SCORE = 305;
+// The end's card against the computer: who won, or King's chase's score from the
+// player's side; and under it the best kept, "{}" a level as pick.easy.., or men of four.
+let MINI_WON = 306;
+let MINI_LOST = 307;
+let MINI_MEN_HOME = 308;
+let MINI_KING_TOOK = 309;
+let MINI_BEATEN = 310;
+let MINI_FIRST_BEAT = 311;
+let MINI_BEST_SCORE = 312;
+let MINI_NEW_SCORE = 313;
+// King's chase's end: the other side next.
+let MINI_PLAY_KING = 314;
+let MINI_PLAY_MEN = 315;
+let COUNT = 316;

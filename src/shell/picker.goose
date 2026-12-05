@@ -339,8 +339,9 @@ fn switch_width(g: gui::Gui&) -> f32 {
 }
 
 // The switch in r, the player's draughts lit; its tiles widened or narrowed in proportion
-// to what each wants. True when a tap chose other draughts, set in `variant`.
-fn switch(g: gui::Gui&, r: float4, variant: i64&) -> bool {
+// to what each wants, their ids from `ids` (the mini-games' list has its own). True when a
+// tap chose other draughts, set in `variant`.
+fn switch(g: gui::Gui&, r: float4, variant: i64&, ids: i64 = SWITCH_IDS) -> bool {
     let u = g.scale;
     let rim = SWITCH_PAD * u;
     gui::glass(g, r, 22.0);
@@ -351,7 +352,7 @@ fn switch(g: gui::Gui&, r: float4, variant: i64&) -> bool {
     for d, i in settings::DRAUGHTS {
         let w = if i == n - 1 { r.x + r.z - rim - x } else { floor(switch_tile_w(g, i) * k + 0.5) };
         let on = variant == d;
-        let tapped, pic = gui::pick(g, SWITCH_IDS + i, float4 { x, r.y + rim, w, r.w - 2.0 * rim },
+        let tapped, pic = gui::pick(g, ids + i, float4 { x, r.y + rim, w, r.w - 2.0 * rim },
                                     0.0, strings::get(settings::DRAUGHTS_KEYS[i]),
                                     strings::get(settings::DRAUGHTS_SIZES[i]), on, true);
         if tapped && !on {

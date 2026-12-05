@@ -30,6 +30,8 @@ let PLAYERS = gui::ASK_OWN + 5; // who's playing
 let RESULTS = gui::ASK_OWN + 6; // the games played (results.goose)
 let LEARN = gui::ASK_OWN + 7; // how to play
 let REPLAY = gui::ASK_OWN + 8; // the last game's replay
+let MINI_GAMES = gui::ASK_OWN + 9; // the mini-games' list (minis.goose)
+let MINI_PICK = gui::ASK_OWN + 10; // the setup in the mini-games' mode: the choice before one (Settings.mini)
 let NO_SETUP = NOTHING;
 
 // Whether home shows its way out: not on iOS, where an app never closes itself (the app
@@ -42,9 +44,9 @@ let CONTINUE_ROW = 0;       // continue, or Replay in its place
 let LEARN_ROW = 1;          // how to play
 let NEW_GAME_ROW = 2;
 let PUZZLES_ROW = 3;
-let MINI_GAMES_ROW = 4;     // not shown yet
+let MINI_GAMES_ROW = 4;
 let ROWS = 5;               // how many names
-let ORDER = [CONTINUE_ROW, LEARN_ROW, NEW_GAME_ROW, PUZZLES_ROW];
+let ORDER = [CONTINUE_ROW, LEARN_ROW, NEW_GAME_ROW, PUZZLES_ROW, MINI_GAMES_ROW];
 
 // The widget ids, from gui::HOME_IDS, each on from the one before by as many as it takes,
 // so no two meet; test/gui/ids keeps IDS_END inside home's range.
@@ -67,8 +69,9 @@ let DRAUGHTS_IDS = AGAINST_IDS + 4; // the draughts (settings::DRAUGHTS), three,
 let COLOR_IDS = DRAUGHTS_IDS + 3;   // the child's color, two,
 let TURNS_IDS = COLOR_IDS + 2;      // or a friend's board turning or not,
 let CLOCK_IDS = TURNS_IDS + 2;      // the clocks, three,
-let PLAY_ID = CLOCK_IDS + 3;        // and play
-let IDS_END = PLAY_ID + 1;
+let PLAY_ID = CLOCK_IDS + 3;        // and play;
+let ROWS_IDS = PLAY_ID + 1;         // a mini-game's setup's rows of men (Fewer men), game::fewer_most at most
+let IDS_END = ROWS_IDS + rules::FEWER_ROWS;
 
 // The games played, a last row after the others (before settings and Quit
 // where they are rows). The menu's height is reckoned without it (menu_height); where it
@@ -173,27 +176,36 @@ fn quit_row(landscape: bool, rows: i64, height: f32, u: f32, small: bool = false
     return menu_height(false, rows, height, u, small, true) <= height - 2.0 * MARGIN * u;
 }
 
-// How tall the setup's choices are in dp: their groups, each a dim name over its tiles.
-fn choices_height() -> f32 { FIRST_GROUP_H + 3.0 * GROUP_H + 3.0 * gui::stacked_tile_height() + BOARD_TILE_H }
+// How tall the setup's choices are in dp: their groups, each a dim name over its tiles. In
+// the mini-games' mode (`setup` MINI_PICK, the game Settings.mini): the goal's line, whom
+// to play, the side or the board's turning, and Fewer men's rows.
+let GOAL_H = 30.0;
+fn choices_height(setup: i64 = NEW_GAME, mini: i64 = 0) -> f32 {
+    guard setup == MINI_PICK else { return FIRST_GROUP_H + 3.0 * GROUP_H + 3.0 * gui::stacked_tile_height() + BOARD_TILE_H; }
+    let rows = if mini == game::MINI_FEWER { GROUP_H + BOARD_TILE_H } else { 0.0 };
+    return GOAL_H + FIRST_GROUP_H + GROUP_H + 2.0 * gui::stacked_tile_height() + rows;
+}
 
 // How tall the setup's column is unscrolled: back and the title, the choices, and play.
-fn setup_height(u: f32) -> f32 { (gui::tap_size() + HEAD_GAP + choices_height() + PLAY_GAP + gui::tap_size()) * u }
+fn setup_height(u: f32, setup: i64 = NEW_GAME, mini: i64 = 0) -> f32 {
+    return (gui::tap_size() + HEAD_GAP + choices_height(setup, mini) + PLAY_GAP + gui::tap_size()) * u;
+}
 
 // Whether the setup's play moves into its head row in the title's place, the choices
 // scrolling under it to the screen's foot: in a phone's landscape, too short for the
 // column (prototypes/setup.html), where play pinned under the choices would leave
 // them a view under 300 dp tall. Elsewhere play stays under them.
-fn play_up(area: float4, u: f32) -> bool {
-    return area.z >= area.w && gui::phone(area, u) && setup_height(u) > area.w - 2.0 * SETUP_MARGIN * u;
+fn play_up(area: float4, u: f32, setup: i64 = NEW_GAME, mini: i64 = 0) -> bool {
+    return area.z >= area.w && gui::phone(area, u) && setup_height(u, setup, mini) > area.w - 2.0 * SETUP_MARGIN * u;
 }
 
 // How tall the column's content is: the menu, or the setup, no taller than the safe
 // area less its margins, where the choices scroll.
-fn content_height(setup: i64, rows: i64, landscape: bool, height: f32, u: f32, small: bool = false) -> f32 {
+fn content_height(setup: i64, rows: i64, landscape: bool, height: f32, u: f32, small: bool = false, mini: i64 = 0) -> f32 {
     if setup == NO_SETUP {
         return menu_height(gear_beside(landscape, rows, height, u), rows, height, u, small, quit_row(landscape, rows, height, u, small));
     }
-    return min(setup_height(u), height - 2.0 * SETUP_MARGIN * u);
+    return min(setup_height(u, setup, mini), height - 2.0 * SETUP_MARGIN * u);
 }
 
 // Where home's parts go in `area`, the screen's safe area (layout): the column or sheet's
@@ -232,7 +244,7 @@ fn layout(g: gui::Gui&, n: i64, area: float4, setup: i64, rows: i64, s: settings
     let landscape = width >= height;
     let small = setup == NO_SETUP && gui::compact(g, area);
     let clear = (EDGE + gui::tap_size() + 16.0) * u;
-    let least_h = content_height(setup, rows, landscape, height, u, small);
+    let least_h = content_height(setup, rows, landscape, height, u, small, s.mini);
     // With the menu, its results row: a row more where that leaves the board its size and
     // the menu on the screen, else the menu keeps its height and scrolls.
     let more_h = if setup == NO_SETUP { (row_h(small) + row_gap(gear_beside(landscape, rows, height, u), rows, height, u, small)) * u } else { 0.0 };
@@ -254,7 +266,11 @@ fn layout(g: gui::Gui&, n: i64, area: float4, setup: i64, rows: i64, s: settings
         let rim = if small { RIM_COMPACT } else { 32.0 };
         content_h += max(0.0, PEEK - rim - g.insets.w / u) * u;
     }
-    let up = setup != NO_SETUP && play_up(area, u);
+    // A landscape too short for the named rows themselves (a phone with How to play and
+    // Mini-games both showing): the menu takes the height, its rows scrolling under the
+    // wordmark.
+    if scroll && landscape { content_h = min(content_h, height - 2.0 * MARGIN * u); }
+    let up = setup != NO_SETUP && play_up(area, u, setup, s.mini);
     // The player's chip on the menu, in the way out's row at the board's side's left.
     let chip = setup == NO_SETUP;
     var side = area.x;          // where the board's side of the screen starts
@@ -435,7 +451,8 @@ fn frame(ui_pieces: board::Overlay&, g: gui::Gui&, l: board::Layout&, n: i64, ar
     // The column or sheet runs on past the safe area to the screen's edges.
     gui::glass(g, gui::extend_to_screen_edge(g, h.col, area), 32.0);
     ui_pieces.clear();
-    var pick = if setup != NO_SETUP { choose(ui_pieces, g, h.content, h.head, h.up, foot(g, area), s) }
+    var pick = if setup == MINI_PICK { choose_mini(ui_pieces, g, h.content, h.head, h.up, foot(g, area), s) }
+               else if setup != NO_SETUP { choose(ui_pieces, g, h.content, h.head, h.up, foot(g, area), s) }
                else { menu(ui_pieces, g, h.content, h.gear, h.below, h.apart, s, h.small, h.quit, resume, h.scroll, foot(g, area)) };
     // The player and the way out, declared last so the tiles before them keep their order.
     if setup == NO_SETUP && player_chip(g, player_spot(g, area, h.side, l.board, h.way, s), s) { pick = PLAYERS; }
@@ -557,10 +574,10 @@ fn menu(ui_pieces: board::Overlay&, g: gui::Gui&, c: float4, gear: bool, below: 
         for k in 1..rows_n + 1 { at[k].y -= off; }
         listed = g.quads.len;
     }
-    // Each named row's ask, icon and label, by its name (MINI_GAMES_ROW's come with it).
-    let ways = [CONTINUE, LEARN, NEW_GAME, PUZZLES];
-    let icons = [gui::NEXT, gui::HOW, gui::NEW_GAME, gui::PUZZLE];
-    let keys = [strings::HOME_CONTINUE, strings::HOW_TITLE, strings::HOME_NEW_GAME, strings::HOME_PUZZLES];
+    // Each named row's ask, icon and label, by its name.
+    let ways = [CONTINUE, LEARN, NEW_GAME, PUZZLES, MINI_GAMES];
+    let icons = [gui::NEXT, gui::HOW, gui::NEW_GAME, gui::PUZZLE, gui::GAMES];
+    let keys = [strings::HOME_CONTINUE, strings::HOW_TITLE, strings::HOME_NEW_GAME, strings::HOME_PUZZLES, strings::HOME_MINIGAMES];
     let set = puzzles::loaded;
     let daily = picker::today_open(s);
     var k = 0;                  // the rows shown so far
@@ -755,50 +772,59 @@ fn play_row(g: gui::Gui&, r: float4) -> bool {
     return tapped;
 }
 
-// The setup in `content`: back and the title at its top, or in `apart` where that is set,
-// beside the way out; the choices; and play, pinned at the foot. Where the choices don't
-// fit between them, they scroll in a list between the head and play, the lowest fading
-// out at its foot while there are more below. With `up`, play is in the head row in the
-// title's place, and the list runs on down to `foot` (y in pixels, the screen's foot).
-// Every tile is declared in one order whatever the layout: back, whom to play, the
-// draughts, the pieces or the board's turning, the clock, play.
-fn choose(ui_pieces: board::Overlay&, g: gui::Gui&, content: float4, apart: float4, up: bool, foot: f32,
-          s: settings::Settings&) -> i64 {
+// The setup's head and play, both modes': back, then the icon and title, at c's top or in
+// `apart` where that is set, beside the way out; play pinned at the foot, or with `up` in
+// the head row in the title's place. Cuts them from c; returns whether back was tapped,
+// and play's room.
+fn setup_head(g: gui::Gui&, c: float4&, apart: float4, up: bool, icon: i64, title: const u8[:]) -> bool, float4 {
     let u = g.scale;
-    var ask = NOTHING;
-    var c = content;
     var head = apart;
     if apart.z <= 0.0 { head = gui::cut_top(c, gui::tap_size() * u); }
     let back = gui::cut_left(head, gui::tap_size() * u);
-    if gui::tile(g, SETUP_BACK_ID, back, gui::BACK, gui::PLAIN, 16.0) { ask = BACK; }
+    let tapped = gui::tile(g, SETUP_BACK_ID, back, gui::BACK, gui::PLAIN, 16.0);
     var play = head;
     if up {
         gui::cut_left(play, PLAY_UP_GAP * u);
     } else {
         gui::cut_left(head, 14.0 * u);
-        gui::glyph_icon(g, gui::center(gui::cut_left(head, 36.0 * u), 36.0 * u, 36.0 * u), gui::NEW_GAME, gui::PLAIN, 0.0, 0.85);
+        gui::glyph_icon(g, gui::center(gui::cut_left(head, 36.0 * u), 36.0 * u, 36.0 * u), icon, gui::PLAIN, 0.0, 0.85);
         gui::cut_left(head, 14.0 * u);
         // The title in a smaller face where it is too wide for its room.
-        let title = strings::get(strings::HOME_NEW_GAME);
         gui::text(g, gui::face_that_fits(g, gui::LABEL, title, head.z), head, title, 1.0, 0.0, gui::LEFT);
         play = gui::cut_bottom(c, gui::tap_size() * u);
         gui::cut_bottom(c, PLAY_GAP * u);
     }
+    return tapped, play;
+}
 
-    // The choices, a list where they don't fit: from under the head, its gap in it, down to
-    // play's gap, or to the screen's foot with play up.
-    let inner = (HEAD_GAP + choices_height()) * u;
+// The choices' list in c, from under the head, its gap in it, down to play's gap, or to
+// the screen's foot (`foot`) with play up: scrolling where its `inner` pixels don't fit.
+// Returns the list's room, whether it scrolls, its view, and where its quads start.
+fn setup_list(g: gui::Gui&, c: float4, up: bool, foot: f32, inner: f32) -> float4, bool, float4, i64 {
+    let u = g.scale;
     let scroll = up || inner > c.w + 0.5;
     let bottom = if up { foot } else { c.y + c.w };
     let view = float4 { c.x - 24.0 * u, c.y, c.z + 48.0 * u, bottom - c.y };
     var off: f32 = 0.0;
     if scroll { off = gui::scroll_begin(g, SETUP_LIST, view, inner); }
-    let listed = g.quads.len;
     var list = float4 { c.x, c.y - off, c.z, inner };
     gui::cut_top(list, HEAD_GAP * u);
+    return list, scroll, view, g.quads.len;
+}
 
-    // Whom to play: a friend, or the computer at a level, its icon and one to three pips.
-    let against = group(g, list, strings::SETUP_AGAINST, gui::stacked_tile_height(), FIRST_GROUP_H);
+// The list's end: its foot fading out while there is more below it.
+fn setup_list_end(g: gui::Gui&, list: float4, scroll: bool, view: float4, listed: i64) {
+    guard scroll else { return; }
+    gui::fade_edges(g, listed, view, 0.0, list.y + list.w - (view.y + view.w), FADE * g.scale);
+    gui::scroll_end(g);
+}
+
+// Whom to play, cut from the list: a friend, or the computer at a level, its icon and
+// one to three pips. True when a tap changed it in s.
+fn against_group(g: gui::Gui&, list: float4&, s: settings::Settings&, name_h: f32) -> bool {
+    let u = g.scale;
+    var changed = false;
+    let against = group(g, list, strings::SETUP_AGAINST, gui::stacked_tile_height(), name_h);
     for i in 4 {
         let on = if i == 0 { s.friend } else { !s.friend && s.level == i - 1 };
         let label = strings::get(if i == 0 { strings::SETUP_FRIEND } else { LEVEL_KEYS[i - 1] });
@@ -811,9 +837,74 @@ fn choose(ui_pieces: board::Overlay&, g: gui::Gui&, content: float4, apart: floa
         if tapped {
             s.friend = i == 0;
             if i > 0 { s.level = i - 1; }
-            ask = CHANGED;
+            changed = true;
         }
     }
+    return changed;
+}
+
+// The player's side, cut from the list under `name`: white (King's chase's men) and black
+// (its king), each tile its piece over its word (`words`) and note (`notes`, empty for
+// none), side `on` lit; with `kings`, black's piece a king. Returns the side tapped, or -1.
+fn sides_group(ui_pieces: board::Overlay&, g: gui::Gui&, list: float4&, name: i64, on: i64, words: i64[2],
+               notes: u8[..64][2]&, kings: bool) -> i64 {
+    let u = g.scale;
+    var chosen = -1;
+    let sides = group(g, list, name, gui::stacked_tile_height());
+    for i in 2 {
+        let tapped, pic = gui::pick(g, COLOR_IDS + i, across(sides, 2, i, u), 30.0, strings::get(words[i]), notes[i][..], on == i,
+                                    true);
+        game::add_ui_piece(ui_pieces, pic, 15.0 * u, i, if kings && i == rules::BLACK { board::CROWN } else { 0 }, 1.0, false);
+        if tapped { chosen = i; }
+    }
+    return chosen;
+}
+
+// The board in a friend's game, cut from the list: staying, the default, first, or
+// turning to the side to move after each move (settings' `turns`), each with its icon
+// over its word and note where the tile holds all three (a touch screen's 88 dp), without
+// the note where not (a desktop's). True when a tap changed it in s.
+fn turns_group(g: gui::Gui&, list: float4&, s: settings::Settings&) -> bool {
+    let u = g.scale;
+    var changed = false;
+    let turning = group(g, list, strings::SETUP_BOARD, gui::stacked_tile_height());
+    let words = g.faces[gui::BODY].ascent - g.faces[gui::BODY].descent + g.faces[gui::SMALL].ascent
+                - g.faces[gui::SMALL].descent;
+    let icon: f32 = if words + 42.0 * u <= turning.w { 30.0 } else { 0.0 };
+    for i in 2 {
+        let turns = i == 1;
+        let tapped, pic = gui::pick(g, TURNS_IDS + i, across(turning, 2, i, u), icon,
+                                    strings::get(if turns { strings::BOARD_TURNS } else { strings::BOARD_STAYS }),
+                                    strings::get(if turns { strings::BOARD_TURNS_NOTE } else { strings::BOARD_STAYS_NOTE }),
+                                    s.turns == turns, true);
+        if icon > 0.0 {
+            gui::glyph_icon(g, gui::center(pic, 30.0 * u, 30.0 * u), if turns { gui::TURNS } else { gui::STAYS }, gui::PLAIN,
+                            0.0, 0.85);
+        }
+        if tapped {
+            s.turns = turns;
+            changed = true;
+        }
+    }
+    return changed;
+}
+
+// The setup in `content`: back and the title at its top, or in `apart` where that is set,
+// beside the way out; the choices; and play, pinned at the foot. Where the choices don't
+// fit between them, they scroll in a list between the head and play, the lowest fading
+// out at its foot while there are more below. With `up`, play is in the head row in the
+// title's place, and the list runs on down to `foot` (y in pixels, the screen's foot).
+// Every tile is declared in one order whatever the layout: back, whom to play, the
+// draughts, the pieces or the board's turning, the clock, play.
+fn choose(ui_pieces: board::Overlay&, g: gui::Gui&, content: float4, apart: float4, up: bool, foot: f32,
+          s: settings::Settings&) -> i64 {
+    let u = g.scale;
+    var ask = NOTHING;
+    var c = content;
+    let back, play = setup_head(g, c, apart, up, gui::NEW_GAME, strings::get(strings::HOME_NEW_GAME));
+    if back { ask = BACK; }
+    var list, scroll, view, listed = setup_list(g, c, up, foot, (HEAD_GAP + choices_height()) * u);
+    if against_group(g, list, s, FIRST_GROUP_H) { ask = CHANGED; }
 
     // The draughts, each with its board at the start.
     let kinds = group(g, list, strings::SETUP_DRAUGHTS, BOARD_TILE_H);
@@ -831,41 +922,15 @@ fn choose(ui_pieces: board::Overlay&, g: gui::Gui&, content: float4, apart: floa
 
     if !s.friend {
         // The child's pieces, each tile showing one.
-        let colors = group(g, list, strings::SETUP_COLOR, gui::stacked_tile_height());
-        for i in 2 {
-            let tapped, pic = gui::pick(g, COLOR_IDS + i, across(colors, 2, i, u), 30.0,
-                                        strings::get(if i == 0 { strings::COLOR_WHITE } else { strings::COLOR_BLACK }), "",
-                                        s.color == i, true);
-            game::add_ui_piece(ui_pieces, pic, 15.0 * u, i, 0, 1.0, false);
-            if tapped {
-                s.color = i;
-                ask = CHANGED;
-            }
+        var none: u8[..64][2] = [[], []];
+        let side = sides_group(ui_pieces, g, list, strings::SETUP_COLOR, s.color, [strings::COLOR_WHITE, strings::COLOR_BLACK],
+                               none, false);
+        if side >= 0 {
+            s.color = side;
+            ask = CHANGED;
         }
-    } else {
-        // The board for a friend's game: staying, the default, first, or turning to the
-        // side to move after each move (settings' `turns`), each with its icon over its
-        // word and note where the tile holds all three (a touch screen's 88 dp), without
-        // the note where not (a desktop's).
-        let turning = group(g, list, strings::SETUP_BOARD, gui::stacked_tile_height());
-        let words = g.faces[gui::BODY].ascent - g.faces[gui::BODY].descent + g.faces[gui::SMALL].ascent
-                    - g.faces[gui::SMALL].descent;
-        let icon: f32 = if words + 42.0 * u <= turning.w { 30.0 } else { 0.0 };
-        for i in 2 {
-            let turns = i == 1;
-            let tapped, pic = gui::pick(g, TURNS_IDS + i, across(turning, 2, i, u), icon,
-                                        strings::get(if turns { strings::BOARD_TURNS } else { strings::BOARD_STAYS }),
-                                        strings::get(if turns { strings::BOARD_TURNS_NOTE } else { strings::BOARD_STAYS_NOTE }),
-                                        s.turns == turns, true);
-            if icon > 0.0 {
-                gui::glyph_icon(g, gui::center(pic, 30.0 * u, 30.0 * u), if turns { gui::TURNS } else { gui::STAYS }, gui::PLAIN,
-                                0.0, 0.85);
-            }
-            if tapped {
-                s.turns = turns;
-                ask = CHANGED;
-            }
-        }
+    } else if turns_group(g, list, s) {
+        ask = CHANGED;
     }
 
     // The clock.
@@ -882,10 +947,69 @@ fn choose(ui_pieces: board::Overlay&, g: gui::Gui&, content: float4, apart: floa
             ask = CHANGED;
         }
     }
-    if scroll {
-        gui::fade_edges(g, listed, view, 0.0, c.y + inner - off - bottom, FADE * u);
-        gui::scroll_end(g);
+    setup_list_end(g, list, scroll, view, listed);
+    if play_row(g, play) { ask = PLAY; }
+    return ask;
+}
+
+// The setup in the mini-games' mode (prototypes/minigames.html?view=pick), laid out as
+// choose's: back, the game's icon and name, its goal in a dim line, whom to play; against
+// the computer the player's side (King's chase's men or king, each with its best kept),
+// with a friend the board's turning; Fewer men's rows of men; and play. The game is
+// Settings.mini, the side and rows Settings.mini_side and mini_rows.
+fn choose_mini(ui_pieces: board::Overlay&, g: gui::Gui&, content: float4, apart: float4, up: bool, foot: f32,
+               s: settings::Settings&) -> i64 {
+    let u = g.scale;
+    var ask = NOTHING;
+    var c = content;
+    let mini = clamp(s.mini, 0, game::MINIS - 1);
+    let back, play = setup_head(g, c, apart, up, game::MINI[mini].icon, strings::get(game::mini_name(mini)));
+    if back { ask = BACK; }
+    var list, scroll, view, listed = setup_list(g, c, up, foot, (HEAD_GAP + choices_height(MINI_PICK, mini)) * u);
+    var line = gui::cut_top(list, GOAL_H * u);
+    gui::cut_left(line, 4.0 * u);
+    let goal = strings::get(game::mini_goal(mini));
+    gui::text(g, gui::face_that_fits(g, gui::BODY, goal, line.z), line, goal, 0.66, 0.0, gui::LEFT);
+    if against_group(g, list, s, FIRST_GROUP_H) { ask = CHANGED; }
+    if !s.friend {
+        let chase = game::sides_differ(mini);
+        var notes: u8[..64][2] = [[], []];
+        if chase {
+            let d = settings::draughts_index(s.variant);
+            for i in 2 {
+                let best = s.mini_best[mini][d][i];
+                if best >= 0 { strings::fill_in(notes[i], strings::MINI_BEST, [best]); }
+            }
+        }
+        let words = if chase { [strings::MINI_THE_MEN, strings::MINI_THE_KING] } else { [strings::COLOR_WHITE, strings::COLOR_BLACK] };
+        let side = sides_group(ui_pieces, g, list, if chase { strings::MINI_PLAY_AS } else { strings::SETUP_COLOR }, s.mini_side,
+                               words, notes, chase);
+        if side >= 0 {
+            s.mini_side = side;
+            ask = CHANGED;
+        }
+    } else if turns_group(g, list, s) {
+        ask = CHANGED;
     }
+    if mini == game::MINI_FEWER {
+        // A tile for each count of rows, its board at the start with that many.
+        let most = game::fewer_most(s.variant as u8);
+        let rows = group(g, list, strings::MINI_ROWS, BOARD_TILE_H);
+        let n = rules::VARIANTS[s.variant].size;
+        for i in most {
+            var word: u8[..64] = [];
+            if i == 0 { word.append(strings::get(strings::MINI_ONE_ROW)); }
+            else { strings::fill_in(word, strings::MINI_ROWS_COUNT, [i + 1]); }
+            let tapped, pic = gui::pick(g, ROWS_IDS + i, across(rows, most, i, u), MINI_SIZE, word[..], "", s.mini_rows == i + 1,
+                                        true);
+            gui::mini(g, pic, MINI_SIZE * u, n, i + 1, 1.0);
+            if tapped {
+                s.mini_rows = i + 1;
+                ask = CHANGED;
+            }
+        }
+    }
+    setup_list_end(g, list, scroll, view, listed);
     if play_row(g, play) { ask = PLAY; }
     return ask;
 }

@@ -32,6 +32,8 @@ import .tutorial;
 import .past;
 import .lessons;
 import .today;
+import .minis;
+import .play_mini;
 
 let HOME = 0;
 let GAME = 1;
@@ -41,7 +43,8 @@ let PUZZLE = 4;             // one puzzle
 let RESULTS = 5;            // the games played (results.goose)
 let REPLAY = 6;             // a past game replayed (replay.goose)
 let TUTORIAL = 7;           // how to play (tutorial.goose)
-let SCREENS = 8;
+let MINIS = 8;              // the mini-games' list (minis.goose)
+let SCREENS = 9;
 
 // What sets the screens apart where the shell runs none of their code: whose board each
 // shows (board_of; home's setup shows its own), how blurred it shows the photograph,
@@ -67,6 +70,7 @@ let KINDS: Kind[SCREENS] = [
     Kind { board: PUZZLE, blur: 0.0, up: HOME, with: 0, kept: HOME },                                 // RESULTS
     Kind { board: REPLAY, blur: 1.0, up: RESULTS, with: 0, kept: HOME },                              // REPLAY
     Kind { board: TUTORIAL, blur: 1.0, up: RETURN, with: 0, kept: HOME },                             // TUTORIAL
+    Kind { board: PUZZLE, blur: 0.0, up: HOME, with: 0, kept: HOME },                                 // MINIS
 ];
 
 let DURATION = 0.25;        // seconds a transition takes
@@ -215,6 +219,7 @@ fn screen_frame(sh: Shell&, g: gui::Gui&, area: float4, now: f64, fresh: bool, c
         RESULTS => results_screen(sh, g, area, now, fresh),
         REPLAY => replay_screen(sh, g, area, now, fresh),
         TUTORIAL => tutorial_screen(sh, g, area, now),
+        MINIS => minis_screen(sh, g, area, now),
         HOME => home_screen(sh, g, area, now),
         _ => no_screen(sh.screen),
     };
@@ -273,7 +278,7 @@ fn animating(sh: Shell&, g: gui::Gui&, now: f64) -> bool {
         PUZZLE => puzzle::animating(sh.puzzle, g, now),
         TUTORIAL => tutorial::animating(sh.lesson, g, now),
         REPLAY => replay::animating(sh.past.replay, now) || gui::animating(g),
-        HOME, SETTINGS, PICKER, RESULTS => board::animating(board_on_screen(sh), now) || gui::animating(g) || rig::moving(sh.cam, now)
+        HOME, SETTINGS, PICKER, RESULTS, MINIS => board::animating(board_on_screen(sh), now) || gui::animating(g) || rig::moving(sh.cam, now)
                                            || (sh.screen == HOME && rig::moving(sh.demo, now)),
         _ => no_screen(sh.screen),
     };
@@ -312,6 +317,11 @@ fn apply_prefs(sh: Shell&) {
     gm.moves_shown = p.moves;
     gm.turns = p.turns;
     gm.lookout_skill = if gm.computer >= 0 { gm.skill } else { p.skill[clamp(p.level, game::EASY, game::HARD)] };
+    // A mini-game has no lookout and no moves' marks.
+    if gm.mini >= 0 {
+        gm.lookout_on = false;
+        gm.moves_shown = min(p.moves, settings::MOVES_LIST);
+    }
 }
 
 // The characters a face draws, for the faces baked with only those (rendering.md,
@@ -412,6 +422,8 @@ fn back(sh: Shell&, now: f64) -> bool {
             sh.quitting = true;
             return true;
         }
+        // A mini-game's setup goes back to their list.
+        if sh.setup == home::MINI_PICK { go_to(sh, MINIS, now); }
         sh.setup = home::NO_SETUP;
     } else if sh.screen == PICKER && sh.theme >= 0 {
         sh.theme = -1;
@@ -759,8 +771,10 @@ fn game_screen(sh: Shell&, g: gui::Gui&, area: float4, now: f64, frozen: bool) -
     }
     aimed(sh, l, sh.game.cam, now);
     // A game from the replay counts for nothing: its end and start over change nothing
-    // kept, and its way out goes back to the replay.
+    // kept, and its way out goes back to the replay. A mini-game's end keeps its best and
+    // moves the skill (mini_events), and its way out goes back to their list.
     if sh.past.trial {
+        if sh.game.mini >= 0 && mini_events(sh, ev, now) { return true; }
         if ev.go == game::HOME {
             leave_trial(sh, now);
             return true;
@@ -989,8 +1003,9 @@ fn home_screen(sh: Shell&, g: gui::Gui&, area: float4, now: f64) -> bool {
     // and the column together: this one shows what it declared.
     sh.showing_setup_board = sh.setup != home::NO_SETUP;
     var changed = false;
-    if sh.showing_setup_board && sh.next.variant != sh.prefs.variant as u8 {
-        board::reset(sh.next, sh.prefs.variant as u8);
+    let next = if sh.setup == home::MINI_PICK { mini_row(sh) } else { sh.prefs.variant as u8 };
+    if sh.showing_setup_board && sh.next.variant != next {
+        board::reset(sh.next, next);
         changed = true;
     }
     let b .= board_of(sh, HOME);
@@ -1044,7 +1059,11 @@ fn home_screen(sh: Shell&, g: gui::Gui&, area: float4, now: f64) -> bool {
         home::CONTINUE => { go_to(sh, GAME, now); },
         home::PUZZLES => { go_to(sh, PICKER, now); },
         home::NEW_GAME => { sh.setup = home::NEW_GAME; },
-        home::BACK => { sh.setup = home::NO_SETUP; },
+        home::MINI_GAMES => { go_to(sh, MINIS, now); },
+        home::BACK => {
+            if sh.setup == home::MINI_PICK { go_to(sh, MINIS, now); }
+            sh.setup = home::NO_SETUP;
+        },
         home::CHANGED => {
             sh.changed = true;
             apply_prefs(sh);
@@ -1056,7 +1075,7 @@ fn home_screen(sh: Shell&, g: gui::Gui&, area: float4, now: f64) -> bool {
         home::RESULTS => { go_to(sh, RESULTS, now); },
         home::REPLAY => { open_last_game(sh, now); },
         home::LEARN => { learn(sh, HOME, now); },
-        home::PLAY => { play(sh, now); },
+        home::PLAY => { if sh.setup == home::MINI_PICK { play_mini(sh, now); } else { play(sh, now); } },
         _ => {},
     }
     return changed;
@@ -1137,9 +1156,10 @@ fn change_player(sh: Shell&) -> bool {
 
 // Whether home's board is turned with its column showing `setup`, for a child playing
 // black against the computer: in the game as it stands on the menu, and in the setup
-// when the computer and black are chosen.
+// when the computer and black are chosen, and in a mini-game's black or the king.
 fn board_flipped(sh: Shell&, setup: i64) -> bool {
     return if setup == home::NEW_GAME { !sh.prefs.friend && sh.prefs.color == rules::BLACK }
+           else if setup == home::MINI_PICK { !sh.prefs.friend && sh.prefs.mini_side == rules::BLACK }
            else { sh.game.computer == rules::WHITE || (!settings::raised(sh.prefs) && flat_board_flipped(sh)) };
 }
 

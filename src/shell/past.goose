@@ -17,9 +17,10 @@ struct Past {
     at:       f32  = 0.0,
     // The replay is the last game's, opened from home's Replay: its back goes home.
     from_home: bool = false,
-    // The game on the game screen is one played from the replay (play_from_here), the
-    // game in progress set aside in `parked` until it ends: it isn't written to the
-    // history, moves no rating or skill, and isn't kept; the parked game is (save).
+    // The game on the game screen is one played from the replay (play_from_here), or a
+    // mini-game (play_mini, its game's `mini`), the game in progress set aside in `parked`
+    // until it ends: it isn't written to the history, moves no rating (a replay's game no
+    // skill either), and isn't kept; the parked game is (save).
     trial:  bool = false,
     parked: Parked,
 }
@@ -116,11 +117,12 @@ fn play_from_here(sh: Shell&, now: f64) {
     go_to(sh, GAME, now);
 }
 
-// A game from the replay left (its back, or the system's): the game in progress back as
-// it was, and the replay where it was left.
+// A game from the replay, or a mini-game, left (its back, or the system's): the game in
+// progress back as it was, and the replay where it was left, or the mini-games' list.
 fn leave_trial(sh: Shell&, now: f64) {
     guard sh.past.trial else { return; }
+    let mini = sh.game.mini >= 0;
     unpark(sh);
     sh.past.trial = false;
-    go_to(sh, REPLAY, now);
+    go_to(sh, if mini { MINIS } else { REPLAY }, now);
 }

@@ -11,6 +11,10 @@ settings from the game (settings, setup -1): back true -> the game, setup -1, in
   its first tile (the arrow) -> the same
 the puzzles (the puzzles, setup -1): back true -> home, setup -1, in a transition false, the board at home's place: ok, the game W:Wc3,e3:Bd6,f6
   its first tile (the arrow) -> the same
+the mini-games (the mini-games, setup -1): back true -> home, setup -1, in a transition false, the board at home's place: ok, the game W:Wc3,e3:Bd6,f6
+  its first tile (the arrow) -> the same
+a mini-game's setup (home, setup 10): back true -> the mini-games, setup -1, in a transition false, the board off the screen, the game W:Wc3,e3:Bd6,f6
+  its first tile (the arrow) -> the same
 the results (the results, setup -1): back true -> home, setup -1, in a transition false, the board at home's place: ok, the game W:Wc3,e3:Bd6,f6
   its first tile (the arrow) -> the same
 a theme (a theme, setup -1): back true -> the puzzles, setup -1, in a transition false, the board off the screen, the game W:Wc3,e3:Bd6,f6
@@ -31,6 +35,10 @@ settings from home (settings, setup -1): back true -> home, setup -1, in a trans
 settings from the game (settings, setup -1): back true -> the game, setup -1, in a transition false, the board on the screen, the game W:Wc3,e3:Bd6,f6
   its first tile (the arrow) -> the same
 the puzzles (the puzzles, setup -1): back true -> home, setup -1, in a transition false, the board at home's place: ok, the game W:Wc3,e3:Bd6,f6
+  its first tile (the arrow) -> the same
+the mini-games (the mini-games, setup -1): back true -> home, setup -1, in a transition false, the board at home's place: ok, the game W:Wc3,e3:Bd6,f6
+  its first tile (the arrow) -> the same
+a mini-game's setup (home, setup 10): back true -> the mini-games, setup -1, in a transition false, the board off the screen, the game W:Wc3,e3:Bd6,f6
   its first tile (the arrow) -> the same
 the results (the results, setup -1): back true -> home, setup -1, in a transition false, the board at home's place: ok, the game W:Wc3,e3:Bd6,f6
   its first tile (the arrow) -> the same

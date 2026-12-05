@@ -402,3 +402,49 @@ about.capped = Frames capped at 60 Hz
 about.lowered = Lowered: the device draws too slowly for 4×
 # Under the 3D board's group while the board is flat.
 about.not_in_use = Not in use: the board is flat.
+# Home's Mini-games row (home::menu), and the mini-games' list's title (minis.goose).
+home.minigames = Mini-games
+# Each mini-game's name, its idea in a line on the list, and its goal over its choices
+# (game::MINI), in the order race, chase, give-away, fewer men; minis.goose steps through
+# them by offset (MINI_RACE + 3 * game).
+mini.race = Race to king
+mini.race_idea = The first king wins
+mini.race_goal = Make a king before the other side does.
+mini.chase = King's chase
+mini.chase_idea = One king against four men
+mini.chase_goal = The men try to get home, the king to take them.
+mini.giveaway = Give-away
+mini.giveaway_idea = Lose all your pieces to win
+mini.giveaway_goal = Give all your pieces away. You must still take!
+mini.fewer = Fewer men
+mini.fewer_idea = A short game with fewer men
+mini.fewer_goal = A real game with fewer men: take them all to win.
+# The list's best where there is no win kept: none played yet, or none won.
+mini.not_played = Not played yet
+mini.not_won = Not won yet
+# King's chase's best on the list, each side's men of four; and on its sides' tiles.
+mini.of_four = {} / 4
+mini.best = Best {} / 4
+# The choice before a game (home's setup): King's chase's side, the king or the men.
+mini.play_as = Play as
+mini.the_king = The king
+mini.the_men = The men
+# Fewer men's rows of men, each tile's count.
+mini.rows = Rows of men
+mini.one_row = 1 row
+mini.rows_count = {} rows
+# King's chase's score in the game's panel: men home, men taken.
+mini.score = {} home, {} taken
+# The end's card against the computer: who won, or King's chase's score from the
+# player's side; and under it the best kept, "{}" a level as pick.easy.., or men of four.
+mini.won = You won!
+mini.lost = The computer won
+mini.men_home = {} of 4 men home
+mini.king_took = You took {} of 4
+mini.beaten = Beaten so far: {}
+mini.first_beat = First win on {}!
+mini.best_score = Your best: {} of 4
+mini.new_score = New best: {} of 4!
+# King's chase's end: the other side next.
+mini.play_king = Play the king
+mini.play_men = Play the men

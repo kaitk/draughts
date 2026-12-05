@@ -55,9 +55,9 @@ struct Allowed {
 let ALLOWED = [
     // A small window's (gui::compact) menu rows, the results row with them, are 72 dp,
     // under the floor, accepted for compact only (rendering.md, "Compact").
-    Allowed { under: "the iPad's smallest window", what: "home", wrong: " 4 taps under 88 dp;" },
+    Allowed { under: "the iPad's smallest window", what: "home", wrong: " 5 taps under 88 dp;" },
     // And with How to play under Continue, a row more.
-    Allowed { under: "the iPad's smallest window", what: "home, still learning", wrong: " 5 taps under 88 dp;" },
+    Allowed { under: "the iPad's smallest window", what: "home, still learning", wrong: " 6 taps under 88 dp;" },
     // Its game bar's three tiles are 72 x 64 dp, the same acceptance.
     Allowed { under: "the iPad's smallest window", what: "the game", wrong: " 3 taps under 88 dp;" },
 ];

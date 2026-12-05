@@ -420,6 +420,55 @@ let FRAG = """
             }
             return min(seg(p, vec2(5.0, 22.0), vec2(5.0, 3.0)), s * sqrt(d) + 1.2);
         }
+        if (k == 59) {          // the mini-games: a row of four men over a ring
+            float s = 1e9;
+            for (int i = 0; i < 4; i++) s = min(s, length(p - vec2(3.6 + 5.6 * float(i), 6.0)) - 2.1);
+            return min(s + 1.2, abs(length(p - vec2(12.0, 17.5)) - 3.6));
+        }
+        if (k == 60) {          // Race to king: a crown, filled, over a light and a dark man, a dotted way up from each
+            const vec2 v[7] = vec2[](vec2(7.6, 9.4), vec2(6.8, 3.4), vec2(9.9, 5.6), vec2(12.0, 2.2), vec2(14.1, 5.6),
+                                     vec2(17.2, 3.4), vec2(16.4, 9.4));
+            float d = 1e9;
+            float s = 1.0;
+            for (int i = 0, j = 6; i < 7; j = i, i++) {
+                vec2 e = v[j] - v[i];
+                vec2 w = p - v[i];
+                vec2 b = w - e * clamp(dot(w, e) / dot(e, e), 0.0, 1.0);
+                d = min(d, dot(b, b));
+                bvec3 c = bvec3(p.y >= v[i].y, p.y < v[j].y, e.x * w.y > e.y * w.x);
+                if (all(c) || all(not(c))) s = -s;
+            }
+            float f = min(s * sqrt(d), length(p - vec2(19.0, 19.0)) - 3.4);
+            float dots = 1e9;
+            for (int i = 0; i < 3; i++) {
+                float t = float(i) * 0.5;
+                dots = min(dots, length(p - mix(vec2(7.6, 15.2), vec2(10.0, 12.2), t)));
+                dots = min(dots, length(p - mix(vec2(16.4, 15.2), vec2(14.0, 12.2), t)));
+            }
+            return min(min(f + 1.2, abs(length(p - vec2(5.0, 19.0)) - 3.4)), dots + 0.5);
+        }
+        if (k == 61) {          // Fewer men: two dark men over a dotted line, two light ones under it
+            float f = min(length(p - vec2(7.5, 5.5)), length(p - vec2(16.5, 5.5))) - 3.2;
+            float d = min(abs(length(p - vec2(7.5, 18.5)) - 3.2), abs(length(p - vec2(16.5, 18.5)) - 3.2));
+            float dots = 1e9;
+            for (int i = 0; i < 5; i++) dots = min(dots, length(p - vec2(3.0 + 3.7 * float(i), 12.0)));
+            return min(min(f + 1.2, d), dots - 0.3);
+        }
+        if (k == 62) {          // Give-away: a light man, a dark one, and an arrow flung from it
+            float d = abs(length(p - vec2(5.0, 19.0)) - 3.2);
+            float f = length(p - vec2(12.8, 13.2)) - 3.4;
+            vec2 a = vec2(4.6, 14.2);
+            for (int i = 1; i <= 10; i++) {
+                float t = float(i) / 10.0;
+                float r = 1.0 - t;
+                vec2 b = r * r * r * vec2(4.6, 14.2) + 3.0 * r * r * t * vec2(4.8, 7.6) + 3.0 * r * t * t * vec2(10.0, 4.2)
+                         + t * t * t * vec2(19.0, 5.0);
+                d = min(d, seg(p, a, b));
+                a = b;
+            }
+            d = min(d, min(seg(p, vec2(16.0, 2.4), vec2(19.2, 5.0)), seg(p, vec2(19.2, 5.0), vec2(16.6, 8.1))));
+            return min(d, f + 1.2);
+        }
         return 1e9;
     }
     // A player's badge's animal (badges/badges.goose): its signed distance at f, in a

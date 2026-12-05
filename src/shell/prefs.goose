@@ -166,6 +166,16 @@ struct Settings {
     seen:            u64[puzzles::SEEN_WORDS][rules::VARIANT_COUNT] = [[0; puzzles::SEEN_WORDS]; rules::VARIANT_COUNT],
     today:           Today[rules::VARIANT_COUNT]                    = [Today {}; rules::VARIANT_COUNT],
     daily_count:     i64                                            = puzzles::DAILY_DEFAULT,
+    // The mini-games' best (`mini.chase.russian = 3 2`, white's or the men's, then black's or
+    // the king's), by game (game::MINI_RACE..), draughts (DRAUGHTS' order), and side: the
+    // highest level beaten, 1 to 3, or King's chase's most men of four, and 0 for none won
+    // yet, -1 for none played. Kept only against the computer.
+    mini_best: i64[2][3][game::MINIS] = [[[-1, -1]; 3]; game::MINIS],
+    // The mini-game chosen on its list, and the side and Fewer men's rows its setup keeps
+    // (home::choose_mini). Not in the file.
+    mini:      i64 = 0,
+    mini_side: i64 = 0,
+    mini_rows: i64 = 1,
     // Whether settings' language list is open (settings::head). Not in the file.
     languages_open: bool = false,
     // A change of the volume to be heard: the shell plays a move at the new level. Not in
@@ -175,6 +185,12 @@ struct Settings {
     // to put its text on the clipboard (Frame.copy_about). Not in the file.
     about_open: bool = false,
     copy_about: bool = false,
+}
+
+// Where draughts `variant` is in DRAUGHTS, International's place for one not there.
+fn draughts_index(variant: i64) -> i64 {
+    for d, i in DRAUGHTS { if d == variant { return i; } }
+    return 0;
 }
 
 // How the flat board draws kings: auto is a crown there.
@@ -285,6 +301,7 @@ fn parse(text: const u8[:]) -> Settings {
         }
         if key == "daily_count" && number { s.daily_count = nearest_count(n); }
         if has_of && rated_known { parse_daily(s, kind, puzzles::set_of(rated_v), value); }
+        parse_mini(s, key, value);
         var set = -1;
         if key == "stars" { set = rules::INTERNATIONAL; }
         let dot, rest, has_dot = split_once(key, '.');
@@ -315,6 +332,29 @@ fn parse(text: const u8[:]) -> Settings {
         }
     }
     return s;
+}
+
+// A mini-game's best, `mini.<game>.<draughts> = <white's> <black's>`, into s; any other
+// key is left alone.
+fn parse_mini(s: Settings&, key: const u8[:], value: const u8[:]) {
+    let head, rest, has = split_once(key, '.');
+    guard has && head == "mini" else { return; }
+    let id, name, named = split_once(rest, '.');
+    let v, known = rules::variant_named(name);
+    guard named && known else { return; }
+    var mini = -1;
+    for m, i in game::MINI { if m.id == id { mini = i; } }
+    var d = -1;
+    for x, i in DRAUGHTS { if x == v { d = i; } }
+    guard mini >= 0 && d >= 0 else { return; }
+    let most = if mini == game::MINI_CHASE { rules::CHASE_MEN } else { 3 };
+    var side = 0;
+    for one in split(value, ' ') {
+        let n, ok = parse_int(one);
+        guard ok && side < 2 else { continue; }
+        s.mini_best[mini][d][side] = clamp(n, -1, most);
+        side++;
+    }
 }
 
 // The daily puzzles' keys of one set (Settings.puzzle_rating..): `kind` the key's part
@@ -438,6 +478,13 @@ fn write(s: Settings, out: u8[>..]&) {
     for v in rules::VARIANT_COUNT {
         guard s.learned[v] > 0 else { continue; }
         format(out, "\nlearned.", rules::VARIANT_NAMES[v], " = ", s.learned[v]);
+    }
+    for m, mini in game::MINI {
+        for v, d in DRAUGHTS {
+            let best = s.mini_best[mini][d];
+            guard best[0] >= 0 || best[1] >= 0 else { continue; }
+            format(out, "\nmini.", m.id, ".", rules::VARIANT_NAMES[v], " = ", best[0], " ", best[1]);
+        }
     }
     write_daily(s, out);
     for set, v in s.stars {
