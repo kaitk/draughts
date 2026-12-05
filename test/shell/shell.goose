@@ -138,13 +138,13 @@ fn main() {
     show(sh, g, "home");
     var plain = 0;
     for q in g.quads { if q.look.x == gui::TEXT { plain++; } }
-    switch(sh, g, drive::tile(g, 2), 2.5);                // puzzles
+    switch(sh, g, drive::tile(g, 3), 2.5);                // puzzles
     show(sh, g, "puzzles");
     switch(sh, g, drive::tile(g, 0), 3.0);                // back
     show(sh, g, "back from the puzzles");
     // Settings, and an idle frame long after the tap: the new screen's first frame is
     // drawn, the next one isn't.
-    let at = drive::tile(g, 5);
+    let at = drive::tile(g, 6);
     drive::frame(sh, g, at, true, true, false, 3.5);
     drive::frame(sh, g, at, false, false, true, 3.52);
     gui::begin(g, gui::Input { at: off, .. }, 1.0, 4.0);

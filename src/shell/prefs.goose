@@ -171,6 +171,9 @@ struct Settings {
     // highest level beaten, 1 to 3, or King's chase's most men of four, and 0 for none won
     // yet, -1 for none played. Kept only against the computer.
     mini_best: i64[2][3][game::MINIS] = [[[-1, -1]; 3]; game::MINIS],
+    // First steps' levels done in each set (`first_steps.walk = 3`), by
+    // first_steps::WALK..; the same in every draughts, whose board is 8 × 8 in all.
+    first_steps: i64[first_steps::SETS] = [0; first_steps::SETS],
     // The mini-game chosen on its list, and the side and Fewer men's rows its setup keeps
     // (home::choose_mini). Not in the file.
     mini:      i64 = 0,
@@ -302,6 +305,10 @@ fn parse(text: const u8[:]) -> Settings {
         if key == "daily_count" && number { s.daily_count = nearest_count(n); }
         if has_of && rated_known { parse_daily(s, kind, puzzles::set_of(rated_v), value); }
         parse_mini(s, key, value);
+        let head, set_id, has_set = split_once(key, '.');
+        if has_set && head == "first_steps" && number {
+            for id, i in first_steps::IDS { if set_id == id { s.first_steps[i] = clamp(n, 0, first_steps::LEVELS); } }
+        }
         var set = -1;
         if key == "stars" { set = rules::INTERNATIONAL; }
         let dot, rest, has_dot = split_once(key, '.');
@@ -485,6 +492,9 @@ fn write(s: Settings, out: u8[>..]&) {
             guard best[0] >= 0 || best[1] >= 0 else { continue; }
             format(out, "\nmini.", m.id, ".", rules::VARIANT_NAMES[v], " = ", best[0], " ", best[1]);
         }
+    }
+    for id, i in first_steps::IDS {
+        if s.first_steps[i] > 0 { format(out, "\nfirst_steps.", id, " = ", s.first_steps[i]); }
     }
     write_daily(s, out);
     for set, v in s.stars {

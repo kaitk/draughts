@@ -43,7 +43,7 @@ let BOARD_FRAG = """
     layout(location = 0) out vec4 result;
     layout(set = 3, binding = 1) uniform BoardUniforms {
         vec4 screen; vec4 rect; vec4 inner; vec4 scene; vec4 wrong;
-        uvec4 last; uvec4 target; uvec4 via; uvec4 next; uvec4 shade;
+        uvec4 last; uvec4 target; uvec4 via; uvec4 next; uvec4 shade; uvec4 star; uvec4 rock;
     };
     layout(set = 2, binding = 0) uniform sampler2D photo;       // blurred
     layout(set = 2, binding = 1) uniform sampler2D sharp_photo;
@@ -58,6 +58,21 @@ let BOARD_FRAG = """
         f = f * f * (3.0 - 2.0 * f);
         return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
                    mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+    }
+    // A five-pointed star's distance at p (y up), its points r out and its inner corners
+    // f of the way to them.
+    float star_shape(vec2 p, float r, float f) {
+        vec2 k1 = vec2(0.809016994, -0.587785252);
+        vec2 k2 = vec2(-k1.x, k1.y);
+        p.x = abs(p.x);
+        p -= 2.0 * max(dot(k1, p), 0.0) * k1;
+        p -= 2.0 * max(dot(k2, p), 0.0) * k2;
+        p.x = abs(p.x);
+        p.y -= r;
+        vec2 ba = f * vec2(-k1.y, k1.x) - vec2(0.0, 1.0);
+        float h = clamp(dot(p, ba) / dot(ba, ba), 0.0, r);
+        float d = length(p - ba * h);
+        return p.y * ba.x - p.x * ba.y > 0.0 ? d : -d;
     }
     // A ring of radius r and half width w around a point d pixels away, with a glow
     // that falls off over g pixels.
@@ -144,6 +159,25 @@ let BOARD_FRAG = """
             if (has(shade, sq)) {
                 vec2 e2 = min(fq, 1.0 - fq);
                 s = mix(s, vec3(0.3, 0.03, 0.02), 0.3 + 0.32 * (1.0 - smoothstep(0.0, 0.25, min(e2.x, e2.y))));
+            }
+            // First steps' rock: a grey stone, lit from the top left, an uneven round over
+            // its shadow; and its star, in the glow, with a soft halo.
+            if (has(rock, sq)) {
+                vec2 rp = (fq - vec2(0.5, 0.47)) * inner.w;
+                float ang = atan(rp.y, rp.x);
+                float rr = 0.36 * inner.w * (1.0 + 0.06 * sin(3.0 * ang + 1.3) + 0.04 * sin(5.0 * ang + 0.4));
+                float sh = length((fq - vec2(0.5, 0.53)) * inner.w) - rr;
+                s *= 1.0 - 0.5 * (1.0 - smoothstep(-0.04 * inner.w, 0.1 * inner.w, sh));
+                float t = clamp(length(fq - vec2(0.36, 0.3)) / 0.5, 0.0, 1.0);
+                vec3 rc = mix(vec3(0.725, 0.702, 0.659), vec3(0.49, 0.467, 0.427), smoothstep(0.0, 0.55, t));
+                rc = mix(rc, vec3(0.31, 0.29, 0.263), smoothstep(0.55, 1.0, t));
+                rc *= 0.9 + 0.2 * noise(fq * 9.0 + 3.0 * h);
+                s = mix(s, rc, clamp(0.5 - (length(rp) - rr), 0.0, 1.0));
+            }
+            if (has(star, sq)) {
+                float sd = star_shape(vec2(fq.x - 0.5, 0.52 - fq.y) * inner.w, 0.3 * inner.w, 0.45);
+                s += glow.rgb * 0.35 * exp(-max(sd, 0.0) / (1.6 * u));
+                s = mix(s, glow.rgb, clamp(0.5 - sd, 0.0, 1.0));
             }
             // A legal target: a glowing dot; a capture's stop: a ring.
             float r = length(fq - 0.5) * inner.w;

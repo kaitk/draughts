@@ -400,7 +400,8 @@ fn pick(v: View, b: board::Board&, l: board::Layout, p: float2) -> float2 {
 // board's under a win. `field` is the marks as shaders::MARKS_FRAG reads them, a float4 a
 // square of the world's grid: x the last move's tint (1), y a target's dot (1) or a
 // stop's ring (2), z the must-capture ring, 1 pulsing or 2 still, w 0 on a wrong move's
-// flashing square, 1 on a lookout's crowning square (shaded), else -1. A drained piece
+// flashing square, 1 on a lookout's crowning square (shaded), 2 on a First steps star, 3
+// on its rock, else -1. A drained piece
 // (the lookout's danger, the crowning ghost king) has a seed below 0, -1 less its seed.
 // `lit` runs beside it, a float4 a square too: x the glow ring tight round the piece
 // standing there, 0 to 1; y the square lit by a win's glow passing, 0 to 1; z how many
@@ -545,6 +546,8 @@ fn build_scene(s: Scene&, b: board::Board&, l: board::Layout, v: View, now: f64,
     mark_world(l, b.marks.via, s.marks.via);
     mark_world(l, b.marks.next, s.marks.next);
     mark_world(l, b.marks.shade, s.marks.shade);
+    mark_world(l, b.marks.star, s.marks.star);
+    mark_world(l, b.marks.rock, s.marks.rock);
     s.flash = b.flash;
     if b.flash.x >= 0.0 { s.flash.x = world_square(l, b.flash.x as i64); }
     s.dim = b.dim;
@@ -558,6 +561,8 @@ fn build_scene(s: Scene&, b: board::Board&, l: board::Layout, v: View, now: f64,
         if s.marks.target[w] & bit != 0 { s.field[i].y = 1.0; }
         if s.marks.via[w] & bit != 0 { s.field[i].y = 2.0; }
         if s.marks.shade[w] & bit != 0 { s.field[i].w = 1.0; }
+        if s.marks.star[w] & bit != 0 { s.field[i].w = 2.0; }
+        if s.marks.rock[w] & bit != 0 { s.field[i].w = 3.0; }
         if s.marks.next[w] & bit != 0 {
             s.lit[i].w = if next_pulses { 2.0 } else { 1.0 };
             if next_pulses { s.pulsing = true; }
@@ -604,7 +609,8 @@ fn changes(was: Scene&, now: Scene&) -> i64 {
     var rest = same_view(was.view, now.view) && same_list(was.state, now.state)
                && same(was.selected, now.selected) && was.dim == now.dim && same_bits(was.marks.last, now.marks.last)
                && same_bits(was.marks.target, now.marks.target) && same_bits(was.marks.via, now.marks.via)
-               && same_bits(was.marks.next, now.marks.next) && same_bits(was.marks.shade, now.marks.shade);
+               && same_bits(was.marks.next, now.marks.next) && same_bits(was.marks.shade, now.marks.shade)
+               && same_bits(was.marks.star, now.marks.star) && same_bits(was.marks.rock, now.marks.rock);
     for i in 100 {
         if rest && (!same(was.squares[2 * i], now.squares[2 * i]) || !same(was.squares[2 * i + 1], now.squares[2 * i + 1])
                     || !same(was.field[i], now.field[i]) || !same(was.lit[i], now.lit[i])) {

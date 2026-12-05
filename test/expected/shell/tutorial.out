@@ -32,7 +32,8 @@ russian: 11 steps
   9 Kings jump on too: W:WKa1:Bc3,f4, a1xe5xg3 a1xe5xh2 (must take)
   10 Crowned on the way: W:Wb6:Bf6,c7, b6xd8xg5K b6xd8xh4K (must take)
   11 Win: W:Wc1,e3:Bf4, e3xg5 (must take)
-home's how to play row: true
+home's Learn row lit: true
+learn: screen 9 (9)
 how to play: screen 7 (7), step 1 playing, played 0, learned 0, next lit false
 next before the move takes a tap: false
   the first move: step 1 playing, played 1, learned 0, next lit false
@@ -47,14 +48,15 @@ next before the move takes a tap: false
   played: step 8 played, played 1, learned 8, next lit true, changed true
   played: step 9 played, played 1, learned 9, next lit true, changed true
   played: step 10 played, played 1, learned 10, next lit true, changed true
-the end: step 10 end, played 1, learned 10, next lit false, the card's ways 8
-home's how to play row, done: false
-puzzles: screen 4 (puzzle 4), theme 0 (learn 0)
+the end: step 10 end, played 1, learned 10, next lit false, the card's ways 9
+home's Learn row lit, done: false
+rules in action: screen 4 (puzzle 4), theme 0 (learn 0)
+its back: screen 9 (learn 9), theme -1
 from the library: screen 7, step 1
 back: screen 3 (the library 3)
 four played: opens at step 5
 back a step: step 4 playing, played 0, learned 4, next lit false
 back on the first step dimmed, taking no tap: true
-a game kept: continue true, rows 0 1 2 3 4, how to play declared true
-a game won: how to play false
-Russian's Learn 6 of 12 solved: how to play false
+a game kept: continue true, rows 0 2 1 3 4, learn declared true
+a game won: learn lit false
+Russian's Learn 6 of 12 solved: learn lit false

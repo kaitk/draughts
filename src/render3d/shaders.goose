@@ -2967,6 +2967,21 @@ let MARKS_FRAG = """
     }
     // Paints col at coverage a over acc, premultiplied.
     void over(inout vec4 acc, vec3 col, float a) { acc = vec4(col * a, a) + acc * (1.0 - a); }
+    // A five-pointed star's distance at p (y up), its points r out and its inner corners
+    // f of the way to them, as the flat board's (src/gfx/draw_gpu.goose).
+    float star_shape(vec2 p, float r, float f) {
+        vec2 k1 = vec2(0.809016994, -0.587785252);
+        vec2 k2 = vec2(-k1.x, k1.y);
+        p.x = abs(p.x);
+        p -= 2.0 * max(dot(k1, p), 0.0) * k1;
+        p -= 2.0 * max(dot(k2, p), 0.0) * k2;
+        p.x = abs(p.x);
+        p.y -= r;
+        vec2 ba = f * vec2(-k1.y, k1.x) - vec2(0.0, 1.0);
+        float h = clamp(dot(p, ba) / dot(ba, ba), 0.0, r);
+        float d = length(p - ba * h);
+        return p.y * ba.x - p.x * ba.y > 0.0 ? d : -d;
+    }
     // How many pieces a piece takes (lit.z), as the flat board's pips: one per piece, light
     // with a red rim, 22 degrees apart round the piece at 0.6 of a square, on the must-
     // capture ring, centred on the side toward the eye, which the piece doesn't hide (its
@@ -3034,6 +3049,25 @@ let MARKS_FRAG = """
             if (m.w > 0.5) {
                 vec2 e2 = min(fract(g), 1.0 - fract(g));
                 over(shade, vec3(0.3, 0.03, 0.02), 0.3 + 0.32 * (1.0 - smoothstep(0.0, 0.25, min(e2.x, e2.y))));
+            }
+            // First steps' star (w 2), in the glow, and its rock (w 3), a grey stone lit from
+            // the far left over its shadow, as the flat board draws them.
+            if (m.w > 1.5 && m.w < 2.5) {
+                vec2 f = fract(g) - 0.5;
+                float sd = star_shape(vec2(f.x, -0.02 - f.y), 0.3, 0.45);
+                c += glow.rgb * 0.3 * exp(-max(sd, 0.0) / 0.05);
+                over(shade, glow.rgb, 1.0 - smoothstep(-w, w, sd));
+            }
+            if (m.w > 2.5) {
+                vec2 rp = fract(g) - vec2(0.5, 0.47);
+                float ang = atan(rp.y, rp.x);
+                float rr = 0.36 * (1.0 + 0.06 * sin(3.0 * ang + 1.3) + 0.04 * sin(5.0 * ang + 0.4));
+                float under = length(fract(g) - vec2(0.5, 0.53)) - rr;
+                over(shade, vec3(0.0), 0.5 * (1.0 - smoothstep(-0.04, 0.1, under)));
+                float t = clamp(length(fract(g) - vec2(0.36, 0.3)) / 0.5, 0.0, 1.0);
+                vec3 rc = mix(vec3(0.725, 0.702, 0.659), vec3(0.49, 0.467, 0.427), smoothstep(0.0, 0.55, t));
+                rc = mix(rc, vec3(0.31, 0.29, 0.263), smoothstep(0.55, 1.0, t));
+                over(shade, rc, 1.0 - smoothstep(-w, w, length(rp) - rr));
             }
             if (m.y > 0.5 && m.y < 1.5) c += glow.rgb * dot_at(r, w);
             if (m.y > 1.5) c += glow.rgb * 0.9 * thin_ring(r - 0.18, w);

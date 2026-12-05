@@ -2,10 +2,10 @@
 // draughts' steps with their positions and every legal move in them, so a step can only
 // be played as it teaches; then the whole tutorial played through the shell by taps, the
 // first step's answer between the child's two moves, next lit only once a step is played,
-// the steps kept in the player's settings, the end's card, and its puzzles opening the
-// Learn theme's first puzzle in the draughts learned. Then home's How to play row: shown
-// for a player asked and not yet done, gone once done; under Continue while a game is
-// kept; and gone for good once a game against the computer is won or half of Learn,
+// the steps kept in the player's settings, the end's card, and its Rules in action opening
+// the Learn theme's first puzzle in the draughts learned, whose back goes to Learn. Then
+// home's Learn row: lit for a player asked and not yet done, plain once done; shown with a
+// game kept; and plain for good once a game against the computer is won or half of Learn,
 // which opens the other themes, is solved in any draughts.
 import std;
 import vec;
@@ -102,8 +102,11 @@ fn main() {
     sh.unset = true;
     sh.prefs.first_start_done = true;
     drive::idle(sh, g, tick());
-    print("home's how to play row: ", shell::resume(sh).learn);
+    print("home's Learn row lit: ", shell::resume(sh).learn);
     press(sh, g, home::ROW_IDS + home::LEARN_ROW);
+    settle(sh, g, 0.5);
+    print("learn: screen ", sh.screen, " (", shell::LEARN, ")");
+    press(sh, g, learning::HOW_ID);
     settle(sh, g, 0.5);
     print("how to play: screen ", sh.screen, " (", shell::TUTORIAL, "), ", state(sh));
     // Next takes no tap before the step is played.
@@ -127,15 +130,18 @@ fn main() {
         settle(sh, g, 0.3);
     }
     print("the end: ", state(sh), ", the card's ways ", drive::tiles(g));
-    print("home's how to play row, done: ", shell::resume(sh).learn);
-    press(sh, g, tutorial::CARD_PUZZLES);
+    print("home's Learn row lit, done: ", shell::resume(sh).learn);
+    press(sh, g, tutorial::CARD_RULES);
     settle(sh, g, 0.5);
-    print("puzzles: screen ", sh.screen, " (puzzle ", shell::PUZZLE, "), theme ", sh.theme, " (learn ", puzzles::LEARN, ")");
+    print("rules in action: screen ", sh.screen, " (puzzle ", shell::PUZZLE, "), theme ", sh.theme, " (learn ", puzzles::LEARN, ")");
+    shell::back(sh, tick());
+    settle(sh, g, 0.5);
+    print("its back: screen ", sh.screen, " (learn ", shell::LEARN, "), theme ", sh.theme);
 
     // Back from it goes where it came from; settings and back return to it.
     var lib = shell::new(rules::INTERNATIONAL);
     drive::idle(lib, g, tick());
-    shell::learn(lib, shell::PICKER, tick());
+    shell::open_how_to_play(lib, shell::PICKER, tick());
     settle(lib, g, 0.3);
     print("from the library: screen ", lib.screen, ", step ", lib.lesson.step + 1);
     shell::back(lib, tick());
@@ -143,7 +149,7 @@ fn main() {
     print("back: screen ", lib.screen, " (the library ", shell::PICKER, ")");
     // A tutorial played partway opens at the next step.
     lib.prefs.learned[rules::INTERNATIONAL] = 4;
-    shell::learn(lib, shell::HOME, tick());
+    shell::open_how_to_play(lib, shell::HOME, tick());
     print("four played: opens at step ", lib.lesson.step + 1);
     // Back a step: the step before, played again from its start; the steps played kept.
     settle(lib, g, 0.3);
@@ -157,8 +163,8 @@ fn main() {
     for s in g.spots { if s.id == tutorial::PREV_ID { dimmed = false; } }
     print("back on the first step dimmed, taking no tap: ", dimmed);
 
-    // A game kept: How to play under Continue, not in its place, so a player who began
-    // a game before learning still finds it.
+    // A game kept: Learn after Continue and New game, so a player who began a game
+    // before learning still finds it.
     var kept = shell::new(rules::INTERNATIONAL);
     kept.prefs.first_start_done = true;
     kept.unset = false;
@@ -168,9 +174,9 @@ fn main() {
     for row in home::ORDER { if home::shows(r, row) { format(rows, " ", row); } }
     var below = false;
     for s in g.spots { if s.id == home::ROW_IDS + home::LEARN_ROW { below = true; } }
-    print("a game kept: continue ", r.on, ", rows", rows[..], ", how to play declared ", below);
+    print("a game kept: continue ", r.on, ", rows", rows[..], ", learn declared ", below);
     kept.prefs.won = true;
-    print("a game won: how to play ", shell::resume(kept).learn);
+    print("a game won: learn lit ", shell::resume(kept).learn);
     kept.prefs.won = false;
     // Half of Russian's Learn solved opens its other themes: past the basics there too.
     let c .= puzzles::course(rules::RUSSIAN);
@@ -183,5 +189,5 @@ fn main() {
             k++;
         }
     }
-    print("Russian's Learn ", k, " of ", n, " solved: how to play ", shell::resume(kept).learn);
+    print("Russian's Learn ", k, " of ", n, " solved: learn lit ", shell::resume(kept).learn);
 }

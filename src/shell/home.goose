@@ -28,7 +28,7 @@ let PUZZLES = gui::ASK_OWN + 3;
 let EXIT = gui::ASK_OWN + 4; // close the app
 let PLAYERS = gui::ASK_OWN + 5; // who's playing
 let RESULTS = gui::ASK_OWN + 6; // the games played (results.goose)
-let LEARN = gui::ASK_OWN + 7; // how to play
+let LEARN = gui::ASK_OWN + 7; // Learn's page
 let REPLAY = gui::ASK_OWN + 8; // the last game's replay
 let MINI_GAMES = gui::ASK_OWN + 9; // the mini-games' list (minis.goose)
 let MINI_PICK = gui::ASK_OWN + 10; // the setup in the mini-games' mode: the choice before one (Settings.mini)
@@ -41,12 +41,12 @@ var closable = true;
 // The menu's rows by name, each its own widget id (ROW_IDS + the name), and the order
 // they show in (`ORDER`, `shows`); the games, settings and Quit come after them.
 let CONTINUE_ROW = 0;       // continue, or Replay in its place
-let LEARN_ROW = 1;          // how to play
+let LEARN_ROW = 1;          // Learn, lit while the player is learning
 let NEW_GAME_ROW = 2;
 let PUZZLES_ROW = 3;
 let MINI_GAMES_ROW = 4;
 let ROWS = 5;               // how many names
-let ORDER = [CONTINUE_ROW, LEARN_ROW, NEW_GAME_ROW, PUZZLES_ROW, MINI_GAMES_ROW];
+let ORDER = [CONTINUE_ROW, NEW_GAME_ROW, LEARN_ROW, PUZZLES_ROW, MINI_GAMES_ROW];
 
 // The widget ids, from gui::HOME_IDS, each on from the one before by as many as it takes,
 // so no two meet; test/gui/ids keeps IDS_END inside home's range.
@@ -402,9 +402,9 @@ fn sheet_board(width: f32, stage_h: f32, u: f32, height: f32, clear: f32) -> f32
 // What continue goes back to: whether there is a game to go back to, one played or set
 // up, and whose it is, a strings key for the row's note (CONTINUE_FRIEND..), or -1 for
 // none. With none (a first run, a new player) the row isn't shown. For a player still
-// learning (`learn`, shell::past_basics), How to play shows under it, or first and lit
-// where it isn't shown, its note the draughts it teaches; a player never asked whether
-// they know how to play doesn't see it. Once the last game has ended (`replay`), Replay
+// learning (`learn`, shell::past_basics), Learn is lit, a ring in the glow round it, and
+// its note is How to play's steps played (`learned` of `steps`); a player never asked
+// whether they know how to play isn't learning. Once the last game has ended (`replay`), Replay
 // shows in continue's place, opening
 // that game's replay, outlined over New game, lit: its note how the game ended
 // (`ended_note`, LAST_WON.., or WON_WHITE.. for a friend's game won), its {} filled with
@@ -413,6 +413,8 @@ struct Resume {
     on:             bool = true,
     note:           i64  = -1,
     learn:          bool = false,
+    learned:        i64  = 0,
+    steps:          i64  = 10,
     replay:         bool = false,
     ended_note:     i64  = -1,
     ended_opponent: i64  = -1,
@@ -420,8 +422,7 @@ struct Resume {
 
 // Whether the menu's row named `row` (CONTINUE_ROW..) shows where ORDER has it.
 fn shows(resume: Resume, row: i64) -> bool {
-    if row == CONTINUE_ROW { return resume.on || resume.replay; }
-    return row != LEARN_ROW || resume.learn;
+    return row != CONTINUE_ROW || resume.on || resume.replay;
 }
 
 // How many of the menu's named rows show.
@@ -577,7 +578,7 @@ fn menu(ui_pieces: board::Overlay&, g: gui::Gui&, c: float4, gear: bool, below: 
     // Each named row's ask, icon and label, by its name.
     let ways = [CONTINUE, LEARN, NEW_GAME, PUZZLES, MINI_GAMES];
     let icons = [gui::NEXT, gui::HOW, gui::NEW_GAME, gui::PUZZLE, gui::GAMES];
-    let keys = [strings::HOME_CONTINUE, strings::HOW_TITLE, strings::HOME_NEW_GAME, strings::HOME_PUZZLES, strings::HOME_MINIGAMES];
+    let keys = [strings::HOME_CONTINUE, strings::LEARN_TITLE, strings::HOME_NEW_GAME, strings::HOME_PUZZLES, strings::HOME_MINIGAMES];
     let set = puzzles::loaded;
     let daily = picker::today_open(s);
     var k = 0;                  // the rows shown so far
@@ -600,10 +601,17 @@ fn menu(ui_pieces: board::Overlay&, g: gui::Gui&, c: float4, gear: bool, below: 
         // New game notes the opponent its setup keeps, the computer's icon and level or a
         // friend's; it is outlined where it isn't lit.
         let opponent = if s.friend { strings::LEVEL_FRIEND } else { LEVEL_NOTES[s.level] };
+        var steps: u8[..64] = [];
+        if row == LEARN_ROW && resume.learn { strings::fill_in(steps, strings::HOW_STEP_COUNT, [resume.learned, resume.steps]); }
         let note = if row == CONTINUE_ROW && resume.note >= 0 { strings::get(resume.note) }
-                   else if row == LEARN_ROW { strings::get(draughts_key(s.variant)) }
+                   else if row == LEARN_ROW { steps[..] }
                    else if row == NEW_GAME_ROW { strings::get(opponent) } else if row == PUZZLES_ROW && all > 0 { stars[..] } else { "" };
         let mark = if row != NEW_GAME_ROW { gui::NO_ICON } else if s.friend { gui::FRIEND } else { gui::COMPUTER };
+        // Learn while the player is learning: a faint glow and a ring in it round the row.
+        if row == LEARN_ROW && resume.learn && !lit {
+            gui::glow_fill(g, r, 0.12, 20.0 * u);
+            gui::add(g, gui::Quad { rect: r, look: float4 { gui::RING, 20.0 * u, 1.0, 2.0 }, extra: float4 { u, 0.0, 0.0, 0.0 } });
+        }
         if gui::row(g, ROW_IDS + row, r, icons[row], strings::get(keys[row]), note, lit, true, row == NEW_GAME_ROW && !lit, mark) {
             pick = ways[row];
         }

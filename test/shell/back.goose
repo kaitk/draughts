@@ -1,8 +1,9 @@
 // Android's back, and Escape on the Mac (shell::back), headless: on each screen it does
 // what the screen's own back control does, the first tile each declares, which is the
 // arrow and "Back" (prototypes/back.html), 88 dp at least, in landscape and in portrait.
-// A setup goes back to home's menu, the game, settings opened from home, and the puzzles
-// to pick from go home, settings opened from the game or a puzzle go back to it, a puzzle
+// A setup goes back to home's menu, the game, settings opened from home, Learn, and the
+// puzzles to pick from go home, How to play and a First steps level opened from Learn go
+// back to it, settings opened from the game or a puzzle go back to it, a puzzle
 // to its theme's page, and a theme's page to the library of themes. Each screen is
 // reached twice by the same taps, left once by back and once by its tile, and the two
 // must end alike: the screen, home's column, and where the
@@ -27,7 +28,8 @@ fn name(sh: shell::Shell&) -> const u8[:] {
     let screen = sh.screen;
     if screen == shell::HOME { "home" } else if screen == shell::GAME { "the game" }
     else if screen == shell::SETTINGS { "settings" } else if screen == shell::RESULTS { "the results" }
-    else if screen == shell::MINIS { "the mini-games" }
+    else if screen == shell::MINIS { "the mini-games" } else if screen == shell::LEARN { "learn" }
+    else if screen == shell::TUTORIAL { "how to play" } else if screen == shell::FIRST_STEPS { "first steps" }
     else if screen == shell::PICKER { if sh.theme >= 0 { "a theme" } else { "the puzzles" } } else { "a puzzle" }
 }
 
@@ -125,13 +127,16 @@ fn screens(o: i64, gear: i64) {
     check("the game", [o]);
     check("settings from home", [gear]);
     check("settings from the game", [o, 1]);
-    check("the puzzles", [2 + o]);
-    check("the mini-games", [3 + o]);
-    check("a mini-game's setup", [3 + o, 4]);
-    check("the results", [4 + o]);
-    check("a theme", [2 + o, drive::LEARN_ROW]);
-    check("a puzzle", [2 + o, drive::LEARN_ROW, 1]);
-    check("settings from a puzzle", [2 + o, drive::LEARN_ROW, 1, 1]);
+    check("learn", [2 + o]);
+    check("how to play from learn", [2 + o, 4]);
+    check("first steps", [2 + o, 6]);
+    check("the puzzles", [3 + o]);
+    check("the mini-games", [4 + o]);
+    check("a mini-game's setup", [4 + o, 4]);
+    check("the results", [5 + o]);
+    check("a theme", [3 + o, drive::LEARN_ROW]);
+    check("a puzzle", [3 + o, drive::LEARN_ROW, 1]);
+    check("settings from a puzzle", [3 + o, drive::LEARN_ROW, 1, 1]);
 }
 
 fn main() {
@@ -149,7 +154,7 @@ fn main() {
     drive::idle(sh, g, 0.6);
     print("home's menu: back ", went, ", unchanged ", state(sh) == before);
 
-    screens(0, 5);
+    screens(0, 6);
     // Portrait, where the game's and a puzzle's back leads the bar above the board.
     drive::size = float2 { 800.0, 1280.0 };
     print("portrait:");

@@ -55,8 +55,9 @@ struct Allowed {
 let ALLOWED = [
     // A small window's (gui::compact) menu rows, the results row with them, are 72 dp,
     // under the floor, accepted for compact only (rendering.md, "Compact").
-    Allowed { under: "the iPad's smallest window", what: "home", wrong: " 5 taps under 88 dp;" },
-    // And with How to play under Continue, a row more.
+    // Learn's row is always there (rendering.md, "Learn"), the same for a player still
+    // learning.
+    Allowed { under: "the iPad's smallest window", what: "home", wrong: " 6 taps under 88 dp;" },
     Allowed { under: "the iPad's smallest window", what: "home, still learning", wrong: " 6 taps under 88 dp;" },
     // Its game bar's three tiles are 72 x 64 dp, the same acceptance.
     Allowed { under: "the iPad's smallest window", what: "the game", wrong: " 3 taps under 88 dp;" },
@@ -302,7 +303,7 @@ fn screens(g: gui::Gui&) {
     at_rest(home, g);
     report("home", g, home, true, false);
     chip(g, home);
-    // Home's fullest menu: a game kept, and How to play under Continue (shell::resume).
+    // Home's fullest menu: a game kept, and Learn lit after New game (shell::resume).
     var learning = showing(shell::HOME, home::NO_SETUP);
     learning.prefs.first_start_done = true;
     learning.unset = false;
@@ -311,9 +312,18 @@ fn screens(g: gui::Gui&) {
     // How to play at its second step, back a step on beside or over next.
     var lesson = showing(shell::HOME, home::NO_SETUP);
     lesson.prefs.learned[lesson.prefs.variant] = 1;
-    shell::learn(lesson, shell::HOME, 0.0);
+    shell::open_how_to_play(lesson, shell::HOME, 0.0);
     at_rest(lesson, g);
     report("how to play", g, lesson, true, false);
+    var learn = showing(shell::LEARN, home::NO_SETUP);
+    at_rest(learn, g);
+    report("learn", g, learn, false, false);
+    // A First steps level with stars and rocks, its set's men listed.
+    var steps = showing(shell::HOME, home::NO_SETUP);
+    shell::open_first_steps(steps, first_steps::WALK, 0.0);
+    first_steps::open(steps.first, first_steps::WALK, 3, steps.prefs.variant);
+    at_rest(steps, g);
+    report("first steps", g, steps, true, false);
     var friend = showing(shell::HOME, home::NEW_GAME);
     friend.prefs.friend = true;
     at_rest(friend, g);

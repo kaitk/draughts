@@ -78,6 +78,9 @@ struct Flags {
     // card (STEP_END). --screen tutorial opens it, --screen ask a new player's question.
     step: i64  = -1,
     ask:  bool = false,
+    // --screen learn: Learn's page; --screen steps --set walk|king|take: First steps' set at
+    // --step's level (from 1), its taps on its board
+    set:  i64  = -1,
     // --history FILE: the games the results screen and a replay read, in place of the
     // playing player's history (a history file's lines, shell/history.goose)
     history: u8[..512],
@@ -252,7 +255,8 @@ fn parse(argv: u8[:][>..]) -> Flags {
             f.screen = if v == "game" { shell::GAME } else if v == "settings" { shell::SETTINGS }
                        else if v == "puzzles" { shell::PICKER } else if v == "results" { shell::RESULTS }
                        else if v == "replay" { shell::REPLAY } else if v == "tutorial" { shell::TUTORIAL }
-                       else if v == "minis" { shell::MINIS }
+                       else if v == "minis" { shell::MINIS } else if v == "learn" { shell::LEARN }
+                       else if v == "steps" { shell::FIRST_STEPS }
                        else { shell::HOME };
             if v == "ask" { f.ask = true; }
             if v == "friend" || v == "computer" || v == "setup" { f.setup = home::NEW_GAME; }
@@ -289,6 +293,7 @@ fn parse(argv: u8[:][>..]) -> Flags {
             let n, ok = parse_int(v);
             if ok && n >= 1 { f.library = n; }
         }
+        if a == "--set" { for id, i in first_steps::IDS { if v == id { f.set = i; } } }
         if a == "--step" {
             let n, ok = parse_int(v);
             if ok && n >= 1 { f.step = n; }

@@ -9,6 +9,12 @@ settings from home (settings, setup -1): back true -> home, setup -1, in a trans
   its first tile (the arrow) -> the same
 settings from the game (settings, setup -1): back true -> the game, setup -1, in a transition false, the board on the screen, the game W:Wc3,e3:Bd6,f6
   its first tile (the arrow) -> the same
+learn (learn, setup -1): back true -> home, setup -1, in a transition false, the board at home's place: ok, the game W:Wc3,e3:Bd6,f6
+  its first tile (the arrow) -> the same
+how to play from learn (how to play, setup -1): back true -> learn, setup -1, in a transition false, the board off the screen, the game W:Wc3,e3:Bd6,f6
+  its first tile (the arrow) -> the same
+first steps (first steps, setup -1): back true -> learn, setup -1, in a transition false, the board off the screen, the game W:Wc3,e3:Bd6,f6
+  its first tile (the arrow) -> the same
 the puzzles (the puzzles, setup -1): back true -> home, setup -1, in a transition false, the board at home's place: ok, the game W:Wc3,e3:Bd6,f6
   its first tile (the arrow) -> the same
 the mini-games (the mini-games, setup -1): back true -> home, setup -1, in a transition false, the board at home's place: ok, the game W:Wc3,e3:Bd6,f6
@@ -33,6 +39,12 @@ the game (the game, setup -1): back true -> home, setup -1, in a transition fals
 settings from home (settings, setup -1): back true -> home, setup -1, in a transition false, the board at home's place: ok, the game W:Wc3,e3:Bd6,f6
   its first tile (the arrow) -> the same
 settings from the game (settings, setup -1): back true -> the game, setup -1, in a transition false, the board on the screen, the game W:Wc3,e3:Bd6,f6
+  its first tile (the arrow) -> the same
+learn (learn, setup -1): back true -> home, setup -1, in a transition false, the board at home's place: ok, the game W:Wc3,e3:Bd6,f6
+  its first tile (the arrow) -> the same
+how to play from learn (how to play, setup -1): back true -> learn, setup -1, in a transition false, the board off the screen, the game W:Wc3,e3:Bd6,f6
+  its first tile (the arrow) -> the same
+first steps (first steps, setup -1): back true -> learn, setup -1, in a transition false, the board off the screen, the game W:Wc3,e3:Bd6,f6
   its first tile (the arrow) -> the same
 the puzzles (the puzzles, setup -1): back true -> home, setup -1, in a transition false, the board at home's place: ok, the game W:Wc3,e3:Bd6,f6
   its first tile (the arrow) -> the same

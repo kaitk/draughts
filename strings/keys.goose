@@ -320,6 +320,32 @@ let KEYS = [
     "mini.new_score",
     "mini.play_king",
     "mini.play_men",
+    "learn.title",
+    "learn.how_line",
+    "learn.rules",
+    "learn.rules_line",
+    "learn.first",
+    "learn.first_line",
+    "steps.walk",
+    "steps.walk_idea",
+    "steps.walk_goal",
+    "steps.walk_line",
+    "steps.walk_well",
+    "steps.king",
+    "steps.king_idea",
+    "steps.king_goal",
+    "steps.king_line",
+    "steps.king_well",
+    "steps.take",
+    "steps.take_idea",
+    "steps.take_goal",
+    "steps.take_line",
+    "steps.take_well",
+    "steps.no_star",
+    "steps.no_take",
+    "steps.play",
+    "how.rules_note",
+    "how.fewer_note",
 ];
 
 let LANGUAGE_NAME = 0;
@@ -741,4 +767,39 @@ let MINI_NEW_SCORE = 313;
 // King's chase's end: the other side next.
 let MINI_PLAY_KING = 314;
 let MINI_PLAY_MEN = 315;
-let COUNT = 316;
+// Learn (learn.goose): home's door, lit while the player is learning, and its page's
+// title; its rows' lines, Rules in action (the puzzles' Learn theme) its second row, and
+// First steps' heading with its line.
+let LEARN_TITLE = 316;
+let LEARN_HOW_LINE = 317;
+let LEARN_RULES = 318;
+let LEARN_RULES_LINE = 319;
+let LEARN_FIRST = 320;
+let LEARN_FIRST_LINE = 321;
+// First steps' sets (first_steps.goose), in the order walk, king walk, take them all,
+// read by offset (STEPS_WALK + 5 * set): the name, its line on Learn, the goal, the line
+// under it in the level, and what a level done says.
+let STEPS_WALK = 322;
+let STEPS_WALK_IDEA = 323;
+let STEPS_WALK_GOAL = 324;
+let STEPS_WALK_LINE = 325;
+let STEPS_WALK_WELL = 326;
+let STEPS_KING = 327;
+let STEPS_KING_IDEA = 328;
+let STEPS_KING_GOAL = 329;
+let STEPS_KING_LINE = 330;
+let STEPS_KING_WELL = 331;
+let STEPS_TAKE = 332;
+let STEPS_TAKE_IDEA = 333;
+let STEPS_TAKE_GOAL = 334;
+let STEPS_TAKE_LINE = 335;
+let STEPS_TAKE_WELL = 336;
+// A move from which the goal can no longer be met, while it slides back.
+let STEPS_NO_STAR = 337;
+let STEPS_NO_TAKE = 338;
+// A set's last level done: the mini-game that teaches the same, "{}" its name.
+let STEPS_PLAY = 339;
+// How to play's end card: the lines under its ways on, Rules in action and Fewer men.
+let HOW_RULES_NOTE = 340;
+let HOW_FEWER_NOTE = 341;
+let COUNT = 342;

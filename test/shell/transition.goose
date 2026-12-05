@@ -78,7 +78,7 @@ fn main() {
     var sh = shell::new(rules::RUSSIAN);
     look(sh, g, 0.0, "home");
     let home_at = sh.out.layout.board;
-    let settings_row = drive::tile(g, 5);
+    let settings_row = drive::tile(g, 6);
     let continue_row = drive::tile(g, 0);
 
     // Settings, tapped at 1.0 and released at 1.02: the transition runs from then.

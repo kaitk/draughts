@@ -469,6 +469,24 @@ let FRAG = """
             d = min(d, min(seg(p, vec2(16.0, 2.4), vec2(19.2, 5.0)), seg(p, vec2(19.2, 5.0), vec2(16.6, 8.1))));
             return min(d, f + 1.2);
         }
+        if (k == 63) {          // Walk: a light man, a dotted way up from it, and a star, filled
+            const vec2 v[10] = vec2[](vec2(18.0, 2.6), vec2(19.5, 5.65), vec2(22.86, 6.14), vec2(20.43, 8.51),
+                                      vec2(21.0, 11.86), vec2(18.0, 10.28), vec2(15.0, 11.86), vec2(15.57, 8.51),
+                                      vec2(13.14, 6.14), vec2(16.5, 5.65));
+            float d = 1e9;
+            float s = 1.0;
+            for (int i = 0, j = 9; i < 10; j = i, i++) {
+                vec2 e = v[j] - v[i];
+                vec2 w = p - v[i];
+                vec2 b = w - e * clamp(dot(w, e) / dot(e, e), 0.0, 1.0);
+                d = min(d, dot(b, b));
+                bvec3 c = bvec3(p.y >= v[i].y, p.y < v[j].y, e.x * w.y > e.y * w.x);
+                if (all(c) || all(not(c))) s = -s;
+            }
+            float dots = 1e9;
+            for (int i = 0; i < 3; i++) dots = min(dots, length(p - mix(vec2(9.4, 14.6), vec2(14.4, 9.6), float(i) * 0.42)));
+            return min(min(s * sqrt(d) + 1.2, abs(length(p - vec2(5.6, 18.4)) - 3.6)), dots + 0.5);
+        }
         return 1e9;
     }
     // A player's badge's animal (badges/badges.goose): its signed distance at f, in a

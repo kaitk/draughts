@@ -1,10 +1,12 @@
 en:
 a foldable, landscape, 2208 x 1768:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 5 tiles, a board, all in place
@@ -30,11 +32,13 @@ a foldable, landscape, 2208 x 1768:
   given up: 7 tiles, a board, all in place
   a friend's draw tile: 6 tiles, a board, all in place
 a foldable, portrait, 1768 x 2208:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: round, mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 5 tiles, a board, all in place
@@ -60,11 +64,13 @@ a foldable, portrait, 1768 x 2208:
   given up: 7 tiles, a board, all in place
   a friend's draw tile: 6 tiles, a board, all in place
 4:3, landscape, 2048 x 1536:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 5 tiles, a board, all in place
@@ -90,11 +96,13 @@ a foldable, portrait, 1768 x 2208:
   given up: 7 tiles, a board, all in place
   a friend's draw tile: 6 tiles, a board, all in place
 4:3, portrait, 1536 x 2048:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: round, mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 5 tiles, a board, all in place
@@ -120,11 +128,13 @@ a foldable, portrait, 1768 x 2208:
   given up: 7 tiles, a board, all in place
   a friend's draw tile: 6 tiles, a board, all in place
 a 20:9 phone, landscape, 2400 x 1080:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 5 tiles, a board, all in place
@@ -150,11 +160,13 @@ a 20:9 phone, landscape, 2400 x 1080:
   given up: 7 tiles, a board, all in place
   a friend's draw tile: 6 tiles, a board, all in place
 a 20:9 phone, portrait, 1080 x 2400:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 5 tiles, a board, all in place
@@ -180,11 +192,13 @@ a 20:9 phone, portrait, 1080 x 2400:
   given up: 7 tiles, a board, all in place
   a friend's draw tile: 6 tiles, a board, all in place
 a 20:9 phone, landscape, 2400 x 1080 at 540 dp:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 6 tiles, a board, all in place
@@ -210,11 +224,13 @@ a 20:9 phone, landscape, 2400 x 1080 at 540 dp:
   given up: 8 tiles, a board, all in place
   a friend's draw tile: 7 tiles, a board, all in place
 a 20:9 phone, portrait, 1080 x 2400 at 540 dp:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 5 tiles, a board, all in place
@@ -240,11 +256,13 @@ a 20:9 phone, portrait, 1080 x 2400 at 540 dp:
   given up: 7 tiles, a board, all in place
   a friend's draw tile: 6 tiles, a board, all in place
 a 20:9 phone, landscape, 2400 x 1080 at 480 dp:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 6 tiles, a board, all in place
@@ -270,11 +288,13 @@ a 20:9 phone, landscape, 2400 x 1080 at 480 dp:
   given up: 8 tiles, a board, all in place
   a friend's draw tile: 7 tiles, a board, all in place
 a 20:9 phone, portrait, 1080 x 2400 at 480 dp:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 5 tiles, a board, all in place
@@ -300,11 +320,13 @@ a 20:9 phone, portrait, 1080 x 2400 at 480 dp:
   given up: 7 tiles, a board, all in place
   a friend's draw tile: 6 tiles, a board, all in place
 a 9:16 phone, landscape, 1920 x 1080 at 480 dp:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: round, mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 6 tiles, a board, all in place
@@ -330,11 +352,13 @@ a 9:16 phone, landscape, 1920 x 1080 at 480 dp:
   given up: 8 tiles, a board, all in place
   a friend's draw tile: 7 tiles, a board, all in place
 a 9:16 phone, portrait, 1080 x 1920 at 480 dp:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
-  home's chip, named: mirroring the X on the board's side, off the column and the board
+  home's chip, named: round, mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, no board, all in place
   the computer's setup: 15 tiles, no board, all in place
   the game: 5 tiles, a board, all in place
@@ -361,11 +385,13 @@ a 9:16 phone, portrait, 1080 x 1920 at 480 dp:
   a friend's draw tile: 6 tiles, a board, all in place
 et:
 a foldable, landscape, 2208 x 1768:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 5 tiles, a board, all in place
@@ -391,11 +417,13 @@ a foldable, landscape, 2208 x 1768:
   given up: 7 tiles, a board, all in place
   a friend's draw tile: 6 tiles, a board, all in place
 a foldable, portrait, 1768 x 2208:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: round, mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 5 tiles, a board, all in place
@@ -421,11 +449,13 @@ a foldable, portrait, 1768 x 2208:
   given up: 7 tiles, a board, all in place
   a friend's draw tile: 6 tiles, a board, all in place
 4:3, landscape, 2048 x 1536:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 5 tiles, a board, all in place
@@ -451,11 +481,13 @@ a foldable, portrait, 1768 x 2208:
   given up: 7 tiles, a board, all in place
   a friend's draw tile: 6 tiles, a board, all in place
 4:3, portrait, 1536 x 2048:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: round, mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 5 tiles, a board, all in place
@@ -481,11 +513,13 @@ a foldable, portrait, 1768 x 2208:
   given up: 7 tiles, a board, all in place
   a friend's draw tile: 6 tiles, a board, all in place
 a 20:9 phone, landscape, 2400 x 1080:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 5 tiles, a board, all in place
@@ -511,11 +545,13 @@ a 20:9 phone, landscape, 2400 x 1080:
   given up: 7 tiles, a board, all in place
   a friend's draw tile: 6 tiles, a board, all in place
 a 20:9 phone, portrait, 1080 x 2400:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 5 tiles, a board, all in place
@@ -541,11 +577,13 @@ a 20:9 phone, portrait, 1080 x 2400:
   given up: 7 tiles, a board, all in place
   a friend's draw tile: 6 tiles, a board, all in place
 a 20:9 phone, landscape, 2400 x 1080 at 540 dp:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 6 tiles, a board, all in place
@@ -571,11 +609,13 @@ a 20:9 phone, landscape, 2400 x 1080 at 540 dp:
   given up: 8 tiles, a board, all in place
   a friend's draw tile: 7 tiles, a board, all in place
 a 20:9 phone, portrait, 1080 x 2400 at 540 dp:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 5 tiles, a board, all in place
@@ -601,11 +641,13 @@ a 20:9 phone, portrait, 1080 x 2400 at 540 dp:
   given up: 7 tiles, a board, all in place
   a friend's draw tile: 6 tiles, a board, all in place
 a 20:9 phone, landscape, 2400 x 1080 at 480 dp:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 6 tiles, a board, all in place
@@ -631,11 +673,13 @@ a 20:9 phone, landscape, 2400 x 1080 at 480 dp:
   given up: 8 tiles, a board, all in place
   a friend's draw tile: 7 tiles, a board, all in place
 a 20:9 phone, portrait, 1080 x 2400 at 480 dp:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 5 tiles, a board, all in place
@@ -661,11 +705,13 @@ a 20:9 phone, portrait, 1080 x 2400 at 480 dp:
   given up: 7 tiles, a board, all in place
   a friend's draw tile: 6 tiles, a board, all in place
 a 9:16 phone, landscape, 1920 x 1080 at 480 dp:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: round, mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 6 tiles, a board, all in place
@@ -691,11 +737,13 @@ a 9:16 phone, landscape, 1920 x 1080 at 480 dp:
   given up: 8 tiles, a board, all in place
   a friend's draw tile: 7 tiles, a board, all in place
 a 9:16 phone, portrait, 1080 x 1920 at 480 dp:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
-  home's chip, named: mirroring the X on the board's side, off the column and the board
+  home's chip, named: round, mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, no board, all in place
   the computer's setup: 15 tiles, no board, all in place
   the game: 5 tiles, a board, all in place
@@ -722,11 +770,13 @@ a 9:16 phone, portrait, 1080 x 1920 at 480 dp:
   a friend's draw tile: 6 tiles, a board, all in place
 en, with insets:
 a 20:9 phone, landscape, 2400 x 1080 at 540 dp, insets 118, 0, 0, 84 px:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 6 tiles, a board, all in place
@@ -752,11 +802,13 @@ a 20:9 phone, landscape, 2400 x 1080 at 540 dp, insets 118, 0, 0, 84 px:
   given up: 8 tiles, a board, all in place
   a friend's draw tile: 7 tiles, a board, all in place
 a 20:9 phone, landscape, 2400 x 1080 at 540 dp, insets 0, 0, 118, 84 px:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 6 tiles, a board, all in place
@@ -782,11 +834,13 @@ a 20:9 phone, landscape, 2400 x 1080 at 540 dp, insets 0, 0, 118, 84 px:
   given up: 8 tiles, a board, all in place
   a friend's draw tile: 7 tiles, a board, all in place
 a 20:9 phone, portrait, 1080 x 2400 at 540 dp, insets 0, 118, 0, 84 px:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 5 tiles, a board, all in place
@@ -812,11 +866,13 @@ a 20:9 phone, portrait, 1080 x 2400 at 540 dp, insets 0, 118, 0, 84 px:
   given up: 7 tiles, a board, all in place
   a friend's draw tile: 6 tiles, a board, all in place
 a 20:9 phone, landscape, 2400 x 1080 at 480 dp, insets 118, 0, 0, 84 px:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 6 tiles, a board, all in place
@@ -842,11 +898,13 @@ a 20:9 phone, landscape, 2400 x 1080 at 480 dp, insets 118, 0, 0, 84 px:
   given up: 8 tiles, a board, all in place
   a friend's draw tile: 7 tiles, a board, all in place
 a 20:9 phone, landscape, 2400 x 1080 at 480 dp, insets 0, 0, 118, 84 px:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 6 tiles, a board, all in place
@@ -872,11 +930,13 @@ a 20:9 phone, landscape, 2400 x 1080 at 480 dp, insets 0, 0, 118, 84 px:
   given up: 8 tiles, a board, all in place
   a friend's draw tile: 7 tiles, a board, all in place
 a 20:9 phone, portrait, 1080 x 2400 at 480 dp, insets 0, 118, 0, 84 px:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 5 tiles, a board, all in place
@@ -902,11 +962,13 @@ a 20:9 phone, portrait, 1080 x 2400 at 480 dp, insets 0, 118, 0, 84 px:
   given up: 7 tiles, a board, all in place
   a friend's draw tile: 6 tiles, a board, all in place
 a 9:16 phone, landscape, 1920 x 1080 at 480 dp, insets 118, 0, 0, 84 px:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: round, mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 6 tiles, a board, all in place
@@ -932,11 +994,13 @@ a 9:16 phone, landscape, 1920 x 1080 at 480 dp, insets 118, 0, 0, 84 px:
   given up: 8 tiles, a board, all in place
   a friend's draw tile: 7 tiles, a board, all in place
 a 9:16 phone, landscape, 1920 x 1080 at 480 dp, insets 0, 0, 118, 84 px:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: round, mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 6 tiles, a board, all in place
@@ -962,11 +1026,13 @@ a 9:16 phone, landscape, 1920 x 1080 at 480 dp, insets 0, 0, 118, 84 px:
   given up: 8 tiles, a board, all in place
   a friend's draw tile: 7 tiles, a board, all in place
 a 9:16 phone, portrait, 1080 x 1920 at 480 dp, insets 0, 118, 0, 84 px:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, no board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
-  home's chip, named: round, mirroring the X on the board's side, off the column and the board
+  home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, no board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, no board, all in place
   the computer's setup: 15 tiles, no board, all in place
   the game: 5 tiles, a board, all in place
@@ -993,11 +1059,13 @@ a 9:16 phone, portrait, 1080 x 1920 at 480 dp, insets 0, 118, 0, 84 px:
   a friend's draw tile: 6 tiles, a board, all in place
 et, with insets:
 a 20:9 phone, landscape, 2400 x 1080 at 540 dp, insets 118, 0, 0, 84 px:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 6 tiles, a board, all in place
@@ -1023,11 +1091,13 @@ a 20:9 phone, landscape, 2400 x 1080 at 540 dp, insets 118, 0, 0, 84 px:
   given up: 8 tiles, a board, all in place
   a friend's draw tile: 7 tiles, a board, all in place
 a 20:9 phone, landscape, 2400 x 1080 at 540 dp, insets 0, 0, 118, 84 px:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 6 tiles, a board, all in place
@@ -1053,11 +1123,13 @@ a 20:9 phone, landscape, 2400 x 1080 at 540 dp, insets 0, 0, 118, 84 px:
   given up: 8 tiles, a board, all in place
   a friend's draw tile: 7 tiles, a board, all in place
 a 20:9 phone, portrait, 1080 x 2400 at 540 dp, insets 0, 118, 0, 84 px:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 5 tiles, a board, all in place
@@ -1083,11 +1155,13 @@ a 20:9 phone, portrait, 1080 x 2400 at 540 dp, insets 0, 118, 0, 84 px:
   given up: 7 tiles, a board, all in place
   a friend's draw tile: 6 tiles, a board, all in place
 a 20:9 phone, landscape, 2400 x 1080 at 480 dp, insets 118, 0, 0, 84 px:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 6 tiles, a board, all in place
@@ -1113,11 +1187,13 @@ a 20:9 phone, landscape, 2400 x 1080 at 480 dp, insets 118, 0, 0, 84 px:
   given up: 8 tiles, a board, all in place
   a friend's draw tile: 7 tiles, a board, all in place
 a 20:9 phone, landscape, 2400 x 1080 at 480 dp, insets 0, 0, 118, 84 px:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 6 tiles, a board, all in place
@@ -1143,11 +1219,13 @@ a 20:9 phone, landscape, 2400 x 1080 at 480 dp, insets 0, 0, 118, 84 px:
   given up: 8 tiles, a board, all in place
   a friend's draw tile: 7 tiles, a board, all in place
 a 20:9 phone, portrait, 1080 x 2400 at 480 dp, insets 0, 118, 0, 84 px:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 5 tiles, a board, all in place
@@ -1173,11 +1251,13 @@ a 20:9 phone, portrait, 1080 x 2400 at 480 dp, insets 0, 118, 0, 84 px:
   given up: 7 tiles, a board, all in place
   a friend's draw tile: 6 tiles, a board, all in place
 a 9:16 phone, landscape, 1920 x 1080 at 480 dp, insets 118, 0, 0, 84 px:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: round, mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 6 tiles, a board, all in place
@@ -1203,11 +1283,13 @@ a 9:16 phone, landscape, 1920 x 1080 at 480 dp, insets 118, 0, 0, 84 px:
   given up: 8 tiles, a board, all in place
   a friend's draw tile: 7 tiles, a board, all in place
 a 9:16 phone, landscape, 1920 x 1080 at 480 dp, insets 0, 0, 118, 84 px:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: round, mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 6 tiles, a board, all in place
@@ -1233,11 +1315,13 @@ a 9:16 phone, landscape, 1920 x 1080 at 480 dp, insets 0, 0, 118, 84 px:
   given up: 8 tiles, a board, all in place
   a friend's draw tile: 7 tiles, a board, all in place
 a 9:16 phone, portrait, 1080 x 1920 at 480 dp, insets 0, 118, 0, 84 px:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, no board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
-  home's chip, named: round, mirroring the X on the board's side, off the column and the board
+  home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, no board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, no board, all in place
   the computer's setup: 15 tiles, no board, all in place
   the game: 5 tiles, a board, all in place
@@ -1264,11 +1348,13 @@ a 9:16 phone, portrait, 1080 x 1920 at 480 dp, insets 0, 118, 0, 84 px:
   a friend's draw tile: 6 tiles, a board, all in place
 en, the tablet with its navigation bar:
 1920 x 1200, insets 0, 0, 0, 72 px:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 5 tiles, a board, all in place
@@ -1295,11 +1381,13 @@ en, the tablet with its navigation bar:
   a friend's draw tile: 6 tiles, a board, all in place
   settings: 28 tiles, 28 with no inset: the whole list
 1200 x 1920, insets 0, 0, 0, 72 px:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 5 tiles, a board, all in place
@@ -1327,11 +1415,13 @@ en, the tablet with its navigation bar:
   settings: 28 tiles, 28 with no inset: the whole list
 et, the tablet with its navigation bar:
 1920 x 1200, insets 0, 0, 0, 72 px:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 5 tiles, a board, all in place
@@ -1358,11 +1448,13 @@ et, the tablet with its navigation bar:
   a friend's draw tile: 6 tiles, a board, all in place
   settings: 28 tiles, 28 with no inset: the whole list
 1200 x 1920, insets 0, 0, 0, 72 px:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 5 tiles, a board, all in place
@@ -1390,11 +1482,13 @@ et, the tablet with its navigation bar:
   settings: 28 tiles, 28 with no inset: the whole list
 en, the iPads in landscape with their bars:
 2752 x 2064, insets 0, 48, 0, 40 px:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 5 tiles, a board, all in place
@@ -1421,11 +1515,13 @@ en, the iPads in landscape with their bars:
   a friend's draw tile: 6 tiles, a board, all in place
   settings: 28 tiles, 28 with no inset: the whole list
 2420 x 1668, insets 0, 48, 0, 40 px:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 5 tiles, a board, all in place
@@ -1453,11 +1549,13 @@ en, the iPads in landscape with their bars:
   settings: 28 tiles, 28 with no inset: the whole list
 et, the iPads in landscape with their bars:
 2752 x 2064, insets 0, 48, 0, 40 px:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 5 tiles, a board, all in place
@@ -1484,11 +1582,13 @@ et, the iPads in landscape with their bars:
   a friend's draw tile: 6 tiles, a board, all in place
   settings: 28 tiles, 28 with no inset: the whole list
 2420 x 1668, insets 0, 48, 0, 40 px:
-  home: 8 tiles, a board, all in place
+  home: 9 tiles, a board, all in place
   home's chip: mirroring the X on the board's side, off the column and the board
   home's chip, named: mirroring the X on the board's side, off the column and the board
   home, still learning: 9 tiles, a board, all in place
   how to play: 5 tiles, a board, all in place
+  learn: 9 tiles, all in place
+  first steps: 4 tiles, a board, all in place
   a friend's setup: 15 tiles, a board, all in place
   the computer's setup: 15 tiles, a board, all in place
   the game: 5 tiles, a board, all in place
@@ -1519,7 +1619,7 @@ settings' language list: open true, tiles 28 then 30, changed false
 the puzzles' Learn row: theme 0, tiles 11 then 13
 the iPad's smallest window: settings' 28 tiles, the list scrolling, a preview
 the iPad's smallest window, home:
-  home: 8 tiles, a board; 5 taps under 88 dp;
+  home: 9 tiles, no board; 6 taps under 88 dp;
   home, still learning: 9 tiles, no board; 6 taps under 88 dp;
   the setup: 15 tiles, no board, all in place
   the setup's choices scroll

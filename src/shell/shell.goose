@@ -3,7 +3,7 @@
 // screen showing, switches when it asks, through a transition where KINDS says so, and
 // tells the app where the board goes and what changed. Tests run it headless. The kept
 // game is in saved.goose, the players in roster.goose, the results and replays in
-// past.goose, how to play in lessons.goose.
+// past.goose, Learn, How to play, and First steps in lessons.goose.
 namespace shell;
 import std;
 import vec;
@@ -34,6 +34,8 @@ import .lessons;
 import .today;
 import .minis;
 import .play_mini;
+import .first_steps;
+import .learning;
 
 let HOME = 0;
 let GAME = 1;
@@ -44,7 +46,9 @@ let RESULTS = 5;            // the games played (results.goose)
 let REPLAY = 6;             // a past game replayed (replay.goose)
 let TUTORIAL = 7;           // how to play (tutorial.goose)
 let MINIS = 8;              // the mini-games' list (minis.goose)
-let SCREENS = 9;
+let LEARN = 9;              // Learn's page (learning.goose)
+let FIRST_STEPS = 10;       // a First steps level (first_steps.goose)
+let SCREENS = 11;
 
 // What sets the screens apart where the shell runs none of their code: whose board each
 // shows (board_of; home's setup shows its own), how blurred it shows the photograph,
@@ -53,7 +57,7 @@ let SCREENS = 9;
 // functions after the table, its frame, its still frame, and whether it moves: a new
 // screen is a row here and an arm in each.
 struct Kind {
-    board: i64,     // GAME the game's, SETTINGS the preview, PUZZLE the puzzle's, REPLAY the replay's, TUTORIAL its own
+    board: i64,     // GAME the game's, SETTINGS the preview, PUZZLE the puzzle's, REPLAY the replay's, TUTORIAL and FIRST_STEPS their own
     blur:  f32,     // 0 the photograph as it is, 1 blurred and dimmed
     up:    i64,     // where back goes: a screen, NO_WAY on home's menu, RETURN where it was opened from
     with:  i64,     // the screens it switches to and from through a transition, a bit each
@@ -71,6 +75,8 @@ let KINDS: Kind[SCREENS] = [
     Kind { board: REPLAY, blur: 1.0, up: RESULTS, with: 0, kept: HOME },                              // REPLAY
     Kind { board: TUTORIAL, blur: 1.0, up: RETURN, with: 0, kept: HOME },                             // TUTORIAL
     Kind { board: PUZZLE, blur: 0.0, up: HOME, with: 0, kept: HOME },                                 // MINIS
+    Kind { board: PUZZLE, blur: 0.0, up: HOME, with: 0, kept: HOME },                                 // LEARN
+    Kind { board: FIRST_STEPS, blur: 1.0, up: LEARN, with: 0, kept: HOME },                           // FIRST_STEPS
 ];
 
 let DURATION = 0.25;        // seconds a transition takes
@@ -165,9 +171,13 @@ struct Shell {
     to_view:   view3d::View = view3d::View {},
     puzzle:    puzzle::Play,                  // the puzzle playing, or last played
     // How to play, and the screen it was opened from, where its back goes:
-    // home (its row, or a new player's question) or the puzzles' library.
+    // Learn, home (a new player's question), or the puzzles' library; the screen a
+    // puzzle's back goes to, the puzzles to pick from or Learn (Rules in action); and the
+    // First steps level playing, or last played.
     lesson:      tutorial::Lesson,
     lesson_from: i64 = HOME,
+    puzzle_from: i64 = PICKER,
+    first:       first_steps::Run,
     theme:       i64 = -1,                    // the theme the picker shows, -1 its library
     // A transition: the screen it leaves, or -1, and when it began; and this frame, how
     // far it has gone, eased, 0..1, and where the screen left and the one come to put the
@@ -220,6 +230,8 @@ fn screen_frame(sh: Shell&, g: gui::Gui&, area: float4, now: f64, fresh: bool, c
         REPLAY => replay_screen(sh, g, area, now, fresh),
         TUTORIAL => tutorial_screen(sh, g, area, now),
         MINIS => minis_screen(sh, g, area, now),
+        LEARN => learn_screen(sh, g, area, now),
+        FIRST_STEPS => first_steps_screen(sh, g, area, now),
         HOME => home_screen(sh, g, area, now),
         _ => no_screen(sh.screen),
     };
@@ -277,8 +289,9 @@ fn animating(sh: Shell&, g: gui::Gui&, now: f64) -> bool {
         GAME => game::animating(sh.game, g, now) || flat_fade(sh, now) <= 1.0,
         PUZZLE => puzzle::animating(sh.puzzle, g, now),
         TUTORIAL => tutorial::animating(sh.lesson, g, now),
+        FIRST_STEPS => first_steps::animating(sh.first, g, now),
         REPLAY => replay::animating(sh.past.replay, now) || gui::animating(g),
-        HOME, SETTINGS, PICKER, RESULTS, MINIS => board::animating(board_on_screen(sh), now) || gui::animating(g) || rig::moving(sh.cam, now)
+        HOME, SETTINGS, PICKER, RESULTS, MINIS, LEARN => board::animating(board_on_screen(sh), now) || gui::animating(g) || rig::moving(sh.cam, now)
                                            || (sh.screen == HOME && rig::moving(sh.demo, now)),
         _ => no_screen(sh.screen),
     };
@@ -291,7 +304,7 @@ fn new(variant: u8) -> Shell {
     let g = game::new(variant);
     let l = panel::layout(1.0, 1.0, rules::VARIANTS[variant].size).board;
     var sh = Shell { game: g, preview: board::new(variant), next: board::new(variant), out: Frame { layout: l, .. },
-                     puzzle: puzzle::new(), lesson: tutorial::new(), from_layout: l, to_layout: l, past: Past { replay: replay::new(), parked: default<Parked>(), .. }, .. };
+                     puzzle: puzzle::new(), lesson: tutorial::new(), first: first_steps::new(), from_layout: l, to_layout: l, past: Past { replay: replay::new(), parked: default<Parked>(), .. }, .. };
     // One player, the fox, until the app reads the players (players::load).
     sh.players.list.push(players::Player { id: 1, .. });
     apply_prefs(sh);
@@ -312,6 +325,7 @@ fn apply_prefs(sh: Shell&) {
     gm.b.king_look = king_look(sh);
     sh.puzzle.b.king_look = king_look(sh);
     sh.lesson.b.king_look = king_look(sh);
+    sh.first.b.king_look = king_look(sh);
     gm.lookout_on = p.lookout;
     rig::choose(gm.cam, p.top, p.zoom);
     gm.moves_shown = p.moves;
@@ -407,9 +421,14 @@ fn back(sh: Shell&, now: f64) -> bool {
         leave_trial(sh, now);
         return true;
     }
-    // How to play goes back where it was opened from, its end's card too.
+    // How to play goes back where it was opened from, its end's card too; a puzzle where
+    // it was opened from, Learn or the puzzles to pick from.
     if sh.screen == TUTORIAL {
         go_up(sh, sh.lesson_from, now);
+        return true;
+    }
+    if sh.screen == PUZZLE && sh.puzzle_from == LEARN {
+        leave_rules(sh, now);
         return true;
     }
     if sh.screen == HOME && sh.player_card.state != player_card::CLOSED {
@@ -438,7 +457,7 @@ fn back(sh: Shell&, now: f64) -> bool {
 // is put down, as a desktop's Escape lets go of what it holds, rather than the screen
 // left (back). False, changing nothing, with none chosen or one partway through a capture.
 fn put_down(sh: Shell&, g: gui::Gui&) -> bool {
-    guard (sh.screen == GAME || sh.screen == PUZZLE || sh.screen == TUTORIAL) && g.focus == panel::BOARD_ID else { return false; }
+    guard (sh.screen == GAME || sh.screen == PUZZLE || sh.screen == TUTORIAL || sh.screen == FIRST_STEPS) && g.focus == panel::BOARD_ID else { return false; }
     return board::put_down(board_on_screen(sh));
 }
 
@@ -461,9 +480,9 @@ fn play(sh: Shell&, now: f64) {
     sh.unset = false;
 }
 
-// Whether a player is past the basics, and home's How to play row gone for good: they
-// have played a tutorial to its end in any draughts, won a game against the computer, or
-// solved the Learn puzzles that open the other themes, in any draughts.
+// Whether a player is past the basics, and home's Learn row no longer lit: they have
+// played How to play to its end in any draughts, won a game against the computer, or
+// solved half of Rules in action (the puzzles' Learn theme) in any draughts.
 fn past_basics(p: settings::Settings&) -> bool {
     for v in rules::VARIANT_COUNT { if p.learned[v] >= tutorial::count(v as u8) { return true; } }
     return p.won || picker::themes_open(p);
@@ -477,7 +496,7 @@ fn resume(sh: Shell&) -> home::Resume {
     // once it is in the history.
     let on = (!sh.unset || gm.b.rec.history.len > 0 || gm.computer >= 0) && !game::ended(gm);
     let replay = game::ended(gm) && gm.end_sent_for_history;
-    // A player still learning: How to play on home.
+    // A player still learning: Learn lit on home.
     let p .= sh.prefs;
     let learn = p.first_start_done && !past_basics(p);
     // A game won or lost on a clock run out says so (on_time).
@@ -488,7 +507,8 @@ fn resume(sh: Shell&) -> home::Resume {
                      else if won == gm.computer { if on_time { strings::LAST_LOST_TIME } else { strings::LAST_LOST } }
                      else if on_time { strings::LAST_WON_TIME } else { strings::LAST_WON };
     let ended_opponent = if gm.computer < 0 { strings::LEVEL_FRIEND } else { strings::LEVEL_EASY + clamp(gm.level, game::EASY, game::HARD) };
-    return home::Resume { on: on, note: home::resume_note(gm.computer, gm.level), learn: learn, replay: replay,
+    return home::Resume { on: on, note: home::resume_note(gm.computer, gm.level), learn: learn, learned: learned(sh),
+                          steps: tutorial::count(p.variant as u8), replay: replay,
                           ended_note: ended_note, ended_opponent: ended_opponent };
 }
 
@@ -538,11 +558,13 @@ fn gather_sound_events(sh: Shell&, out: Frame&) {
     }
     for c in sh.puzzle.b.sound_events { sound_event::add(out.sound_events, c.kind, c.step); }
     for c in sh.lesson.b.sound_events { sound_event::add(out.sound_events, c.kind, c.step); }
+    for c in sh.first.b.sound_events { sound_event::add(out.sound_events, c.kind, c.step); }
     if sh.prefs.play_sample { sound_event::add(out.sound_events, sound_event::MOVE); }
     sh.prefs.play_sample = false;
     sh.game.b.sound_events.clear();
     sh.puzzle.b.sound_events.clear();
     sh.lesson.b.sound_events.clear();
+    sh.first.b.sound_events.clear();
     sh.preview.sound_events.clear();
     sh.next.sound_events.clear();
     sh.past.replay.b.sound_events.clear();
@@ -868,7 +890,7 @@ fn puzzle_screen(sh: Shell&, g: gui::Gui&, area: float4, now: f64) -> bool {
     }
     if ev.go == puzzle::PUZZLES {
         if pl.daily >= 0 { sh.theme = -1; }
-        go_to(sh, PICKER, now);
+        if sh.puzzle_from == LEARN { leave_rules(sh, now); } else { go_to(sh, PICKER, now); }
     }
     if ev.go == puzzle::SETTINGS {
         open_settings(sh, PUZZLE, now);
@@ -880,6 +902,7 @@ fn puzzle_screen(sh: Shell&, g: gui::Gui&, area: float4, now: f64) -> bool {
         // On inside the theme, and after its last back to the library.
         let i = pl.index + 1;
         if i < puzzles::all.list.len && puzzles::all.list[i].theme == sh.theme { play_puzzle(sh, i, now); }
+        else if sh.puzzle_from == LEARN { leave_rules(sh, now); }
         else {
             sh.theme = -1;
             go_to(sh, PICKER, now);
@@ -912,7 +935,7 @@ fn picker_screen(sh: Shell&, g: gui::Gui&, area: float4, now: f64) -> bool {
     var spot = float4 { 0.0, 0.0, 0.0, 0.0 };
     var variant = sh.prefs.variant;
     let pick, item = declare_picker(sh, g, area, spot, variant);
-    if pick == picker::LEARN { learn(sh, PICKER, now); }
+    if pick == picker::LEARN { open_how_to_play(sh, PICKER, now); }
     if pick == picker::SWITCHED {
         // The library's switch is settings' draughts: new games' too, saved as settings
         // saves it, and home's count over the set it shows. The next frame shows it.
@@ -922,8 +945,10 @@ fn picker_screen(sh: Shell&, g: gui::Gui&, area: float4, now: f64) -> bool {
     } else if pick == picker::BACK {
         go_up(sh, HOME, now);
     } else if pick == picker::PUZZLE {
+        sh.puzzle_from = PICKER;
         play_puzzle(sh, item, now);
     } else if pick == picker::TODAY {
+        sh.puzzle_from = PICKER;
         play_daily(sh, item, now);
     }
     // No board at rest: it lies off the screen. Coming from a puzzle, or going to one,
@@ -1074,7 +1099,7 @@ fn home_screen(sh: Shell&, g: gui::Gui&, area: float4, now: f64) -> bool {
         home::PLAYERS => { player_card::open(sh.player_card); },
         home::RESULTS => { go_to(sh, RESULTS, now); },
         home::REPLAY => { open_last_game(sh, now); },
-        home::LEARN => { learn(sh, HOME, now); },
+        home::LEARN => { go_to(sh, LEARN, now); },
         home::PLAY => { if sh.setup == home::MINI_PICK { play_mini(sh, now); } else { play(sh, now); } },
         _ => {},
     }
@@ -1130,7 +1155,7 @@ fn who_card(sh: Shell&, g: gui::Gui&, area: float4, now: f64) -> bool {
     }
     match ask {
         player_card::AGAIN => { start_again(sh, index); },
-        player_card::LEARN => { learn(sh, HOME, now); },
+        player_card::LEARN => { open_how_to_play(sh, HOME, now); },
         _ => {},
     }
     return ask != player_card::NOTHING;
@@ -1188,7 +1213,7 @@ fn board_of(sh: Shell&, screen: i64) -> board::Board& {
     let kind = which(screen);
     return if screen == HOME && sh.showing_setup_board { sh.next } else if kind == SETTINGS { sh.preview }
            else if kind == PUZZLE { sh.puzzle.b } else if kind == REPLAY { sh.past.replay.b }
-           else if kind == TUTORIAL { sh.lesson.b } else { sh.game.b };
+           else if kind == TUTORIAL { sh.lesson.b } else if kind == FIRST_STEPS { sh.first.b } else { sh.game.b };
 }
 fn which(screen: i64) -> i64 { KINDS[screen].board }
 

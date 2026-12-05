@@ -448,3 +448,38 @@ mini.new_score = New best: {} of 4!
 # King's chase's end: the other side next.
 mini.play_king = Play the king
 mini.play_men = Play the men
+# Learn (learn.goose): home's door, lit while the player is learning, and its page's
+# title; its rows' lines, Rules in action (the puzzles' Learn theme) its second row, and
+# First steps' heading with its line.
+learn.title = Learn
+learn.how_line = The rules, step by step
+learn.rules = Rules in action
+learn.rules_line = The rules again, on your own
+learn.first = First steps
+learn.first_line = Slow and simple, for the youngest
+# First steps' sets (first_steps.goose), in the order walk, king walk, take them all,
+# read by offset (STEPS_WALK + 5 * set): the name, its line on Learn, the goal, the line
+# under it in the level, and what a level done says.
+steps.walk = Walk
+steps.walk_idea = A man collects the stars
+steps.walk_goal = Collect every star
+steps.walk_line = Your man steps forward on the diagonal. Rocks are in the way.
+steps.walk_well = All the stars!
+steps.king = King walk
+steps.king_idea = A king goes far
+steps.king_goal = Collect every star
+steps.king_line = A king goes as far as it likes on a diagonal. Stop on each star.
+steps.king_well = All the stars!
+steps.take = Take them all
+steps.take_idea = Jump them, one by one
+steps.take_goal = Take every piece
+steps.take_line = Jump over a dark piece onto the free square behind it. Backwards too.
+steps.take_well = You took them all!
+# A move from which the goal can no longer be met, while it slides back.
+steps.no_star = From there a star is out of reach. Try another way.
+steps.no_take = From there a piece is out of reach. Try another way.
+# A set's last level done: the mini-game that teaches the same, "{}" its name.
+steps.play = Play {}
+# How to play's end card: the lines under its ways on, Rules in action and Fewer men.
+how.rules_note = Try them on your own
+how.fewer_note = A short first game

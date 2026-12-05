@@ -145,7 +145,8 @@ let FLAG = 58;              // giving up: a flag
 let GAMES = 59;             // the mini-games: four men over a ring (King's chase is KING)
 let RACE = 60;              // Race to king: a crown over two men
 let FEWER = 61;             // Fewer men: two men each side of a line
-let GIVE = 62;              // Give-away: a man flung to the other side
+let GIVE = 62;              // Give-away: a man flung to the other side (and First steps' Take them all)
+let WALK = 63;              // First steps' Walk: a man, its way up, and a star
 
 // Text faces (rendering.md, "Fonts"): one size each, in dp, baked by the app at the
 // screen's pixel size.
@@ -356,13 +357,15 @@ let RESULTS_IDS = 1300;     // the games played
 let REPLAY_IDS = 1600;      // a past game's replay
 let TUTORIAL_IDS = 2200;    // how to play: its panel and its end's card
 let MINIS_IDS = 2300;       // the mini-games' list
+let LEARN_IDS = 2310;       // Learn's page
+let FIRST_STEPS_IDS = 2330; // a First steps level: its offer
 
 // One scrolling list a frame (rendering.md, "Scrolling"): what scroll_begin
 // keeps across frames. A plain drag and the wheel, no fling.
 let SCROLL_ID = 9000;       // the drag's id while it holds the pointer
 let IDS = [PANEL_IDS, CARD_IDS, HOME_IDS, SETTINGS_IDS, WHO_IDS, PICKER_IDS, RESULTS_IDS, REPLAY_IDS, TUTORIAL_IDS,
-           MINIS_IDS, SCROLL_ID];
-let IDS_SPAN = [20, 5, 74, 81, 50, 600, 211, 522, 10, 9, 1];
+           MINIS_IDS, LEARN_IDS, FIRST_STEPS_IDS, SCROLL_ID];
+let IDS_SPAN = [20, 5, 74, 81, 50, 600, 211, 522, 10, 9, 10, 1, 1];
 let SLOP = 10.0;            // dp a press moves before it is a drag, not a tap
 let CLIP = 4.0;             // added to a quad's extra.z: drawn only inside the list's view
 let WHEEL = 40.0;           // dp a wheel's step scrolls

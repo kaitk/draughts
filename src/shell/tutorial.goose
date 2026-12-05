@@ -9,8 +9,8 @@
 // Where nothing must be taken the piece to move glows, as a puzzle's hint does; where
 // something must, the board's pulse says which piece. The first step is a move, the other
 // side's answer, and a move again: the game's turns. The last step's next is done, which
-// opens the end's card over the dimmed screen: the puzzles' Learn theme, a new game, or
-// home, the draughts just learned kept.
+// opens the end's card over the dimmed screen: Rules in action (the puzzles' Learn
+// theme), a new game, or Fewer men, the draughts just learned kept; or back to Learn.
 //
 // The steps follow the draughts (rules.md): International and Brazilian take the most and
 // crown a man only where its capture ends, ten steps; Russian may take any capture and
@@ -63,9 +63,10 @@ let REPLY_PAUSE = 0.6;      // seconds from the child's move landing to the answ
 let STAY = gui::ASK_NOTHING;
 let BACK = gui::ASK_BACK;   // where it was opened from
 let SETTINGS = gui::ASK_SETTINGS;
-let PUZZLES = gui::ASK_OWN; // the end's: the Learn theme's first open puzzle
+let RULES = gui::ASK_OWN;   // the end's: Rules in action's first open puzzle
 let NEW_GAME = gui::ASK_OWN + 1; // home's setup, the draughts learned chosen
-let HOME = gui::ASK_OWN + 2;
+let LEARN = gui::ASK_OWN + 2; // Learn's page
+let FEWER = gui::ASK_OWN + 6; // Fewer men's setup
 // What its panel asks for, besides BACK, SETTINGS, and gui::ASK_RESTART.
 let NEXT = gui::ASK_OWN + 3; // the panel's next was tapped
 let CAMERA = gui::ASK_OWN + 4; // a camera button was
@@ -74,10 +75,11 @@ let PREV = gui::ASK_OWN + 5; // back to the step before
 // The ids: next is the panel's (panel::EYE_ID, as a puzzle's); the end's card's own.
 // Each on from the one before; test/gui/ids keeps IDS_END inside the range.
 let CARD = gui::TUTORIAL_IDS;
-let CARD_PUZZLES = CARD + 1;
-let CARD_NEW_GAME = CARD_PUZZLES + 1;
-let CARD_HOME = CARD_NEW_GAME + 1;
-let CARD_OUTSIDE = CARD_HOME + 1;
+let CARD_RULES = CARD + 1;
+let CARD_NEW_GAME = CARD_RULES + 1;
+let CARD_FEWER = CARD_NEW_GAME + 1;
+let CARD_LEARN = CARD_FEWER + 1;
+let CARD_OUTSIDE = CARD_LEARN + 1;
 let PREV_ID = CARD_OUTSIDE + 1;     // the panel's back a step
 let IDS_END = PREV_ID + 1;
 
@@ -207,7 +209,7 @@ fn handle_player_move(ls: Lesson&, history: i64) -> bool {
 // area it centers in). Returns what the shell should do and know, and whether anything
 // on screen changed.
 fn frame(ls: Lesson&, g: gui::Gui&, l: panel::Layout, area: float4, screen: float4, now: f64,
-         ui_pieces: board::Overlay&) -> Event, bool {
+         ui_pieces: board::Overlay&, opponent: i64 = strings::CONTINUE_EASY) -> Event, bool {
     let b .= ls.b;
     let input = g.input;
     var changed = board::update(b, now) || input.pressed || input.released;
@@ -262,7 +264,7 @@ fn frame(ls: Lesson&, g: gui::Gui&, l: panel::Layout, area: float4, screen: floa
     }
     if ending {
         gui::set_input_enabled(g, true);
-        let go = end_card(g, area, screen, ui_pieces);
+        let go = end_card(g, area, screen, ui_pieces, opponent);
         if go != STAY {
             ev.go = go;
             changed = true;
@@ -384,53 +386,96 @@ fn panel_frame(ls: Lesson&, g: gui::Gui&, l: panel::Layout, now: f64) -> i64 {
     return ask;
 }
 
-// The end's card (prototypes/tutorial.html, done): over the dimmed screen, a glass card
-// with a crowned light piece, "You know the moves!", and the two ways on, the puzzles (lit,
-// the keys' first) and a new game, side by side where they fit, else one over the other;
-// home under them. Returns PUZZLES, NEW_GAME, HOME, or STAY.
+// The end's card (prototypes/learn.html, view=done): over the dimmed screen, a glass card
+// with a crowned light piece, "You know the moves!", and the three ways on, Rules in action
+// (lit, the keys' first), a new game against `opponent` (a strings key), and Fewer men,
+// each its icon over its name and a line, side by side where they fit, else one over
+// another with the icon at the left; back to Learn under them. A screen too short for
+// them one over another leaves the piece out and makes them a tap tall. Returns RULES,
+// NEW_GAME, FEWER, LEARN, or STAY.
 let CARD_PAD = 28.0;
 let ANSWER_W = 240.0;       // dp a way on's tile is wide at most
-let ANSWER_H = 150.0;       // and tall, side by side; a tap and a half one over the other
+let ANSWER_H = 170.0;       // and tall, side by side; a tap and a quarter one over another
 let ANSWER_GAP = 16.0;
-fn end_card(g: gui::Gui&, area: float4, screen: float4, ui_pieces: board::Overlay&) -> i64 {
+let ANSWERS = 3;
+fn end_card(g: gui::Gui&, area: float4, screen: float4, ui_pieces: board::Overlay&, opponent: i64) -> i64 {
     let u = g.scale;
     gui::rounded_rect(g, screen, float4 { 0.0, 0.0, 0.0, 0.42 }, 0.0);
     gui::press_widget(g, CARD_OUTSIDE, screen, false);
     let title = strings::get(strings::HOW_DONE);
     let room = area.z - 2.0 * gui::PAD * u;
-    let pair = 2.0 * ANSWER_W * u + ANSWER_GAP * u;
-    let beside = pair + 2.0 * CARD_PAD * u <= room;
-    let tile_w = if beside { ANSWER_W * u } else { min(room - 2.0 * CARD_PAD * u, 2.0 * ANSWER_W * u) };
-    let tile_h = (if beside { ANSWER_H } else { 1.5 * gui::tap_size() }) * u;
-    let tiles_w = if beside { pair } else { tile_w };
-    let tiles_h = if beside { tile_h } else { 2.0 * tile_h + ANSWER_GAP * u };
+    let gap = ANSWER_GAP * u;
+    let all = ANSWERS * ANSWER_W * u + (ANSWERS - 1) * gap;
+    let beside = all + 2.0 * CARD_PAD * u <= room;
+    let tile_w = if beside { ANSWER_W * u } else { min(room - 2.0 * CARD_PAD * u, 400.0 * u) };
     let line = g.faces[gui::LABEL].ascent - g.faces[gui::LABEL].descent;
-    let king = 72.0 * u;
+    let rest = (CARD_PAD + 20.0 + 20.0 + 12.0 + CARD_PAD) * u + line + gui::tap_size() * u;
+    let tall_h = 1.25 * gui::tap_size() * u;
+    let piece = (16.0 + 72.0) * u;
+    let fits = beside || rest + piece + ANSWERS * tall_h + (ANSWERS - 1) * gap <= area.w;
+    let tile_h = if beside { ANSWER_H * u } else if fits { tall_h } else { gui::tap_size() * u };
+    let tiles_w = if beside { all } else { tile_w };
+    let tiles_h = if beside { tile_h } else { ANSWERS * tile_h + (ANSWERS - 1) * gap };
     let width = min(max(tiles_w, gui::text_width(g, gui::LABEL, title)) + 2.0 * CARD_PAD * u, room);
-    let height = (CARD_PAD + 16.0 + 20.0 + 20.0 + 12.0 + CARD_PAD) * u + king + line + tiles_h + gui::tap_size() * u;
+    let height = rest + (if fits { piece } else { 0.0 }) + tiles_h;
     let r = gui::center(area, width, min(height, area.w));
     gui::glass(g, r, 32.0);
     gui::press_widget(g, CARD, r, false);
     var c = gui::inset(r, CARD_PAD * u);
-    gui::cut_top(c, 16.0 * u);
-    game::add_ui_piece(ui_pieces, gui::center(gui::cut_top(c, king), king, king), 0.5 * king, rules::WHITE, board::CROWN, 1.0, false);
+    if fits {
+        gui::cut_top(c, 16.0 * u);
+        let king = 72.0 * u;
+        game::add_ui_piece(ui_pieces, gui::center(gui::cut_top(c, king), king, king), 0.5 * king, rules::WHITE, board::CROWN, 1.0,
+                           false);
+    }
     gui::cut_top(c, 20.0 * u);
     gui::text(g, gui::face_that_fits(g, gui::LABEL, title, c.z), gui::cut_top(c, line), title, 1.0, 0.0, gui::CENTER);
     gui::cut_top(c, 20.0 * u);
-    var tiles = gui::center(gui::cut_top(c, tiles_h), tiles_w, tiles_h);
-    let a = if beside { gui::cut_left(tiles, tile_w) } else { gui::cut_top(tiles, tile_h) };
-    let b = if beside { gui::cut_right(tiles, tile_w) } else { gui::cut_bottom(tiles, tile_h) };
-    let arrange = if beside { gui::STACKED } else { gui::MIDDLE };
-    let size: f32 = if beside { 52.0 } else { 36.0 };
+    let tiles = gui::center(gui::cut_top(c, tiles_h), tiles_w, tiles_h);
+    let ids = [CARD_RULES, CARD_NEW_GAME, CARD_FEWER];
+    let asks = [RULES, NEW_GAME, FEWER];
+    let icons = [gui::BOOK, gui::NEW_GAME, gui::FEWER];
+    let names = [strings::LEARN_RULES, strings::HOME_NEW_GAME, strings::MINI_FEWER];
+    let notes = [strings::HOW_RULES_NOTE, opponent, strings::HOW_FEWER_NOTE];
     var go = STAY;
-    if gui::labelled(g, CARD_PUZZLES, a, gui::PUZZLE, size, strings::get(strings::HOME_PUZZLES), gui::LABEL, arrange,
-                     gui::CHOSEN) { go = PUZZLES; }
-    if gui::labelled(g, CARD_NEW_GAME, b, gui::NEW_GAME, size, strings::get(strings::HOME_NEW_GAME), gui::LABEL, arrange) {
-        go = NEW_GAME;
+    for k in ANSWERS {
+        let a = if beside { float4 { tiles.x + k * (tile_w + gap), tiles.y, tile_w, tile_h } }
+                else { float4 { tiles.x, tiles.y + k * (tile_h + gap), tile_w, tile_h } };
+        if answer(g, ids[k], a, icons[k], strings::get(names[k]), strings::get(notes[k]), beside, k == 0) { go = asks[k]; }
     }
     gui::cut_top(c, 12.0 * u);
-    let home_r = gui::center(gui::cut_top(c, gui::tap_size() * u), min(c.z, 240.0 * u), gui::tap_size() * u);
-    if gui::labelled(g, CARD_HOME, home_r, gui::BACK, 30.0, strings::get(strings::HOW_HOME), gui::BODY, gui::MIDDLE,
-                     gui::QUIET) { go = HOME; }
+    let learn_r = gui::center(gui::cut_top(c, gui::tap_size() * u), min(c.z, 240.0 * u), gui::tap_size() * u);
+    if gui::labelled(g, CARD_LEARN, learn_r, gui::BACK, 30.0, strings::get(strings::LEARN_TITLE), gui::BODY, gui::MIDDLE,
+                     gui::QUIET) { go = LEARN; }
     return go;
+}
+
+// A way on in r: its icon over its name and line, centered (`stacked`), or the icon at
+// the left and the words after it; `lit` the keys' first, in the glow. True when tapped.
+fn answer(g: gui::Gui&, id: i64, r: float4, icon: i64, name: const u8[:], note: const u8[:], stacked: bool, lit: bool) -> bool {
+    let u = g.scale;
+    let tapped = gui::tile(g, id, r, gui::NO_ICON, if lit { gui::CHOSEN } else { gui::PLAIN }, 22.0);
+    let name_h = g.faces[gui::LABEL].ascent - g.faces[gui::LABEL].descent;
+    let note_h = g.faces[gui::SMALL].ascent - g.faces[gui::SMALL].descent;
+    if stacked {
+        let k = 52.0 * u;
+        var c = gui::center(r, r.z - 24.0 * u, k + 12.0 * u + name_h + 4.0 * u + note_h);
+        gui::glyph_icon(g, gui::center(gui::cut_top(c, k), k, k), icon, gui::PLAIN, 0.0, 1.0);
+        gui::cut_top(c, 12.0 * u);
+        gui::text(g, gui::face_that_fits(g, gui::LABEL, name, c.z), gui::cut_top(c, name_h), name, 1.0, 0.0, gui::CENTER);
+        gui::cut_top(c, 4.0 * u);
+        gui::text(g, gui::face_that_fits(g, gui::SMALL, note, c.z), gui::cut_top(c, note_h), note, 0.8, 0.0, gui::CENTER);
+        return tapped;
+    }
+    var c = r;
+    gui::cut_left(c, 22.0 * u);
+    gui::cut_right(c, 16.0 * u);
+    let k = 40.0 * u;
+    gui::glyph_icon(g, gui::center(gui::cut_left(c, k), k, k), icon, gui::PLAIN, 0.0, 1.0);
+    gui::cut_left(c, 18.0 * u);
+    var b = gui::center(c, c.z, name_h + 2.0 * u + note_h);
+    gui::text(g, gui::face_that_fits(g, gui::LABEL, name, b.z), gui::cut_top(b, name_h), name, 1.0, 0.0, gui::LEFT);
+    gui::cut_top(b, 2.0 * u);
+    gui::text(g, gui::face_that_fits(g, gui::SMALL, note, b.z), gui::cut_top(b, note_h), note, 0.8, 0.0, gui::LEFT);
+    return tapped;
 }

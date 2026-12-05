@@ -110,6 +110,8 @@ struct Marks {
     via:    u32[4] = [0; 4],
     next:   u32[4] = [0; 4],    // where a piece waiting on a stop goes on to, pulsing (flash.z)
     shade:  u32[4] = [0; 4],    // the lookout's crowning squares, shaded under a dark ghost king
+    star:   u32[4] = [0; 4],    // First steps: a star to collect, where no piece stands
+    rock:   u32[4] = [0; 4],    // and a rock, a square no piece stops on or passes
 }
 
 // Piece.ring.w: drained of color (a piece in danger, a crowning ghost king), or light
@@ -215,6 +217,11 @@ struct Board {
     stops_sounded: i64                 = 0,
     finale:        i64                 = sound_event::NONE,
     hop_step:      i64                 = 0,
+    // First steps (shell/first_steps.goose): its stars still to collect and its rocks, a
+    // bit a square. The moves leave out a quiet move that ends on a rock or passes one
+    // (legal); the levels keep rocks out of capture lines.
+    stars: u64 = 0,
+    rocks: u64 = 0,
 }
 
 fn new(variant: u8) -> Board {
@@ -227,7 +234,7 @@ fn new(variant: u8) -> Board {
 // Shows position p with nothing selected, moving, or flashing.
 fn show(b: Board&, p: rules::Position) {
     b.pos = p;
-    rules::generate(b.pos, b.moves);
+    legal(b);
     b.selected = -1;
     b.steps.clear();
     b.moving = false;
@@ -332,6 +339,27 @@ fn slide_back(b: Board&, m: rules::Move, now: f64, mistake: bool = true) -> bool
     b.ghost = true;
     b.ghost_of = float2 { side, if king { 1.0 } else { 0.0 } };
     return true;
+}
+
+// The moves of b.pos into b.moves: the rules' own, less a quiet move that ends on one of
+// b.rocks or passes one.
+fn legal(b: Board&) {
+    rules::generate(b.pos, b.moves);
+    guard b.rocks != 0 else { return; }
+    drop_rocks(rules::VARIANTS[b.pos.variant], b.moves, b.rocks);
+}
+
+// Leaves out of `moves` each quiet move that ends on a square of `rocks` or passes one.
+fn drop_rocks(v: rules::Variant&, moves: rules::Moves&, rocks: u64) {
+    var k = 0;
+    for i in moves.len {
+        let m = moves[i];
+        let blocked = m.captured == 0 && (rocks & (rules::bit(m.to) | between(v, m.from, m.to))) != 0;
+        guard !blocked else { continue; }
+        moves[k] = m;
+        k++;
+    }
+    moves.resize(k);
 }
 
 fn has_move_from(b: Board&, from: i64) -> bool {
@@ -476,7 +504,7 @@ fn start_move(b: Board&, i: i64, now: f64) {
     b.move = rules::way_of(b.pos, b.moves[i]);
     b.before = b.pos;
     b.pos = rules::play(b.pos, b.moves[i]);
-    rules::generate(b.pos, b.moves);
+    legal(b);
     b.moving = true;
     b.since = now;
     b.last = b.move;
@@ -1128,8 +1156,19 @@ fn build_frame_pieces(b: Board&, l: Layout, now: f64) {
     b.dim = 0.0;
     let v .= rules::VARIANTS[b.variant];
     let r = 0.39 * l.inner.w;           // a disc fills 78% of its square
+    // First steps' rocks, and its stars where no piece stands.
+    var rocks = b.rocks;
+    while rocks != 0 {
+        mark(b, b.marks.rock, ctz(rocks));
+        rocks &= rocks - 1;
+    }
     let unit = 0.01 * l.board.z;        // 1% of the board
     let shown = if b.moving { b.before } else { b.pos };
+    var stars = b.stars & ~(shown.pieces[0] | shown.pieces[1]);
+    while stars != 0 {
+        mark(b, b.marks.star, ctz(stars));
+        stars &= stars - 1;
+    }
     let ids = piece_ids(b, shown);
     let t = move_time(b, now);
     let pulsing = now < b.pulse_end;

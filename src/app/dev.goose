@@ -83,13 +83,20 @@ fn setup(f: flags::Flags&, sh: shell::Shell&, prefs: settings::Settings) {
     // a new player's question over home.
     if sh.screen == shell::TUTORIAL {
         if f.variant >= 0 { sh.prefs.variant = f.variant; }
-        shell::learn(sh, shell::HOME, 0.0);
+        shell::open_how_to_play(sh, shell::HOME, 0.0);
         let v = sh.prefs.variant as u8;
         if f.step >= 1 { tutorial::open(sh.lesson, v, f.step - 1); }
         if f.step == flags::STEP_END {
             tutorial::open(sh.lesson, v, tutorial::count(v) - 1);
             sh.lesson.state = tutorial::END;
         }
+    }
+    // A First steps level: --set's set (else Walk) at --step's level, else the next to play.
+    if sh.screen == shell::FIRST_STEPS {
+        if f.variant >= 0 { sh.prefs.variant = f.variant; }
+        let set = max(f.set, 0);
+        shell::open_first_steps(sh, set, 0.0);
+        if f.step >= 1 { first_steps::open(sh.first, set, f.step - 1, sh.prefs.variant); }
     }
     if f.ask { sh.player_card.state = player_card::ASKING; }
     sh.setup = f.setup;
@@ -229,6 +236,14 @@ fn after_shell(dv: Dev&, f: flags::Flags&, sh: shell::Shell&, g: gui::Gui&, r: r
         let v .= rules::VARIANTS[sh.lesson.b.variant];
         let sq, ok = rules::parse_square(v, f.taps[dv.tapped]);
         if ok { tutorial::tap(sh.lesson, l, board::center(l, v, sq), now); }
+        dv.tapped++;
+        dirty = true;
+        g.acted = true;
+    }
+    if dv.tapped < f.taps.len && sh.screen == shell::FIRST_STEPS && first_steps::ready(sh.first) {
+        let v .= rules::VARIANTS[sh.first.b.variant];
+        let sq, ok = rules::parse_square(v, f.taps[dv.tapped]);
+        if ok { first_steps::tap(sh.first, l, board::center(l, v, sq), now); }
         dv.tapped++;
         dirty = true;
         g.acted = true;

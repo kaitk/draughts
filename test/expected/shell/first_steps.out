@@ -1,0 +1,86 @@
+Walk
+  1 brazilian: W:Wc1:B stars d2,e3,f4
+    3 moves: c1-d2 d2-e3 e3-f4, finishable true
+  1 russian: W:Wc1:B stars d2,e3,f4
+    3 moves: c1-d2 d2-e3 e3-f4, finishable true
+  2 brazilian: W:We1:B stars d2,c3,d4
+    3 moves: e1-d2 d2-c3 c3-d4, finishable true
+  2 russian: W:We1:B stars d2,c3,d4
+    3 moves: e1-d2 d2-c3 c3-d4, finishable true
+  3 brazilian: W:Wc1:B stars d2,d4 rocks c3
+    3 moves: c1-d2 d2-e3 e3-d4, finishable true
+  3 russian: W:Wc1:B stars d2,d4 rocks c3
+    3 moves: c1-d2 d2-e3 e3-d4, finishable true
+  4 brazilian: W:Wc1:B stars e3,f6,d8 rocks b2,d4,e5
+    7 moves: c1-d2 d2-e3 e3-f4 f4-g5 g5-f6 f6-e7 e7-d8K, finishable true
+  4 russian: W:Wc1:B stars e3,f6,d8 rocks b2,d4,e5
+    7 moves: c1-d2 d2-e3 e3-f4 f4-g5 g5-f6 f6-e7 e7-d8K, finishable true
+  5 brazilian: W:Wc1:Be5,f6 stars d4,b6
+    5 moves: c1-b2 b2-c3 c3-d4 d4-c5 c5-b6, finishable true
+  5 russian: W:Wc1:Be5,f6 stars d4,b6
+    5 moves: c1-b2 b2-c3 c3-d4 d4-c5 c5-b6, finishable true
+  6 brazilian: W:Wa1:Bb6 stars c3,e5,d8 rocks f6
+    7 moves: a1-b2 b2-c3 c3-d4 d4-e5 e5-d6 d6-e7 e7-d8K, finishable true
+  6 russian: W:Wa1:Bb6 stars c3,e5,d8 rocks f6
+    7 moves: a1-b2 b2-c3 c3-d4 d4-e5 e5-d6 d6-e7 e7-d8K, finishable true
+King walk
+  1 brazilian: W:WKa1:B stars d4,h8
+    2 moves: a1-d4 d4-h8, finishable true
+  1 russian: W:WKa1:B stars d4,h8
+    2 moves: a1-d4 d4-h8, finishable true
+  2 brazilian: W:WKc1:B stars a3,f4
+    3 moves: c1-a3 a3-d6 d6-f4, finishable true
+  2 russian: W:WKc1:B stars a3,f4
+    3 moves: c1-a3 a3-d6 d6-f4, finishable true
+  3 brazilian: W:WKa1:B stars g3,e5,b8 rocks c5,f6
+    3 moves: a1-e5 e5-b8 b8-g3, finishable true
+  3 russian: W:WKa1:B stars g3,e5,b8 rocks c5,f6
+    3 moves: a1-e5 e5-b8 b8-g3, finishable true
+  4 brazilian: W:WKe1:B stars b4,h4,e7 rocks c3
+    3 moves: e1-h4 h4-e7 e7-b4, finishable true
+  4 russian: W:WKe1:B stars b4,h4,e7 rocks c3
+    3 moves: e1-h4 h4-e7 e7-b4, finishable true
+  5 brazilian: W:WKb2:B stars g1,a7,c7 rocks d4,f6
+    7 moves: b2-a3 a3-c5 c5-a7 a7-b8 b8-c7 c7-h2 h2-g1, finishable true
+  5 russian: W:WKb2:B stars g1,a7,c7 rocks d4,f6
+    7 moves: b2-a3 a3-c5 c5-a7 a7-b8 b8-c7 c7-h2 h2-g1, finishable true
+  6 brazilian: W:WKh2:B stars g1,b4,a7,d8 rocks d4,f4,e7
+    8 moves: h2-g1 g1-f2 f2-e1 e1-b4 b4-a5 a5-d8 d8-b6 b6-a7, finishable true
+  6 russian: W:WKh2:B stars g1,b4,a7,d8 rocks d4,f4,e7
+    8 moves: h2-g1 g1-f2 f2-e1 e1-b4 b4-a5 a5-d8 d8-b6 b6-a7, finishable true
+Take them all
+  1 brazilian: W:Wc3:Bd4
+    1 moves: c3xe5, finishable true
+  1 russian: W:Wc3:Bd4
+    1 moves: c3xe5, finishable true
+  2 brazilian: W:Wa1:Bb2,d4
+    1 moves: a1xc3xe5, finishable true
+  2 russian: W:Wa1:Bb2,d4
+    1 moves: a1xc3xe5, finishable true
+  3 brazilian: W:Wa1:Bb2,d4,f4
+    1 moves: a1xc3xe5xg3, finishable true
+  3 russian: W:Wa1:Bb2,d4,f4
+    1 moves: a1xc3xe5xg3, finishable true
+  4 brazilian: W:Wb2:Bc3,e5,c7,e7
+    1 moves: b2xd4xf6xd8xb6, finishable true
+  4 russian: W:Wb2:Bc3,e5,c7,e7
+    1 moves: b2xd4xf6xd8xb6K, finishable true
+  5 brazilian: W:Wd2:Bc3,e3,c5,e5
+    1 moves: d2xb4xd6xf4xd2, finishable true
+  5 russian: W:Wd2:Bc3,e3,c5,e5
+    1 moves: d2xb4xd6xf4xd2, finishable true
+  6 brazilian: W:WKa1:Bc3,f4,d6
+    2 moves: a1xe5xc7 c7xg3, finishable true
+  6 russian: W:WKa1:Bc3,f4,d6
+    2 moves: a1xe5xc7 c7xg3, finishable true
+walk: screen 10 (10), rules brazilian, moves lit true, level 1 playing, white on c1, stars left d2,e3,f4, done kept 0
+c1-b2: level 1 dead end, white on b2, stars left d2,e3,f4, done kept 0
+then: level 1 playing, white on c1, stars left d2,e3,f4, done kept 0, moves 2
+to d2: level 1 playing, white on d2, stars left e3,f4, done kept 0
+to e3: level 1 playing, white on e3, stars left f4, done kept 0
+to f4: level 1 done, white on f4, stars left , done kept 1
+next: level 2 playing, white on e1, stars left d2,c3,d4, done kept 1, moves lit true
+level 3: moves lit false, rocks c3, moves c1-b2 c1-d2
+take them all 1, Russian: level 1 done, white on e5, stars left , done kept 1, rules russian
+the last met: the offer shows true, ways 5
+done: screen 9 (learn 9)
