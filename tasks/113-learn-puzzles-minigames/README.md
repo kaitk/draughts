@@ -106,8 +106,11 @@ On the code review (2026-12-05), [03](03-code-review.md#report)'s questions:
 
 20. **A mini-game is a trial game**: played on the game screen with the game in progress
     set aside, not kept if the app is closed, and not in Results or the history.
-21. **The computer's skill adapts** in a mini-game as in a game. A first choice, to
-    revisit once played.
+21. **The skill is read-only in a mini-game** (the user, 2026-12-05, replacing "the
+    computer's skill adapts in a mini-game as in a game", the code review's first
+    choice): against the computer a mini-game plays at the level's skill, which sets the
+    computer's strength, but its end never moves it. The skill measures the player in
+    the game; a mini-game's goals and boards say little about that.
 22. **No hint, lookout or moves' marks** in a mini-game.
 23. **King's chase's men home** are a byte in `rules::Position`; the saved game's version
     goes up.

@@ -157,9 +157,9 @@ nothing, so a loss could be dodged and never reached the rating.
   win is worth less, so the computer plays for the largest score. Rejected: an
   evaluation per game tuned by hand, before play shows it is needed.
 - **The levels are a game's**, their skill moved by a mini-game's end as by a game's
-  (a first choice, to revisit once played). Each aim has a tuning test: positions where
-  the goal changes the good move, with every level's choice and a deep search's score of
-  it (`test/ai/aims`).
+  (a first choice, to revisit once played; replaced below). Each aim has a tuning test:
+  positions where the goal changes the good move, with every level's choice and a deep
+  search's score of it (`test/ai/aims`).
 - **Solved where small (2026-12-05, task 113's 07)**: Hare and hounds is solved whole the
   first time the search values one of its positions (`ai/hare.goose`, about 1.8 million
   positions in a second), and Catch the king's 8×8 positions of one to three kings
@@ -171,3 +171,9 @@ nothing, so a loss could be dodged and never reached the rating.
   levels.
 - **Mini draughts** plays with a game's evaluation, its advance table cut to the 6×6
   board's rows; **Two ahead** with a game's, black's first king ending it as a win.
+- **The skill read-only in a mini-game (2026-12-05)**, replacing "their skill moved by a
+  mini-game's end" above: a mini-game against the computer plays at its level's skill,
+  which sets the computer's strength, and its end leaves the skill and the games played
+  on the level as they were. The skill follows the player's games; a mini-game's goals,
+  boards and starts say little about how the player plays one, and a few wins at Race to
+  king would otherwise make the next game harder (`test/shell/adapt`).

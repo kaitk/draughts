@@ -798,8 +798,8 @@ fn game_screen(sh: Shell&, g: gui::Gui&, area: float4, now: f64, frozen: bool) -
     }
     aimed(sh, l, sh.game.cam, now);
     // A game from the replay counts for nothing: its end and start over change nothing
-    // kept, and its way out goes back to the replay. A mini-game's end keeps its best and
-    // moves the skill (mini_events), and its way out goes back to their list.
+    // kept, and its way out goes back to the replay. A mini-game's end keeps its best but
+    // moves no skill (mini_events), and its way out goes back to their list.
     if sh.past.trial {
         if sh.game.mini >= 0 && mini_events(sh, ev, now) { return true; }
         if ev.go == game::HOME {

@@ -49,8 +49,8 @@ Done (2026-12-05). What the build needs to know:
   decision 23).
 - A mini-game is a trial game, `past.goose`'s `trial` and `park` made a kind: the game in
   progress set aside, nothing kept, nothing in Results or the history (decision 20). The
-  computer's skill adapts as in a game (decision 21); no hint, lookout or moves' marks
-  (decision 22).
+  computer plays at the level's skill but never moves it (decision 21, as amended); no
+  hint, lookout or moves' marks (decision 22).
 - The choice before a game is home's setup in another mode, its groups lifted out of
   `choose` into functions both modes call; back goes to the Mini-games list.
 - The Mini-games list a new screen (a `KINDS` row), on `picker::library`'s pattern.

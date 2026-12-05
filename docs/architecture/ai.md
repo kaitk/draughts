@@ -468,8 +468,8 @@ a line where `rules::result` says the game is over. `ai::evaluate` matches on th
 The solved values are scaled against the levels' margins, so hard plays them and easy
 slips: in `test/ai/hare` easy's hounds never beat the solved hare and hard's always do.
 
-The search's key hashes the men home. A mini-game's end moves the skill at its level as
-a game's does (`ai::adapt`). `test/ai/aims` checks each aim on positions where the goal
+The search's key hashes the men home. A mini-game against the computer plays at its
+level's skill but never moves it: only a game's end does (`ai::adapt`). `test/ai/aims` checks each aim on positions where the goal
 changes the good move, and `test/ai/chase` plays King's chase against itself from each
 draughts' start: at the deepest search it ends two each in all three. `test/ai/hare`,
 `test/ai/catch` and `test/ai/two_ahead` play the next four's at each level.

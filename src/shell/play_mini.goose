@@ -1,7 +1,7 @@
 // The mini-games' side of the shell (minis.goose's list, home's setup in their mode,
 // game/mini.goose's game): the list, a mini-game started as a trial game (past.goose),
-// and what its end keeps, the best and the computer's skill. Part of the shell's
-// namespace.
+// and what its end keeps, the best. Against the computer it plays at the level's skill
+// but never moves it. Part of the shell's namespace.
 namespace shell;
 import std;
 
@@ -55,26 +55,20 @@ fn play_mini(sh: Shell&, now: f64) {
 }
 
 // A mini-game's events this frame: its end keeps the best and fills the end card's line
-// (mini_ended); against the computer it moves the skill as a game's does, and start over
-// or play again counts a game at the skill as it is now; the other side starts the game
-// again from it. Returns whether it switched game.
+// (mini_ended), and moves no skill; against the computer start over or play again counts
+// a game at the level's skill; the other side starts the game again from it. Returns
+// whether it switched game.
 fn mini_events(sh: Shell&, ev: game::Event, now: f64) -> bool {
     let gm .= sh.game;
     let p .= sh.prefs;
     if ev.ended_for_history { mini_ended(sh, ev.winner); }
-    let k = clamp(gm.level, game::EASY, game::HARD);
-    if ev.ended {
-        p.skill[k] = ai::adapt(p.skill[k], k, ev.result, p.played[k]);
-        p.played[k] += 1;
-        sh.changed = true;
-    }
     if ev.restarted && gm.computer >= 0 {
-        gm.skill = p.skill[k];
+        gm.skill = p.skill[clamp(gm.level, game::EASY, game::HARD)];
         gm.number = p.games;
         p.games += 1;
         sh.changed = true;
     }
-    if ev.ended || ev.restarted { apply_prefs(sh); }
+    if ev.restarted { apply_prefs(sh); }
     guard ev.other_side else { return false; }
     p.mini_side = 1 - clamp(p.mini_side, 0, 1);
     play_mini(sh, now);
