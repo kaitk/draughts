@@ -387,7 +387,7 @@ fn panel_frame(ls: Lesson&, g: gui::Gui&, l: panel::Layout, now: f64) -> i64 {
 }
 
 // The end's card (prototypes/learn.html, view=done): over the dimmed screen, a glass card
-// with a crowned light piece, "You know the moves!", and the three ways on, Rules in action
+// with a crowned light piece, "Ready to play", and the three ways on, Rules in action
 // (lit, the keys' first), a new game against `opponent` (a strings key), and Fewer men,
 // each its icon over its name and a line, side by side where they fit, else one over
 // another with the icon at the left; back to Learn under them. A screen too short for
