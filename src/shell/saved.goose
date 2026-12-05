@@ -10,8 +10,9 @@ import os;
 // game with its variant, undo history, clocks, and whom it is against at which skill, one
 // flat value (docs/architecture/README.md, "Game state is a value"). VERSION changes when
 // its layout does; an image of another layout doesn't verify, and the app starts afresh.
-// `unset` is a game nobody set up, for which home's Continue stays hidden.
-let VERSION = 5;
+// `unset` is a game nobody set up, for which home's Continue stays hidden. Version 6 added
+// King's chase's men home to rules::Position: an image of an older one isn't read.
+let VERSION = 6;
 
 struct Saved {
     version:             i64,
@@ -37,26 +38,6 @@ struct Saved {
     offered:    bool,
     offer_due:  bool,
     score:      i64,
-}
-
-// The layout before version 5, which had no draws offered nor giving up.
-struct Saved4 {
-    version:             i64,
-    unset:               bool,
-    screen:              i64,
-    variant:             u8,
-    start:               rules::Position,
-    pos:                 rules::Position,
-    last_from:           u8,
-    last_to:             u8,
-    has_last:            bool,
-    history:             rules::Step[..rules::MAX_HISTORY],
-    clock:               clock::Clock,
-    computer:            i64,
-    level:               i64,
-    skill:               i64,
-    number:              i64,
-    end_sent_for_rating: bool,
 }
 
 // FNV-1a over bytes, for the image's checksum: from_bytes checks an image's shape, not
@@ -106,10 +87,8 @@ fn restore(sh: Shell&, file: const u8[:]) -> bool {
     var h: u64 = 0;
     for i in 8 { h |= (file[image.len + i] as u64) << (8 * i); }
     guard h == checksum(image) else { return false; }
-    var one, ok = from_bytes<Saved[>..]>(image);
-    if !ok || one.len != 1 || one[0].version != VERSION {
-        guard old(image, one) else { return false; }
-    }
+    let one, ok = from_bytes<Saved[>..]>(image);
+    guard ok && one.len == 1 else { return false; }
     let s .= one[0];
     guard s.version == VERSION && s.variant < rules::VARIANT_COUNT && s.start.variant == s.variant
           && s.pos.variant == s.variant && s.screen >= HOME && s.screen < SCREENS && s.computer >= -1
@@ -177,50 +156,6 @@ fn unpark(sh: Shell&) {
     gm.notes_from = p.notes_from;
     gm.notes_len = -1;
     apply_prefs(sh);
-}
-
-// Version 3's layout, without `unset`, read as version 4 with the game set up, as every
-// game kept then was. Temporary, until version 3 images are gone from the field.
-struct Saved3 {
-    version:             i64,
-    screen:              i64,
-    variant:             u8,
-    start:               rules::Position,
-    pos:                 rules::Position,
-    last_from:           u8,
-    last_to:             u8,
-    has_last:            bool,
-    history:             rules::Step[..rules::MAX_HISTORY],
-    clock:               clock::Clock,
-    computer:            i64,
-    level:               i64,
-    skill:               i64,
-    number:              i64,
-    end_sent_for_rating: bool,
-}
-
-fn old(image: const u8[:], out: Saved[>..]&) -> bool {
-    let four, ok4 = from_bytes<Saved4[>..]>(image);
-    if ok4 && four.len == 1 && four[0].version == 4 {
-        let t .= four[0];
-        out = [];
-        out.push(Saved { version: VERSION, unset: t.unset, screen: t.screen, variant: t.variant, start: t.start, pos: t.pos,
-                         last_from:           t.last_from, last_to: t.last_to, has_last: t.has_last, history: t.history,
-                         clock:               t.clock, computer: t.computer, level: t.level, skill: t.skill, number: t.number,
-                         end_sent_for_rating: t.end_sent_for_rating, ended_by: 0, refused_at: -1, offered: false,
-                         offer_due: false, score: 0 });
-        return true;
-    }
-    let three, ok = from_bytes<Saved3[>..]>(image);
-    guard ok && three.len == 1 && three[0].version == 3 else { return false; }
-    let t .= three[0];
-    out = [];
-    out.push(Saved { version: VERSION, unset: false, screen: t.screen, variant: t.variant, start: t.start, pos: t.pos,
-                     last_from:           t.last_from, last_to: t.last_to, has_last: t.has_last, history: t.history,
-                     clock:               t.clock, computer: t.computer, level: t.level, skill: t.skill, number: t.number,
-                     end_sent_for_rating: t.end_sent_for_rating, ended_by: 0, refused_at: -1, offered: false,
-                     offer_due: false, score: 0 });
-    return true;
 }
 
 // Writes the playing player's game to their file (game-N.bin), where games are kept: as

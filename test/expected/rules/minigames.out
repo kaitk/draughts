@@ -1,0 +1,44 @@
+Starts:
+  international goal 1: base 1, W:W46,47,48,49,50:B1,2,3,4,5, going on
+  international goal 2: base 1, W:W31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50:B1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20, going on
+  international goal 3: base 1, W:W46,47,49,50:BK3, going on
+  international fewer 1: base 1, goal 0, W:W46,47,48,49,50:B1,2,3,4,5
+  international fewer 2: base 1, goal 0, W:W41,42,43,44,45,46,47,48,49,50:B1,2,3,4,5,6,7,8,9,10
+  international fewer 3: base 1, goal 0, W:W36,37,38,39,40,41,42,43,44,45,46,47,48,49,50:B1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+  brazilian goal 1: base 3, W:Wa1,c1,e1,g1:Bb8,d8,f8,h8, going on
+  brazilian goal 2: base 3, W:Wa1,c1,e1,g1,b2,d2,f2,h2,a3,c3,e3,g3:Bb6,d6,f6,h6,a7,c7,e7,g7,b8,d8,f8,h8, going on
+  brazilian goal 3: base 3, W:Wa1,c1,e1,g1:BKd8, going on
+  brazilian fewer 1: base 3, goal 0, W:Wa1,c1,e1,g1:Bb8,d8,f8,h8
+  brazilian fewer 2: base 3, goal 0, W:Wa1,c1,e1,g1,b2,d2,f2,h2:Ba7,c7,e7,g7,b8,d8,f8,h8
+  brazilian fewer 3: base 3, goal 0, W:Wa1,c1,e1,g1,b2,d2,f2,h2,a3,c3,e3,g3:Bb6,d6,f6,h6,a7,c7,e7,g7,b8,d8,f8,h8
+  russian goal 1: base 0, W:Wa1,c1,e1,g1:Bb8,d8,f8,h8, going on
+  russian goal 2: base 0, W:Wa1,c1,e1,g1,b2,d2,f2,h2,a3,c3,e3,g3:Bb6,d6,f6,h6,a7,c7,e7,g7,b8,d8,f8,h8, going on
+  russian goal 3: base 0, W:Wa1,c1,e1,g1:BKd8, going on
+  russian fewer 1: base 0, goal 0, W:Wa1,c1,e1,g1:Bb8,d8,f8,h8
+  russian fewer 2: base 0, goal 0, W:Wa1,c1,e1,g1,b2,d2,f2,h2:Ba7,c7,e7,g7,b8,d8,f8,h8
+  russian fewer 3: base 0, goal 0, W:Wa1,c1,e1,g1,b2,d2,f2,h2,a3,c3,e3,g3:Bb6,d6,f6,h6,a7,c7,e7,g7,b8,d8,f8,h8
+Race to king:
+  c7-b8: B:WKb8:Bh8, home 0, lost
+  c5-d6: B:Wd6:Bh8, home 0, going on
+  f6-b6: B:WKb6:Bh2, home 0, lost
+  b8-f8: B:W13:B45, home 0, going on
+  white blocked: lost
+Give-away:
+  c3-e5: B:We5:Bh8, home 0, going on
+  h8-g7: W:We5:Bg7, home 0, going on
+  white, pieces gone: won
+  black blocked, to move: won
+  draw counts as Russian's: base 0
+King's chase:
+  start W:Wa1,c1,e1,g1:BKd8, home 0
+  c7-b8: B:Wa1,c1,e1:BKh2, home 1, going on
+  no man left, one home: won for black
+  score 1:3 over true
+  a5-d2: W:Wa1,e1,g1:BKd2, home 0, going on
+  after the take 0:1 over false
+  c3-e5: B:Wa1,e1,g1,e5:B, home 0, lost
+  king taken 4:0 over true
+  king blocked: lost
+  men with no move: 0:4 over true
+  two home, two taken: drawn
+  Russian main road: drawn 0, countdown 0

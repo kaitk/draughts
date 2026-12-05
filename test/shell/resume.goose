@@ -3,8 +3,8 @@
 // history come back from the image, and undo goes on working; a game of another variant
 // comes back with its own, its clocks, and whom it is against at which skill; an image
 // that is damaged, cut short, or of something else changes nothing. Whether the game is
-// one nobody set up comes back too; a version 3 image, which doesn't keep that, reads as
-// a game set up.
+// one nobody set up comes back too; an image of an older version (5, before King's
+// chase's men home were in the position) isn't read.
 import std;
 import vec;
 import rules from "../../src/rules";
@@ -77,21 +77,16 @@ fn main() {
           " ", gm.clock.left[1], " running ", gm.clock.running, ", computer ", gm.computer, ", level ", gm.level,
           ", skill ", gm.skill, ", number ", gm.number);
 
-    // Unset, kept with the game; a version 3 image of the same game reads as set up.
+    // Unset, kept with the game; an image of an older version isn't read.
     sh.unset = true;
     var unset = shell::new(rules::RUSSIAN);
     print("unset restored: ", shell::restore(unset, shell::save(sh)), ", unset ", unset.unset);
-    let b .= sh.game.b;
-    var three: shell::Saved3[>..] = [];
-    three.push(shell::Saved3 { version: 3, screen: shell::GAME, variant: b.variant, start: b.rec.start, pos: b.pos,
-                               last_from: b.last.from, last_to: b.last.to, has_last: b.has_last, history: b.rec.history,
-                               clock:     sh.game.clock, computer: sh.game.computer, level: sh.game.level,
-                               skill: sh.game.skill, number: sh.game.number, end_sent_for_rating: sh.game.end_sent_for_rating });
-    var old = to_bytes(three);
+    var five: shell::Saved[>..] = [];
+    five.push(shell::kept_of(sh));
+    five[0].version = 5;
+    var old = to_bytes(five);
     let h = shell::checksum(old);
     for i in 8 { old.push(((h >> (8 * i)) & 0xFF) as u8); }
     var migrated = shell::new(rules::RUSSIAN);
-    migrated.unset = true;
-    print("version 3 restored: ", shell::restore(migrated, old), ", unset ", migrated.unset);
-    show(migrated, "  as it was");
+    print("version 5 restored: ", shell::restore(migrated, old));
 }

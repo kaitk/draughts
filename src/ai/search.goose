@@ -173,6 +173,21 @@ fn load_score(v: i64, ply: i64) -> i64 {
     return if v > WON { v - ply } else if v < -WON { v + ply } else { v };
 }
 
+// The value of a game over at `ply` for its side to move, by its result (rules::result):
+// a win less the plies to it, a loss, or a draw. King's chase's narrower wins are worth
+// less, CHASE_SHORT a man of the score short of all of them, so the search plays for the
+// largest score.
+let CHASE_SHORT = 50;
+fn end_value(p: rules::Position&, r: i64, moves: i64, ply: i64) -> i64 {
+    guard r != rules::DRAWN else { return 0; }
+    var v = WIN - ply;
+    if rules::VARIANTS[p.variant].goal == rules::CHASE {
+        let men, king, over = rules::chase_score(p, moves);
+        v -= CHASE_SHORT * (rules::CHASE_MEN - abs(men - king));
+    }
+    return if r == rules::WON { v } else { -v };
+}
+
 fn pack(m: rules::Move&) -> u16 { (m.from as u16) * 64 + m.to + 1 }
 
 fn enter(e: Engine&) {
@@ -180,11 +195,11 @@ fn enter(e: Engine&) {
     let pl .= e.plies[ply];
     let f .= pl.f;
     f.tt = -1;
-    // A draw scores 0, unless the side to move has no move: a win on the drawing move
-    // is a win.
+    // A draw scores 0, unless the game ended on the drawing move: a win on it is a win.
     if ply > 0 && drawn(e, ply) {
         rules::generate(f.pos, pl.moves);
-        leave(e, if pl.moves.len == 0 { -(WIN - ply) } else { 0 });
+        let r = rules::result(f.pos, pl.moves.len);
+        leave(e, if r == rules::GOING { 0 } else { end_value(f.pos, r, pl.moves.len, ply) });
         return;
     }
     // The table's entry answers the node only when it was searched as far: a value
@@ -203,8 +218,9 @@ fn enter(e: Engine&) {
     }
     if ply > 0 { rules::generate(f.pos, pl.moves); }
     let n = pl.moves.len;
-    if n == 0 {
-        leave(e, -(WIN - ply));
+    let r = rules::result(f.pos, n);
+    if r != rules::GOING {
+        leave(e, end_value(f.pos, r, n, ply));
         return;
     }
     let capture = pl.moves[0].captured != 0;

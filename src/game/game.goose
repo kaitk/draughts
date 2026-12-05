@@ -290,6 +290,7 @@ fn past(gm: Game&) -> rules::Past& { board::past(gm.b) }
 fn drawn(gm: Game&) -> i64 {
     guard winner(gm) < 0 && !gm.b.moving else { return rules::NO_DRAW; }
     if gm.ended_by == BY_AGREEMENT { return rules::DRAW_AGREED; }
+    if board::even(gm.b) { return rules::DRAW_EVEN; }
     return rules::draw_reason(past(gm).draw, gm.b.pos);
 }
 

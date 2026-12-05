@@ -84,8 +84,13 @@ fn make_weights(variant: u8) -> Weights {
     return w;
 }
 
-let WEIGHTS: Weights[rules::VARIANT_COUNT] = [make_weights(0), make_weights(1), make_weights(2),
-                                               make_weights(3)];
+fn make_all_weights() -> Weights[rules::VARIANT_ROWS] {
+    var t = [make_weights(0); rules::VARIANT_ROWS];
+    for i in 1..rules::VARIANT_ROWS { t[i] = make_weights(i as u8); }
+    return t;
+}
+
+let WEIGHTS: Weights[rules::VARIANT_ROWS] = make_all_weights();
 
 // What side's pieces are worth to it, their material apart (`material`).
 fn side_value(w: Weights&, p: rules::Position&, side: i64) -> i64 {
@@ -127,22 +132,44 @@ fn material(w: Weights&, p: rules::Position&, side: i64) -> i64 {
     return MAN * popcount(p.pieces[side] & ~p.kings) + w.king * popcount(p.pieces[side] & p.kings);
 }
 
-// The value of p to the side to move.
+// The value of p to the side to move, by its row's goal (docs/architecture/ai.md,
+// "Mini-games"): a game's and Race to king's the same, its runaways near a win; Give-away's
+// the material turned round, fewer pieces being better; King's chase's its score so far
+// and the men's way home.
 fn evaluate(p: rules::Position&) -> i64 {
     let w .= WEIGHTS[p.variant];
-    let s = material(w, p, rules::WHITE) - material(w, p, rules::BLACK) + side_value(w, p, rules::WHITE)
-            - side_value(w, p, rules::BLACK);
+    let goal = rules::VARIANTS[p.variant].goal;
+    let s = match goal {
+        rules::NO_MOVE_WINS => material(w, p, rules::BLACK) - material(w, p, rules::WHITE),
+        rules::CHASE => chase_value(w, p),
+        _ => material(w, p, rules::WHITE) - material(w, p, rules::BLACK) + side_value(w, p, rules::WHITE)
+             - side_value(w, p, rules::BLACK),
+    };
     return if p.side == rules::WHITE { s } else { -s };
 }
 
-// Zobrist keys: one per side, kind (man or king), and bit, and one for black to move.
-struct Keys { piece: u64[256], black: u64 }
+// King's chase's value to white, the men: a man home or taken is a man either way, and a
+// man still out is worth more the nearer home it stands.
+let CHASE_ADVANCE = 8;
+fn chase_value(w: Weights&, p: rules::Position&) -> i64 {
+    let men = p.pieces[rules::WHITE];
+    let home = p.home as i64;
+    let taken = rules::CHASE_MEN - popcount(men) - home;
+    var s = MAN * (home - taken);
+    for r in 1..ROWS { s += CHASE_ADVANCE * r * popcount(men & w.rows[r]); }
+    return s;
+}
+
+// Zobrist keys: one per side, kind (man or king), and bit, one for black to move, and one
+// for each count of King's chase's men home, none for none.
+struct Keys { piece: u64[256], black: u64, home: u64[rules::CHASE_MEN + 1] }
 
 fn make_keys() -> Keys {
     var r = rng { 0x9E3779B97F4A7C15 };
     var k = Keys { .. };
     for i in 256 { k.piece[i] = rand_u64(r); }
     k.black = rand_u64(r);
+    for i in 1..rules::CHASE_MEN + 1 { k.home[i] = rand_u64(r); }
     return k;
 }
 
@@ -164,7 +191,7 @@ fn key(p: rules::Position&) -> u64 {
             k ^= piece_key(side, p.kings & rules::bit(b) != 0, b);
         }
     }
-    return k;
+    return k ^ KEYS.home[min(p.home as i64, rules::CHASE_MEN)];
 }
 
 // The key of the position after m, from p's key k.
@@ -173,7 +200,13 @@ fn key_after(k: u64, p: rules::Position&, m: rules::Move&) -> u64 {
     let king = p.kings & rules::bit(m.from) != 0;
     var after = k ^ KEYS.black;
     after ^= piece_key(side, king, m.from);
-    after ^= piece_key(side, king || m.crowned, m.to);
+    // A man home comes off the board (King's chase).
+    if rules::lifts(p, m) {
+        let h = min(p.home as i64, rules::CHASE_MEN - 1);
+        after ^= KEYS.home[h] ^ KEYS.home[h + 1];
+    } else {
+        after ^= piece_key(side, king || m.crowned, m.to);
+    }
     var taken = m.captured;
     while taken != 0 {
         let b = ctz(taken);

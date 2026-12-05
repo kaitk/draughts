@@ -41,6 +41,7 @@ let DRAW_KINGS = 2;         // only kings moved and nothing was taken, for the c
 let DRAW_LONE = 3;          // the lone king held out: the strong side didn't take it in time
 let DRAW_BALANCE = 4;       // nothing taken or crowned, both sides with kings, for the count
 let DRAW_AGREED = 5;        // the players agreed (game::BY_AGREEMENT): no count of the position's
+let DRAW_EVEN = 6;          // a mini-game's goal ended level (rules::result): King's chase two each
 
 // The lone-king counts, by the material: International's three pieces and two or
 // fewer, and the strong side's 15th and 5th move.
@@ -86,6 +87,7 @@ struct Past {
 // Whether two positions are the same for repetition.
 fn same(a: Position&, b: Position&) -> bool {
     a.pieces[WHITE] == b.pieces[WHITE] && a.pieces[BLACK] == b.pieces[BLACK] && a.kings == b.kings && a.side == b.side
+    && a.home == b.home
 }
 
 // The long diagonal a1–h8 of an 8×8 board, the main road; none on 10×10.
@@ -254,6 +256,9 @@ fn calm_limit(p: Position&, total: i64) -> i64 {
 // Why p, with counts d, is drawn, or NO_DRAW. A position whose side to move has no move
 // is lost, not drawn: the caller asks only once the game goes on.
 fn draw_reason(d: Draw&, p: Position&) -> i64 {
+    // King's chase ends by its score: its men always move on, and its lone king against
+    // three men isn't the main road.
+    guard VARIANTS[p.variant].goal != CHASE else { return NO_DRAW; }
     if d.seen >= 3 { return DRAW_REPEAT; }
     if d.lone_kind != LONE_NONE && d.lone >= d.lone_end { return DRAW_LONE; }
     if d.road_state == ROAD_RUNNING && d.road >= d.road_end { return DRAW_LONE; }
@@ -290,6 +295,7 @@ let SOON = 5;
 // to the next. Failing a count, the position come twice.
 fn countdown(d: Draw&, p: Position&) -> Countdown {
     var c = Countdown {};
+    guard VARIANTS[p.variant].goal != CHASE else { return c; }
     if d.lone_kind != LONE_NONE { strong(c, p, d.lone_end - d.lone, d.lone_side); }
     if d.road_state == ROAD_RUNNING { strong(c, p, d.road_end - d.road, d.road_side); }
     let total = popcount(occupied(p));

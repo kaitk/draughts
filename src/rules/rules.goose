@@ -51,8 +51,33 @@ let MAX_MOVES = 512;
 // them stop by stop.
 let MAX_WAYS = 512;
 
+// What ends a row's game and who wins it (docs/architecture/rules.md, "Mini-games"): a
+// game of draughts, where the side left with no move loses; the first king made wins
+// (Race to king); the side left with no move wins (Give-away); or King's chase, white's
+// men against black's king, scored men home against men taken.
+let GAME = 0;
+let KING_WINS = 1;
+let NO_MOVE_WINS = 2;
+let CHASE = 3;
+let GOALS = 4;
+// The men King's chase starts with: its score is out of them.
+let CHASE_MEN = 4;
+// The rows of VARIANTS: each draughts' own (RUSSIAN..), then for each goal after GAME a
+// row per draughts (row_of), then Fewer men's, a row per draughts for each count of rows
+// of men (fewer_row).
+let FEWER_ROWS = 3;         // Fewer men's rows of men: 1 to 3
+let FEWER_FIRST = GOALS * VARIANT_COUNT;
+let VARIANT_ROWS = FEWER_FIRST + FEWER_ROWS * VARIANT_COUNT;
+
+// The row of draughts `base` playing to `goal`.
+fn row_of(base: u8, goal: i64) -> u8 { (goal * VARIANT_COUNT + base) as u8 }
+
+// Fewer men's row of draughts `base` with `rows` rows of men a side, 1 to FEWER_ROWS.
+fn fewer_row(base: u8, rows: i64) -> u8 { (FEWER_FIRST + (clamp(rows, 1, FEWER_ROWS) - 1) * VARIANT_COUNT + base) as u8 }
+
 struct Variant {
     base:          u8,      // the draughts whose rules the row plays under (RUSSIAN..), its draw counts too
+    goal:          i64,     // GAME..
     size:          i64,     // squares per side: 8 or 10
     h:             i64,     // dark squares per row
     rows:          i64,     // rows of men each side starts with
@@ -73,8 +98,9 @@ struct Variant {
     y_of:      u8[64],      // bit to row, from 1
 }
 
-// A position: pieces by side, which of them are kings, side to move, variant.
-struct Position { pieces: u64[2], kings: u64, side: u8, variant: u8 }
+// A position: pieces by side, which of them are kings, side to move, variant (a row of
+// VARIANTS), and in King's chase the men home, which came off the board.
+struct Position { pieces: u64[2], kings: u64, side: u8, variant: u8, home: u8 = 0 }
 
 // A move: where the piece starts and ends, the pieces it takes, and whether it is
 // crowned. 16 bytes, kept small for the search and the saves.
@@ -126,16 +152,95 @@ fn make_variant(base: u8, size: i64, rows: i64, back_captures: bool, flying: boo
     return v;
 }
 
-let VARIANTS: Variant[VARIANT_COUNT] = [
-    make_variant(RUSSIAN, 8, 3, true, true, false, CROWN_CONTINUES, WHITE, true),
-    make_variant(INTERNATIONAL, 10, 4, true, true, true, CROWN_AT_END, WHITE, false),
-    make_variant(ENGLISH, 8, 3, false, false, false, CROWN_ENDS_MOVE, BLACK, false),
-    make_variant(BRAZILIAN, 8, 3, true, true, true, CROWN_AT_END, WHITE, true),
-];
+// Draughts `base` with `rows` rows of men a side, or its own rows for 0.
+fn draughts(base: u8, rows: i64 = 0) -> Variant {
+    return match base {
+        RUSSIAN => make_variant(RUSSIAN, 8, if rows > 0 { rows } else { 3 }, true, true, false, CROWN_CONTINUES, WHITE, true),
+        INTERNATIONAL => make_variant(INTERNATIONAL, 10, if rows > 0 { rows } else { 4 }, true, true, true, CROWN_AT_END, WHITE,
+                                      false),
+        ENGLISH => make_variant(ENGLISH, 8, if rows > 0 { rows } else { 3 }, false, false, false, CROWN_ENDS_MOVE, BLACK, false),
+        _ => make_variant(BRAZILIAN, 8, if rows > 0 { rows } else { 3 }, true, true, true, CROWN_AT_END, WHITE, true),
+    };
+}
+
+// King's chase's start (a first guess, tuned by play: test/ai/chase): four white men on
+// the first row, on 10×10 its outer four, and a black king in the far row's middle.
+fn chase_start(v: Variant&) -> u64[2] {
+    var men: u64 = 0;
+    let xs = if v.size == 10 { [0, 2, 6, 8] } else { [0, 2, 4, 6] };
+    for x in xs { men |= bit(bit_at(v, x, 0)); }
+    let king = if v.size == 10 { bit_at(v, 5, 9) } else { bit_at(v, 3, 7) };
+    return [men, bit(king)];
+}
+
+// Row `row` of VARIANTS: a draughts, a mini-game played under one, or Fewer men's.
+fn make_row(row: i64) -> Variant {
+    if row >= FEWER_FIRST {
+        let k = row - FEWER_FIRST;
+        return draughts((k % VARIANT_COUNT) as u8, k / VARIANT_COUNT + 1);
+    }
+    let base = (row % VARIANT_COUNT) as u8;
+    let goal = row / VARIANT_COUNT;
+    var v = draughts(base, if goal == KING_WINS || goal == CHASE { 1 } else { 0 });
+    v.goal = goal;
+    if goal == CHASE { v.start = chase_start(v); }
+    return v;
+}
+
+fn make_rows() -> Variant[VARIANT_ROWS] {
+    var t = [make_row(0); VARIANT_ROWS];
+    for i in 1..VARIANT_ROWS { t[i] = make_row(i); }
+    return t;
+}
+
+let VARIANTS: Variant[VARIANT_ROWS] = make_rows();
 
 fn start(variant: u8) -> Position {
     let v .= VARIANTS[variant];
-    return Position { pieces: v.start, kings: 0, side: v.first, variant: variant };
+    let kings = if v.goal == CHASE { v.start[BLACK] } else { 0 };
+    return Position { pieces: v.start, kings: kings, side: v.first, variant: variant };
+}
+
+// The result of p for the side to move, which has `moves` legal moves: going on, or won,
+// lost, or drawn by the row's goal. A draw by the counts is draw_reason's.
+let GOING = 2;
+let WON = 1;
+let DRAWN = 0;
+let LOST = -1;
+fn result(p: Position&, moves: i64) -> i64 {
+    let goal = VARIANTS[p.variant].goal;
+    if goal == GAME { return if moves == 0 { LOST } else { GOING }; }
+    if goal == NO_MOVE_WINS { return if moves == 0 { WON } else { GOING }; }
+    if goal == KING_WINS {
+        // Only the side that moved can have crowned: the side to move has lost.
+        if p.pieces[1 - p.side] & p.kings != 0 { return LOST; }
+        if p.pieces[p.side] & p.kings != 0 { return WON; }
+        return if moves == 0 { LOST } else { GOING };
+    }
+    let men, king, over = chase_score(p, moves);
+    guard over else { return GOING; }
+    let lead = if p.side == WHITE { men - king } else { king - men };
+    return if lead > 0 { WON } else if lead < 0 { LOST } else { DRAWN };
+}
+
+// King's chase's score in p, the side to move having `moves` legal moves: the men's (men
+// home) and the king's (men taken), and whether the game is over. It is over once no man
+// is left, the king is taken, or the side to move has no move; then the men left score
+// for the men, or for the king where the men have no move.
+fn chase_score(p: Position&, moves: i64) -> i64, i64, bool {
+    let left = popcount(p.pieces[WHITE]);
+    let home = p.home as i64;
+    let taken = CHASE_MEN - left - home;
+    let over = left == 0 || p.pieces[BLACK] == 0 || moves == 0;
+    guard over else { return home, taken, false; }
+    if moves == 0 && p.side == WHITE && p.pieces[BLACK] != 0 { return home, taken + left, true; }
+    return home + left, taken, true;
+}
+
+// Whether m, one of p's legal moves, takes a man home off the board (King's chase): a
+// man reaching the far row.
+fn lifts(p: Position&, m: Move&) -> bool {
+    return m.crowned && p.kings & bit(m.from) == 0 && VARIANTS[p.variant].goal == CHASE;
 }
 
 // The number of dark squares, the highest square number.
@@ -398,6 +503,11 @@ fn play(p: Position, m: Move) -> Position {
     q.pieces[1 - side] &= ~m.captured;
     q.kings &= ~(m.captured | from);
     if king { q.kings |= to; }
+    if lifts(p, m) {
+        q.pieces[side] &= ~to;
+        q.kings &= ~to;
+        q.home += 1;
+    }
     q.side = 1 - side;
     return q;
 }
