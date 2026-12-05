@@ -1,6 +1,6 @@
 # 05: Learn
 
-Status: todo, after 03
+Status: todo, after 04's step 0 (home's rows by name)
 
 Learn as [concept.md](concept.md) gives it: How to play unchanged, Rules in action (the
 puzzles' Learn theme moved here, the same ids and stars, no player's file changed), and
@@ -10,6 +10,23 @@ the first two levels, no score). Learn's row on home after New game, for good, l
 action and Fewer men. It replaces the decisions on How to play's row
 (`docs/decisions/rendering.md`) and the course's Learn theme
 (`docs/decisions/puzzles.md`).
+
+## The way in
+
+- Learn's list a new screen (a `KINDS` row), on `picker::library`'s pattern; its row on
+  home in the named rows 04's step 0 makes. A lit row tries an existing look before a new
+  row style in both renderers' widget shaders (`gui.goose:986`).
+- Rules in action stays the theme `LEARN`, played on the puzzle screen; its back returns
+  to Learn by a `puzzle_from`, as `lesson_from` does. `picker.goose` is 06's: Learn's
+  theme row and How to play's leave the library there.
+- First steps: a file of its own beside `tutorial.goose`, copying its panel's layout. A
+  dead-end move slides back (`board::slide_back`); lit moves on the first two levels
+  (`board::MOVES`); one side moves. Rocks: the board drops quiet moves through one
+  (`board::between`), the levels keeping rocks out of capture lines. Stars and rocks drawn
+  on the flat and 3D boards in both renderers.
+- Touches: `shell/` (Learn's and First steps' screens and files, `lessons.goose`, the
+  tutorial's end card, `past_basics`, `puzzle_from`), `board.goose` and the renderers'
+  drawing, strings, a `gui` id range.
 
 ## Acceptance criteria
 

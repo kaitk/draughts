@@ -1,7 +1,7 @@
 # 113: Learn, Puzzles, and Mini-games
 
 Status: in-progress (2026-12-05: the concept signed off with the user's answers; the
-prototype and the English names settled; the code review next)
+prototype, the English names and the code review settled; the build next)
 
 An epic: the subtasks below, one file each, in order. The app teaches in three places
 that grew apart: How to play (10 rule steps, 11 in Russian, moves lit), the puzzles'
@@ -31,15 +31,15 @@ again from first principles rather than a school added beside the rest.
 | --- | --- | --- |
 | 01 | [The concept](01-concept.md) | done |
 | 02 | [The prototype](02-prototype.md) | done |
-| 03 | [The code review](03-code-review.md) | todo, after 02 |
-| 04 | [The first mini-games](04-first-minigames.md) | todo, after 03 |
-| 05 | [Learn](05-learn.md) | todo, after 03 |
+| 03 | [The code review](03-code-review.md) | done |
+| 04 | [The first mini-games](04-first-minigames.md) | todo, after 03; its step 0 first |
+| 05 | [Learn](05-learn.md) | todo, after 04's step 0 |
 | 06 | [Puzzles](06-puzzles.md) | todo, after 03 |
 | 07 | [The next mini-games](07-next-minigames.md) | todo, after 04 |
 
-04, 05 and 06 may run side by side once 03 has said where each touches the code. Each
-records its decisions in `docs/decisions/` and updates `docs/architecture/` as it lands
-(`AGENTS.md`).
+04, 05 and 06 run side by side, 05 once 04's step 0 is in
+([03](03-code-review.md#report)). Each records its decisions in `docs/decisions/` and
+updates `docs/architecture/` as it lands (`AGENTS.md`).
 
 ## Decisions (2026-12-05)
 
@@ -101,11 +101,21 @@ On the names (2026-12-05), the English chosen from [names.md](names.md)'s candid
     hounds icon of its own (a howling hound's head) is a later idea. The rest of the
     Estonian goes to another model with [names.md](names.md)'s hand-off.
 
+On the code review (2026-12-05), [03](03-code-review.md#report)'s questions:
+
+20. **A mini-game is a trial game**: played on the game screen with the game in progress
+    set aside, not kept if the app is closed, and not in Results or the history.
+21. **The computer's skill adapts** in a mini-game as in a game. A first choice, to
+    revisit once played.
+22. **No hint, lookout or moves' marks** in a mini-game.
+23. **King's chase's men home** are a byte in `rules::Position`; the saved game's version
+    goes up.
+
 ## Acceptance criteria
 
 - [x] The brief checked against its sources, and the 10×10 material found
 - [x] The concept, signed off by the user with their answers
 - [x] The prototype, signed off by the user (2026-12-05)
-- [ ] The code review's way in, agreed with the user
+- [x] The code review's way in, agreed with the user (2026-12-05)
 - [ ] The first set, Learn and Puzzles built and checked on the Mac and the tablet
 - [ ] The next set built

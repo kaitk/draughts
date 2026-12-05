@@ -1,6 +1,6 @@
 # 03: The code review
 
-Status: todo, after 02
+Status: done (2026-12-05: the report agreed with the user's answers)
 
 Before building, agents read the code the epic touches and say the cleanest way in: the
 rules engine (`src/rules/`), the computer (`src/ai/`), the game (`src/game/`), the puzzles
@@ -23,8 +23,8 @@ starting point, not a design:
 
 ## Acceptance criteria
 
-- [ ] A short report in this file: the way in, what to reshape, what to leave
-- [ ] The user agrees it; 04 to 07 updated to match
+- [x] A short report in this file: the way in, what to reshape, what to leave
+- [x] The user agrees it; 04 to 07 updated to match
 
 ## Report
 
@@ -152,3 +152,13 @@ library to 06.
 5. King's chase: is a byte in the position for the men home acceptable? It changes the
    saved game's version, so a kept game from before is dropped once. Otherwise the
    search would score moves rather than positions, which is subtler code.
+
+### The user's answers (2026-12-05)
+
+1. A mini-game isn't kept when Android closes the app: fine.
+2. Mini-games stay out of Results and the history.
+3. The computer's skill adapts to the player as in a game, by the level's skill in
+   `prefs.skill`. A first choice, to revisit once mini-games are played.
+4. The hint, the lookout and the moves' marks are off in a mini-game.
+5. King's chase keeps the men home in one byte of `rules::Position`; the saved game's
+   `VERSION` goes up, and a game kept before it is dropped once.

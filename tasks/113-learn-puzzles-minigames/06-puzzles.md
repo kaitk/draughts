@@ -10,6 +10,14 @@ left for later (README.md, decisions 16 to 18). New themes along the KNDB line (
 Opening traps) and the 8×8 libraries' top end belong to task 097's refill, which this
 makes more urgent.
 
+## The way in
+
+06 owns `picker.goose`: the gate removed, Learn's theme row and How to play's out (05
+opens them from Learn), Practice per theme, the rating beside the title. Practice plays
+on the puzzle screen as Today does (`puzzle.goose`, `today.goose`), picked by theme in
+`puzzles/daily.goose`. It may run beside 04 and 05 from the start; they meet only in
+`strings/` ([03](03-code-review.md#report)).
+
 ## Acceptance criteria
 
 - [ ] Today's gate removed, the themes open, Practice working per theme
