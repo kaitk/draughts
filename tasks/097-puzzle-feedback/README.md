@@ -22,6 +22,9 @@ moves" (05 to 07, and 04's real choice).
 - 05 [Today's themes by rating](05-themes-by-rating.md): done.
 - 06 [A faster ramp for a flawless record](06-flawless-ramp.md): done.
 - 07 [One-glance captures and International 32](07-one-glance-and-32.md): done.
+- 08 [King shots and safe moves in the 8×8 libraries](08-8x8-king-shots-and-safe-moves.md):
+  to do, a night run: Russian's and Brazilian's libraries hold neither, so neither has
+  Practice.
 
 ## Acceptance criteria
 
