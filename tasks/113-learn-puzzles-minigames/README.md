@@ -24,6 +24,8 @@ again from first principles rather than a school added beside the rest.
   git history (c5fb6d7f).
 - [names.md](names.md): the names, English candidates with a recommendation each for the
   user to choose, and the Estonian hand-off with its references' URLs (2026-12-05).
+- [strings-et-prompt.md](strings-et-prompt.md): the prompt for a review of the Estonian
+  of every text this branch added, each with its English, place, and room (2026-12-05).
 
 ## Subtasks
 
