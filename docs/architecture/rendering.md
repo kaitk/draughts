@@ -575,7 +575,8 @@ In wide landscape How to play and Rules in action sit side by side and the sets 
 a line; else one column.
 
 **Rules in action** is the puzzles' Learn theme played on the puzzle screen; its back and
-the end of its theme go to Learn (`Shell.puzzle_from`).
+the end of its theme go to Learn (`Shell.puzzle_from`). Wherever it is named, Learn's row
+and its theme's page alike, the name is `learn.rules`: the theme has no name of its own.
 
 **First steps** (`src/shell/first_steps.goose`, `prototypes/learn-level.html`): Walk (a
 man collects the stars, round rocks), King walk (a king does, stopping on each), and Take

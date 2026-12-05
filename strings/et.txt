@@ -120,7 +120,6 @@ goal.take_one = Võida nupp
 puzzle.white_to_move = Valge käik
 puzzle.black_to_move = Musta käik
 
-theme.learn = Õpi
 theme.captures = Võtmine
 theme.crowning = Tammiks
 theme.shots = Löögid

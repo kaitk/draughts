@@ -144,8 +144,8 @@ goal.take_one = Win a man
 puzzle.white_to_move = White to move
 puzzle.black_to_move = Black to move
 
-# The themes' names, in puzzles::THEME_NAMES' order.
-theme.learn = Learn
+# The themes' names, in puzzles::THEME_NAMES' order, but the first, Rules in action, which is
+# learn.rules wherever it shows.
 theme.captures = Captures
 theme.crowning = Crowning
 theme.shots = Shots
