@@ -448,7 +448,8 @@ Learn's theme isn't listed: it is Rules in action, opened from [Learn](#learn). 
 holds a tile per puzzle, and the row itself is a tile round them that opens the first
 unsolved, or the first once all are (`picker::today_row`). Rows are one column in portrait
 and two in landscape where they fit, scrolling where they don't. A theme's page has its
-head (the mark, the name, the count, and the rating), its levels as rows of tiles with 0
+head (the mark, the name, the count, and the rating; where the head is a column at the
+left, a short landscape phone's, the name over the levels and the count on glass), its levels as rows of tiles with 0
 to 3 stars, scrolling under its head where they run past the foot (International's three
 levels of Shots on a small phone in landscape), and its Practice
 ([puzzles](puzzles.md#practice)) where the library has puzzles of the theme: a glass column
@@ -471,7 +472,8 @@ where the panel is narrower than two taps (a phone), and over next in portrait, 
 panel grows to hold both. The last opens a card offering
 Rules in action, New game (with the opponent its setup keeps), and Fewer men, with back to
 Learn under them. Steps played are kept (`learned.<draughts> = n`). Opened from Learn, its
-back goes there; from the player's card, home.
+back goes there; from the player's card, home. In portrait with the panel under the board,
+the card sits between the top bar and the foot, over the panel (`tutorial::card_room`).
 
 **Players** (`prototypes/players.html`; what a player holds:
 [players](README.md#players)): home's chip opens who's playing, a card of up to four
@@ -609,7 +611,12 @@ the computer the side, by its name where the sides differ (`game::Mini.sides`: K
 chase's men or king with the best of each in the draughts chosen, its tiles 100 dp tall
 to hold the piece, the name and the best, the hounds or the hare, the kings or the lone
 king, two ahead or two behind), else by its color; with a friend the board's turning;
-Fewer men's rows of men. Mini draughts' 6×6 board is the flat and 3D boards' own, sized
+Fewer men's rows of men, their tiles a stacked tap tall. Where the column runs past the
+foot (`home::mini_fit`), the draughts' tiles go short (96 dp, their boards 40); in portrait
+too short for the board's smallest, they go short too; in a phone's landscape still too
+tall, the groups after the draughts and play go to a second column at the right (300 dp at
+most), play at its foot, and the board beside shrinks or goes. A goal too long for a line
+even in the small face takes two lines (`home::goal_line`). Mini draughts' 6×6 board is the flat and 3D boards' own, sized
 by the row's `size`. The board beside it shows the game's start, and back goes where
 the setup was opened from (`Shell.mini_from`): the list, or Learn from First steps' and
 How to play's ends.

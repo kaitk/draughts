@@ -567,6 +567,17 @@ Task 074 (2026-11-11) and 078 (2026-11-13):
   what they say.
 - King's chase's "new best" only above 0 (2026-12-05): a first result of none taken or
   home said "New best: 0 of 4!"; it now says the best as it stands.
+- The testers' layout faults (2026-12-05): a mini-game's setup fits its groups, play
+  included, where it ran past the foot: its draughts' tiles go short (96 dp) before
+  anything scrolls, and on a phone in landscape the groups after the draughts and play
+  go to a second column (at most 300 dp) rather than scroll, as the name stays in the
+  head; on a phone in portrait the board shows above, smaller, as in the other setups,
+  rather than going. Fewer men's rows tiles are a stacked tap tall, not a board's. A goal
+  too long for one line even in the small face wraps to two, the rest kept on one as
+  before. How to play's end card in portrait sits between the top bar and the
+  foot over the panel. A theme's page with its head a column keeps the name over the
+  levels and the count in the body face on glass. A side-by-side tile's word too wide
+  even in the small face breaks onto two lines beside its icon (Estonian's undo).
 - The next four mini-games (2026-12-05, task 113's 07) join the list as rows of their
   own, eight in all, with icons drawn as the others': Hare and hounds the Mini-games
   door's (`03-games`, four hounds over the hare; since replaced by the hare, below), Catch the king the concept's endgame

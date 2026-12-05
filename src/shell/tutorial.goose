@@ -264,7 +264,7 @@ fn frame(ls: Lesson&, g: gui::Gui&, l: panel::Layout, area: float4, screen: floa
     }
     if ending {
         gui::set_input_enabled(g, true);
-        let go = end_card(g, area, screen, ui_pieces, opponent);
+        let go = end_card(g, card_room(l, area), screen, ui_pieces, opponent);
         if go != STAY {
             ev.go = go;
             changed = true;
@@ -392,6 +392,18 @@ fn panel_frame(ls: Lesson&, g: gui::Gui&, l: panel::Layout, now: f64) -> i64 {
 // each its icon over its name and a line, side by side where they fit, else one over
 // another with the icon at the left; back to Learn under them. A screen too short for
 // them one over another leaves the piece out and makes them a tap tall. Returns RULES,
+// Where the end's card goes in the safe area `area`: all of it in landscape, where the
+// panels stand in the corners; in portrait the room under the bar above the board, so
+// back, settings and start over keep their words, and down over the play below the board
+// as far as it reaches, so its next (done) is hidden behind the card, not shown past it.
+fn card_room(l: panel::Layout, area: float4) -> float4 {
+    guard !panel::columns(l) else { return area; }
+    let top = l.left.y + l.left.w + l.gap;
+    guard top < area.y + area.w else { return area; }
+    return float4 { area.x, max(area.y, top), area.z, area.y + area.w - max(area.y, top) };
+}
+
+// The end's card, centered in `area` (card_room), as low as hides the play's next.
 // NEW_GAME, FEWER, LEARN, or STAY.
 let CARD_PAD = 28.0;
 let ANSWER_W = 240.0;       // dp a way on's tile is wide at most

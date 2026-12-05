@@ -757,8 +757,9 @@ fn practice(g: gui::Gui&, r: float4, landscape: bool, short: bool, play: float4&
 // where four tiles don't fit beside it, and its Practice where the library has puzzles of
 // the theme, at the right in landscape and under the levels in portrait. Where that
 // leaves the page taller than the screen (a phone with its insets), in landscape the mark,
-// count, and rating stand under back in place of the head, and in portrait each level's
-// label is its mark alone beside its tiles, spaced as on a phone in landscape.
+// count, and rating stand under back, the name a line over the levels, in place of the
+// head, and in portrait each level's label is its mark alone beside its tiles, spaced as
+// on a phone in landscape.
 fn page(g: gui::Gui&, area: float4, stars: const u8[:], at: i64, theme: i64&, spot: float4&, rating: i64) -> i64, i64 {
     let u = g.scale;
     let t = theme;
@@ -819,7 +820,8 @@ fn page(g: gui::Gui&, area: float4, stars: const u8[:], at: i64, theme: i64&, sp
         fit = fit_of(room.z, pad_x, label, side, gap);
         lv, widest = levels_h(t, fit, side, gap, pad_y, above, between);
     }
-    let h = if in_column { lv - between } else { head_h + lv };
+    let name_h = line_h(g, gui::LABEL);
+    let h = if in_column { name_h + lv } else { head_h + lv };
     let w = if above > 0.0 { room.z } else { min(room.z, widest + 2.0 * pad_x + label) };
     let x = room.x + floor(0.5 * (room.z - w) + 0.5);
     var y = if landscape { room.y + max(0.0, floor(0.5 * (room.w - h) + 0.5)) } else { room.y };
@@ -828,14 +830,19 @@ fn page(g: gui::Gui&, area: float4, stars: const u8[:], at: i64, theme: i64&, sp
     count_of(stars, t, n);
     let rh = (if short { 52.0 } else { 56.0 }) * u;
     if in_column {
-        // The mark, the count, and the rating under back.
+        // The mark, the count in the head's face on glass of its own, as the rating's, so
+        // it reads over any photograph, and the rating under back; the name over the levels.
         gui::cut_top(column, gui::PAD * u);
         mark(g, gui::cut_top(column, 52.0 * u), t, 52.0);
         gui::cut_top(column, 6.0 * u);
-        gui::text(g, gui::SMALL, gui::cut_top(column, line_h(g, gui::SMALL)), n[..], 0.66, 0.0, gui::CENTER);
+        let count = gui::cut_top(column, line_h(g, gui::BODY) + 12.0 * u);
+        gui::under_tile(g, count, 16.0);
+        gui::text(g, gui::face_that_fits(g, gui::BODY, n[..], count.z - 8.0 * u), count, n[..], 0.66, 0.0, gui::CENTER);
         gui::cut_top(column, gui::PAD * u);
         rating_pill(g, gui::cut_top(column, rh), rating, false);
-        y -= between;
+        let name = strings::get(NAMES[t]);
+        gui::text(g, gui::face_that_fits(g, gui::LABEL, name, w), float4 { x, y, w, name_h }, name, 1.0, 0.0, gui::LEFT);
+        y += name_h;
     } else {
         // The head: back in portrait, the mark, the name, the count, and the rating, the
         // mark left out where the name wouldn't fit beside them (a phone in portrait).

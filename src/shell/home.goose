@@ -119,6 +119,10 @@ let GROUP_H = 34.0;         // a choice's dim name over its tiles,
 let FIRST_GROUP_H = 26.0;   // the first's, under the head's gap
 let BOARD_TILE_H = 128.0;   // a draughts tile: its board at the start, name, and size
 let MINI_SIZE = 64.0;       // that board
+let SHORT_TILE_H = 96.0;    // a mini-game's draughts tile where the full ones leave no room (Fit.short)
+let SHORT_MINI = 40.0;      // its board, and Fewer men's rows tiles' (a stacked tile tall)
+let SPLIT_GAP = 24.0;       // between a mini-game's setup's two columns (Fit.split)
+let SPLIT_W = 300.0;        // the second's width at most
 let TILE_GAP = 10.0;
 let PLAY_GAP = 18.0;
 let PLAY_UP_GAP = 12.0;     // between back and play where play is in the head row
@@ -189,14 +193,76 @@ fn quit_row(landscape: bool, rows: i64, height: f32, u: f32, small: bool = false
 // How tall the setup's choices are in dp: their groups, each a dim name over its tiles. In
 // the mini-games' mode (`setup` MINI_PICK, the game Settings.mini): the goal's line, whom
 // to play, the draughts where the game's depend on them, the side or the board's turning,
-// and Fewer men's rows.
+// and Fewer men's rows, each as the room has them (`f`, mini_fit).
 let GOAL_H = 30.0;
-fn choices_height(setup: i64 = NEW_GAME, mini: i64 = 0) -> f32 {
+fn choices_height(setup: i64 = NEW_GAME, mini: i64 = 0, f: Fit = Fit {}) -> f32 {
     guard setup == MINI_PICK else { return FIRST_GROUP_H + 3.0 * GROUP_H + 3.0 * gui::stacked_tile_height() + BOARD_TILE_H; }
+    return first_choices_height(mini, f) + last_choices_height(mini);
+}
+
+// A mini-game's first choices in dp: the goal's line, whom to play, and the draughts; the
+// first of a split setup's two columns under its head (Fit.split).
+fn first_choices_height(mini: i64, f: Fit) -> f32 {
     let m = clamp(mini, 0, game::MINIS - 1);
-    let rows = if m == game::MINI_FEWER { GROUP_H + BOARD_TILE_H } else { 0.0 };
-    let kinds = if game::MINI[m].draughts { GROUP_H + BOARD_TILE_H } else { 0.0 };
-    return GOAL_H + FIRST_GROUP_H + gui::stacked_tile_height() + kinds + GROUP_H + side_tile_height(m) + rows;
+    let kinds = if game::MINI[m].draughts { GROUP_H + (if f.short { SHORT_TILE_H } else { BOARD_TILE_H }) } else { 0.0 };
+    return f.goal + FIRST_GROUP_H + gui::stacked_tile_height() + kinds;
+}
+
+// And its last in dp: the side or the board's turning, and Fewer men's rows, their tiles
+// a stacked tile tall, each board SHORT_MINI across.
+fn last_choices_height(mini: i64) -> f32 {
+    let m = clamp(mini, 0, game::MINIS - 1);
+    let rows = if m == game::MINI_FEWER { GROUP_H + gui::stacked_tile_height() } else { 0.0 };
+    return GROUP_H + side_tile_height(m) + rows;
+}
+
+// How a mini-game's setup fits its room (mini_fit): the goal's line, in dp, one line or
+// two where even the small face is too wide for one (task 113's testers, 2026-12-05); its draughts' tiles
+// short where the full ones leave a portrait sheet no board or overrun a landscape
+// column; and in a phone's landscape too short for one column, two (`split`), the second
+// `side_w` dp wide holding the side, the rows and play, so the head keeps the game's
+// name and nothing scrolls, where New game's setup moves play into the head instead
+// (play_up).
+struct Fit {
+    goal:   f32  = GOAL_H,
+    short:  bool = false,
+    split:  bool = false,
+    side_w: f32  = 0.0,
+}
+
+// The goal's line's height in dp in a column w pixels wide: one line, in the body face or
+// the small one (goal_line), or a second where even the small face doesn't fit one.
+fn goal_height(g: gui::Gui&, mini: i64, w: f32) -> f32 {
+    let goal = strings::get(game::mini_goal(clamp(mini, 0, game::MINIS - 1)));
+    guard gui::text_width(g, gui::SMALL, goal) > w - 4.0 * g.scale else { return GOAL_H; }
+    return GOAL_H + (g.faces[gui::BODY].ascent - g.faces[gui::BODY].descent) / g.scale;
+}
+
+// How the mini-games' setup fits the safe area `area` (Fit); New game's, and the menu,
+// as they are.
+fn mini_fit(g: gui::Gui&, area: float4, setup: i64, mini: i64) -> Fit {
+    var f = Fit {};
+    guard setup == MINI_PICK else { return f; }
+    let u = g.scale;
+    let landscape = area.z >= area.w;
+    let column: f32 = if gui::desktop_scale > 0.0 { max(SETUP_W, DESKTOP_COLUMN_W) } else { SETUP_W };
+    f.goal = goal_height(g, mini, if landscape { column * u } else { area.z - 64.0 * u });
+    let room = area.w - 2.0 * SETUP_MARGIN * u;
+    if landscape {
+        guard setup_height(u, setup, mini, f) > room else { return f; }
+        f.short = true;
+        guard setup_height(u, setup, mini, f) > room && gui::phone(area, u) else { return f; }
+        // Two columns: the first as wide as one, the second the rest up to the way out.
+        f.short = false;
+        f.split = true;
+        f.side_w = min(SPLIT_W, area.z / u - 40.0 - column - SPLIT_GAP - (EDGE + gui::tap_size() + 16.0));
+        return f;
+    }
+    let clear = (EDGE + gui::tap_size() + 16.0) * u;
+    let stage = area.w - setup_height(u, setup, mini, f) - 64.0 * u;
+    let size, y = sheet_board(area.z, stage, u, area.w, clear);
+    f.short = size < board::SMALLEST * u;
+    return f;
 }
 
 // How tall a mini-game's side tiles are in dp: their piece over the side's name, and in
@@ -208,26 +274,31 @@ fn side_tile_height(mini: i64) -> f32 {
     return if mini == game::MINI_CHASE { max(gui::stacked_tile_height(), SIDE_NOTED_H) } else { gui::stacked_tile_height() };
 }
 
-// How tall the setup's column is unscrolled: back and the title, the choices, and play.
-fn setup_height(u: f32, setup: i64 = NEW_GAME, mini: i64 = 0) -> f32 {
-    return (gui::tap_size() + HEAD_GAP + choices_height(setup, mini) + PLAY_GAP + gui::tap_size()) * u;
+// How tall the setup's column is unscrolled: back and the title, the choices, and play;
+// a split mini-game's (Fit.split), its taller column.
+fn setup_height(u: f32, setup: i64 = NEW_GAME, mini: i64 = 0, f: Fit = Fit {}) -> f32 {
+    guard !f.split else {
+        return max(gui::tap_size() + HEAD_GAP + first_choices_height(mini, f), last_choices_height(mini) + PLAY_GAP + gui::tap_size()) * u;
+    }
+    return (gui::tap_size() + HEAD_GAP + choices_height(setup, mini, f) + PLAY_GAP + gui::tap_size()) * u;
 }
 
 // Whether the setup's play moves into its head row in the title's place, the choices
 // scrolling under it to the screen's foot: in a phone's landscape, too short for the
 // column (prototypes/setup.html), where play pinned under the choices would leave
 // them a view under 300 dp tall. Elsewhere play stays under them.
-fn play_up(area: float4, u: f32, setup: i64 = NEW_GAME, mini: i64 = 0) -> bool {
-    return area.z >= area.w && gui::phone(area, u) && setup_height(u, setup, mini) > area.w - 2.0 * SETUP_MARGIN * u;
+fn play_up(area: float4, u: f32, setup: i64 = NEW_GAME, mini: i64 = 0, f: Fit = Fit {}) -> bool {
+    return !f.split && area.z >= area.w && gui::phone(area, u) && setup_height(u, setup, mini, f) > area.w - 2.0 * SETUP_MARGIN * u;
 }
 
 // How tall the column's content is: the menu, or the setup, no taller than the safe
 // area less its margins, where the choices scroll.
-fn content_height(setup: i64, rows: i64, landscape: bool, height: f32, u: f32, small: bool = false, mini: i64 = 0) -> f32 {
+fn content_height(setup: i64, rows: i64, landscape: bool, height: f32, u: f32, small: bool = false, mini: i64 = 0,
+                  f: Fit = Fit {}) -> f32 {
     if setup == NO_SETUP {
         return menu_height(gear_beside(landscape, rows, height, u), rows, height, u, small, quit_row(landscape, rows, height, u, small));
     }
-    return min(setup_height(u, setup, mini), height - 2.0 * SETUP_MARGIN * u);
+    return min(setup_height(u, setup, mini, f), height - 2.0 * SETUP_MARGIN * u);
 }
 
 // Where home's parts go in `area`, the screen's safe area (layout): the column or sheet's
@@ -242,7 +313,7 @@ fn content_height(setup: i64, rows: i64, landscape: bool, height: f32, u: f32, s
 // gap under the wordmark and between the rows in dp, `small`, a small window's rows,
 // `quit`, the way out a last row (quit_row), and `round`, the player's chip its badge
 // alone for the board in portrait (menu_board); with the setup, `up`, play in the head
-// row (play_up).
+// row (play_up), and in the mini-games' mode how it fits (`fit`).
 struct Home {
     col:     float4        = float4 { 0.0, 0.0, 0.0, 0.0 },
     content: float4        = float4 { 0.0, 0.0, 0.0, 0.0 },
@@ -259,6 +330,7 @@ struct Home {
     up:      bool          = false,
     scroll:  bool          = false,
     round:   bool          = false,
+    fit:     Fit           = Fit {},
 }
 
 // Where home's parts go (Home), declaring nothing.
@@ -269,7 +341,8 @@ fn layout(g: gui::Gui&, n: i64, area: float4, setup: i64, rows: i64, s: settings
     let landscape = width >= height;
     let small = setup == NO_SETUP && gui::compact(g, area);
     let clear = (EDGE + gui::tap_size() + 16.0) * u;
-    let least_h = content_height(setup, rows, landscape, height, u, small, s.mini);
+    let fit = mini_fit(g, area, setup, s.mini);
+    let least_h = content_height(setup, rows, landscape, height, u, small, s.mini, fit);
     // With the menu, its last row: a row more where that keeps the menu on the screen and,
     // in portrait, the board's room under the chip's row BOARD_LEAST of the width tall at
     // least (menu_board), else the menu keeps its height and scrolls.
@@ -294,7 +367,7 @@ fn layout(g: gui::Gui&, n: i64, area: float4, setup: i64, rows: i64, s: settings
     // Mini-games both showing): the menu takes the height, its rows scrolling under the
     // wordmark.
     if scroll && landscape { content_h = min(content_h, height - 2.0 * MARGIN * u); }
-    let up = setup != NO_SETUP && play_up(area, u, setup, s.mini);
+    let up = setup != NO_SETUP && play_up(area, u, setup, s.mini, fit);
     // The player's chip on the menu, in the way out's row at the board's side's left.
     let chip = setup == NO_SETUP;
     var side = area.x;          // where the board's side of the screen starts
@@ -313,12 +386,14 @@ fn layout(g: gui::Gui&, n: i64, area: float4, setup: i64, rows: i64, s: settings
         let narrow: f32 = if setup != NO_SETUP { SETUP_W } else if gear_beside(true, rows, height, u) { GEAR_W } else { COLUMN_W };
         let desktop = gui::desktop_scale > 0.0;
         let wide = if desktop { max(narrow, DESKTOP_COLUMN_W) } else { narrow };
-        let w = wide * u;
+        let w = (wide + (if fit.split { SPLIT_GAP + fit.side_w } else { 0.0 })) * u;
         col = float4 { area.x - 32.0 * u, area.y, w + 112.0 * u, height };
         content = gui::center(float4 { area.x + 40.0 * u, area.y, w, height }, w, content_h);
         // Play in the head row, the column from MARGIN under the top down to the safe
         // area's foot, where the choices' list runs on to the screen's.
         if up { content = float4 { content.x, area.y + MARGIN * u, w, height - MARGIN * u }; }
+        // Split in two, the columns from MARGIN under the top to SETUP_MARGIN over the foot.
+        if fit.split { content = float4 { content.x, area.y + MARGIN * u, w, height - (MARGIN + SETUP_MARGIN) * u }; }
         // The gear reaches 8 dp over the wordmark's row: on the screen, where the menu
         // has under 8 dp above it (a 16:9 phone less its gesture bar).
         if setup == NO_SETUP && gear_beside(true, rows, height, u) {
@@ -405,7 +480,8 @@ fn layout(g: gui::Gui&, n: i64, area: float4, setup: i64, rows: i64, s: settings
     let gear = gear_beside(landscape, rows, height, u);
     return Home { col: col, content: content, head: head, way: way, side: side, board: l, room3d: room3d, gear: gear,
                   below: mark_gap(gear, rows, height, u, small), apart: row_gap(gear, rows, height, u, small), small: small,
-                  quit: setup == NO_SETUP && quit_row(landscape, rows, height, u, small), up: up, scroll: scroll, round: round };
+                  quit:  setup == NO_SETUP && quit_row(landscape, rows, height, u, small), up: up, scroll: scroll, round: round,
+                  fit: fit };
 }
 
 // Where a scrolling menu's list ends, in pixels: at the screen's foot, under the safe
@@ -576,7 +652,7 @@ fn frame(ui_pieces: board::Overlay&, g: gui::Gui&, l: board::Layout&, n: i64, ar
     // The column or sheet runs on past the safe area to the screen's edges.
     gui::glass(g, gui::extend_to_screen_edge(g, h.col, area), 32.0);
     ui_pieces.clear();
-    var pick = if setup == MINI_PICK { choose_mini(ui_pieces, g, h.content, h.head, h.up, foot(g, area), s) }
+    var pick = if setup == MINI_PICK { choose_mini(ui_pieces, g, h.content, h.head, h.up, foot(g, area), s, h.fit) }
                else if setup != NO_SETUP { choose(ui_pieces, g, h.content, h.head, h.up, foot(g, area), s) }
                else { menu(ui_pieces, g, h.content, h.gear, h.below, h.apart, s, h.small, h.quit, resume, h.scroll, foot(g, area)) };
     // The player and the way out, declared last so the tiles before them keep their order.
@@ -901,10 +977,10 @@ fn play_row(g: gui::Gui&, r: float4) -> bool {
 }
 
 // The setup's head and play, both modes': back, then the icon and title, at c's top or in
-// `apart` where that is set, beside the way out; play pinned at the foot, or with `up` in
-// the head row in the title's place. Cuts them from c; returns whether back was tapped,
-// and play's room.
-fn setup_head(g: gui::Gui&, c: float4&, apart: float4, up: bool, icon: i64, title: const u8[:]) -> bool, float4 {
+// `apart` where that is set, beside the way out; play pinned at the foot (`foot`, else
+// the caller's to place), or with `up` in the head row in the title's place. Cuts them
+// from c; returns whether back was tapped, and play's room.
+fn setup_head(g: gui::Gui&, c: float4&, apart: float4, up: bool, icon: i64, title: const u8[:], foot: bool = true) -> bool, float4 {
     let u = g.scale;
     var head = apart;
     if apart.z <= 0.0 { head = gui::cut_top(c, gui::tap_size() * u); }
@@ -919,8 +995,10 @@ fn setup_head(g: gui::Gui&, c: float4&, apart: float4, up: bool, icon: i64, titl
         gui::cut_left(head, 14.0 * u);
         // The title in a smaller face where it is too wide for its room.
         gui::text(g, gui::face_that_fits(g, gui::LABEL, title, head.z), head, title, 1.0, 0.0, gui::LEFT);
-        play = gui::cut_bottom(c, gui::tap_size() * u);
-        gui::cut_bottom(c, PLAY_GAP * u);
+        if foot {
+            play = gui::cut_bottom(c, gui::tap_size() * u);
+            gui::cut_bottom(c, PLAY_GAP * u);
+        }
     }
     return tapped, play;
 }
@@ -975,17 +1053,18 @@ fn against_group(g: gui::Gui&, list: float4&, s: settings::Settings&, name_h: f3
 // `mini` a mini-game's, each board as that game's row has it, its rows of men where the
 // game starts from rows, else bare (a composed start). True when
 // a tap changed s.variant, which also keeps Fewer men's rows within the new draughts'.
-fn draughts_group(g: gui::Gui&, list: float4&, s: settings::Settings&, mini: i64) -> bool {
+fn draughts_group(g: gui::Gui&, list: float4&, s: settings::Settings&, mini: i64, short: bool = false) -> bool {
     let u = g.scale;
     var changed = false;
-    let kinds = group(g, list, strings::SETUP_DRAUGHTS, BOARD_TILE_H);
+    let kinds = group(g, list, strings::SETUP_DRAUGHTS, if short { SHORT_TILE_H } else { BOARD_TILE_H });
+    let size = if short { SHORT_MINI } else { MINI_SIZE };
     for v, i in settings::DRAUGHTS {
         let row .= rules::VARIANTS[if mini < 0 { v as u8 } else { game::mini_row(mini, v as u8, s.mini_rows) }];
-        let tapped, pic = gui::pick(g, DRAUGHTS_IDS + i, draughts_tile(g, kinds, i), MINI_SIZE,
+        let tapped, pic = gui::pick(g, DRAUGHTS_IDS + i, draughts_tile(g, kinds, i), size,
                                     strings::get(settings::DRAUGHTS_KEYS[i]), strings::get(settings::DRAUGHTS_SIZES[i]),
                                     s.variant == v, true);
         let men = row.goal == rules::GAME || row.goal == rules::KING_WINS || row.goal == rules::NO_MOVE_WINS;
-        gui::mini(g, pic, MINI_SIZE * u, row.size, if men { row.rows } else { 0 }, 1.0);
+        gui::mini(g, pic, size * u, row.size, if men { row.rows } else { 0 }, 1.0);
         if tapped {
             s.variant = v;
             s.mini_rows = clamp(s.mini_rows, 1, game::fewer_most(v as u8));
@@ -1093,26 +1172,65 @@ fn choose(ui_pieces: board::Overlay&, g: gui::Gui&, content: float4, apart: floa
     return ask;
 }
 
+// A mini-game's goal in r, dim, 4 dp in: one line in the body face, or a smaller one
+// where too wide; or with `two` in two lines, broken at the space that leaves the longer
+// shortest, in the small face where no break fits the body's.
+fn goal_line(g: gui::Gui&, r: float4, goal: const u8[:], two: bool) {
+    var line = r;
+    gui::cut_left(line, 4.0 * g.scale);
+    guard two else {
+        gui::text(g, gui::face_that_fits(g, gui::BODY, goal, line.z), line, goal, 0.66, 0.0, gui::LEFT);
+        return;
+    }
+    var face = gui::BODY;
+    var at = panel::note_break(g, gui::BODY, goal, line.z);
+    if at < 0 {
+        face = gui::SMALL;
+        at = panel::note_break(g, gui::SMALL, goal, line.z);
+    }
+    guard at >= 0 else {
+        gui::text(g, gui::SMALL, line, goal, 0.66, 0.0, gui::LEFT);
+        return;
+    }
+    gui::text(g, face, gui::cut_top(line, 0.5 * line.w), goal[..at], 0.66, 0.0, gui::LEFT);
+    gui::text(g, face, line, goal[at + 1..], 0.66, 0.0, gui::LEFT);
+}
+
 // The setup in the mini-games' mode (prototypes/minigames.html?view=pick), laid out as
-// choose's: back, the game's icon and name, its goal in a dim line, whom to play; against
-// the computer the player's side (King's chase's men or king, each with its best kept),
-// with a friend the board's turning; Fewer men's rows of men; and play. The game is
-// Settings.mini, the side and rows Settings.mini_side and mini_rows.
+// choose's: back, the game's icon and name, its goal in a dim line (two where it is too
+// wide for one), whom to play; against the computer the player's side (King's chase's men
+// or king, each with its best kept), with a friend the board's turning; Fewer men's rows
+// of men; and play. Split in two columns (`f`, mini_fit), the side, the rows and play go
+// in the second. The game is Settings.mini, the side and rows Settings.mini_side and
+// mini_rows.
 fn choose_mini(ui_pieces: board::Overlay&, g: gui::Gui&, content: float4, apart: float4, up: bool, foot: f32,
-               s: settings::Settings&) -> i64 {
+               s: settings::Settings&, f: Fit) -> i64 {
     let u = g.scale;
     var ask = NOTHING;
     var c = content;
     let mini = clamp(s.mini, 0, game::MINIS - 1);
-    let back, play = setup_head(g, c, apart, up, game::MINI[mini].icon, strings::get(game::mini_name(mini)));
+    var second = float4 { 0.0, 0.0, 0.0, 0.0 };
+    if f.split {
+        second = gui::cut_right(c, f.side_w * u);
+        gui::cut_right(c, SPLIT_GAP * u);
+    }
+    let back, head_play = setup_head(g, c, apart, up, game::MINI[mini].icon, strings::get(game::mini_name(mini)), !f.split);
     if back { ask = BACK; }
-    var list, scroll, view, listed = setup_list(g, c, up, foot, (HEAD_GAP + choices_height(MINI_PICK, mini)) * u);
-    var line = gui::cut_top(list, GOAL_H * u);
-    gui::cut_left(line, 4.0 * u);
-    let goal = strings::get(game::mini_goal(mini));
-    gui::text(g, gui::face_that_fits(g, gui::BODY, goal, line.z), line, goal, 0.66, 0.0, gui::LEFT);
+    var play = head_play;
+    if f.split {
+        play = gui::cut_bottom(second, gui::tap_size() * u);
+        gui::cut_bottom(second, PLAY_GAP * u);
+    }
+    let inner = if f.split { first_choices_height(mini, f) } else { choices_height(MINI_PICK, mini, f) };
+    var list, scroll, view, listed = setup_list(g, c, up, foot, (HEAD_GAP + inner) * u);
+    goal_line(g, gui::cut_top(list, f.goal * u), strings::get(game::mini_goal(mini)), f.goal > GOAL_H);
     if against_group(g, list, s, FIRST_GROUP_H) { ask = CHANGED; }
-    if game::MINI[mini].draughts && draughts_group(g, list, s, mini) { ask = CHANGED; }
+    if game::MINI[mini].draughts && draughts_group(g, list, s, mini, f.short) { ask = CHANGED; }
+    // The second column's groups, the first's list ended.
+    if f.split {
+        setup_list_end(g, list, scroll, view, listed);
+        list = second;
+    }
     if !s.friend {
         let differ = game::sides_differ(mini);
         var notes: u8[..64][2] = [[], []];
@@ -1136,22 +1254,22 @@ fn choose_mini(ui_pieces: board::Overlay&, g: gui::Gui&, content: float4, apart:
     if mini == game::MINI_FEWER {
         // A tile for each count of rows, its board at the start with that many.
         let most = game::fewer_most(s.variant as u8);
-        let rows = group(g, list, strings::MINI_ROWS, BOARD_TILE_H);
+        let rows = group(g, list, strings::MINI_ROWS, gui::stacked_tile_height());
         let n = rules::VARIANTS[s.variant].size;
         for i in most {
             var word: u8[..64] = [];
             if i == 0 { word.append(strings::get(strings::MINI_ONE_ROW)); }
             else { strings::fill_in(word, strings::MINI_ROWS_COUNT, [i + 1]); }
-            let tapped, pic = gui::pick(g, ROWS_IDS + i, across(rows, most, i, u), MINI_SIZE, word[..], "", s.mini_rows == i + 1,
+            let tapped, pic = gui::pick(g, ROWS_IDS + i, across(rows, most, i, u), SHORT_MINI, word[..], "", s.mini_rows == i + 1,
                                         true);
-            gui::mini(g, pic, MINI_SIZE * u, n, i + 1, 1.0);
+            gui::mini(g, pic, SHORT_MINI * u, n, i + 1, 1.0);
             if tapped {
                 s.mini_rows = i + 1;
                 ask = CHANGED;
             }
         }
     }
-    setup_list_end(g, list, scroll, view, listed);
+    if !f.split { setup_list_end(g, list, scroll, view, listed); }
     if play_row(g, play) { ask = PLAY; }
     return ask;
 }

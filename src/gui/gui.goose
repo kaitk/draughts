@@ -1160,7 +1160,29 @@ fn labelled(g: Gui&, id: i64, r: float4, icon: i64, size: f32, label: const u8[:
         return clicked;
     }
     let gap = PAD * u;
-    let shown = face_that_fits(g, face, label, r.z - labelled_width(g, size, "", face));
+    let room = r.z - labelled_width(g, size, "", face);
+    let shown = face_that_fits(g, face, label, room);
+    // Too wide even in the small face ("Võta käik tagasi" on a phone's play panel, task
+    // 113's testers): two lines beside the icon, in the largest face that holds them.
+    if text_width(g, shown, label) > room {
+        var two = face;
+        var cut = lines_at(g, two, label, room, r.w);
+        while two < SMALL && cut < 0 {
+            two++;
+            cut = lines_at(g, two, label, room, r.w);
+        }
+        if cut >= 0 {
+            let line = g.faces[two].ascent - g.faces[two].descent;
+            let wide = max(text_width(g, two, label[..cut]), text_width(g, two, label[cut + 1..]));
+            var c = center(r, s + gap + wide, r.w);
+            glyph_icon(g, center(cut_left(c, s), s, s), icon, PLAIN, p, a);
+            cut_left(c, gap);
+            var words = center(c, c.z, 2.0 * line);
+            text(g, two, cut_top(words, line), label[..cut], a, 0.0, LEFT);
+            text(g, two, words, label[cut + 1..], a, 0.0, LEFT);
+            return clicked;
+        }
+    }
     var c = center(r, s + gap + text_width(g, shown, label), r.w);
     glyph_icon(g, center(cut_left(c, s), s, s), icon, PLAIN, p, a);
     cut_left(c, gap);
