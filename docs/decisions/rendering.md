@@ -395,6 +395,15 @@ Task 113, `learn.html`, `learn-level.html`, `home-learn.html`, 2026-12-05:
   (`shell::past_basics`, unchanged) the row is lit and its note is How to play's steps
   played. The lit look is the glow's faint fill with a ring in it, which both renderers'
   widget shaders already draw. Rejected: a row style of its own for one row.
+- **Results and Learn change places past the basics** (2026-12-05, `home-learn.html`'s
+  base take): while the player is learning, Learn is third, after New game, and Results
+  last; once they are past the basics (`shell::past_basics`, unchanged: How to play
+  played to its end in any draughts, a game won against the computer, or half of a Rules
+  in action set solved; a win against a friend still doesn't count), Results is third and
+  Learn last. It replaces "after New game, for good" above: once the rules are known the
+  games played are opened more often, and Learn stays one tap away as the last row, the
+  one a phone's menu scrolls to. Not taken from the same prototype: Learn, Puzzles and
+  Mini-games as one row of three tiles, or folded under a Practice row.
 - **Learn's page** holds How to play, Rules in action, and First steps' three sets, on
   the mini-games' list's pattern (back, the title, the draughts switch). How to play is
   lit while it isn't played to its end. Rules in action shows its stars, as a theme in the

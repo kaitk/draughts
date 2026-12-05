@@ -39,21 +39,26 @@ let NO_SETUP = NOTHING;
 var closable = true;
 
 // The menu's rows by name, each its own widget id (ROW_IDS + the name), and the order
-// they show in (`ORDER`, `shows`); the games, settings and Quit come after them.
+// they show in (`shows`): `ORDER` while the player is learning, Learn third and the games
+// last; `PAST_ORDER` once they are past the basics (Resume.past), the games third and
+// Learn last. The last is the row a short screen's menu scrolls to (layout's `scroll`).
+// Settings and Quit come after them.
 let CONTINUE_ROW = 0;       // continue, or Replay in its place
 let LEARN_ROW = 1;          // Learn, lit while the player is learning
 let NEW_GAME_ROW = 2;
 let PUZZLES_ROW = 3;
 let MINI_GAMES_ROW = 4;
-let ROWS = 5;               // how many names
-let ORDER = [CONTINUE_ROW, NEW_GAME_ROW, LEARN_ROW, PUZZLES_ROW, MINI_GAMES_ROW];
+let RESULTS_ROW = 5;        // the games played, the player's rating its note
+let ROWS = 6;               // how many names
+let ORDER = [CONTINUE_ROW, NEW_GAME_ROW, LEARN_ROW, PUZZLES_ROW, MINI_GAMES_ROW, RESULTS_ROW];
+let PAST_ORDER = [CONTINUE_ROW, NEW_GAME_ROW, RESULTS_ROW, PUZZLES_ROW, MINI_GAMES_ROW, LEARN_ROW];
 
 // The widget ids, from gui::HOME_IDS, each on from the one before by as many as it takes,
 // so no two meet; test/gui/ids keeps IDS_END inside home's range.
 let GEAR_ID = gui::HOME_IDS;        // settings' gear beside the wordmark
-let ROW_IDS = GEAR_ID + 1;          // the menu's named rows, ROWS of them,
-let RESULTS_ID = ROW_IDS + ROWS;    // the games,
-let SETTINGS_ID = RESULTS_ID + 1;   // settings,
+let ROW_IDS = GEAR_ID + 1;          // the menu's named rows, ROWS of them, the games among them,
+let RESULTS_ID = ROW_IDS + RESULTS_ROW;
+let SETTINGS_ID = ROW_IDS + ROWS;   // settings,
 let QUIT_ROW_ID = SETTINGS_ID + 1;  // and Quit as rows
 let CHIP_ID = QUIT_ROW_ID + 1;      // the player's chip
 let CROSS_ID = CHIP_ID + 1;         // the way out, the X
@@ -73,8 +78,8 @@ let PLAY_ID = CLOCK_IDS + 3;        // and play;
 let ROWS_IDS = PLAY_ID + 1;         // a mini-game's setup's rows of men (Fewer men), game::fewer_most at most
 let IDS_END = ROWS_IDS + rules::FEWER_ROWS;
 
-// The games played, a last row after the others (before settings and Quit
-// where they are rows). The menu's height is reckoned without it (menu_height); where it
+// The last row (the games while learning, Learn past the basics), before settings and Quit
+// where they are rows. The menu's height is reckoned without it (menu_height); where it
 // fits with it the menu grows by a row, and where that would shrink the board or leave
 // the screen (a phone) the menu keeps its height and its rows scroll under the wordmark,
 // the lowest fading out at the foot to show there are more (layout's `scroll`, menu).
@@ -404,7 +409,8 @@ fn sheet_board(width: f32, stage_h: f32, u: f32, height: f32, clear: f32) -> f32
 // none. With none (a first run, a new player) the row isn't shown. For a player still
 // learning (`learn`, shell::past_basics), Learn is lit, a ring in the glow round it, and
 // its note is How to play's steps played (`learned` of `steps`); a player never asked
-// whether they know how to play isn't learning. Once the last game has ended (`replay`), Replay
+// whether they know how to play isn't learning. Once the player is past the basics
+// (`past`), the games' row and Learn's change places (PAST_ORDER). Once the last game has ended (`replay`), Replay
 // shows in continue's place, opening
 // that game's replay, outlined over New game, lit: its note how the game ended
 // (`ended_note`, LAST_WON.., or WON_WHITE.. for a friend's game won), its {} filled with
@@ -413,6 +419,7 @@ struct Resume {
     on:             bool = true,
     note:           i64  = -1,
     learn:          bool = false,
+    past:           bool = false,
     learned:        i64  = 0,
     steps:          i64  = 10,
     replay:         bool = false,
@@ -420,16 +427,19 @@ struct Resume {
     ended_opponent: i64  = -1,
 }
 
-// Whether the menu's row named `row` (CONTINUE_ROW..) shows where ORDER has it.
+// Whether the menu's row named `row` (CONTINUE_ROW..) shows where its order has it.
 fn shows(resume: Resume, row: i64) -> bool {
     return row != CONTINUE_ROW || resume.on || resume.replay;
 }
 
-// How many of the menu's named rows show.
+// The menu's i-th row's name for `resume`, in ORDER or PAST_ORDER.
+fn row_at(resume: Resume, i: i64) -> i64 { if resume.past { PAST_ORDER[i] } else { ORDER[i] } }
+
+// How many of the menu's named rows show before the last.
 fn rows_of(resume: Resume) -> i64 {
     var n = 0;
     for row in ORDER { if shows(resume, row) { n++; } }
-    return n;
+    return n - 1;
 }
 
 // The name of draughts `variant`, a strings key.
@@ -527,11 +537,11 @@ fn player_chip(g: gui::Gui&, r: float4, s: settings::Settings&) -> bool {
 fn menu(ui_pieces: board::Overlay&, g: gui::Gui&, c: float4, gear: bool, below: f32, apart: f32, s: settings::Settings&,
         small: bool = false, quit: bool = false, resume: Resume = Resume {}, scroll: bool = false, foot: f32 = 0.0) -> i64 {
     let u = g.scale;
-    // The wordmark, then the rows and the results row, settings as the next where it isn't
+    // The wordmark, then the rows and the last row, settings as the next where it isn't
     // the gear, and Quit last with `quit`.
     let more = if quit { 2 } else { 1 };
     let rows = rows_of(resume);
-    let shown = rows + 1;       // with the results row
+    let shown = rows + 1;       // with the last row
     let rows_n = if gear { shown } else { shown + more };
     var items: gui::Item[ROWS + 4] = [gui::Item {}; ROWS + 4];
     var at:    float4[ROWS + 4]    = [float4 { 0.0, 0.0, 0.0, 0.0 }; ROWS + 4];
@@ -576,12 +586,17 @@ fn menu(ui_pieces: board::Overlay&, g: gui::Gui&, c: float4, gear: bool, below: 
         listed = g.quads.len;
     }
     // Each named row's ask, icon and label, by its name.
-    let ways = [CONTINUE, LEARN, NEW_GAME, PUZZLES, MINI_GAMES];
-    let icons = [gui::NEXT, gui::HOW, gui::NEW_GAME, gui::PUZZLE, gui::GAMES];
-    let keys = [strings::HOME_CONTINUE, strings::LEARN_TITLE, strings::HOME_NEW_GAME, strings::HOME_PUZZLES, strings::HOME_MINIGAMES];
+    let ways = [CONTINUE, LEARN, NEW_GAME, PUZZLES, MINI_GAMES, RESULTS];
+    let icons = [gui::NEXT, gui::HOW, gui::NEW_GAME, gui::PUZZLE, gui::GAMES, gui::LEVEL + 2];
+    let keys = [strings::HOME_CONTINUE, strings::LEARN_TITLE, strings::HOME_NEW_GAME, strings::HOME_PUZZLES, strings::HOME_MINIGAMES,
+                strings::RESULTS_TITLE];
     let set = puzzles::loaded;
+    // The games' note: the player's rating in their draughts once they have one.
+    var rating: u8[..16] = [];
+    if s.rated[s.variant] > 0 { format(rating, s.rating[s.variant]); }
     var k = 0;                  // the rows shown so far
-    for row in ORDER {
+    for i in ROWS {
+        let row = row_at(resume, i);
         guard shows(resume, row) else { continue; }
         let r = at[1 + k];
         // The first row shown is lit, the keys' first choice; after Replay, New game is.
@@ -601,7 +616,8 @@ fn menu(ui_pieces: board::Overlay&, g: gui::Gui&, c: float4, gear: bool, below: 
         if row == LEARN_ROW && resume.learn { strings::fill_in(steps, strings::HOW_STEP_COUNT, [resume.learned, resume.steps]); }
         let note = if row == CONTINUE_ROW && resume.note >= 0 { strings::get(resume.note) }
                    else if row == LEARN_ROW { steps[..] }
-                   else if row == NEW_GAME_ROW { strings::get(opponent) } else { "" };
+                   else if row == NEW_GAME_ROW { strings::get(opponent) }
+                   else if row == RESULTS_ROW { rating[..] } else { "" };
         let mark = if row != NEW_GAME_ROW { gui::NO_ICON } else if s.friend { gui::FRIEND } else { gui::COMPUTER };
         // Learn while the player is learning: a faint glow and a ring in it round the row.
         if row == LEARN_ROW && resume.learn && !lit {
@@ -612,12 +628,6 @@ fn menu(ui_pieces: board::Overlay&, g: gui::Gui&, c: float4, gear: bool, below: 
             pick = ways[row];
         }
         if row == PUZZLES_ROW { today_dots(g, r, s.today[set]); }
-    }
-    // The games: the player's rating in their draughts once they have one.
-    var rating: u8[..16] = [];
-    if s.rated[s.variant] > 0 { format(rating, s.rating[s.variant]); }
-    if gui::row(g, RESULTS_ID, at[1 + rows], gui::LEVEL + 2, strings::get(strings::RESULTS_TITLE), rating[..], false, true) {
-        pick = RESULTS;
     }
     if !gear {
         if gui::row(g, SETTINGS_ID, at[2 + rows], gui::GEAR, strings::get(strings::HOME_SETTINGS), "", false, true) { pick = SETTINGS; }

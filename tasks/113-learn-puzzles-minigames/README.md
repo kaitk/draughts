@@ -115,6 +115,14 @@ On the code review (2026-12-05), [03](03-code-review.md#report)'s questions:
 23. **King's chase's men home** are a byte in `rules::Position`; the saved game's version
     goes up.
 
+On home's crowding (the user, 2026-12-05, from `home-learn.html`'s takes):
+
+24. **Results and Learn change places past the basics**: Learn third and Results last while
+    the player is learning, Results third and Learn last once past the basics
+    (`shell::past_basics` as it is; a win against a friend doesn't count). It replaces
+    decision 10's "for good". Not taken: the three as one row of tiles, or folded under a
+    Practice row.
+
 ## Acceptance criteria
 
 - [x] The brief checked against its sources, and the 10×10 material found

@@ -501,9 +501,11 @@ fn resume(sh: Shell&) -> home::Resume {
     // once it is in the history.
     let on = (!sh.unset || gm.b.rec.history.len > 0 || gm.computer >= 0) && !game::ended(gm);
     let replay = game::ended(gm) && gm.end_sent_for_history;
-    // A player still learning: Learn lit on home.
+    // A player still learning: Learn lit on home; one past the basics: the games third on
+    // home and Learn last.
     let p .= sh.prefs;
-    let learn = p.first_start_done && !past_basics(p);
+    let past = past_basics(p);
+    let learn = p.first_start_done && !past;
     // A game won or lost on a clock run out says so (on_time).
     let won = game::winner(gm);
     let on_time = gm.clock.flag >= 0;
@@ -512,7 +514,7 @@ fn resume(sh: Shell&) -> home::Resume {
                      else if won == gm.computer { if on_time { strings::LAST_LOST_TIME } else { strings::LAST_LOST } }
                      else if on_time { strings::LAST_WON_TIME } else { strings::LAST_WON };
     let ended_opponent = if gm.computer < 0 { strings::LEVEL_FRIEND } else { strings::LEVEL_EASY + clamp(gm.level, game::EASY, game::HARD) };
-    return home::Resume { on: on, note: home::resume_note(gm.computer, gm.level), learn: learn, learned: learned(sh),
+    return home::Resume { on: on, note: home::resume_note(gm.computer, gm.level), learn: learn, past: past, learned: learned(sh),
                           steps: tutorial::count(p.variant as u8), replay: replay,
                           ended_note: ended_note, ended_opponent: ended_opponent };
 }

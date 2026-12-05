@@ -386,9 +386,10 @@ in action solved, `shell::past_basics`), Replay in Continue's place once the las
 that game's [replay](#a-games-replay), whose back goes home), Puzzles (today's dots,
 [daily puzzles](puzzles.md#daily-puzzles), smaller where they would come within
 16 dp of the label), the games played with the rating
-([results](#the-results-screen)), and Settings. A row's note keeps 12 dp from its label,
-shrinking to fit down to 80% and left out below that (a long translation in landscape's
-360 dp column). Where the rows don't fit they scroll under
+([results](#the-results-screen)), and Settings. Once the player is past the basics the
+games played come third, after New game, and Learn last (`home::PAST_ORDER`). A row's
+note keeps 12 dp from its label, shrinking to fit down to 80% and left out below that (a
+long translation in landscape's 360 dp column). Where the rows don't fit they scroll under
 the wordmark, fading at the foot. In portrait settings is a bare gear beside the wordmark.
 A bare X in the top right closes the app at once on a touch screen
 ([why](../decisions/rendering.md#controls)); on a desktop a Quit row replaces it where it

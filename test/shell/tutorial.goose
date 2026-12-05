@@ -175,8 +175,15 @@ fn main() {
     var below = false;
     for s in g.spots { if s.id == home::ROW_IDS + home::LEARN_ROW { below = true; } }
     print("a game kept: continue ", r.on, ", rows", rows[..], ", learn declared ", below);
+    // Past the basics the games come third and Learn last (home::PAST_ORDER).
     kept.prefs.won = true;
-    print("a game won: learn lit ", shell::resume(kept).learn);
+    let past = shell::resume(kept);
+    var moved: u8[>..] = [];
+    for i in home::ROWS {
+        let row = home::row_at(past, i);
+        if home::shows(past, row) { format(moved, " ", row); }
+    }
+    print("a game won: learn lit ", past.learn, ", rows", moved[..]);
     kept.prefs.won = false;
     // Half of Russian's Learn solved opens its other themes: past the basics there too.
     let c .= puzzles::course(rules::RUSSIAN);
