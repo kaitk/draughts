@@ -626,10 +626,13 @@ fn practice_line(sh: shell::Shell&) -> u8[>..] {
 
 // Practice: Captures' row in the library opens its page, whose last tile is Practice's
 // play; it opens one of Captures' library puzzles near the player's rating, not had
-// before, marked had, with no dots. Its first solve moves the rating, and a solve again
-// after start over doesn't; next opens another, and back goes to Captures' page. With
-// every Captures puzzle had, play opens one had before but the one just played, which
-// moves nothing. King shots, which the test library hasn't, shows no Practice.
+// before, marked had, with no dots, and counted a miss while unsolved. Its first solve
+// moves the rating from where it stood before instead, and a solve again after start
+// over doesn't; next opens another, and back goes to Captures' page. One not had before
+// left unsolved keeps its miss: it can't be had again (2026-12-05). With every Captures
+// puzzle had, play opens one had before, which moves nothing, the theme's next after the
+// one just played, so each comes again before any comes twice. King shots, which the test
+// library hasn't, shows no Practice.
 fn practice(text: const u8[:], g: gui::Gui&) {
     var sh = fresh(text);
     library(sh, g, 0.0);
@@ -652,19 +655,43 @@ fn practice(text: const u8[:], g: gui::Gui&) {
     drive::tap(sh, g, drive::tile(g, 0), 12.0);             // back
     drive::idle(sh, g, 13.0);
     print("  back: screen ", sh.screen == shell::PICKER, ", theme ", sh.theme);
+    shell::play_practice(sh, puzzles::CAPTURES, 13.5);
+    drive::idle(sh, g, 14.5);
+    print("  play again: ", practice_line(sh));
+    drive::tap(sh, g, drive::tile(g, 0), 15.0);             // back, unsolved
+    drive::idle(sh, g, 16.0);
+    print("  back unsolved: screen ", sh.screen == shell::PICKER, "; ", record(sh));
     for e in puzzles::library.list {
         if e.theme == puzzles::CAPTURES { sh.prefs.seen[SET][e.id / 64] |= rules::bit(e.id % 64); }
     }
     let last = sh.puzzle.own.id;
-    print("every Captures puzzle had: play ", shell::play_practice(sh, puzzles::CAPTURES, 14.0), ", not the last ",
+    print("every Captures puzzle had: play ", shell::play_practice(sh, puzzles::CAPTURES, 17.0), ", not the last ",
           sh.puzzle.own.id != last, "; ", practice_line(sh));
-    drive::idle(sh, g, 15.0);
-    solve(sh, g, 0, 15.5);
+    drive::idle(sh, g, 18.0);
+    solve(sh, g, 0, 18.5);
     print("  solved: ", practice_line(sh));
+    // On through them: every one of Captures' once before the first again.
+    var n = 0;
+    for e in puzzles::library.list { if e.theme == puzzles::CAPTURES { n++; } }
+    let start = sh.puzzle.own.id;
+    var had: u64[puzzles::SEEN_WORDS] = [0; puzzles::SEEN_WORDS];
+    var twice = 0;
+    var steps = 0;
+    var around = false;
+    while steps < n + 1 && !around {
+        shell::play_practice(sh, puzzles::CAPTURES, 21.0);
+        steps++;
+        let id = sh.puzzle.own.id - 1;
+        if had[id / 64] & rules::bit(id % 64) != 0 { twice++; }
+        had[id / 64] |= rules::bit(id % 64);
+        around = sh.puzzle.own.id == start;
+    }
+    print("  on through Captures' ", n, ": back to the first after ", steps, ", none twice before ", twice == 0, ", to rate ",
+          sh.practice_rated);
     sh.screen = shell::PICKER;
     sh.theme = puzzles::KING_SHOTS;
-    drive::idle(sh, g, 18.0);
-    print("King shots' page: Practice's marks ", icons(g, gui::NEXT), ", play ", shell::play_practice(sh, puzzles::KING_SHOTS, 18.1));
+    drive::idle(sh, g, 22.0);
+    print("King shots' page: Practice's marks ", icons(g, gui::NEXT), ", play ", shell::play_practice(sh, puzzles::KING_SHOTS, 22.1));
 }
 
 // The themes the day may pick with Learn alone solved, by the rating; then four first

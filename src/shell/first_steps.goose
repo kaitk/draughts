@@ -267,15 +267,16 @@ fn moved(r: Run&) {
 }
 
 // Once a move has landed: its stars collected, and the goal met, or white to move again,
-// or a dead end left as it stands (black to move, as the move left it) to slide back.
-// Returns whether the goal was met.
+// or a dead end left as it stands (black to move, as the move left it) to slide back. A
+// man crowned short of the goal is a dead end, as in finishable: the level is met as a
+// man. Returns whether the goal was met.
 fn landed(r: Run&, now: f64) -> bool {
     let b .= r.b;
     var p = b.pos;
     p.side = rules::WHITE;
     b.stars = stars_left(r);
     let goal = met(p, b.stars, starred(r));
-    if !goal && !finishable(p, b.stars, starred(r), b.rocks) {
+    if !goal && (r.tried.crowned || !finishable(p, b.stars, starred(r), b.rocks)) {
         r.state = DEAD_END;
         r.at = now;
         return false;

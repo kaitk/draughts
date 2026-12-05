@@ -297,7 +297,8 @@ has moved it had three stars, the step stays 96; the first with fewer takes the 
 the count, as if the record had never been flawless. It starts from the best the
 player has in any draughts (`shell::first_rating`): a rating there, or else one from that
 draughts' course, 350 plus 600 times the share of its stars won. Only a library puzzle's
-first solve moves it, of today's or a [Practice](#practice)'s (`shell::rate_first_try`);
+first try moves it: its first solve, of today's or a [Practice](#practice)'s
+(`shell::rate_first_try`), or a Practice puzzle left unsolved, a miss;
 a daily puzzle may be played again the same day for stars. It shows beside the title on
 the library and a theme's page (`shell::shown_rating`, the first rating before any puzzle
 has moved it), not on the puzzle screen.
@@ -317,11 +318,16 @@ and Shots): that theme's library puzzles at the player's rating, one after anoth
 puzzle screen as today's are, with no dots and no slot's word. Play
 (`shell::play_practice`) picks one with `puzzles::pick` as a day of one puzzle, in that
 theme alone: of those not had, the nearest the rating, walking out from it where the
-band nearest is had, by the same hash of the day and the player; it marks it had. Its
-first solve moves the rating (above); start over and a solve again doesn't. Next opens
-another, and back goes to the theme's page. Once every puzzle of the theme is had, Play
-opens one had before but the one just played, which moves nothing. Nothing else is kept:
-a Practice puzzle left unsolved is had, as a day's are.
+band nearest is had, by the same hash of the day and the player; it marks it had. Once
+had it can't be had again, so it counts as a miss as it opens, moving the rating as a
+first try with no stars: left unsolved, or with the app closed on it, the miss stays.
+Its first solve puts the rating back as it stood (`Shell.practice_was`) and moves it by
+the solve instead (above); start over and a solve again doesn't. Next opens another, and
+back goes to the theme's page. Once every puzzle of the theme is had, Play opens one had
+before, which moves nothing: the theme's next in the library's order after the one just
+played (`shell::next_in_theme`), so each comes again before any comes twice, or coming
+from the page, the pick's near the rating. Today's puzzles stay open all day, so one left
+unsolved there counts nothing until it is solved.
 
 ## Checks
 

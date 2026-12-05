@@ -62,10 +62,10 @@ fn squares_of(v: rules::Variant&, bits: u64) -> u8[>..] {
 // The search: every position white's moves reach, each with the stars left, once, and
 // the move and position it came from.
 struct Node {
-    p:      rules::Position,
-    stars:  u64,
-    from:   i64,
-    m:      rules::Move,
+    p:     rules::Position,
+    stars: u64,
+    from:  i64,
+    m:     rules::Move,
 }
 
 // The shortest way to meet the goal from p, as text, or "none".
@@ -219,6 +219,30 @@ fn main() {
         format(moves, " ", said(v, w));
     }
     print("level 3: moves lit ", r.b.hints == board::MOVES, ", rocks ", squares_of(v, r.b.rocks), ", moves", moves[..]);
+    // Walk's levels 4 and 6 in both rules: the man walked to e7 next to d8's star, a
+    // crowning on f8 short of it is a dead end that slides back, not a king sent for d8;
+    // e7-d8, crowning on the last star, meets the goal.
+    for w in [[3, 0], [5, 1]] {
+        let ways = [["c1", "d2", "e3", "f4", "g5", "f6", "e7"], ["a1", "b2", "c3", "d4", "e5", "d6", "e7"]];
+        for variant in [rules::BRAZILIAN, rules::RUSSIAN] {
+            first_steps::open(r, first_steps::WALK, w[0], variant);
+            settle(sh, g, 0.3);
+            let way = ways[w[1]];
+            for k in 1..way.len {
+                play(sh, g, find(r.b, way[k - 1], way[k]));
+                settle(sh, g, 1.5);
+            }
+            print("walk ", w[0] + 1, ", ", rules::VARIANT_NAMES[variant], ", walked to e7: ", state(sh));
+            play(sh, g, find(r.b, "e7", "f8"));
+            settle(sh, g, 0.3);
+            print("  e7-f8 crowns short of d8: ", state(sh));
+            settle(sh, g, 1.5);
+            print("  then: ", state(sh), ", kings ", r.b.pos.kings);
+            play(sh, g, find(r.b, "e7", "d8"));
+            settle(sh, g, 1.5);
+            print("  e7-d8: ", state(sh));
+        }
+    }
     // The last level met: done goes to Learn.
     first_steps::open(r, first_steps::TAKE_ALL, 0, rules::RUSSIAN);
     settle(sh, g, 0.3);
@@ -232,4 +256,34 @@ fn main() {
     press(sh, g, panel::EYE_ID);
     settle(sh, g, 0.5);
     print("done: screen ", sh.screen, " (learn ", shell::LEARN, ")");
+    // The offer opens Give-away's setup, whose back goes to Learn; played from there, the
+    // game's way back says Learn and goes there. From the mini-games' list both go back to
+    // it (the user, 2026-12-05).
+    for from_list in [false, true] {
+        if from_list {
+            shell::go_to(sh, shell::MINIS, tick());
+            settle(sh, g, 0.5);
+            press(sh, g, minis::ROW_IDS + game::MINI_GIVEAWAY);
+        } else {
+            shell::open_first_steps(sh, first_steps::TAKE_ALL, tick());
+            first_steps::open(r, first_steps::TAKE_ALL, first_steps::LEVELS - 1, rules::RUSSIAN);
+            r.state = first_steps::DONE;
+            settle(sh, g, 0.5);
+            press(sh, g, first_steps::OFFER_ID);
+        }
+        settle(sh, g, 0.5);
+        let way = if from_list { "from the list" } else { "the offer" };
+        print(way, ": screen ", sh.screen, ", the mini-games' setup ", sh.setup == home::MINI_PICK, ", game ", sh.prefs.mini);
+        shell::back(sh, tick());
+        settle(sh, g, 0.5);
+        print("  back: screen ", sh.screen, " (learn ", shell::LEARN, ", mini-games ", shell::MINIS, ")");
+        sh.screen = shell::HOME;
+        sh.setup = home::MINI_PICK;
+        shell::play_mini(sh, tick());
+        settle(sh, g, 0.5);
+        print("  played: screen ", sh.screen, ", the card's way back ", strings::get(sh.game.mini_back));
+        shell::back(sh, tick());
+        settle(sh, g, 0.5);
+        print("  back: screen ", sh.screen);
+    }
 }

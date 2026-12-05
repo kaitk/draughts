@@ -110,12 +110,14 @@ fn first_steps_screen(sh: Shell&, g: gui::Gui&, area: float4, now: f64) -> bool 
 }
 
 // Opens home's setup in the mini-games' mode for mini-game `mini`, as its row on their
-// list does.
+// list does, from First steps' or How to play's end: its back, and the game's, go to
+// Learn.
 fn open_mini_setup(sh: Shell&, mini: i64, now: f64) {
     sh.prefs.mini = clamp(mini, 0, game::MINIS - 1);
     sh.prefs.mini_rows = clamp(sh.prefs.mini_rows, 1, game::fewer_most(sh.prefs.variant as u8));
     go_to(sh, HOME, now);
     sh.setup = home::MINI_PICK;
+    sh.mini_from = LEARN;
 }
 
 // Where how to play puts the board and its panels: a puzzle's layout, its play in

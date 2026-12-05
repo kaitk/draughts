@@ -138,6 +138,17 @@ On the mini-games' levels (the user, 2026-12-05):
     the numbers in [07](07-next-minigames.md#every-level-beatable-2026-12-05)). Catch the
     king on 10×10 as the lone king is not yet beatable at medium or hard.
 
+On the testers' round (the user, 2026-12-05):
+
+27. **Leaving a puzzle that can't be continued is a miss**: a Practice puzzle not had
+    before counts as its first try failed until it is solved, so leaving it unsolved
+    moves the rating as a miss; Today's puzzles, which can be come back to all day,
+    count nothing on leaving ([puzzles decisions](../../docs/decisions/puzzles.md)).
+28. **A mini-game's back goes where its setup was opened from**: from First steps' or
+    How to play's end, Learn; from the mini-games' list, the list
+    ([rendering decisions](../../docs/decisions/rendering.md)).
+29. **No count in Give-away**: its panel shows none of the draw's counts.
+
 ## Acceptance criteria
 
 - [x] The brief checked against its sources, and the 10×10 material found

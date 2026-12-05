@@ -554,6 +554,19 @@ Task 074 (2026-11-11) and 078 (2026-11-13):
   move is dimmed and takes no tap, as the hint is at a game's end: a mini-game's end is
   kept at once, its best with it, and its card says what comes next. A game's undo
   still takes its ending back ([ai](ai.md)).
+- A mini-game's back goes where its setup was opened from (the user, 2026-12-05):
+  opened from First steps' set end or How to play's end card, the setup's back and the
+  game's way out go to Learn, and the end card's way back says Learn; from the
+  mini-games' list, back to it. It replaces back from a setup always going to the list
+  (above), which took a learner who never opened the list there.
+- No count in Give-away (the user, 2026-12-05): its panel shows none of the draw's
+  counts, as "White must win in 3 moves" names as the side to win the one losing.
+  Checked against the rest: Race to king ends at the first king, so no count can start;
+  King's chase and Hare and hounds run none; in Catch the king the lone king's count is
+  the goal itself; Fewer men, Mini draughts and Two ahead are games whose counts mean
+  what they say.
+- King's chase's "new best" only above 0 (2026-12-05): a first result of none taken or
+  home said "New best: 0 of 4!"; it now says the best as it stands.
 - The next four mini-games (2026-12-05, task 113's 07) join the list as rows of their
   own, eight in all, with icons drawn as the others': Hare and hounds the Mini-games
   door's (`03-games`, four hounds over the hare; since replaced by the hare, below), Catch the king the concept's endgame

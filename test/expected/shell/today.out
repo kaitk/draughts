@@ -30,14 +30,17 @@ Learn alone, rating 800: learn captures crowning shots king-shots safe-move
 first solves 3, 3, 3, 1 from 4: 481 flawless, 526 flawless, 562 flawless, 559, by count alone 481 523 555 553
   the last played again for three: 559 after 4, flawless false
 Captures' row: theme 1, Practice's marks 2
-  play: the puzzle, today's 8, its dots 0 solved 0 this 0 to come; practice 1, 480c, to rate true; day 20406, 420c:0 380c:0 360c:0 600c:0; rating 350 after 0, 5 had
+  play: the puzzle, today's 8, its dots 0 solved 0 this 0 to come; practice 1, 480c, to rate true; day 20406, 420c:0 380c:0 360c:0 600c:0; rating 319 after 1, 5 had
   solved with a miss: won 2; practice 1, 480c, to rate false; day 20406, 420c:0 380c:0 360c:0 600c:0; rating 377 after 1, 5 had
   again: won 3; practice 1, 480c, to rate false; day 20406, 420c:0 380c:0 360c:0 600c:0; rating 377 after 1, 5 had
-  next: the puzzle, today's 8, its dots 0 solved 0 this 0 to come, another true; practice 1, 500c, to rate true; day 20406, 420c:0 380c:0 360c:0 600c:0; rating 377 after 1, 6 had
+  next: the puzzle, today's 8, its dots 0 solved 0 this 0 to come, another true; practice 1, 500c, to rate true; day 20406, 420c:0 380c:0 360c:0 600c:0; rating 347 after 2, 6 had
   solved: practice 1, 500c, to rate false; day 20406, 420c:0 380c:0 360c:0 600c:0; rating 437 after 2, 6 had
   back: screen true, theme 1
-every Captures puzzle had: play true, not the last true; practice 1, 360c, to rate false; day 20406, 420c:0 380c:0 360c:0 600c:0; rating 437 after 2, 100 had
-  solved: practice 1, 360c, to rate false; day 20406, 420c:0 380c:0 360c:0 600c:0; rating 437 after 2, 100 had
+  play again: practice 1, 320c, to rate true; day 20406, 420c:0 380c:0 360c:0 600c:0; rating 381 after 3, 7 had
+  back unsolved: screen true; day 20406, 420c:0 380c:0 360c:0 600c:0; rating 381 after 3, 7 had
+every Captures puzzle had: play true, not the last true; practice 1, 340c, to rate false; day 20406, 420c:0 380c:0 360c:0 600c:0; rating 381 after 3, 100 had
+  solved: practice 1, 340c, to rate false; day 20406, 420c:0 380c:0 360c:0 600c:0; rating 381 after 3, 100 had
+  on through Captures' 100: back to the first after 100, none twice before true, to rate false
 King shots' page: Practice's marks 0, play false
 the tablet, landscape, 4 a day:
   the library: 14 tiles, Today's 4, all in place

@@ -17,6 +17,7 @@ fn minis_screen(sh: Shell&, g: gui::Gui&, area: float4, now: f64) -> bool {
         sh.prefs.mini_rows = clamp(sh.prefs.mini_rows, 1, game::fewer_most(sh.prefs.variant as u8));
         go_to(sh, HOME, now);
         sh.setup = home::MINI_PICK;
+        sh.mini_from = MINIS;
     }
     return ask != minis::NOTHING;
 }
@@ -37,6 +38,7 @@ fn play_mini(sh: Shell&, now: f64) {
     let mini = clamp(p.mini, 0, game::MINIS - 1);
     let computer = if p.friend { -1 } else { 1 - clamp(p.mini_side, 0, 1) };
     game::start_mini(sh.game, mini, mini_row(sh), computer, p.level, ai::mini_skill(p.skill[p.level], mini_row(sh)), p.games);
+    sh.game.mini_back = if sh.mini_from == LEARN { strings::LEARN_TITLE } else { strings::HOME_MINIGAMES };
     if computer >= 0 {
         p.games += 1;
         sh.changed = true;
@@ -92,7 +94,8 @@ fn mini_ended(sh: Shell&, winner: i64) {
         let men, king = game::chase_now(gm);
         let got = if side == rules::WHITE { men } else { king };
         p.mini_best[mini][d][side] = max(was, got);
-        strings::fill_in(line, if got > was { strings::MINI_NEW_SCORE } else { strings::MINI_BEST_SCORE }, [max(was, got)]);
+        // A new best only above 0: none taken or home isn't one to cheer.
+        strings::fill_in(line, if got > max(was, 0) { strings::MINI_NEW_SCORE } else { strings::MINI_BEST_SCORE }, [max(was, got)]);
     } else {
         let level = clamp(gm.level, game::EASY, game::HARD);
         let got = if winner == side { level + 1 } else { 0 };

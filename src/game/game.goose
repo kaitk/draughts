@@ -158,10 +158,12 @@ struct Game {
     offered:        bool = false,
     offer_due:      bool = false,
     score:          i64  = 0,
-    // The mini-game played (MINI_RACE.., mini.goose), or -1 for a game; and the line its
-    // end's card shows under the title, the shell's (the best kept).
+    // The mini-game played (MINI_RACE.., mini.goose), or -1 for a game; the line its
+    // end's card shows under the title, the shell's (the best kept); and the word on the
+    // card's way back (strings::*), where its setup was opened from.
     mini:      i64      = -1,
     mini_line: u8[..64] = [],
+    mini_back: i64      = strings::HOME_MINIGAMES,
 }
 
 // Counts what each side has taken again when the board at rest shows another position
@@ -860,9 +862,11 @@ fn add_ui_piece(ui_pieces: board::Overlay&, spot: float4, r: f32, side: i64, kin
 }
 
 // The countdown before a draw, as the play panel words it: the moves left of the last
-// five, or the position come twice of three.
+// five, or the position come twice of three; none in Give-away (the user, 2026-12-05).
 fn countdown(gm: Game&, note: panel::Note&) {
     guard !ended(gm) && !gm.b.moving else { return; }
+    // Give-away's are no goal of its players: the side "to win" is losing it.
+    guard gm.mini != MINI_GIVEAWAY else { return; }
     let c = rules::countdown(past(gm).draw, gm.b.pos);
     guard c.kind != rules::COUNT_NONE else { return; }
     note.of = rules::SOON;

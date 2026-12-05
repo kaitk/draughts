@@ -81,6 +81,30 @@ to e3: level 1 playing, white on e3, stars left f4, done kept 0
 to f4: level 1 done, white on f4, stars left , done kept 1
 next: level 2 playing, white on e1, stars left d2,c3,d4, done kept 1, moves lit true
 level 3: moves lit false, rocks c3, moves c1-b2 c1-d2
+walk 4, brazilian, walked to e7: level 4 playing, white on e7, stars left d8, done kept 1
+  e7-f8 crowns short of d8: level 4 dead end, white on f8, stars left d8, done kept 1
+  then: level 4 playing, white on e7, stars left d8, done kept 1, kings 0
+  e7-d8: level 4 done, white on d8, stars left , done kept 4
+walk 4, russian, walked to e7: level 4 playing, white on e7, stars left d8, done kept 4
+  e7-f8 crowns short of d8: level 4 dead end, white on f8, stars left d8, done kept 4
+  then: level 4 playing, white on e7, stars left d8, done kept 4, kings 0
+  e7-d8: level 4 done, white on d8, stars left , done kept 4
+walk 6, brazilian, walked to e7: level 6 playing, white on e7, stars left d8, done kept 4
+  e7-f8 crowns short of d8: level 6 dead end, white on f8, stars left d8, done kept 4
+  then: level 6 playing, white on e7, stars left d8, done kept 4, kings 0
+  e7-d8: level 6 done, white on d8, stars left , done kept 6
+walk 6, russian, walked to e7: level 6 playing, white on e7, stars left d8, done kept 6
+  e7-f8 crowns short of d8: level 6 dead end, white on f8, stars left d8, done kept 6
+  then: level 6 playing, white on e7, stars left d8, done kept 6, kings 0
+  e7-d8: level 6 done, white on d8, stars left , done kept 6
 take them all 1, Russian: level 1 done, white on e5, stars left , done kept 1, rules russian
 the last met: the offer shows true, ways 5
 done: screen 9 (learn 9)
+the offer: screen 0, the mini-games' setup true, game 2
+  back: screen 9 (learn 9, mini-games 8)
+  played: screen 1, the card's way back Learn
+  back: screen 9
+from the list: screen 0, the mini-games' setup true, game 2
+  back: screen 8 (learn 9, mini-games 8)
+  played: screen 1, the card's way back Mini-games
+  back: screen 8

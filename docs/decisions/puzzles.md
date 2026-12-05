@@ -47,6 +47,22 @@ goal is the balance.
   Its pick is the day's (`puzzles::pick`) for one puzzle of the theme, so a band run dry
   steps to the nearest left. Once a theme's puzzles are all had, a puzzle had before
   comes again, unrated, rather than Practice going dark.
+- **Leaving a puzzle that can't be continued is a miss** (the user, 2026-12-05, task 113):
+  where leaving an unsolved puzzle means it can't be come back to and finished, its
+  first try failed, and the rating moves as for a miss (no stars). A theme's Practice
+  puzzle not had before is marked had as it opens and never comes again rated, so it
+  counts as a miss as it opens, which leaving it, or the app closed or killed on it,
+  leaves standing; its first solve puts the rating back and moves it by the solve. It
+  replaces a Practice puzzle left unsolved moving nothing, which let a player skip what
+  they couldn't solve and keep their rating. Today's puzzles stay in their slots all day
+  and can be come back to and finished, so leaving one counts nothing yet. Rejected:
+  counting the miss on leaving the screen, which a closed or killed app never reaches.
+- **Practice's puzzles again in turn** (2026-12-05, task 113): once a theme's puzzles
+  are all had, Play opens the theme's next in the library's order after the one just
+  played, wrapping round, so each comes again before any comes twice. It replaces the
+  day's pick less the one just played, which, being a fixed function of the day, the
+  player and the rating, alternated two puzzles for good (International's Captures, ids
+  54 and 55). Nothing new is kept: the puzzle playing is the place in the turn.
 - **The rating beside the title** (2026-12-05, task 113, decision 18): on the library
   and a theme's page, the results' bars and the number; still not on the puzzle screen,
   where a number would weigh on each move. It replaces "Not shown as a number on the

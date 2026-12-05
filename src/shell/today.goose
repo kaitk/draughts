@@ -153,9 +153,15 @@ fn shown_rating(sh: Shell&) -> i64 {
 
 // Opens a Practice puzzle of theme t at `now`, from its page through a transition, from
 // another at once: of the theme's library puzzles not had yet, one near the player's
-// rating (puzzles::pick, a day of one), marked had; its first try moves the rating. Once
-// the theme has none left, one had before but the one just played, which moves nothing.
-// False, changing nothing, where the library has none of the theme.
+// rating (puzzles::pick, a day of one), marked had. Once the theme has none left, one had
+// before, which moves nothing: the theme's next in the library's order after the one
+// just played, so each comes again before any comes twice, or coming from the page, the
+// pick near the rating. False, changing nothing, where the library has none of the theme.
+//
+// A puzzle not had before counts as a miss as it opens (docs/decisions/puzzles.md,
+// 2026-12-05): once had it can't be had again, so leaving it unsolved, or the app closed
+// on it, is its first try failed. Its first solve puts the rating back as it stood
+// (Shell.practice_was) and moves it by the solve instead.
 fn play_practice(sh: Shell&, t: i64, now: f64 = 0.0) -> bool {
     if sh.library != puzzles::loaded || sh.library_text.len == 0 { load_library(sh); }
     let set = puzzles::loaded;
@@ -164,18 +170,22 @@ fn play_practice(sh: Shell&, t: i64, now: f64 = 0.0) -> bool {
     var one = puzzles::Day { list: [] };
     puzzles::pick(puzzles::library, sh.day, playing_id(sh), p.puzzle_rating[set], rules::bit(t), p.seen[set], 1, one);
     let fresh = one.list.len > 0;
-    if !fresh {
-        var last: u64[puzzles::SEEN_WORDS] = [0; puzzles::SEEN_WORDS];
-        if sh.practice == t && sh.puzzle.daily >= 0 && sh.puzzle.own.id >= 1 {
-            let id = sh.puzzle.own.id - 1;
-            last[id / 64] |= rules::bit(id % 64);
-        }
-        puzzles::pick(puzzles::library, sh.day, playing_id(sh), p.puzzle_rating[set], rules::bit(t), last, 1, one);
+    if !fresh && sh.practice == t && sh.puzzle.daily >= 0 && sh.puzzle.own.id >= 1 {
+        let id = next_in_theme(puzzles::library, t, sh.puzzle.own.id - 1);
+        if id >= 0 { one.list.push(id); }
+    }
+    if one.list.len == 0 {
+        var none: u64[puzzles::SEEN_WORDS] = [0; puzzles::SEEN_WORDS];
+        puzzles::pick(puzzles::library, sh.day, playing_id(sh), p.puzzle_rating[set], rules::bit(t), none, 1, one);
     }
     guard one.list.len > 0 else { return false; }
     var pz = default<puzzles::Puzzle>();
     guard puzzles::entry_by_id(sh.library_text, puzzles::library, one.list[0], pz) else { return false; }
-    if fresh { p.seen[set][one.list[0] / 64] |= rules::bit(one.list[0] % 64); }
+    if fresh {
+        p.seen[set][one.list[0] / 64] |= rules::bit(one.list[0] % 64);
+        sh.practice_was = Standing { set: set, rating: p.puzzle_rating[set], rated: p.puzzle_rated[set], flawless: p.puzzle_flawless[set] };
+        rate_first_try(sh, one.list[0], 0);
+    }
     sh.changed = true;
     puzzle::open_daily(sh.puzzle, pz, puzzles::MAX_DAILY);
     sh.puzzle.day_n = 0;
@@ -187,10 +197,38 @@ fn play_practice(sh: Shell&, t: i64, now: f64 = 0.0) -> bool {
     return true;
 }
 
-// A Practice puzzle solved with `won` stars: its first try moves the puzzle rating.
+// Library puzzle `id`'s theme t's next puzzle in lib's order, by difficulty, the first
+// after the last; `id` itself where it is the theme's only one, -1 where it isn't in lib.
+fn next_in_theme(lib: puzzles::Library&, t: i64, id: i64) -> i64 {
+    let i = puzzles::place_of(lib, id);
+    guard i >= 0 else { return -1; }
+    let n = lib.list.len;
+    for k in 1..n + 1 {
+        let e = lib.list[(i + k) % n];
+        if e.theme == t { return e.id; }
+    }
+    return -1;
+}
+
+// The puzzle rating in a set as it stood before a Practice puzzle's miss (play_practice).
+struct Standing {
+    set:      i64  = -1,
+    rating:   i64  = 0,
+    rated:    i64  = 0,
+    flawless: bool = false,
+}
+
+// A Practice puzzle solved with `won` stars: its first try, counted a miss as it opened,
+// moves the puzzle rating by the solve instead, from where it stood before the miss.
 fn practice_solved(sh: Shell&, won: i64) {
     guard sh.practice_rated else { return; }
     sh.practice_rated = false;
+    let was = sh.practice_was;
+    guard was.set == puzzles::loaded else { return; }
+    let p .= sh.prefs;
+    p.puzzle_rating[was.set] = was.rating;
+    p.puzzle_rated[was.set] = was.rated;
+    p.puzzle_flawless[was.set] = was.flawless;
     rate_first_try(sh, sh.puzzle.own.id - 1, won);
 }
 

@@ -610,8 +610,9 @@ chase's men or king with the best of each in the draughts chosen, its tiles 100 
 to hold the piece, the name and the best, the hounds or the hare, the kings or the lone
 king, two ahead or two behind), else by its color; with a friend the board's turning;
 Fewer men's rows of men. Mini draughts' 6×6 board is the flat and 3D boards' own, sized
-by the row's `size`. The board beside it shows the game's start, and back goes to the
-list.
+by the row's `size`. The board beside it shows the game's start, and back goes where
+the setup was opened from (`Shell.mini_from`): the list, or Learn from First steps' and
+How to play's ends.
 
 Play (`shell::play_mini`, `src/shell/play_mini.goose`) starts the game on the game screen
 as a game played from a replay: the game in progress set aside (`park`), nothing saved,
@@ -621,9 +622,12 @@ no hint, lookout, draw tile, or moves: no list, line or marks, the game laid out
 the moves hidden. Its end card (`game::mini_card`,
 `prototypes/minigame.html?view=end`) says won or lost and the best kept (with a friend
 who won, King's chase with its score: "The men win, 3 to 1"), over two tiles with their
-words, Mini-games and Play again, and against the computer a row under them playing the
+words, the way back (Mini-games, or Learn where the setup was opened from there,
+`Game.mini_back`) and Play again, and against the computer a row under them playing the
 other side, its piece beside its word ("Play the king", "Play the hare", "Play black"). Once it has
-ended, undo move is dimmed and takes no tap. The way out goes back to the list. Where
+ended, undo move is dimmed and takes no tap. The way out goes back where the setup was
+opened from. Give-away shows no draw's count: the side the lone king's count names as
+the one to win is the one losing it. Where
 the sides differ, the panel and the card name them as the setup does ("The hare's turn",
 "The hounds win") and show a side's piece as it is on the board, a king crowned and a
 man not, the hare a white piece with its icon and a hound a black man (`game::Mini.wins`,

@@ -118,11 +118,12 @@ fn play_from_here(sh: Shell&, now: f64) {
 }
 
 // A game from the replay, or a mini-game, left (its back, or the system's): the game in
-// progress back as it was, and the replay where it was left, or the mini-games' list.
+// progress back as it was, and the replay where it was left, or where the mini-game's
+// setup was opened from, the mini-games' list or Learn.
 fn leave_trial(sh: Shell&, now: f64) {
     guard sh.past.trial else { return; }
     let mini = sh.game.mini >= 0;
     unpark(sh);
     sh.past.trial = false;
-    go_to(sh, if mini { MINIS } else { REPLAY }, now);
+    go_to(sh, if mini { sh.mini_from } else { REPLAY }, now);
 }

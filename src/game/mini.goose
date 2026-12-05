@@ -155,8 +155,8 @@ fn mini_title(gm: Game&, won: i64, out: u8[..64]&) {
 // celebrate's would show and after a draw as draw_card's: King's chase's four men, home
 // ones lit and taken ones faint, or the winner's piece (both for a draw), as the side's
 // pieces are where the sides differ, else crowned as a game's winner; the title
-// (mini_title); the shell's line under it (Game.mini_line); the mini-games and play
-// again, each its icon beside its word; and against the computer the other side, a row
+// (mini_title); the shell's line under it (Game.mini_line); the way back (to the
+// mini-games, or Learn: Game.mini_back) and play again, each its icon beside its word; and against the computer the other side, a row
 // under them, its piece beside its word. Returns panel::RESTART, panel::BACK, OTHER_SIDE,
 // or panel::NOTHING.
 let OTHER_SIDE = 9;
@@ -179,7 +179,7 @@ fn mini_card(gm: Game&, g: gui::Gui&, pl: panel::Layout, won: i64, now: f64, ui_
     let say = head.ascent - head.descent + (if said { 6.0 * u + line } else { 0.0 });
     let more = if other { (16.0 * fit + gui::tap_size()) * u } else { 0.0 };
     // As wide as the two tiles' words need side by side, within the board.
-    let back_word = strings::get(strings::HOME_MINIGAMES);
+    let back_word = strings::get(gm.mini_back);
     let again_word = strings::get(strings::MINI_PLAY_AGAIN);
     let gap = 20.0 * fit * u;
     let rim = 40.0 * fit * u;
