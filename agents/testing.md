@@ -140,9 +140,11 @@ before committing a change to `rules/`.
   `--tap` takes up to 256 taps.
 - A windowed run reads and may write the Mac's settings in `~/Library/Application
   Support/kaitk/draughts/` (`settings.txt` names the player, `player-N.txt` their
-  settings, `game-N.bin` the game). Copy the folder aside before any run that taps or
-  presses Enter in settings, plays out a game against the computer (its skill moves), or
-  runs without flags, and put it back after. A run with flags leaves `game-N.bin` alone.
+  settings, `game-N.bin` the game). Run it with `DRAUGHTS_DATA=<a scratch folder>`, which
+  the app then uses instead; without it, copy the folder aside before any run that taps
+  or presses Enter in settings, plays out a game against the computer (its skill moves),
+  or runs without flags, and put it back after. A run with flags leaves `game-N.bin`
+  alone. A headless run never touches it (below).
 - Setups come from flags: `--screen computer --variant russian --computer white`; add
   `--lang en` when the Mac's settings name another language. Open settings' language list
   with `--languages open`, About with `--about open`; pick the board with `--board` and `--material`. Settings with no
@@ -178,7 +180,9 @@ before committing a change to `rules/`.
 ### Headless and byte-identical shots
 
 - `GOOSE_GFX_HEADLESS=1` makes both renderers headless: `--frames N` saves the PNG in the
-  working folder and exits, with no window in the user's way. Headless loops run fast, so
+  working folder and exits, with no window in the user's way. Its settings and games are
+  in `draughts-data/` in the working folder, never the player's (`host::storage`): a shot
+  starts as a new player, unless that folder holds a player's files from before. Headless loops run fast, so
   shoot the 3D board settled at `--frames 20000`. Sizes are real pixels.
 - Windowed runs of one build differ, so `cmp` says nothing about them. For
   byte-identical checks, build a headless copy with a fixed clock (`host::time()` adding
@@ -247,8 +251,8 @@ process, "owned unmapped (graphics)" GPU-only heaps and textures.
 - A real window is driven from Python with ctypes: `SetProcessDPIAware()`, find the window
   by process id (`EnumWindows`), `SetForegroundWindow`, then real clicks (`SetCursorPos`,
   `mouse_event`; posted messages don't arrive), `SetWindowPos` to resize, and
-  `PIL.ImageGrab.grab(bbox=..., all_screens=True)`. Changing settings writes
-  `%APPDATA%\kaitk\draughts\`: copy it aside first.
+  `PIL.ImageGrab.grab(bbox=..., all_screens=True)`. Run it with `DRAUGHTS_DATA` set to a
+  scratch folder, or changing settings writes `%APPDATA%\kaitk\draughts\`.
 
 ## Linux
 

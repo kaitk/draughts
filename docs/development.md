@@ -125,6 +125,11 @@ A game against the computer that ends in such a run still moves the playing play
 rating, skill, and games played in `player-N.txt`: for a shot of an ended game, a
 friend's (no `--computer`) moves nothing but `--history`'s file.
 
+A headless run (`GOOSE_GFX_HEADLESS=1`, as tests and shots are) keeps its own storage
+folder instead, `draughts-data/` in the working folder, so it never reads or writes the
+player's; `DRAUGHTS_DATA=FOLDER` names another for any run, a windowed one too. A store
+build reads neither.
+
 The App Store's build (`scripts/ios.py --release`) reads none of them, nor the renderer's
 test variables (`docs/decisions/layout.md`, "The App Store's build reads no development
 flags"); try a flag on the simulator or with `--device`.
@@ -159,7 +164,8 @@ changes); SDL is the release's, linked statically. The app draws through Vulkan;
 12 needs a patched Goose, built as the `direct3d12` branch's copy of this section says
 ([decision](decisions/README.md#the-stack)). `--rest`
 leaves the app running after its line, so close it; a `--bench` run quits by itself. The
-settings are in `%APPDATA%\kaitk\draughts\`. `test/run_tests.py` takes the Windows
+settings are in `%APPDATA%\kaitk\draughts\`, but a headless run's in `draughts-data\` in
+its working folder. `test/run_tests.py` takes the Windows
 release there.
 
 ## Run on Linux

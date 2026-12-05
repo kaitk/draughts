@@ -240,7 +240,9 @@ no card is left in recents. The next start is a fresh process that restores the 
   locales (`src/native/locale.c`) that has a file, else English. A language is a new file
   plus its code in `strings::LANGUAGES`; `test/strings/` fails on a key missing from any
   file.
-- **Kept in the app's storage folder** (SDL's pref path, through `src/native/storage.c`), per
+- **Kept in the app's storage folder** (SDL's pref path, through `src/native/storage.c`;
+  in a development build run headless `draughts-data/` in the working folder, or the
+  folder `DRAUGHTS_DATA` names, `host::storage`), per
   player ([players](#players)): the settings as a small `key = value` file
   (`player-N.txt`, `src/shell/prefs.goose`), written whole and atomically after a change;
   and the game as it stands, `game-N.bin`, written when the app is paused or quits,

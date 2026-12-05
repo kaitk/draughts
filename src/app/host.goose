@@ -4,6 +4,7 @@
 namespace host;
 import std;
 import vec;
+import os;
 import gfx;
 
 import gui from "../gui";
@@ -184,7 +185,24 @@ fn keyboard(h: Host&, typing: bool, tap: i64) {
 
 fn screenshot(path: const u8[:]) { backend::with() { be => be.host.screenshot(path) } }
 
-fn storage(out: u8[:]) -> const u8[:] { out[..draughts_storage(out)] }
+// The storage folder: the player's, from SDL, except in a development run headless
+// (GOOSE_GFX_HEADLESS, as the tests' and screenshots' runs are), which keeps its own in
+// `draughts-data/` in the working folder, and in one given DRAUGHTS_DATA, the folder it
+// names. So no such run reads or writes the player's settings and games.
+fn storage(out: u8[:]) -> const u8[:] {
+    var dir: u8[>..] = [];
+    if dev_args() && !(env("DRAUGHTS_DATA", dir) && dir.len > 0) {
+        dir.clear();
+        var headless: u8[>..] = [];
+        if env("GOOSE_GFX_HEADLESS", headless) && headless.len > 0 && headless != "0" { dir.append("draughts-data"); }
+    }
+    guard dir.len > 0 else { return out[..draughts_storage(out)]; }
+    if dir[dir.len - 1] != '/' && dir[dir.len - 1] != '\\' { dir.push('/'); }
+    guard dir.len <= out.len && make_dir(dir[..dir.len - 1]) else { return out[..0]; }
+    for c, i in dir { out[i] = c; }
+    return out[..dir.len];
+}
+
 fn locales(out: u8[:]) -> const u8[:] { out[..draughts_locales(out)] }
 fn local_day() -> i64 { draughts_local_day() }
 fn utc_offset() -> i64 { draughts_utc_offset() }
