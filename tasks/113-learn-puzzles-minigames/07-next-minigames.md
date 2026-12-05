@@ -67,7 +67,9 @@ and h8, the hare on e1, the hare still first, now as white (`docs/decisions/rule
 The hare is a white piece with the players' hare badge's animal on its face in the
 crown's place, on the flat and 3D boards of both renderers, on the panel and the end
 card, and the game's icon in the list, setup and panel is the same hare (`gui::HARE`);
-the hounds are plain black men with an empty icon slot for their wolf's head, which is
-its SVG named in `badges::piece_icon_svg` (`docs/decisions/rendering.md`). Checked on
-Windows, gfx and ngfx, flat and 3D, 1280×800 and 800×1280, in play and at the end card;
-the Mac and the tablet not yet.
+the hounds are black men with a howling wolf's head in the crown's color
+(`assets/badges/wolf.svg`, traced with potrace from the user's drawing, the gold head
+with the smooth, toothless mouth; named in `badges::piece_icon_svg`,
+`docs/decisions/rendering.md`). Checked on Windows, gfx and ngfx, flat and 3D, 1280×800
+and 800×1280, in play and at the end card (the wolf at 1280×800); the Mac and the tablet
+not yet.

@@ -197,7 +197,7 @@ let CROWN_FN = """
     """;
 
 // The pieces' icons (badges::piece_icons): Hare and hounds' hare, the players' hare
-// badge, and the hounds' slot, empty until their drawing comes. Baked as the badges are,
+// badge, and the hounds' howling wolf's head. Baked as the badges are,
 // a signed distance field in a CELL-square cell each, stacked, bound as `icons`; each
 // placed in the crown's room, as the badges' animals are on home's king (widgets_gpu's
 // animal). The flat pieces (draw_gpu::PIECE_FRAG) read it in each pixel, the 3D board

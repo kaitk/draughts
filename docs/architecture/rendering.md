@@ -624,7 +624,8 @@ man not, the hare a white piece with its icon and a hound a black man (`game::Mi
 winner, as a game does.
 
 Hare and hounds' pieces carry icons in the crown's place, on both boards and over the UI:
-the hare the players' hare badge's animal, the hounds none yet (a slot for theirs).
+the hare the players' hare badge's animal, the hounds a howling wolf's head
+(`assets/badges/wolf.svg`).
 `board::look_of` gives a piece's look, `board::HARE` or `HOUND` on that game's rows, else
 a king's or a man's. `badges::piece_icons` bakes the icons from their SVGs as the badges
 are, a distance field each, into a texture the flat pieces read in each pixel

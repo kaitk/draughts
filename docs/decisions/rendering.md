@@ -572,15 +572,16 @@ Task 074 (2026-11-11) and 078 (2026-11-13):
 - Hare and hounds' pieces carry icons (2026-12-05), replacing a crowned black hare and
   white hounds: the hare is a white piece with the players' hare badge's animal on its
   face in the crown's place and color, on both boards and wherever its piece shows alone
-  (the setup, the panel, the end card); the hounds are plain black men, with a slot for
-  their icon (a howling wolf's head, still to be drawn) that shows nothing yet. The
+  (the setup, the panel, the end card); the hounds are black men with a howling wolf's
+  head there (2026-12-05: `assets/badges/wolf.svg`, traced from the user's drawing, its
+  mouth smooth and open, with no teeth). The
   game's icon in the list, the setup and the panel is the same hare (`gui::HARE`),
   replacing four men over a ring, which stays the Mini-games door's. The user chose the
   badge's hare over a new drawing. The icons are baked as the badges are
   (`badges::piece_icons`, a distance field per icon from its SVG), into a small texture
   the flat pieces' pipeline reads and the 3D board bakes into the crown's map, in its
   other channels (RGBA16F); the UI's icon reads the badges' own texture. The wolf is its
-  SVG named in `badges::piece_icon_svg`. A piece's look takes two values for them
+  SVG named in `badges::piece_icon_svg`, the crown's map's third channel. A piece's look takes two values for them
   (`board::HARE`, `HOUND`), its own whatever the Kings setting, so the hare is one disc
   with its icon on a board of stacked kings too. Rejected: a hare drawn in strokes for
   the purpose, which the user set aside for the badge's.
