@@ -335,10 +335,10 @@ fn apply_prefs(sh: Shell&) {
     gm.moves_shown = p.moves;
     gm.turns = p.turns;
     gm.lookout_skill = if gm.computer >= 0 { gm.skill } else { p.skill[clamp(p.level, game::EASY, game::HARD)] };
-    // A mini-game has no lookout and no moves' marks.
+    // A mini-game has no lookout and keeps no moves: no list, no line, no marks.
     if gm.mini >= 0 {
         gm.lookout_on = false;
-        gm.moves_shown = min(p.moves, settings::MOVES_LIST);
+        gm.moves_shown = settings::MOVES_HIDDEN;
     }
 }
 
@@ -766,13 +766,13 @@ fn raise_in(sh: Shell&, room: float4, n: i64, u: f32, l: board::Layout&) -> view
 
 // Where the game puts the board and its panels, turned when the computer plays white:
 // round the 3D board when it is chosen (settings::raised), seen as its camera has it at
-// `now` (panel::apply_camera), else the flat board's.
+// `now` (panel::apply_camera), else the flat board's. A mini-game's as with the moves
+// hidden, since it keeps none.
 fn game_layout(sh: Shell&, area: float4, u: f32, now: f64) -> panel::Layout {
     let n = rules::VARIANTS[sh.game.b.variant].size;
-    var l = if settings::raised(sh.prefs) {
-        panel::corners_in(area, n, u, panel::PITCH_PORTRAIT, true, true, sh.prefs.moves != settings::MOVES_HIDDEN)
-    }
-            else { panel::layout_in(area, n, u, true, true, sh.prefs.moves != settings::MOVES_HIDDEN) };
+    let moves = sh.prefs.moves != settings::MOVES_HIDDEN && sh.game.mini < 0;
+    var l = if settings::raised(sh.prefs) { panel::corners_in(area, n, u, panel::PITCH_PORTRAIT, true, true, moves) }
+            else { panel::layout_in(area, n, u, true, true, moves) };
     l.board.flip = sh.game.computer == rules::WHITE || (!l.is_3d && flat_board_flipped(sh) != (flat_fade(sh, now) < 0.0));
     panel::apply_camera(l, sh.game.cam, now);
     return l;

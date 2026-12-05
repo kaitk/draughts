@@ -530,6 +530,9 @@ Task 074 (2026-11-11) and 078 (2026-11-13):
   game's sides, their names and which are kings are data on `game::Mini`, so the setup's
   tiles and the end's other side need no code per game. Mini draughts' 6×6 board needed
   nothing new on either board: both are sized by the row.
+- No moves in a mini-game (2026-12-05), replacing its moves' list: a mini-game keeps no
+  moves, so its list said "No moves yet" above the board all game, even at the end. It
+  is laid out as a game with the moves hidden is, whatever the Moves setting.
 
 ### Board and pieces
 
