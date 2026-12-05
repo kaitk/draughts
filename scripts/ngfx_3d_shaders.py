@@ -122,6 +122,7 @@ MODULES = [
     ("r3d_bake_slab", FULL, ["BAKE_SLAB", "BAKE_FRAG"]),
     ("r3d_bake_table", FULL, ["BAKE_TABLE", "BAKE_FRAG"]),
     ("r3d_bake_room", FULL, ["BAKE_ROOM", "BAKE_FRAG"]),
+    ("r3d_bake_case", FULL, ["BAKE_CASE", "BAKE_FRAG"]),
     ("r3d_shrink", FULL, ["SHRINK_FRAG"]),
     ("r3d_blur", FULL, ["BLUR_FRAG"]),
     ("r3d_copy", FULL, ["COPY_FRAG"]),

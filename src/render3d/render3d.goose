@@ -168,15 +168,16 @@ fn pieces_kind(mineral: f32) -> i32 {
 }
 
 // The bake's pipeline for a surface (mode: 0 the plan, 1 the frame map, 2 and 3 the
-// table, 4 and 5 the room's oak): the room's, the table's own, the black marble slab's,
-// or the rest of the board's.
+// table, 4 and 5 the room's oak, 6 the glazed case's mahogany): the case's, the room's, the
+// table's own, the black marble slab's, or the rest of the board's.
 let BAKE_BOARD = 0;
 let BAKE_SLAB = 1;
 let BAKE_TABLE = 2;
 let BAKE_ROOM = 3;
+let BAKE_CASE = 4;
 fn bake_kind(g: Gpu&, mode: f32) -> i32 {
     let m = marble_of(g);
-    if mode > 3.5 { BAKE_ROOM } else if mode > 1.5 { BAKE_TABLE } else if looks::is_slab(m) { BAKE_SLAB } else { BAKE_BOARD }
+    if mode > 5.5 { BAKE_CASE } else if mode > 3.5 { BAKE_ROOM } else if mode > 1.5 { BAKE_TABLE } else if looks::is_slab(m) { BAKE_SLAB } else { BAKE_BOARD }
 }
 
 let PHOTO_SIZE = 512;
@@ -330,6 +331,7 @@ struct Gpu {
     bake:            Pipeline, // kept for a theme's rebake, with the photograph's
     bake_slab:       Pipeline, // the bake with the black marble slab, made when first wanted
     bake_table:      Pipeline, // the table's bake, made when first wanted
+    bake_case:       Pipeline, // the glazed case's mahogany's bake, made when first wanted
     shrink:          Pipeline,
     blur:            Pipeline,
     small:           Texture,
@@ -354,6 +356,11 @@ struct Gpu {
     scratch_tile: Texture,          // the floor's scratches' tile, R8 with its mips (surfaces::scratch_tile)
     wall_albedo:  Texture,
     wall_normal:  Texture,
+    // The glazed case's mahogany (bake_case), its albedo and roughness and its normal, the
+    // fibres' lean, with their mips; 0 none. Its bake's time (measuring).
+    case_albedo:  Texture,
+    case_normal:  Texture,
+    case_ms:      f64,
     // The woods' pictures (Wood's way 2; the light tuner's, read from files): the panelling's,
     // the floor's and the table's, each its albedo (RGBA8 sRGB, the roughness in A) and normal
     // (the slopes in R and G, B 0.4, the normal's up in A), with their mips; 0 none.
@@ -1099,12 +1106,32 @@ var env_pano = [float4_0, float4_0, float4_0];
 // z and w): x 0 the room's box blurred by the wax's lobe, 1 only the room's light that way and
 // the windows' soft shapes; y the windows' light in it then. The tuner's --floor-box.
 var floor_box = float2 { 0.0, 1.0 };
-// The rows a shader reads for wood `k`: its way 2 only with its picture there, else 1.
+// The glazed case's wood (task 139): 2 French-polished mahogany (ROOM_FRAG's mahogany, its
+// atlas bake_case's), 1 the new walnut (walnut_new), 0 the first (`walnut`). The light
+// tuner's --glazed-wood.
+var glazed_wood: i64 = 2;
+// The mahogany atlas's knobs (BAKE_FRAG's case_at: light_sq, light_fig): the figure's contrast
+// on the leaves and on the frame, the filled pores' darkness, the figure's middle on its
+// colours; the polish's undulations' depth (mm), the fibres' lean. The light tuner's
+// --case-wood and --case-polish.
+var case_wood: float4[2] = [float4 { 3.5, 1.5, 0.25, 0.36 }, float4 { 0.03, 1.0, 0.0, 0.0 }];
+// Its French polish (ROOM_FRAG's coat on it): its weight and roughness, the light tuner's
+// --case-polish.
+var case_coat = float2 { 1.0, 0.08 };
+// The rows a shader reads for wood `k`: its way 2 only with its picture there, else 1. The
+// panelling's carry the glazed case's wood in its tile's y (glazed_wood), its polish in z
+// and w (case_coat).
 fn wood_rows(g: Gpu&, k: i64) -> float4[5] {
     let w = woods[k];
     var way = w.light.w;
     if way == WOOD_PICTURE as f32 && g.wood_pictures[2 * k].id == 0 { way = WOOD_STAINED as f32; }
-    return [w.dark, w.mid, float4 { w.light.x, w.light.y, w.light.z, way }, w.finish, w.tile];
+    var tile = w.tile;
+    if k == WOOD_OAK {
+        tile.y = glazed_wood as f32;
+        tile.z = case_coat.x;
+        tile.w = case_coat.y;
+    }
+    return [w.dark, w.mid, float4 { w.light.x, w.light.y, w.light.z, way }, w.finish, tile];
 }
 // The maps a wood's surface reads: its picture's (way 2) where there is one, else `own`.
 fn wood_maps(g: Gpu&, k: i64, albedo: Texture, normal: Texture) -> Texture, Texture {
@@ -2134,7 +2161,7 @@ fn room_index_range(g: Gpu&, group: i64) -> i64, i64 {
 
 // The textures a group's shader reads, in its slots (shaders::ROOM_HEAD): the tree's
 // and lace's maps, the light's, the group's own, the screen's maps (ssao), and the mirror.
-let ROOM_TEXTURES = 14;
+let ROOM_TEXTURES = 16;
 struct RoomTextures { tex: Texture[ROOM_TEXTURES], smp: Sampler[ROOM_TEXTURES], count: i64 }
 fn add_texture(t: RoomTextures&, tex: Texture, smp: Sampler) {
     t.tex[t.count] = tex;
@@ -2194,8 +2221,42 @@ fn room_textures(g: Gpu&, group: i64, ssao: bool, planar: bool, mirror: bool = f
         // The walls' view out past the glass (refl_wall).
         if group == GROUP_WALLS { add_texture(t, if g.outside_map.id != 0 { g.outside_map } else { g.crown_map }, g.linear); }
     }
+    // The glazed case's mahogany after all the walls' others (ROOM_FRAG's case_albedo).
+    if group == GROUP_WALLS {
+        add_texture(t, if g.case_albedo.id != 0 { g.case_albedo } else { g.crown_map }, g.aniso);
+        add_texture(t, if g.case_normal.id != 0 { g.case_normal } else { g.crown_map }, g.aniso);
+    }
     if planar { add_texture(t, g.planar_map, g.planar_sampler); }
     return t;
+}
+
+// The glazed case's mahogany atlas (BAKE_FRAG's case_at): CASE_TEXELS at CASE_TEXEL metres a
+// texel, half on a phone's tier (`half`), two samples a side a texel averaged there; once,
+// with the room's oak, where the case stands. A few milliseconds.
+let CASE_TEXELS = int2 { 1024, 1280 };
+let CASE_TEXEL: f32 = 0.0005;
+fn bake_case<O>(o: O&, g: Gpu&, half: bool) {
+    guard room_shell::glazed_on && g.case_albedo.id == 0 else { return; }
+    let t0 = clock();
+    let fine = if half { 2 } else { 1 };
+    let w = CASE_TEXELS.x / fine;
+    let h = CASE_TEXELS.y / fine;
+    g.case_albedo = baked(o, w, h, RGBA8_SRGB);
+    g.case_normal = baked(o, w, h, RGBA8);
+    var t = look(g, max(g.look, 0));
+    t.light_sq = case_wood[0];
+    t.light_fig = case_wood[1];
+    o.bake(g, g.case_albedo, g.case_normal, w, h, 6.0, float2 { CASE_TEXELS.x * CASE_TEXEL, CASE_TEXELS.y * CASE_TEXEL }, t, 0, -1,
+           true, fine);
+    o.gpu_flush();
+    g.case_ms = (clock() - t0) * 1000.0;
+}
+fn case_bytes(g: Gpu&) -> i64 {
+    guard g.case_albedo.id != 0 else { return 0; }
+    let fine = if g.room_side < surfaces::FIELD_SIDE { 2 } else { 1 };
+    var mips = 1;
+    while min(CASE_TEXELS.x, CASE_TEXELS.y) / fine >> mips > 0 { mips++; }
+    return 2 * rgba_bytes(CASE_TEXELS.x / fine, CASE_TEXELS.y / fine, mips);
 }
 
 // Whether the board's pass draws the room.
@@ -2309,6 +2370,7 @@ fn room_surfaces<O>(o: O&, g: Gpu&) {
                0, -1, true, surfaces::FIELD_SIDE / side);
         g.finish = finish;
         o.gpu_flush();
+        bake_case(o, g, side < surfaces::FIELD_SIDE);
         put_paper(o, g);
         put_outside(o, g);
         g.room_side = side;
@@ -3149,7 +3211,8 @@ fn room_bytes(g: Gpu&) -> i64 {
     let rug = if g.rug_map.id != 0 { rgba_bytes(RUG_W, RUG_H, RUG_MIPS) } else { 0 };
     let tapestry = if g.tapestry_map.id != 0 { rgba_bytes(TAPESTRY_SIDE, TAPESTRY_SIDE, TAPESTRY_MIPS) } else { 0 };
     let stove = if g.stove_relief.id != 0 { room_shell::stove_relief_bytes() } else { 0 };
-    return 4 * 4 * texels_with_mips(g.room_side) + paper + outside + relief + stone + glass + brass + floor + scratches + rug + tapestry + stove;
+    return 4 * 4 * texels_with_mips(g.room_side) + paper + outside + relief + stone + glass + brass + floor + scratches + rug + tapestry + stove
+         + case_bytes(g);
 }
 
 // ROOM_FRAG's block: surfaces::Look, the room's frame, where its walls and fields are, the

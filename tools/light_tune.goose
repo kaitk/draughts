@@ -129,7 +129,12 @@
 //       and on every surface, rooms::Room's panes.w; on)] [--stove on|off]
 //       [--stove-door on|off (the stove's warming-niche door; off, the stove fired from the hall; off)]
 //       [--strip-tone K (the painted strips beside the stove: the share of limewash mixed into the paper's ground; 0.7)]
-//       [--glazed-case on|off (task 138)]
+//       [--glazed-case on|off (task 138)] [--glazed-wood today|new|mahogany (its wood: task 139's first walnut, the finer one with
+//       its figure kept at a distance, or French-polished mahogany from its atlas, render3d::glazed_wood; mahogany)]
+//       [--case-wood LEAF,FRAME,PORES,LIGHT (the mahogany atlas's figure's contrast on the leaves and the frame, the filled
+//       pores' darkness, the figure's middle on its colours; render3d::case_wood; 3.5,1.5,0.25,0.36)] [--case-polish WEIGHT,ROUGH,DEPTH,LEAN (its polish:
+//       the coat's weight and roughness, its undulations' depth in mm, the fibres' lean; render3d::case_coat, case_wood;
+//       1,0.08,0.03,1)]
 //       [--volumes on|off (--light physical: the probe volumes, room_light::volumes_on, the windows' spaces between
 //       the panes; on)] [--cavity-up N --cavity-across N (their probes up and across, room_light::cavity_up and
 //       cavity_across; 20, 7)] [--niche-light on|off (--light physical: the niche's light, room_light::niche_light, the
@@ -170,6 +175,7 @@
 //       [--sheen STRENGTH,ROUGHNESS,PAPER,VIEW (the sun's broad sheen; 2,0.8,1,0; 0 off; VIEW 1 the highlights alone)]
 //       [--sections all|NAME,NAME.. (SECTION_NAMES open at the start)] [--shot-panel (the panel in a --shot)]
 //       [--view board|room|window|hall|stove|table-window] [--dump-oak PREFIX (the oak's fields as PREFIX-floor.ppm, -wall.ppm)]
+//       [--dump-case PREFIX (the glazed case's mahogany atlas as PREFIX-albedo.ppm and -normal.ppm)]
 //       [--hdr on|off (the scenic views drawn into the HDR target and tonemapped after, render3d::hdr_shown; on; X
 //       switches it)] [--dof on|off (the lens, render3d::Lens; off)] [--focus M (0 the view's target)]
 //       [--aperture PCT (a disc's radius at infinity, % of the width)] [--dof-caps NEAR,FAR (%)]
@@ -268,6 +274,9 @@ fn park_frag(part: i64, hdr: bool) -> const u8[:] {
 let BASE_WOODS = ["today", "own"];
 let PROPS_WAYS = ["off", "on", "kept"];
 let LIGHT_WAYS = ["today", "physical"];
+// --glazed-wood: the glazed case's wood (render3d::glazed_wood): today's walnut, the new, and the
+// mahogany (task 139, build/notes/glazed-mahogany/).
+let GLAZED_WOODS = ["today", "new", "mahogany"];
 // --woods (render3d::Wood's ways), by render3d's WOOD_OAK, WOOD_FLOOR, WOOD_TABLE; the flag and the
 // panel take them as the wainscot, the table and chairs, the floor.
 let WOOD_WAYS = ["today", "ours", "picks"];
@@ -1338,11 +1347,12 @@ fn report(r: rooms::Room, take: i64, flags: const u8[:]) {
 }
 
 // A square texture's first level as a binary PPM, its alpha left out.
-fn dump_rgb<O>(r3d: O&, t: gfx::Texture, side: i64, path: const u8[:]) {
+fn dump_rgb<O>(r3d: O&, t: gfx::Texture, side: i64, path: const u8[:]) { dump_rgb_wh(r3d, t, side, side, path); }
+fn dump_rgb_wh<O>(r3d: O&, t: gfx::Texture, w: i64, h: i64, path: const u8[:]) {
     let px = r3d.read_back(t);
     var out: u8[>..] = [];
-    format(out, "P6\n", side, " ", side, "\n255\n");
-    for i in side * side {
+    format(out, "P6\n", w, " ", h, "\n255\n");
+    for i in w * h {
         out.push(px[4 * i]);
         out.push(px[4 * i + 1]);
         out.push(px[4 * i + 2]);
@@ -1997,6 +2007,13 @@ fn tune<O>(r3d: O&) {
     room_shell::strip_tone = number(argv, "--strip-tone", room_shell::strip_tone);
     // The glazed bookcase on the stove's end wall (task 138).
     room_shell::glazed_on = !(flag_value(argv, "--glazed-case") > 0 && argv[flag_value(argv, "--glazed-case")] == "off");
+    // Its wood (task 139): the mahogany, or the walnuts before it.
+    render3d::glazed_wood = pick(argv, "--glazed-wood", GLAZED_WOODS, 2);
+    render3d::case_wood[0] = four(argv, "--case-wood", render3d::case_wood[0]);
+    let polish = four(argv, "--case-polish", float4 { render3d::case_coat.x, render3d::case_coat.y, render3d::case_wood[1].x,
+                                                      render3d::case_wood[1].y });
+    render3d::case_coat = float2 { polish.x, polish.y };
+    render3d::case_wood[1] = float4 { polish.z, polish.w, 0.0, 0.0 };
     render3d::paint_relief = number(argv, "--paint-relief", 1.0);
     var book_fade = number(argv, "--book-fade", 1.0);
     // --tree-grow shadow|whole: the shell's tree's shadow from the first tree or the old
@@ -2200,10 +2217,19 @@ fn tune<O>(r3d: O&) {
                 dump_rgb(r3d, g.wall_albedo, g.room_side, str(argv[oak], "-wall.ppm"));
                 dump_rgb(r3d, g.floor_normal, g.room_side, str(argv[oak], "-floor-normal.ppm"));
             }
+            let case_dump = flag_value(argv, "--dump-case");
+            if case_dump > 0 && g.case_albedo.id != 0 {
+                let fine = if g.room_side < surfaces::FIELD_SIDE { 2 } else { 1 };
+                let w = render3d::CASE_TEXELS.x / fine;
+                let h = render3d::CASE_TEXELS.y / fine;
+                dump_rgb_wh(r3d, g.case_albedo, w, h, str(argv[case_dump], "-albedo.ppm"));
+                dump_rgb_wh(r3d, g.case_normal, w, h, str(argv[case_dump], "-normal.ppm"));
+            }
             if g.room_ms > 0.0 {
                 print("the room's oak baked in ", g.room_ms, " ms, ", g.room_side, " texels a side, ",
                       render3d::room_bytes(g) / 1048576, " MiB; its mesh made in ", g.mesh_ms, " ms, ",
                       g.room_count / 3, " triangles and ", g.window_count / 3, " of glass and lace");
+                if g.case_ms > 0.0 { print("the glazed case's mahogany baked in ", g.case_ms, " ms, ", render3d::case_bytes(g), " bytes"); }
                 print("the paint's relief tile made in ", g.paint_tile_ms, " ms, ", room_shell::relief_bytes(), " bytes");
                 print("the sills' limestone tile made in ", g.stone_tile_ms, " ms, ", room_shell::stone_bytes(), " bytes");
                 print("the glass's tile made in ", g.glass_tile_ms, " ms, ", glass_tile::bytes(), " bytes");
@@ -2614,6 +2640,7 @@ fn tune<O>(r3d: O&) {
             }
             if section(c, open, BOOKS) {
                 switch(c, "Books (B)", books_on, ["off", "on"]);
+                choice(c, "Glazed case's wood", render3d::glazed_wood, GLAZED_WOODS);
                 slider(c, "Their fade", book_fade, 0.0, 3.0);
                 ui::layout_row_dynamic(c, ROW + 4.0, 1);
                 if ui::button_label(c, "As made") { book_fade = 1.0; }
@@ -2938,7 +2965,13 @@ fn tune<O>(r3d: O&) {
                    if render3d::haze.half { "half" } else { "full" });
             flag_four(line, "--haze-look", float4 { render3d::haze.g, render3d::haze.even, render3d::haze.taps, render3d::haze.soft });
             format(line, " --books ", on_off(books_on), " --rug ", on_off(rug_on), " --chairs ", on_off(chairs_on), " --props-light ",
-                   (if !props_on { "off" } else if props_shade { "kept" } else { "on" }), " --book-fade ", book_fade, " --shutters ", on_off(shutters_on), " --box-window ", on_off(room_shell::box_window_on), " --lace-hang ", lace_hang);
+                   (if !props_on { "off" } else if props_shade { "kept" } else { "on" }), " --book-fade ", book_fade, " --glazed-wood ",
+                   GLAZED_WOODS[render3d::glazed_wood], " --shutters ", on_off(shutters_on), " --box-window ", on_off(room_shell::box_window_on), " --lace-hang ", lace_hang);
+            if render3d::glazed_wood == 2 {
+                flag_four(line, "--case-wood", render3d::case_wood[0]);
+                flag_four(line, "--case-polish", float4 { render3d::case_coat.x, render3d::case_coat.y, render3d::case_wood[1].x,
+                                                         render3d::case_wood[1].y });
+            }
             if room_shell::box_window_on { flag_four(line, "--window-metal", room_shell::window_metal); }
             if st.halo.x > 0.0 || st.halo.y > 0.0 { format(line, " --halo ", st.halo.x, " --halo-reach ", st.halo.y); }
             let wv = render3d::window_view;

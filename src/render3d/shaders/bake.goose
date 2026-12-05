@@ -3,17 +3,19 @@ namespace shaders;
 // The wood baked at startup into textures with mips: the board, the table, the room.
 
 // BAKE_FRAG with the black marble slab (render3d::BAKE_SLAB), the table's alone
-// (BAKE_TABLE), or the room's oak alone (BAKE_ROOM); without any the rest of the board's.
+// (BAKE_TABLE), the room's oak alone (BAKE_ROOM), or the glazed case's mahogany alone
+// (BAKE_CASE); without any the rest of the board's.
 let BAKE_SLAB = "#define BAKE_SLAB 1\n";
 let BAKE_TABLE = "#define BAKE_TABLE 1\n";
 let BAKE_ROOM = "#define BAKE_ROOM 1\n";
+let BAKE_CASE = "#define BAKE_CASE 1\n";
 
 // The board's surfaces, baked once per theme into two targets: albedo and roughness
 // (sRGB), and the normal's x and z. mode.x 0 bakes the plan of the field and its inlay,
 // seen from above; 1 the frame map, its grain along u; 2 the table's top seen from
 // above, its wood in the light squares' slots (table_cut); 3 the table's wear (wear_at);
 // 4 and 5 the room's oak, the floor's field and the wall's (oak_at, in the slots
-// surfaces::Oak names). mode.y: the wood's model
+// surfaces::Oak names); 6 the glazed case's mahogany (case_at). mode.y: the wood's model
 // (--wood): 0 noise drawn out along the grain, 1 growth rings, 2 growth
 // rings with pores and a fibre relief, 3 the first with thin lines and pores laid over
 // it. size: the target in texels, then in world units. The rest is the theme's
@@ -116,6 +118,9 @@ let BAKE_FRAG = """
         #ifdef BAKE_ROOM
         float pore;      // the open pores' share, for the finish to fill
         float fleck;     // the rays' flakes'
+        #endif
+        #ifdef BAKE_CASE
+        float tilt;      // the fibres' lean along the grain, -1 to 1 (case_at)
         #endif
     };
 
@@ -1329,9 +1334,116 @@ let BAKE_FRAG = """
     }
     #endif
 
+
+    #ifdef BAKE_CASE
+    // The glazed case's mahogany (mode.x 6, render3d::bake_case): an atlas of its leaves, p
+    // in metres from its corner (size.zw across and up, CASE_TEXEL a texel). Below
+    // CASE_LEAF_TOP half a leaf of crotch mahogany beside its book-match seam, CASE_GUTTER in
+    // from the atlas's edge, its foot CASE_GUTTER up, mirrored into the gutter: the doors'
+    // fields and the drawers' fronts mirror it about the seam. Above it a tile of quartered
+    // ribbon-striped mahogany for the frame, its grain up, repeating across the atlas's width
+    // and every CASE_RIBBON along the grain from CASE_GUTTER over CASE_LEAF_TOP, with a
+    // gutter of its own repeat at either end, so its mips meet across the seam. ROOM_FRAG's
+    // mahogany reads it with the same constants. Under French polish: the pores filled
+    // level, a shade darker than the wood; the polish's slow undulations, a few hundredths
+    // of a millimetre, in the height, so the window's reflection breaks on them; the
+    // fibres' lean (tilt), which turns the stripes and the flames light and dark as the eye
+    // moves, for ROOM_FRAG. light_sq: the figure's contrast on the leaf and on the frame,
+    // the pores' darkness, the figure's middle on the colours; light_fig: the undulations'
+    // depth (mm), the fibres' lean (render3d::case_wood).
+    const float CASE_GUTTER = 0.008;
+    const float CASE_LEAF_TOP = 0.40;
+    const float CASE_RIBBON = 0.224;
+    // The polish's colour over the wood (linear): its dark figure, its middle, its gold.
+    const vec3 CASE_DARK = vec3(0.019, 0.0062, 0.0036);
+    const vec3 CASE_MID = vec3(0.0976, 0.0296, 0.0144);
+    const vec3 CASE_LIGHT = vec3(0.2423, 0.0802, 0.0343);
+
+    // Value noise repeating every `per` cells (whole numbers).
+    float pnoise(vec2 p, vec2 per) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(mix(h12(mod(i, per)), h12(mod(i + vec2(1, 0), per)), u.x),
+                   mix(h12(mod(i + vec2(0, 1), per)), h12(mod(i + vec2(1, 1), per)), u.x), u.y);
+    }
+    float pfbm(vec2 p, vec2 per) {
+        float s = 0.0;
+        float a = 0.5;
+        for (int i = 0; i < 4; i++) {
+            s += a * pnoise(p, per);
+            p = p * 2.0 + vec2(17.0, 9.0);
+            per *= 2.0;
+            a *= 0.5;
+        }
+        return s / 0.9375;
+    }
+    vec3 case_ramp(float t) {
+        t = clamp(t, 0.0, 1.0);
+        return t < 0.5 ? mix(CASE_DARK, CASE_MID, 2.0 * t) : mix(CASE_MID, CASE_LIGHT, 2.0 * t - 1.0);
+    }
+
+    Wood case_at(vec2 p) {
+        Wood w;
+        float a;
+        float pore;
+        float ripple;
+        if (p.y < CASE_LEAF_TOP) {
+            // Crotch-figured flame mahogany, as cut through a fork and laid book-matched: the
+            // grain's lines rising in chevrons out from the seam (phi), their bands and streaks
+            // warped twice as the table's flame (table_over's, tables::flame()), giving way
+            // toward the leaf's edges to the table's flame along it; a darker stem up the
+            // seam; finer fibre and the pores along the grain.
+            vec2 q = vec2(abs(p.x - CASE_GUTTER), p.y - CASE_GUTTER);
+            vec2 f = q * 9.0;
+            vec2 w1 = vec2(fbm(f * 0.35 + 1.7), fbm(f * 0.35 + 9.2));
+            vec2 w2 = vec2(fbm(f * 0.7 + w1 * 2.0 + 4.1), fbm(f * 0.7 + w1 * 2.0 + 7.3));
+            float phi = f.y - 1.3 * pow(f.x + 0.03, 0.8) * (1.0 - 0.3 * smoothstep(0.0, 3.5, f.y)) + 0.55 * (w2.x - 0.5)
+                      + 0.3 * (w1.y - 0.5);
+            float flow = f.x + 1.22 * (w2.x - 0.5) + 0.073 * (w1.y - 0.5) * f.y;
+            float out_ = smoothstep(1.3, 2.9, f.x);
+            float band = mix(fbm(vec2(phi * 2.4, f.x * 0.6 + 1.5 * w2.y)), fbm(vec2(flow * 1.6, f.y * 0.18 + 1.5 * w2.y)), out_);
+            float streak = mix(vnoise(vec2(phi * 40.0, f.x * 1.2)), vnoise(vec2(flow * 22.0, f.y * 1.4)), out_) - 0.5;
+            float grain = mix(phi, flow, out_);
+            float fibre = vnoise(vec2(grain * 110.0, mix(f.x, f.y, out_) * 5.0)) - 0.5;
+            float stem = exp(-f.x * f.x / 0.04) * (1.0 - out_);
+            a = light_sq.x * (2.4 * (band - 0.5) + 0.8 * streak - 0.3 * stem) + 0.35 * fibre;
+            pore = smoothstep(0.7, 0.9, vnoise(vec2(grain * 330.0, mix(f.x, f.y, out_) * 22.0)));
+            w.tilt = clamp(2.0 * (band - 0.5) + 1.5 * streak, -1.0, 1.0);
+            ripple = fbm(q * vec2(45.0, 30.0) + 5.0) - 0.5;
+        } else {
+            // Quartered mahogany, ribbon-striped: the interlocked grain's bands, their fibres
+            // leaning one way and the next the other, about 9 mm a pair, nearly straight,
+            // stronger and fainter along the board.
+            vec2 c = vec2(p.x / size.z, (p.y - CASE_LEAF_TOP - CASE_GUTTER) / CASE_RIBBON);
+            float wander = pfbm(c * vec2(6.0, 1.0), vec2(6.0, 1.0)) - 0.5;
+            float ph = c.x * 56.0 + 0.5 * wander + 0.3 * (pnoise(c * vec2(24.0, 1.0), vec2(24.0, 1.0)) - 0.5);
+            float s = sin(6.2832 * ph);
+            s = sign(s) * pow(abs(s), 0.7);
+            float shows = smoothstep(0.2, 0.8, pnoise(c * vec2(8.0, 3.0) + 3.7, vec2(8.0, 3.0)));
+            w.tilt = s * (0.35 + 0.65 * shows);
+            float broad = pfbm(c * vec2(10.0, 2.0) + 11.0, vec2(10.0, 2.0)) - 0.5;
+            float fibre = pnoise(c * vec2(400.0, 60.0), vec2(400.0, 60.0)) - 0.5;
+            a = light_sq.y * (1.0 * broad + 0.12 * w.tilt) + 0.3 * fibre;
+            pore = smoothstep(0.72, 0.9, pnoise(c * vec2(1200.0, 45.0) + 5.3, vec2(1200.0, 45.0)));
+            ripple = pfbm(c * vec2(24.0, 10.0) + 23.0, vec2(24.0, 10.0)) - 0.5;
+        }
+        w.tilt *= light_fig.y;
+        w.albedo = case_ramp(light_sq.w + 0.42 * a) * (1.0 - light_sq.z * pore);
+        w.rough = 0.4 + 0.05 * pore;
+        // Millimetres: the polish's undulations, the pores a few microns under it.
+        w.height = light_fig.x * 2.0 * ripple - 0.002 * pore;
+        w.cavity = 1.0;
+        return w;
+    }
+    #endif
+
     // One call of wood() for every surface: each call site compiles in full, and a phone
     // makes the pipeline slowly.
     Wood at(vec2 p) {
+        #ifdef BAKE_CASE
+        return case_at(p + 0.5 * size.zw);
+        #else
         #ifdef BAKE_ROOM
         return oak_at(p + 0.5 * size.zw);
         #else
@@ -1343,6 +1455,7 @@ let BAKE_FRAG = """
         Cut c = mode.x < 0.5 ? plan(p) : frame_map(p);
         Wood w = wood(c.q, c.seed, c.base, c.k, c.f, c.ring);
         return mode.x < 0.5 ? plan_over(w, c, p) : frame_over(w, c, p);
+        #endif
         #endif
         #endif
     }
@@ -1412,8 +1525,7 @@ let BAKE_FRAG = """
             }
         }
         #endif
-        #ifndef BAKE_TABLE
-        #ifndef BAKE_ROOM
+        #if !defined(BAKE_TABLE) && !defined(BAKE_ROOM) && !defined(BAKE_CASE)
         if (mode.x > 0.5 && mode.x < 1.5 && mode.w > 0.5 && frame_fig.w < 0.5 && carve.w < 0.5) {
             // A marble frame, flat: once a texel, no relief to take the normal from.
             Wood m = marble_at(p.yx);
@@ -1422,11 +1534,15 @@ let BAKE_FRAG = """
             return;
         }
         #endif
-        #endif
         // Each sample and its neighbours along x and y, for the normal, in a loop the
         // compiler can't unroll (its count comes from the block): unrolled, the whole
         // wood compiles three times over.
         float relief = 0.0015 * (mode.x < 0.5 || mode.x > 1.5 ? surface.w : frame_surface.y);
+        #ifdef BAKE_CASE
+        // case_at's height in millimetres over p's metres.
+        relief = 0.001;
+        float tilt = 0.0;
+        #endif
         Wood w;
         vec2 hn = vec2(0.0);
         vec4 albedo = vec4(0.0);
@@ -1447,6 +1563,9 @@ let BAKE_FRAG = """
                 normal += normalize(vec3(-grad.x * relief, 1.0, -grad.y * relief));
                 albedo += vec4(w.albedo, w.rough);
                 cavity += w.cavity;
+                #ifdef BAKE_CASE
+                tilt += w.tilt;
+                #endif
             }
         }
         float share = 1.0 / float(n * n);
@@ -1456,5 +1575,9 @@ let BAKE_FRAG = """
         // blur.
         vec3 m = normal * share;
         out_normal = vec4(m.x * 0.5 + 0.5, m.z * 0.5 + 0.5, cavity * share, m.y);
+        #ifdef BAKE_CASE
+        // The case's: the normal's x and z, the fibres' lean, its cavity.
+        out_normal = vec4(m.x * 0.5 + 0.5, m.z * 0.5 + 0.5, tilt * share * 0.5 + 0.5, cavity * share);
+        #endif
     }
     """;

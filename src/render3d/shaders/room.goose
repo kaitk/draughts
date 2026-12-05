@@ -277,6 +277,18 @@ let ROOM_HEAD = """
     layout(set = 2, binding = 12) uniform sampler2D outside_map;
     #endif
     #endif
+    // The glazed case's mahogany (render3d::bake_case) after the others: its albedo and
+    // roughness, and its normal's slopes, the fibres' lean and the cavity.
+    #if !defined(NO_SSAO) && defined(PHYSICAL_COAT)
+    layout(set = 2, binding = 13) uniform sampler2D case_albedo;
+    layout(set = 2, binding = 14) uniform sampler2D case_normal;
+    #elif !defined(NO_SSAO)
+    layout(set = 2, binding = 11) uniform sampler2D case_albedo;
+    layout(set = 2, binding = 12) uniform sampler2D case_normal;
+    #else
+    layout(set = 2, binding = 9) uniform sampler2D case_albedo;
+    layout(set = 2, binding = 10) uniform sampler2D case_normal;
+    #endif
     #endif
     #ifdef ROOM_PAINT
     // The quiet paint's relief (room_shell::relief_tile): its slopes, the sheen's
@@ -505,6 +517,10 @@ let ROOM_FRAG = """
     // The glazed bookcase's walnut (room_shell's GLAZED_OWN and GLAZED_VENEER bands, task
     // 139): its mean linear albedo, chocolate with a restrained red, as the close-up's case.
     const vec3 WALNUT = vec3(0.071, 0.025, 0.0098);
+    // The new walnut's colour before its lines and pores (walnut_new), so its mean is WALNUT's.
+    const vec3 WALNUT_NEW = vec3(0.0815, 0.0287, 0.01124);
+    // The mahogany's (render3d::glazed_wood 2): its atlas's mean, for the cheap passes.
+    const vec3 MAHOGANY = vec3(0.075, 0.024, 0.012);
     // The stove's glaze (room_shell's stove.goose): the body's colour under its clear coat
     // and the lime grout's (sRGB), a tile (metres; the mesh scales each face's uv to its
     // whole tiles), a tile's tilt at most (its tangent, 1.2°), how far in from a joint it
@@ -610,7 +626,7 @@ let ROOM_FRAG = """
     // rings round a pith axis per board: the frame's boards cut far from the pith, so their
     // rings run as fine lines near straight, drifting and wavering a little along the board;
     // the veneer's leaves (the doors' fields, the drawers' fronts) near it, their middle on a
-    // multiple of two boards (room_shell's veneer_map), so their rings rise in quiet
+    // multiple of room_shell::LEAF_PERIOD (its veneer_map), so their rings rise in quiet
     // cathedrals. Over them long soft streaks, dark pores along the grain, and each board's
     // tone and redness; all low in contrast (the close-up's fine, barely there grain), the
     // rings and pores fading to their mean where a pixel spans them.
@@ -626,8 +642,8 @@ let ROOM_FRAG = """
         float x;
         float depth;
         if (figured) {
-            float leaf = floor((f.x + 8.0) / 16.0);
-            x = (mod(f.x + 8.0, 16.0) - 8.0) / m;
+            float leaf = floor((f.x + 16.0) / 32.0);
+            x = (mod(f.x + 16.0, 32.0) - 16.0) / m;
             // Rising and falling over about half a metre, so each field holds an arch or two.
             float ph = 6.28 * h12(vec2(leaf, 2.3));
             depth = 0.012 + 0.008 * h12(vec2(leaf, 5.1)) + 0.03 * (0.5 + 0.5 * sin(q.y * 11.0 + ph)) + 0.008 * sin(q.y * 23.0 + 2.0 * ph);
@@ -652,6 +668,103 @@ let ROOM_FRAG = """
         vec3 a = WALNUT * v * lines;
         a.r *= 1.0 + 0.12 * (h1 - 0.5);
         rough = 0.42 + 0.06 * pore;
+        return a;
+    }
+
+    // The glazed case's normal at a point of its face ng: where its mouldings turn faster than
+    // about a quarter radian a pixel (the flutes, the beads, the stiles' arrises, a cove from
+    // across the room), faded toward the face they stand on, the case's front where they face
+    // it at all, else its side or top. A pixel holds several of their facets then, but its
+    // middle meets one, and each lit or caught the windows on its own: bright dashes along
+    // them, crawling as the eye moved.
+    vec3 walnut_normal(vec3 ng) {
+        vec3 gx = dFdx(ng);
+        vec3 gy = dFdy(ng);
+        float turn = sqrt(dot(gx, gx) + dot(gy, gy));
+        vec3 front = vec3(-axes.x, 0.0, -axes.y);
+        vec3 side = vec3(-axes.z, 0.0, -axes.w);
+        float b = dot(ng, side);
+        vec3 face = dot(ng, front) > 0.3 ? front : (abs(b) > abs(ng.y) ? side * sign(b) : vec3(0.0, sign(ng.y), 0.0));
+        return normalize(mix(ng, face, 0.7 * smoothstep(0.25, 1.0, turn)));
+    }
+
+    // A periodic band from a to a + d of each unit of t, box-filtered over hw either side:
+    // exact, so it fades to its share d as the pixel spans more of t.
+    float band_cover(float t, float a, float d, float hw) {
+        vec2 x = vec2(t - hw, t + hw);
+        vec2 c = floor(x) * d + clamp(fract(x) - a, 0.0, d);
+        return (c.y - c.x) / (2.0 * hw);
+    }
+
+    // The new walnut (render3d::glazed_wood 1, the tuner's --glazed-wood new): a European walnut
+    // of about 1900 under French polish, after the close-up and the room's oak. As `walnut`, at
+    // field place f with its band and tone in `own`, its substrate's roughness out; filtered by
+    // the pixel's span of each term (fwidth, the piece's own branch, so its quads agree), not
+    // by the field's span, so what a pixel can still hold stays: the frame's fine straight
+    // rings, nearer quarter-sawn; on the fields and the drawers' fronts crown-cut leaves
+    // book-matched about their middle, their rings in nested arches, every few rings a darker
+    // or paler run of years that still shows across the room. Over them pores in fine dashes
+    // along the grain, long streaks of the heartwood's colour (warmer in the light ones,
+    // greyer in the dark), a few dark mineral streaks, each board's tone.
+    vec3 walnut_new(vec2 f, float own, out float rough) {
+        float m = shell.w;
+        vec2 q = f / m;
+        bool figured = own > 0.9115;
+        float tone = clamp((own - (figured ? 0.912 : 0.901)) / 0.010, 0.0, 1.0);
+        float board = floor(f.x / 8.0);
+        float x;
+        float depth;
+        // The noise's place across: a leaf's mirrored about its middle, so the figure
+        // book-matches.
+        float across = q.x;
+        if (figured) {
+            float leaf = floor((f.x + 16.0) / 32.0);
+            board = 2.0 * leaf;
+            x = (mod(f.x + 16.0, 32.0) - 16.0) / m;
+            across = sqrt(x * x + 1e-4) + 0.37 * leaf;
+            float ph = h12(vec2(leaf, 2.3));
+            // The cut's depth under the pith: the log lay a little tilted to the knife, so it
+            // grows up the leaf (turning back every metre and a half), and the rings it meets
+            // rise in arches.
+            depth = 0.04 + 0.06 * h12(vec2(leaf, 5.1)) + 0.09 * (1.0 + sin(q.y * 2.1 + 6.28 * ph)) + 0.004 * sin(q.y * 9.0 + 2.0 * ph);
+        }
+        float h1 = h12(vec2(board, 3.7));
+        float h2 = h12(vec2(board, 9.1));
+        float h3 = h12(vec2(board, 17.3));
+        if (!figured) {
+            x = (fract(f.x / 8.0) - 0.5) * 8.0 / m + (0.2 + 0.2 * h1) * (h2 < 0.5 ? -1.0 : 1.0);
+            depth = 0.06 + 0.12 * h3 + 0.012 * q.y;
+        }
+        vec2 nq = vec2(across, q.y);
+        // The rings: a ring's width 2.2 to 3.4 mm, wider and narrower runs of years, the
+        // lines wandering a little along the board.
+        float r = sqrt(x * x + depth * depth) + 0.005 * (vnoise(vec2(nq.x * 14.0, nq.y * 2.5) + 5.0 * h1) - 0.5)
+                + 0.0007 * (vnoise(vec2(nq.x * 50.0, nq.y * 7.0) + 11.0 * h2) - 0.5);
+        float w = 0.0022 + 0.0012 * h2;
+        float t = r / w + 2.6 * vnoise(vec2(r / (4.0 * w), 13.0 * h3));
+        float fw = max(fwidth(t), 1e-4);
+        // The late wood a band of each ring, its strength the ring's own.
+        float late = band_cover(t, 0.55, 0.3, max(0.5 * fw, 0.12));
+        float amp = mix(0.55 + 0.9 * h12(vec2(floor(t), board + 0.5)), 1.0, smoothstep(0.3, 1.0, fw));
+        // A run of years every five or so rings, darker or paler.
+        float years = mix(smoothstep(0.2, 0.8, vnoise(vec2(t / 5.0, 7.3 * h1 + board))), 0.5, smoothstep(0.4, 1.5, fw / 5.0));
+        // The pores: dashes 0.2 mm across and a few long, more just after a late band.
+        vec2 pc = vec2(nq.x / 0.0007, nq.y / 0.005);
+        float pore = smoothstep(0.68, 0.88, vnoise(pc + 31.0 * h3)) * (0.6 + 0.8 * (1.0 - smoothstep(0.2, 0.5, fract(t + 0.15))));
+        pore = mix(0.12, pore, 1.0 - smoothstep(0.35, 0.9, fwidth(pc.x)));
+        // The heartwood's streaks: broad and fine, and the dark mineral ones.
+        float sx = nq.x * 40.0 + 7.0 * h1;
+        float streak = vnoise(vec2(sx, nq.y * 1.4));
+        float fine = mix(vnoise(vec2(nq.x * 130.0 + 3.0 * h2, nq.y * 3.0)), 0.5, smoothstep(0.3, 0.8, fwidth(nq.x * 130.0)));
+        float dark = smoothstep(0.6, 0.85, vnoise(vec2(nq.x * 60.0 + 19.0 * h3, nq.y * 0.7)));
+        dark = mix(dark, 0.1, smoothstep(0.3, 0.8, fwidth(nq.x * 60.0)));
+        float mottle = vnoise(q * 6.0 + 3.0 * h1);
+        float v = 1.0 + 0.36 * (streak - 0.5) + 0.24 * (fine - 0.5) + 0.2 * (mottle - 0.5) + 0.22 * (h3 - 0.5) + 0.16 * (tone - 0.5)
+                + 0.36 * (years - 0.5) - 0.35 * dark;
+        float lines = 1.0 - (figured ? 0.28 : 0.2) * amp * late - 0.36 * pore;
+        float warm = 0.6 * (streak - 0.5) + 0.4 * (h1 - 0.5) - 0.5 * dark;
+        vec3 a = WALNUT_NEW * v * lines * vec3(1.0 + 0.14 * warm, 1.0, 1.0 - 0.18 * warm);
+        rough = 0.4 + 0.08 * pore;
         return a;
     }
 
@@ -1856,6 +1969,126 @@ let ROOM_FRAG = """
     }
     float case_shade(vec3 lp, vec3 l) { return open_case_shade(lp, l) * glazed_shade(lp, l); }
 
+    #ifdef ROOM_WALLS
+    // The glazed case's French-polished mahogany (render3d::glazed_wood 2, task 139), as a
+    // cabinetmaker of about 1890 laid it: flame veneer book-matched on the doors' fields and
+    // the drawers' fronts, quartered ribbon-striped mahogany on the frame, each moulding's
+    // grain along it and turning at the mitres (room_shell's glazed_case), the pores filled
+    // and the whole under a deep polish. Its wood from its atlas (render3d::bake_case,
+    // BAKE_FRAG's case_at, whose constants these are): read with the field's own gradients,
+    // its mips filter what a pixel spans.
+    const vec2 CASE_ATLAS = vec2(0.512, 0.64);
+    const float CASE_GUTTER = 0.008;
+    const float CASE_LEAF_TOP = 0.40;
+    const float CASE_RIBBON = 0.224;
+    // A leaf's period across and up the field's place (room_shell::LEAF_PERIOD): each leaf's
+    // book-match seam on a multiple of it, its foot a little over one.
+    const float LEAF_PERIOD = 32.0;
+
+    float fbm4(vec2 q) {
+        float s = 0.0;
+        float a = 0.5;
+        for (int i = 0; i < 4; i++) { s += a * vnoise(q); q = q * 2.03 + 17.1; a *= 0.5; }
+        return s / 0.9375;
+    }
+    // The case's own frame at room-local lp: x out from its back, y along the wall from its
+    // middle (toward the window wall negative), z up from the floor (metres).
+    vec3 case_frame(vec3 lp) {
+        float m = shell.w;
+        return vec3((room_box.y - lp.x) / m - GLAZED_AT.x, (room_box.w - lp.z) / m - GLAZED_AT.y, (lp.y - shell.z) / m);
+    }
+
+    // A century on the case, restrained: the polish rubbed thin on the arrises and where
+    // hands go (the drawers' bails, the keyholes, the upper doors' meeting stiles at a hand's
+    // height), paler and duller there; old wax dark in the mouldings' coves and the corners;
+    // the side toward the windows faded a little paler and yellower; dust on the cornice's
+    // top. a, rough and coat (its weight and roughness) changed; c the case's frame, fm the
+    // field's place (metres).
+    void mahogany_age(inout vec3 a, inout float rough, inout vec2 coat, vec3 c, vec3 ng, vec3 p, vec2 fm, float ao) {
+        vec3 gx = dFdx(ng);
+        vec3 gy = dFdy(ng);
+        vec3 px = dFdx(p);
+        vec3 py = dFdy(p);
+        float span = max(length(px) + length(py), 1e-6) / shell.w;
+        float curv = (length(gx) + length(gy)) / span;
+        float convex = dot(gx, px) + dot(gy, py);
+        float edge = smoothstep(40.0, 200.0, curv);
+        float patchy = fbm4(fm * 35.0 + 3.1);
+        float worn = edge * step(0.0, convex) * smoothstep(0.35, 0.7, patchy);
+        float cove = max(edge * step(convex, 0.0), 1.0 - smoothstep(0.6, 1.0, ao));
+        float u = abs(c.y);
+        vec2 bail = vec2(u - 0.351, c.z - 0.762) / vec2(0.075, 0.028);
+        float hands = exp(-dot(bail, bail)) * (c.z < 0.84 ? 1.0 : 0.0);
+        vec2 key = vec2(u - 0.0465, c.z - 0.43) / 0.025;
+        hands = max(hands, 0.8 * exp(-dot(key, key)));
+        vec2 dkey = vec2(u - 0.351, c.z - 0.798) / 0.018;
+        hands = max(hands, 0.7 * exp(-dot(dkey, dkey)));
+        hands = max(hands, 0.6 * (1.0 - smoothstep(0.03, 0.07, u)) * exp(-pow((c.z - 1.55) / 0.25, 2.0)) * step(0.9, c.z));
+        hands *= 0.6 + 0.4 * patchy;
+        // Mahogany in the light goes paler and more golden over the years.
+        float fade = 0.35 * smoothstep(-0.8, 0.7, -c.y) * (0.6 + 0.4 * smoothstep(0.5, 2.2, c.z))
+                   + 0.35 * max(dot(ng, vec3(axes.z, 0.0, axes.w)), 0.0);
+        float dust = smoothstep(0.75, 0.95, ng.y) * (c.z > 2.0 ? 0.35 : 0.08) * (0.7 + 0.6 * patchy);
+        a = mix(a, a * vec3(1.45, 1.35, 1.15), fade);
+        a = mix(a, a * vec3(1.6, 1.45, 1.25), 0.5 * worn);
+        a = mix(a, a * vec3(1.25, 1.2, 1.1), 0.35 * hands);
+        a *= mix(1.0, 0.5, 0.8 * cove);
+        a = mix(a, vec3(0.16, 0.145, 0.125), dust);
+        rough += 0.1 * cove + 0.08 * worn + 0.15 * dust;
+        coat.x *= (1.0 - 0.6 * worn) * (1.0 - 0.9 * dust) * (1.0 - 0.3 * hands);
+        coat.y += 0.08 * hands + 0.1 * cove + 0.06 * worn;
+    }
+
+    // The case's mahogany at field place f (world units: x across the grain, y along it,
+    // room_shell's maps), its band and tone in own: its albedo, the substrate's roughness,
+    // the coat's weight and roughness (render3d::case_coat), and the normal's slopes along
+    // the field's u and v (the polish's undulations) out. The figured leaves mirrored about
+    // their seam, the frame's tile repeating; the gradients those of the place unwrapped.
+    // The fibres' lean turns the stripes and the flames lighter and darker as the half way
+    // between the eye and the windows tips along the grain: chatoyance, from the map's mips
+    // as it fades.
+    vec3 mahogany(vec2 f, float own, vec3 ng, vec3 p, float ao, out float rough, out vec2 coat, out vec2 slope) {
+        float m = shell.w;
+        bool figured = own > 0.9115;
+        float tone = clamp((own - (figured ? 0.912 : 0.901)) / 0.010, 0.0, 1.0);
+        vec2 fm = f / m;
+        vec2 gx = dFdx(fm) / CASE_ATLAS;
+        vec2 gy = dFdy(fm) / CASE_ATLAS;
+        vec2 uv;
+        float flip = 1.0;
+        if (figured) {
+            float d = mod(f.x + 0.5 * LEAF_PERIOD, LEAF_PERIOD) - 0.5 * LEAF_PERIOD;
+            flip = d < 0.0 ? -1.0 : 1.0;
+            uv = vec2(CASE_GUTTER + abs(d) / m, CASE_GUTTER + mod(f.y, LEAF_PERIOD) / m) / CASE_ATLAS;
+        } else {
+            uv = vec2(fm.x, CASE_LEAF_TOP + CASE_GUTTER + mod(fm.y, CASE_RIBBON)) / CASE_ATLAS;
+        }
+        gx.x *= flip;
+        gy.x *= flip;
+        vec4 a4 = textureGrad(case_albedo, uv, gx, gy);
+        vec4 n4 = textureGrad(case_normal, uv, gx, gy);
+        slope = (n4.xy * 2.0 - 1.0) * vec2(flip, 1.0);
+        float tilt = n4.z * 2.0 - 1.0;
+        // The grain's direction in the world, and the half way between the eye and the
+        // windows' side (with the sky's height in it).
+        vec3 dpx = dFdx(p);
+        vec3 dpy = dFdy(p);
+        vec2 dux = dFdx(f);
+        vec2 duy = dFdy(f);
+        vec3 along = cross(dpy, ng) * dux.y + cross(ng, dpx) * duy.y;
+        along /= max(length(along), 1e-6);
+        vec3 h = normalize(normalize(eye.xyz - p) + normalize(vec3(axes.z, 0.5, axes.w)));
+        float lean = clamp(3.0 * dot(h, along), -1.0, 1.0);
+        vec3 a = a4.rgb * (1.0 + 0.3 * tilt * lean);
+        // Each piece a shade of its own, a little redder or browner.
+        a *= (1.0 + 0.16 * (tone - 0.5)) * vec3(1.0 + 0.08 * (tone - 0.5), 1.0, 1.0 - 0.08 * (tone - 0.5));
+        rough = a4.a;
+        coat = wood_oak[4].zw;
+        mahogany_age(a, rough, coat, case_frame(v_local), ng, p, fm, ao);
+        return a;
+    }
+    #endif
+
     #ifndef NO_SSAO
     #ifndef ROOM_WINDOW
     // The sun's contact shadow at p (the world's; ng its face's normal, l toward the sun):
@@ -2401,6 +2634,11 @@ let ROOM_FRAG = """
         // 0 none, and roughness.
         float coat_w = 0.0;
         float coat_r = 0.0;
+        // How much the coat's lobe widens by the pixel's spread of normals (the glazed case's
+        // walnut: 1, its flutes and arrises turn under a pixel).
+        float coat_aa = 0.0;
+        // The normal the coat reflects along there (walnut_normal).
+        vec3 n_coat = ng;
     #endif
         vec3 n = ng;
         vec3 u_dir = vec3(axes.x, 0.0, axes.y);
@@ -2662,17 +2900,26 @@ let ROOM_FRAG = """
                 albedo *= vec3(1.45, 1.38, 1.25);
                 rough *= 0.8;
             } else if (own > 0.9005) {
-                // The glazed bookcase's walnut (room_shell's glazed_case): a grain of its own,
-                // not the panelling's, under a shellac coat; its face flat under the coat.
-                albedo = walnut(v_uv, own, uv_fp, rough);
-                n4.xy = vec2(0.5);
+                // The glazed bookcase (room_shell's glazed_case): its own wood, not the
+                // panelling's, under French polish (render3d::glazed_wood): the mahogany from
+                // its atlas, its normal the polish's; the walnuts' faces flat under the coat.
+                vec2 case_coat = vec2(0.85, 0.17);
+                if (wood_oak[4].y > 1.5) {
+                    vec2 slope;
+                    albedo = mahogany(v_uv, own, ng, p, ao, rough, case_coat, slope);
+                    n4.xy = slope * 0.5 + 0.5;
+                } else {
+                    albedo = wood_oak[4].y > 0.5 ? walnut_new(v_uv, own, rough) : walnut(v_uv, own, uv_fp, rough);
+                    n4.xy = vec2(0.5);
+                }
             #ifndef PHYSICAL_COAT
                 // No coat in this light: the polish as a smoother substrate.
                 rough *= 0.6;
             #endif
             #ifdef PHYSICAL_COAT
-                coat_w = 0.85;
-                coat_r = 0.17;
+                coat_w = clamp(case_coat.x, 0.0, 1.0);
+                coat_r = clamp(case_coat.y, 0.05, 0.6);
+                coat_aa = 1.0;
             #endif
             }
             vec3 dpx = dFdx(p);
@@ -2686,6 +2933,11 @@ let ROOM_FRAG = """
             float k = inversesqrt(max(max(dot(tx, tx), dot(ty, ty)), 1e-12));
             vec2 t = n4.xy * 2.0 - 1.0;
             n = normalize(ng * sqrt(max(1.0 - dot(t, t), 0.0)) + (tx * t.x + ty * t.y) * k);
+        #ifdef PHYSICAL_COAT
+            // The case's coat on its face softened where its mouldings turn fast (walnut_normal),
+            // tilted by the polish's own undulations from the mahogany's map.
+            if (coat_aa > 0.0) n_coat = normalize(walnut_normal(ng) + (n - ng * dot(n, ng)));
+        #endif
             // Grime where the pieces meet, in the corners and grooves.
             albedo *= mix(0.55, 1.0, smoothstep(0.5, 1.0, ao));
             rough += 0.15 * (1.0 - ao);
@@ -3220,7 +3472,7 @@ let ROOM_FRAG = """
         // The panelling's varnish lies smooth over the oak's grain, following a quarter of
         // its relief (as the table's polish, tables::Table.coat.z): its highlights and
         // reflections turn with the panel, not with each pore.
-        vec3 ns = oak ? normalize(mix(ng, n, 0.25)) : n;
+        vec3 ns = coat_aa > 0.0 ? n_coat : (oak ? normalize(mix(ng, n, 0.25)) : n);
         float nov = max(dot(ns, v), 1e-4);
         float nl = clamp(dot(ns, l), 0.0, 1.0);
     #else
@@ -3290,6 +3542,20 @@ let ROOM_FRAG = """
             rv = reflect(-v, n_film);
             ar_env = clamp(coat_r * coat_r, 0.05, 1.0);
             matt_floor = true;
+        }
+    #endif
+    #if defined(ROOM_WALLS) && defined(PHYSICAL_COAT)
+        // The glazed case's French polish (render3d::glazed_wood 2): the room seen as sharp as
+        // the coat is, not as the wood under it, its undulations breaking the windows' and the
+        // lit walls' images (mahogany's slopes in n_coat); widened by the spread over the pixel
+        // of the mouldings' own normals, not of the coat's (walnut_normal calms those), or the
+        // flutes' facets each show the room sharp.
+        if (coat_aa > 0.0 && wood_oak[4].y > 1.5) {
+            vec3 gx = dFdx(ng);
+            vec3 gy = dFdy(ng);
+            float ca = coat_r * coat_r;
+            float spread = max(variance, 0.15 * (dot(gx, gx) + dot(gy, gy)));
+            ar_env = clamp(sqrt(ca * ca + coat_aa * min(2.0 * spread, 0.3)), 0.004, 1.0);
         }
     #endif
         float spec_ao = clamp(pow(nov + ao, exp2(-16.0 * ar - 1.0)) - 1.0 + ao, 0.0, 1.0);
@@ -3426,9 +3692,15 @@ let ROOM_FRAG = """
             // film and the wood of nearly one index, and the coat's lobe at its own weight and
             // roughness reflecting the room (on the floor the mirror), the wood lit by what it
             // leaves. The base's own rough lobe was a milky veil (task 122, Cycles' s1).
-            float ca = coat_r * coat_r + 0.0023;
+            // On the glazed case's walnut the coat's lobe widens by the normals' spread over the
+            // pixel as the base's does (Tokuyoshi and Kaplanyan's kernel): its flutes and the
+            // stiles' arrises turn through 50-90° under a pixel or two, and at the coat's 0.17 the
+            // sun and the windows broke into bright dashes along them.
+            float coat_a = coat_r * coat_r;
+            if (coat_aa > 0.0) coat_a = sqrt(coat_a * coat_a + coat_aa * min(2.0 * variance, 0.3));
+            float ca = coat_a + 0.0023;
             vec3 coat_spec = coat_w * d_ggx(noh, ca) * v_smith(nov, nl, ca) * f_schlick(f0, voh) * nl * light * open * kept;
-            vec3 coat_fc = coat_w * env_brdf(f0, coat_r, nov);
+            vec3 coat_fc = coat_w * env_brdf(f0, sqrt(coat_a), nov);
             vec3 coat_env = env * spec_ao;
         #ifdef PLANAR_FLOOR
             coat_fc = coat_w * env_brdf(f0, film, nov);
@@ -3594,7 +3866,7 @@ let ROOM_FRAG = """
             albedo = textureLod(own_albedo, vec2(0.5), 20.0).rgb * (1.0 + 0.16 * (own - 0.5));
             if (table.z > 0.0) albedo = tinted(albedo, table.zw);
             if (own > 0.925) albedo *= vec3(1.45, 1.38, 1.25);
-            else if (own > 0.9005) albedo = WALNUT;
+            else if (own > 0.9005) albedo = wood_oak[4].y > 1.5 ? MAHOGANY : WALNUT;
             albedo *= mix(0.55, 1.0, smoothstep(0.5, 1.0, ao));
         } else if (kind < 6.5) {
             albedo = mix(srgb(paper.rgb), srgb(gold.rgb), textureLod(paper_mask, vec2(0.5), 20.0).r);
