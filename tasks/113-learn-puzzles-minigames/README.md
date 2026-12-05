@@ -22,6 +22,8 @@ again from first principles rather than a school added beside the rest.
   Fewer men), redrawn in the app's icon style for the prototype (2026-12-05): one color,
   a 24-unit grid, a light man a ring and a dark man a disc. The brief's originals are in
   git history (c5fb6d7f).
+- [names.md](names.md): the names, English candidates with a recommendation each for the
+  user to choose, and the Estonian hand-off with its references' URLs (2026-12-05).
 
 ## Subtasks
 
@@ -88,7 +90,8 @@ On the prototype's takes (2026-12-05):
 18. **The rating shows beside the Puzzles title**, on the library and a theme's page;
     still not on the puzzle screen.
 
-Open: the names in English and Estonian (the prototype's last step).
+Open: the names in English and Estonian (the prototype's last step), proposed in
+[names.md](names.md) for the user to choose.
 
 ## Acceptance criteria
 

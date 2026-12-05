@@ -1,6 +1,7 @@
 # 02: The prototype
 
-Status: in-progress (2026-12-05: the pages and the takes settled; the names next)
+Status: in-progress (2026-12-05: the pages and the takes settled; the names proposed in
+[names.md](names.md), the user's choice next)
 
 The concept as static pages in `prototypes/`, so the flow can be judged on a screen:
 clear, easy and natural, a beginner and a grown-up who plays both finding their way.
