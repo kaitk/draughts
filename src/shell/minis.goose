@@ -1,8 +1,9 @@
-// The mini-games' list (prototypes/minigames.html; rendering.md, "Mini-games"): back, the
-// title, and the draughts switch, as the puzzles' library has them, over a glass row per
-// game: its icon on a disc, its name, its idea in a line, and the best kept in the
-// draughts shown, the highest level beaten or King's chase's men of four on either side.
-// A row opens home's setup in the mini-games' mode. No board shows behind it.
+// The mini-games' list (prototypes/minigames.html; rendering.md, "Mini-games"): back and
+// the title, as the puzzles' library has them but with no draughts switch (each game whose
+// draughts matter picks it in its setup), over a glass row per game: its icon on a disc,
+// its name, its idea in a line, and the best kept over every draughts, the highest level
+// beaten or King's chase's most men of four on either side. A row opens home's setup in
+// the mini-games' mode. No board shows behind it.
 namespace minis;
 import std;
 import vec;
@@ -17,14 +18,12 @@ import strings from "../../strings";
 // returns the game beside GAME.
 let NOTHING = gui::ASK_NOTHING;
 let BACK = gui::ASK_BACK;   // home
-let SWITCHED = gui::ASK_OWN; // other draughts chosen on the switch
-let GAME = gui::ASK_OWN + 1; // a game's row tapped
+let GAME = gui::ASK_OWN;     // a game's row tapped
 
 // The widget ids, from gui::MINIS_IDS, each on from the one before; test/gui/ids keeps
 // IDS_END inside the range.
 let BACK_ID = gui::MINIS_IDS;
-let SWITCH_IDS = BACK_ID + 1;       // the draughts switch's tiles (settings::DRAUGHTS)
-let ROW_IDS = SWITCH_IDS + 3;       // a game's row, by game::MINI_RACE..
+let ROW_IDS = BACK_ID + 1;          // a game's row, by game::MINI_RACE..
 let LIST = ROW_IDS + game::MINIS;   // the rows' scrolling list
 let IDS_END = LIST + 1;
 
@@ -34,10 +33,10 @@ let ROW_PHONE = 104.0;
 let DISC = 80.0;            // dp across the icon's disc, DISC_PHONE on a phone
 let DISC_PHONE = 64.0;
 
-// Declares the list in `area`, the screen's safe area, with the player's best `best`
-// (settings::Settings.mini_best) in draughts `variant`, the switch's. Returns BACK,
-// SWITCHED (having set `variant`), GAME with the game tapped, or NOTHING.
-fn frame(ui_pieces: board::Overlay&, g: gui::Gui&, area: float4, best: i64[2][3][game::MINIS]&, variant: i64&) -> i64, i64 {
+// Declares the list in `area`, the screen's safe area, with the player's bests `best`
+// (settings::Settings.mini_best), each draughts'. Returns BACK, GAME with the game tapped,
+// or NOTHING.
+fn frame(ui_pieces: board::Overlay&, g: gui::Gui&, area: float4, best: i64[2][3][game::MINIS]&) -> i64, i64 {
     let u = g.scale;
     ui_pieces.clear();
     let landscape = area.z >= area.w;
@@ -49,17 +48,13 @@ fn frame(ui_pieces: board::Overlay&, g: gui::Gui&, area: float4, best: i64[2][3]
     let col_w = min((page.z - (cols - 1) * gap) / cols, COLUMN * u);
     let w = cols * col_w + (cols - 1) * gap;
     let x = page.x + floor(0.5 * (page.z - w) + 0.5);
-    // The head over the rows, as wide as they are: back, the title, the switch at the
-    // right, or under them in a row of its own where they don't fit.
+    // The head over the rows, as wide as they are: back and the title.
     var pick = NOTHING;
     var item = -1;
-    let tapped, switched, head = picker::head_with_switch(g, BACK_ID, SWITCH_IDS, x, page.y, w, gap,
-                                                                       strings::HOME_MINIGAMES, variant);
+    var unused = 0;
+    let tapped, no_switch, head = picker::head_with_switch(g, BACK_ID, BACK_ID, x, page.y, w, gap, strings::HOME_MINIGAMES,
+                                                           unused, -1, false, false);
     if tapped { pick = BACK; }
-    if switched {
-        gui::scroll_set(g, LIST, 0.0);
-        pick = SWITCHED;
-    }
     // The rows, centered down the room under the head, scrolling where they don't fit.
     let lines = (game::MINIS + cols - 1) / cols;
     let all = lines * row_h + (lines - 1) * gap;
@@ -68,16 +63,23 @@ fn frame(ui_pieces: board::Overlay&, g: gui::Gui&, area: float4, best: i64[2][3]
     let view = float4 { area.x, list_top, area.z, g.insets.w + area.y + area.w - list_top };
     let off = gui::scroll_begin(g, LIST, view, all + gui::PAD_WIDE * u);
     let y = list_top + max(0.0, floor(0.5 * (room - all) + 0.5)) - off;
-    let d = settings::draughts_index(variant);
     for mini in game::MINIS {
         let r = float4 { x + (mini % cols) * (col_w + gap), y + (mini / cols) * (row_h + gap), col_w, row_h };
-        if row(ui_pieces, g, r, mini, best[mini][d], phone) {
+        if row(ui_pieces, g, r, mini, best_over_draughts(best[mini]), phone) {
             pick = GAME;
             item = mini;
         }
     }
     gui::scroll_end(g);
     return pick, item;
+}
+
+// A game's best on each side over every draughts (-1 where none was played): the list
+// shows what the player has done in the game, whichever draughts it was in.
+fn best_over_draughts(best: i64[2][3]&) -> i64[2] {
+    var most: i64[2] = [-1, -1];
+    for d in 3 { for side in 2 { most[side] = max(most[side], best[d][side]); } }
+    return most;
 }
 
 // A game's row in r: its icon on a disc of the glow at 20%, its name, its idea (not on

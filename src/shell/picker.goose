@@ -339,23 +339,24 @@ fn title_width(g: gui::Gui&) -> f32 { gui::text_width(g, gui::LABEL, strings::ge
 // glass's rim above and below the row. Where they don't fit, back gives up its word for
 // a tap's square; where even that doesn't, the switch takes a row of its own under the
 // head, as wide as the rows, `gap` under it, and the rating goes to the row's right.
-// Returns whether back was tapped, whether the switch set `variant`, and the head's
-// height with the gap under it.
+// Without `with_switch` (the mini-games' list, whose games pick their draughts in their
+// setup) the head is back and the title alone. Returns whether back was tapped, whether
+// the switch set `variant`, and the head's height with the gap under it.
 fn head_with_switch(g: gui::Gui&, back_id: i64, ids: i64, x: f32, y: f32, w: f32, gap: f32, title_key: i64,
-                    variant: i64&, rating: i64 = -1, worded: bool = false) -> bool, bool, f32 {
+                    variant: i64&, rating: i64 = -1, worded: bool = false, with_switch: bool = true) -> bool, bool, f32 {
     let u = g.scale;
     let name = strings::get(title_key);
-    let sw_w = switch_width(g);
+    let sw_w = if with_switch { switch_width(g) } else { 0.0 };
     let sw_h = switch_row_h() * u;
     let rating_room = if rating >= 0 { 16.0 * u + rating_w(g, rating, worded) } else { 0.0 };
     let rest = HEAD_GAP * u + gui::text_width(g, gui::LABEL, name) + rating_room + 24.0 * u + sw_w;
     let back_worded = back_w(g) + rest <= w;
-    let beside = back_worded || gui::tap_size() * u + rest <= w;
+    let beside = !with_switch || back_worded || gui::tap_size() * u + rest <= w;
     let named = back_worded || !beside;
     let tapped, trail, top = gui::head(g, back_id, float4 { x, y, w, gui::tap_size() * u }, strings::get(strings::NAV_BACK),
                                        if named { back_w(g) } else { gui::tap_size() * u },
                                        if named { gui::MIDDLE } else { gui::ARROW_ONLY }, HEAD_GAP * u,
-                                       if beside { sw_w } else { 0.0 }, if beside { 24.0 * u } else { 0.0 });
+                                       if beside { sw_w } else { 0.0 }, if beside && with_switch { 24.0 * u } else { 0.0 });
     let rim = SWITCH_PAD * u;
     let sw = if beside { float4 { trail.x, trail.y - rim, sw_w, sw_h } }
              else { float4 { x, y + gui::tap_size() * u + gap, w, sw_h } };
@@ -372,9 +373,9 @@ fn head_with_switch(g: gui::Gui&, back_id: i64, ids: i64, x: f32, y: f32, w: f32
     // Bare on the photograph, over bright bark or snow at some sizes: a soft shadow.
     let face = gui::face_that_fits(g, gui::LABEL, name, title_w);
     gui::shadowed(g, face, gui::center(float4 { top.x, top.y, title_w, top.w }, title_w, line_h(g, face)), name, gui::LEFT);
-    let switched = switch(g, sw, variant, ids);
+    let chosen = with_switch && switch(g, sw, variant, ids);
     let head = if beside { gui::tap_size() * u + gap } else { gui::tap_size() * u + gap + sw_h + gap };
-    return tapped, switched, head;
+    return tapped, chosen, head;
 }
 
 // Today's row: its padding, its mark, its gap after the mark, and its head's height

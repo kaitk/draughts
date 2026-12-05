@@ -106,6 +106,7 @@ variant.brazilian = Brazilian
 variant.russian = Russian
 size.10 = 10 × 10
 size.8 = 8 × 8
+size.6 = 6 × 6
 
 pick.easy = Easy
 pick.medium = Medium

@@ -188,13 +188,15 @@ fn quit_row(landscape: bool, rows: i64, height: f32, u: f32, small: bool = false
 
 // How tall the setup's choices are in dp: their groups, each a dim name over its tiles. In
 // the mini-games' mode (`setup` MINI_PICK, the game Settings.mini): the goal's line, whom
-// to play, the side or the board's turning, and Fewer men's rows.
+// to play, the draughts where the game's depend on them, the side or the board's turning,
+// and Fewer men's rows.
 let GOAL_H = 30.0;
 fn choices_height(setup: i64 = NEW_GAME, mini: i64 = 0) -> f32 {
     guard setup == MINI_PICK else { return FIRST_GROUP_H + 3.0 * GROUP_H + 3.0 * gui::stacked_tile_height() + BOARD_TILE_H; }
     let m = clamp(mini, 0, game::MINIS - 1);
     let rows = if m == game::MINI_FEWER { GROUP_H + BOARD_TILE_H } else { 0.0 };
-    return GOAL_H + FIRST_GROUP_H + gui::stacked_tile_height() + GROUP_H + side_tile_height(m) + rows;
+    let kinds = if game::MINI[m].draughts { GROUP_H + BOARD_TILE_H } else { 0.0 };
+    return GOAL_H + FIRST_GROUP_H + gui::stacked_tile_height() + kinds + GROUP_H + side_tile_height(m) + rows;
 }
 
 // How tall a mini-game's side tiles are in dp: their piece over the side's name, and in
@@ -969,6 +971,30 @@ fn against_group(g: gui::Gui&, list: float4&, s: settings::Settings&, name_h: f3
     return changed;
 }
 
+// The draughts, cut from the list, each with its board at the start: New game's, or with
+// `mini` a mini-game's, each board as that game's row has it (Mini draughts' 6×6), its rows
+// of men where the game starts from rows, else bare (a composed start). True when
+// a tap changed s.variant, which also keeps Fewer men's rows within the new draughts'.
+fn draughts_group(g: gui::Gui&, list: float4&, s: settings::Settings&, mini: i64) -> bool {
+    let u = g.scale;
+    var changed = false;
+    let kinds = group(g, list, strings::SETUP_DRAUGHTS, BOARD_TILE_H);
+    for v, i in settings::DRAUGHTS {
+        let row .= rules::VARIANTS[if mini < 0 { v as u8 } else { game::mini_row(mini, v as u8, s.mini_rows) }];
+        let size = if row.size == 6 { strings::SIZE_6 } else { settings::DRAUGHTS_SIZES[i] };
+        let tapped, pic = gui::pick(g, DRAUGHTS_IDS + i, draughts_tile(g, kinds, i), MINI_SIZE,
+                                    strings::get(settings::DRAUGHTS_KEYS[i]), strings::get(size), s.variant == v, true);
+        let men = row.goal == rules::GAME || row.goal == rules::KING_WINS || row.goal == rules::NO_MOVE_WINS;
+        gui::mini(g, pic, MINI_SIZE * u, row.size, if men { row.rows } else { 0 }, 1.0);
+        if tapped {
+            s.variant = v;
+            s.mini_rows = clamp(s.mini_rows, 1, game::fewer_most(v as u8));
+            changed = true;
+        }
+    }
+    return changed;
+}
+
 // The player's side, cut from the list under `name`: white (King's chase's men) and black
 // (its king), each tile its piece over its word (`words`) and note (`notes`, empty for
 // none), side `on` lit, each side's piece as `looks` has it (board::CROWN for a king).
@@ -1033,19 +1059,7 @@ fn choose(ui_pieces: board::Overlay&, g: gui::Gui&, content: float4, apart: floa
     var list, scroll, view, listed = setup_list(g, c, up, foot, (HEAD_GAP + choices_height()) * u);
     if against_group(g, list, s, FIRST_GROUP_H) { ask = CHANGED; }
 
-    // The draughts, each with its board at the start.
-    let kinds = group(g, list, strings::SETUP_DRAUGHTS, BOARD_TILE_H);
-    for v, i in settings::DRAUGHTS {
-        let tapped, pic = gui::pick(g, DRAUGHTS_IDS + i, draughts_tile(g, kinds, i), MINI_SIZE,
-                                    strings::get(settings::DRAUGHTS_KEYS[i]), strings::get(settings::DRAUGHTS_SIZES[i]),
-                                    s.variant == v, true);
-        let n = rules::VARIANTS[v].size;
-        gui::mini(g, pic, MINI_SIZE * u, n, n / 2 - 1, 1.0);
-        if tapped {
-            s.variant = v;
-            ask = CHANGED;
-        }
-    }
+    if draughts_group(g, list, s, -1) { ask = CHANGED; }
 
     if !s.friend {
         // The child's pieces, each tile showing one.
@@ -1098,6 +1112,7 @@ fn choose_mini(ui_pieces: board::Overlay&, g: gui::Gui&, content: float4, apart:
     let goal = strings::get(game::mini_goal(mini));
     gui::text(g, gui::face_that_fits(g, gui::BODY, goal, line.z), line, goal, 0.66, 0.0, gui::LEFT);
     if against_group(g, list, s, FIRST_GROUP_H) { ask = CHANGED; }
+    if game::MINI[mini].draughts && draughts_group(g, list, s, mini) { ask = CHANGED; }
     if !s.friend {
         let differ = game::sides_differ(mini);
         var notes: u8[..64][2] = [[], []];

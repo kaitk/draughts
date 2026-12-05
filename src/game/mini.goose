@@ -29,7 +29,9 @@ let MINIS = 8;
 // goal). Where its sides differ, their names on the setup's tiles (`sides`, white's
 // first), on the end's other side (`play`), for who won (`wins`) and whose turn it is
 // (`turns`), and how each side's piece shows wherever it shows alone (`looks`): a man (0)
-// or crowned (board::CROWN), or its icon (board::HARE, HOUND), as on the board.
+// or crowned (board::CROWN), or its icon (board::HARE, HOUND), as on the board. Whether
+// its board or rules depend on the draughts (`draughts`), so its setup offers them: all
+// but Hare and hounds, the same game on 8×8 in every draughts, with no captures.
 struct Mini {
     id:    const u8[:],
     goal:  i64,
@@ -39,6 +41,7 @@ struct Mini {
     wins:  i64[2] = [strings::WON_WHITE, strings::WON_BLACK],
     turns: i64[2] = [strings::TURN_WHITE, strings::TURN_BLACK],
     looks: i64[2] = [0, 0],
+    draughts: bool = true,
 }
 let MINI: Mini[MINIS] = [
     Mini { id: "race", goal: rules::KING_WINS, icon: gui::RACE },
@@ -49,7 +52,7 @@ let MINI: Mini[MINIS] = [
     Mini { id: "fewer", goal: rules::GAME, icon: gui::FEWER },
     Mini { id: "hare", goal: rules::HARE, icon: gui::HARE, sides: [strings::MINI_THE_HARE, strings::MINI_THE_HOUNDS],
            play: [strings::MINI_PLAY_HARE, strings::MINI_PLAY_HOUNDS], wins: [strings::MINI_HARE_WINS, strings::MINI_HOUNDS_WIN],
-           turns: [strings::MINI_HARE_TURN, strings::MINI_HOUNDS_TURN], looks: [board::HARE, board::HOUND] },
+           turns: [strings::MINI_HARE_TURN, strings::MINI_HOUNDS_TURN], looks: [board::HARE, board::HOUND], draughts: false },
     Mini { id: "small", goal: rules::GAME, icon: gui::SMALL_BOARD },
     Mini { id: "catch", goal: rules::CATCH_KING, icon: gui::CATCH, sides: [strings::MINI_THE_KINGS, strings::MINI_THE_LONE_KING],
            play: [strings::MINI_PLAY_KINGS, strings::MINI_PLAY_LONE_KING],

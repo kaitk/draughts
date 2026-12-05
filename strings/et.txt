@@ -86,6 +86,7 @@ variant.brazilian = Brasiilia
 variant.russian = Vene
 size.10 = 10 × 10
 size.8 = 8 × 8
+size.6 = 6 × 6
 
 pick.easy = Kerge
 pick.medium = Keskmine

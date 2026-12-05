@@ -7,16 +7,9 @@ import std;
 
 // The mini-games' list for this frame. Returns whether anything on screen changed.
 fn minis_screen(sh: Shell&, g: gui::Gui&, area: float4, now: f64) -> bool {
-    var variant = sh.prefs.variant;
-    let ask, mini = minis::frame(sh.out.ui_pieces, g, area, sh.prefs.mini_best, variant);
+    let ask, mini = minis::frame(sh.out.ui_pieces, g, area, sh.prefs.mini_best);
     // No board: it lies off the screen, as the results'.
     sh.out.layout = board::layout_at(-2.0 * area.z, 0.0, 0.5 * area.z, g.scale, sh.out.layout.n);
-    if ask == minis::SWITCHED {
-        // The switch is settings' draughts, as the puzzles' library's.
-        sh.prefs.variant = variant;
-        load_set(sh);
-        sh.changed = true;
-    }
     if ask == minis::BACK { go_up(sh, HOME, now); }
     if ask == minis::GAME {
         // Its choices: home's setup in the mini-games' mode, beside its board.
