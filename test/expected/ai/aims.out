@@ -1,0 +1,28 @@
+Race to king:
+W:Wc7,e3:Bh6,f6  best wins in 1 plies (29999)
+  level 0: c7-b8  wins in 1 plies (29999)
+  level 1: c7-b8  wins in 1 plies (29999)
+  level 2: c7-b8  wins in 1 plies (29999)
+W:Wa5,e1:Bh4,d8  best wins in 7 plies (29993)
+  level 0: a5-b6  wins in 7 plies (29993)
+  level 1: a5-b6  wins in 7 plies (29993)
+  level 2: a5-b6  wins in 7 plies (29993)
+Give-away:
+W:Wc3:Be5,h8  best wins in 2 plies (29998)
+  level 0: c3-d4  wins in 2 plies (29998)
+  level 1: c3-d4  wins in 2 plies (29998)
+  level 2: c3-d4  wins in 2 plies (29998)
+W:W32:B23,5  best wins in 2 plies (29998)
+  level 0: 32-28  wins in 2 plies (29998)
+  level 1: 32-28  wins in 2 plies (29998)
+  level 2: 32-28  wins in 2 plies (29998)
+King's chase, the men:
+W:Wc7,a1,c1,e1:BKh2  best 132
+  level 0: c7-b8  132
+  level 1: c7-b8  132
+  level 2: c7-b8  132
+King's chase, the king:
+B:Wb6,a1,c1,e1:BKh2  best -124
+  level 0: h2-b8  -124
+  level 1: h2-g3  -124
+  level 2: h2-b8  -124
