@@ -3,7 +3,7 @@
 // but counting for nothing (the shell's trial game), with no hint, lookout, moves' marks,
 // or draw offers. The play panel shows the goal in the hint's place, and the end its own
 // card: who won in the game's words, the best the shell keeps, back to the list, play
-// again, and in King's chase the other side.
+// again, and against the computer the other side.
 namespace game;
 import std;
 import vec;
@@ -17,39 +17,62 @@ let MINI_RACE = 0;
 let MINI_CHASE = 1;
 let MINI_GIVEAWAY = 2;
 let MINI_FEWER = 3;
-let MINIS = 4;
+let MINI_HARE = 4;
+let MINI_SMALL = 5;         // Mini draughts, on 6×6
+let MINI_CATCH = 6;
+let MINI_TWO_AHEAD = 7;
+let MINIS = 8;
 
 // A mini-game: its name in the player's file (`mini.<id>.<draughts>`), its goal
-// (rules::GAME for Fewer men, which is a game with fewer rows), its icon, and its words
-// (strings::MINI_RACE + 3 * the game: its name, idea, and goal).
+// (rules::GAME for Fewer men and Mini draughts, games with fewer rows or a smaller
+// board), its icon, and its words (strings::MINI_RACE + 3 * the game: its name, idea, and
+// goal). Where its sides differ, their names on the setup's tiles (`sides`, white's
+// first) and on the end's other side (`play`), and the sides whose pieces are kings
+// (`kings`, a bit by side), shown crowned on both.
 struct Mini {
-    id:   const u8[:],
-    goal: i64,
-    icon: i64,
+    id:    const u8[:],
+    goal:  i64,
+    icon:  i64,
+    sides: i64[2] = [strings::COLOR_WHITE, strings::COLOR_BLACK],
+    play:  i64[2] = [strings::MINI_PLAY_WHITE, strings::MINI_PLAY_BLACK],
+    kings: i64    = 0,
 }
 let MINI: Mini[MINIS] = [
     Mini { id: "race", goal: rules::KING_WINS, icon: gui::RACE },
-    Mini { id: "chase", goal: rules::CHASE, icon: gui::KING },
+    Mini { id: "chase", goal: rules::CHASE, icon: gui::KING, sides: [strings::MINI_THE_MEN, strings::MINI_THE_KING],
+           play: [strings::MINI_PLAY_MEN, strings::MINI_PLAY_KING], kings: 2 },
     Mini { id: "giveaway", goal: rules::NO_MOVE_WINS, icon: gui::GIVE },
     Mini { id: "fewer", goal: rules::GAME, icon: gui::FEWER },
+    Mini { id: "hare", goal: rules::HARE, icon: gui::GAMES, sides: [strings::MINI_THE_HOUNDS, strings::MINI_THE_HARE],
+           play: [strings::MINI_PLAY_HOUNDS, strings::MINI_PLAY_HARE], kings: 2 },
+    Mini { id: "small", goal: rules::GAME, icon: gui::SMALL_BOARD },
+    Mini { id: "catch", goal: rules::CATCH_KING, icon: gui::CATCH, sides: [strings::MINI_THE_KINGS, strings::MINI_THE_LONE_KING],
+           play: [strings::MINI_PLAY_KINGS, strings::MINI_PLAY_LONE_KING], kings: 3 },
+    Mini { id: "two_ahead", goal: rules::TWO_AHEAD, icon: gui::AHEAD, sides: [strings::MINI_AHEAD, strings::MINI_BEHIND],
+           play: [strings::MINI_PLAY_AHEAD, strings::MINI_PLAY_BEHIND] },
 ];
 fn mini_name(mini: i64) -> i64 { strings::MINI_RACE + 3 * mini }
 fn mini_idea(mini: i64) -> i64 { strings::MINI_RACE_IDEA + 3 * mini }
 fn mini_goal(mini: i64) -> i64 { strings::MINI_RACE_GOAL + 3 * mini }
 
 // The row of rules::VARIANTS mini-game `mini` plays on draughts `base`: Fewer men's
-// with `rows` rows of men a side.
+// with `rows` rows of men a side, Mini draughts' on 6×6.
 fn mini_row(mini: i64, base: u8, rows: i64) -> u8 {
     guard mini != MINI_FEWER else { return rules::fewer_row(base, clamp(rows, 1, fewer_most(base))); }
+    guard mini != MINI_SMALL else { return rules::small_row(base); }
     return rules::row_of(base, MINI[mini].goal);
 }
 
 // The most rows of men Fewer men has on draughts `base`: fewer than the draughts' own.
 fn fewer_most(base: u8) -> i64 { min(rules::FEWER_ROWS, rules::VARIANTS[base].rows - 1) }
 
-// Whether the game's sides differ, so a player picks the king or the men rather than a
-// color: King's chase.
-fn sides_differ(mini: i64) -> bool { mini == MINI_CHASE }
+// Whether the game's sides differ, so a player picks one by its name (King's chase's
+// king or men) rather than a color.
+fn sides_differ(mini: i64) -> bool { MINI[mini].sides[0] != strings::COLOR_WHITE }
+
+// The look of side `side`'s piece where mini-game `mini` shows it alone: board::CROWN for
+// a side of kings, else 0.
+fn side_look(mini: i64, side: i64) -> i64 { if MINI[mini].kings & (1 << side) != 0 { board::CROWN } else { 0 } }
 
 // Starts mini-game `mini` on `row` as start does a game (no clock), counting for
 // nothing: no give-up asked, no draw offered, no moves judged.
@@ -192,8 +215,7 @@ fn mini_card(gm: Game&, g: gui::Gui&, pl: panel::Layout, won: i64, now: f64, ui_
     let n = ui_pieces.len;
     if other {
         next_at.y += drop;
-        panel::piece(ui_pieces, next_at, 0.5 * next_at.z, next, if sides_differ(gm.mini) && next == rules::BLACK { board::CROWN } else { 0 },
-                     a, 0.0);
+        panel::piece(ui_pieces, next_at, 0.5 * next_at.z, next, side_look(gm.mini, next), a, 0.0);
     }
     if pieces {
         spot.y += drop;
@@ -215,9 +237,6 @@ fn mini_card(gm: Game&, g: gui::Gui&, pl: panel::Layout, won: i64, now: f64, ui_
     return ask;
 }
 
-// The words of the end's tile that plays mini-game `mini` again from `side`: King's
-// chase's by its piece, the others' by its color.
-fn play_side(mini: i64, side: i64) -> i64 {
-    guard sides_differ(mini) else { return if side == rules::WHITE { strings::MINI_PLAY_WHITE } else { strings::MINI_PLAY_BLACK }; }
-    return if side == rules::WHITE { strings::MINI_PLAY_MEN } else { strings::MINI_PLAY_KING };
-}
+// The words of the end's tile that plays mini-game `mini` again from `side`: by the
+// side's name where the sides differ, else by its color.
+fn play_side(mini: i64, side: i64) -> i64 { MINI[mini].play[clamp(side, 0, 1)] }

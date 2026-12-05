@@ -124,8 +124,16 @@ draughts it plays under and its `goal` what ends it:
 | King's chase | `CHASE`: men home against men taken | four white men on the first row, a black king in the far row's middle |
 | Give-away | `NO_MOVE_WINS`: the side left with no move wins | the draughts' start |
 | Fewer men | `GAME` | 1 to 3 rows of men each, at most one fewer than the draughts' |
+| Hare and hounds | `HARE`: the hare on white's first row wins; no move loses | on 8×8, four white men (the hounds) on the first row against a black king (the hare) on d8, black first |
+| Mini draughts | `GAME` | on 6×6, two rows of men each |
+| Catch the king | `CATCH_KING`: no move loses; the draw counts end it | three white kings (a1, c1, e1) against a black one (f8) on 8×8, four (47 to 50) against one (23) on 10×10 |
+| Two ahead | `TWO_AHEAD`: black's first king wins; no move loses | five white men against three black |
 
-`row_of(base, goal)` and `fewer_row(base, rows)` find a row. Every row plays its
+`row_of(base, goal)`, `fewer_row(base, rows)` and `small_row(base)` (Mini draughts) find
+a row. A row's `captures` (false for Hare and hounds: `generate` skips captures, so
+nobody takes), `start_kings` (the start's kings), `promotion` (none for the hounds) and
+`flying` (the hare steps one square) carry what a game changes; `road`, the long
+diagonal's squares, is set for each board size. Every row plays its
 draughts' moves, crowning and draw counts (`base_of`), so a rules function takes any row
 as it takes a draughts.
 
@@ -136,8 +144,8 @@ In King's chase a man reaching the far row comes off the board and counts in
 `Position.home`. `rules::chase_score` gives the men's score (men home) and the king's
 (men taken); the game ends when no man is left, the king is taken, or the side to move
 has no move. Men still on the board then score for the men, or for the king if the men
-are the ones with no move. The higher score wins; two each is a draw. King's chase has no
-draw counts.
+are the ones with no move. The higher score wins; two each is a draw. King's chase and
+Hare and hounds have no draw counts (`draw::no_counts`): each ends by itself.
 
 ## The record
 

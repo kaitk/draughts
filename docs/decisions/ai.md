@@ -160,3 +160,14 @@ nothing, so a loss could be dodged and never reached the rating.
   (a first choice, to revisit once played). Each aim has a tuning test: positions where
   the goal changes the good move, with every level's choice and a deep search's score of
   it (`test/ai/aims`).
+- **Solved where small (2026-12-05, task 113's 07)**: Hare and hounds is solved whole the
+  first time the search values one of its positions (`ai/hare.goose`, about 1.8 million
+  positions in a second), and Catch the king's 8×8 positions of one to three kings
+  against one by a retrograde table (`ai/three_kings.goose`, about 350,000). The
+  evaluation is then the solved value, a win the fastest and a loss the slowest, scaled
+  so the levels' margins let the easier ones slip: easy's hounds never beat the solved
+  hare, hard's always do, and easy's and medium's kings draw against themselves by the
+  count where hard's win. Rejected: the solved move played outright, which would have no
+  levels.
+- **Mini draughts** plays with a game's evaluation, its advance table cut to the 6×6
+  board's rows; **Two ahead** with a game's, black's first king ending it as a win.

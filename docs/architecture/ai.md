@@ -451,11 +451,28 @@ a line where `rules::result` says the game is over. `ai::evaluate` matches on th
 - King's chase, for the men: men home less men taken, and each man still out worth more
   the nearer home it stands. A won King's chase is worth less the narrower it is, so the
   computer plays for the largest score.
+- Hare and hounds: its solved value (`ai/hare.goose`). The game is small (the hounds'
+  four squares among 32, the hare's, the side to move) and can't go round, since the
+  hounds only step forward, so the first position valued is solved depth first into a
+  table of a byte each (35,960 × 32 × 2): win or loss, and the plies to the end. From
+  every start the hounds win in 44 plies.
+- Catch the king on 8×8: the solved value of one to three kings against a lone king
+  (`ai/three_kings.goose`), a retrograde table built the first time such a position is
+  valued, again for another draughts (Brazilian's lone king must take the most,
+  Russian's may not): positions with no move or only captures are decided first, from
+  the tables of fewer kings, then the rest back from them in order of their plies. The
+  start is a win in 21 plies, the longest 25. On 10×10 the search alone finds the four
+  kings' win.
+- Mini draughts and Two ahead: a game's evaluation, on 6×6 with its own advance table.
+
+The solved values are scaled against the levels' margins, so hard plays them and easy
+slips: in `test/ai/hare` easy's hounds never beat the solved hare and hard's always do.
 
 The search's key hashes the men home. A mini-game's end moves the skill at its level as
 a game's does (`ai::adapt`). `test/ai/aims` checks each aim on positions where the goal
 changes the good move, and `test/ai/chase` plays King's chase against itself from each
-draughts' start: at the deepest search it ends two each in all three.
+draughts' start: at the deepest search it ends two each in all three. `test/ai/hare`,
+`test/ai/catch` and `test/ai/two_ahead` play the next four's at each level.
 
 ## Ratings
 

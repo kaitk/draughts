@@ -591,9 +591,11 @@ glass row per game with its icon, name, idea, and the best kept in the draughts 
 two rows to a line in landscape. A row opens home's setup in the mini-games' mode
 (`home::MINI_PICK`): the game's icon, name and goal, then the groups New game's setup
 has, lifted into functions both call (`against_group`, `sides_group`, `turns_group`):
-against a friend or the computer at a level; against the computer the side, King's
-chase's the men or the king with the best of each; with a friend the board's turning;
-Fewer men's rows of men. The board beside it shows the game's start, and back goes to the
+against a friend or the computer at a level; against the computer the side, by its name
+where the sides differ (`game::Mini.sides`: King's chase's men or king with the best of
+each, the hounds or the hare, the kings or the lone king, two ahead or two behind), else
+by its color; with a friend the board's turning; Fewer men's rows of men. Mini draughts'
+6×6 board is the flat and 3D boards' own, sized by the row's `size`. The board beside it shows the game's start, and back goes to the
 list.
 
 Play (`shell::play_mini`, `src/shell/play_mini.goose`) starts the game on the game screen
@@ -604,7 +606,7 @@ no hint, lookout, draw tile or moves' marks. Its end card (`game::mini_card`,
 `prototypes/minigame.html?view=end`) says won or lost and the best kept (with a friend
 who won, King's chase with its score: "White wins, 3 to 1"), over two tiles with their
 words, Mini-games and Play again, and against the computer a row under them playing the
-other side, its piece beside its word ("Play the king", "Play black"). Once it has
+other side, its piece beside its word ("Play the king", "Play the hare", "Play black"). Once it has
 ended, undo move is dimmed and takes no tap. The way out goes back to the list.
 
 The best is kept in the player's file per game, draughts and side

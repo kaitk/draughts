@@ -7,9 +7,9 @@ picker: 600 to 1199
 games: 1300 to 1510
 replay: 1600 to 2121
 tutorial: 2200 to 2209
-minis: 2300 to 2308
-learn: 2310 to 2319
-first_steps: 2330 to 2330
+minis: 2300 to 2312
+learn: 2320 to 2329
+first_steps: 2340 to 2340
 scroll: 9000 to 9000
 home: its named ids take 36 of 74
 settings: its named ids take 54 of 81
@@ -18,7 +18,7 @@ picker: its named ids take 177 of 600
 games: its named ids take 205 of 211
 replay: its named ids take 521 of 522
 tutorial: its named ids take 7 of 10
-minis: its named ids take 9 of 9
+minis: its named ids take 13 of 13
 learn: its named ids take 10 of 10
 first_steps: its named ids take 1 of 1
 no range runs into another

@@ -411,8 +411,9 @@ about.not_in_use = Not in use: the board is flat.
 # Home's Mini-games row (home::menu), and the mini-games' list's title (minis.goose).
 home.minigames = Mini-games
 # Each mini-game's name, its idea in a line on the list, and its goal over its choices
-# (game::MINI), in the order race, chase, give-away, fewer men; minis.goose steps through
-# them by offset (MINI_RACE + 3 * game).
+# (game::MINI), in the order race, chase, give-away, fewer men, hare and hounds, mini
+# draughts, catch the king, two ahead; minis.goose steps through them by offset
+# (MINI_RACE + 3 * game).
 mini.race = Race to king
 mini.race_idea = The first king wins
 mini.race_goal = Make a king before the other side does.
@@ -425,16 +426,35 @@ mini.giveaway_goal = Give all your pieces away. You must still take!
 mini.fewer = Fewer men
 mini.fewer_idea = A short game with fewer men
 mini.fewer_goal = A real game with fewer men: take them all to win.
+mini.hare = Hare and hounds
+mini.hare_idea = Four hounds against one hare
+mini.hare_goal = The hare tries to get through, the hounds to trap it.
+mini.small = Mini draughts
+mini.small_idea = A whole game on a small board
+mini.small_goal = A real game on a 6×6 board: take them all to win.
+mini.catch = Catch the king
+mini.catch_idea = Kings against a lone king
+mini.catch_goal = The kings try to catch the lone king, which holds out for a draw.
+mini.two_ahead = Two ahead
+mini.two_ahead_idea = Two men up: finish the win
+mini.two_ahead_goal = The side ahead takes them all, the side behind makes a king.
 # The list's best where there is no win kept: none played yet, or none won.
 mini.not_played = Not played yet
 mini.not_won = Not won yet
 # King's chase's best on the list, each side's men of four; and on its sides' tiles.
 mini.of_four = {} / 4
 mini.best = Best {} / 4
-# The choice before a game (home's setup): King's chase's side, the king or the men.
+# The choice before a game (home's setup): the side in a game whose sides differ,
+# King's chase's king or men, Hare and hounds', Catch the king's, and Two ahead's.
 mini.play_as = Play as
 mini.the_king = The king
 mini.the_men = The men
+mini.the_hounds = The hounds
+mini.the_hare = The hare
+mini.the_kings = The kings
+mini.the_lone_king = The lone king
+mini.ahead = Two ahead
+mini.behind = Two behind
 # Fewer men's rows of men, each tile's count.
 mini.rows = Rows of men
 mini.one_row = 1 row
@@ -451,11 +471,17 @@ mini.beaten = Beaten so far: {}
 mini.first_beat = First win on {}!
 mini.best_score = Your best: {} of 4
 mini.new_score = New best: {} of 4!
-# The end's tiles: play again, and against the computer the other side next, King's
-# chase's by its piece, a game whose sides are alike by its color.
+# The end's tiles: play again, and against the computer the other side next, a game
+# whose sides differ by its side's name, one whose sides are alike by its color.
 mini.play_again = Play again
 mini.play_king = Play the king
 mini.play_men = Play the men
+mini.play_hounds = Play the hounds
+mini.play_hare = Play the hare
+mini.play_kings = Play the kings
+mini.play_lone_king = Play the lone king
+mini.play_ahead = Play two ahead
+mini.play_behind = Play two behind
 mini.play_white = Play white
 mini.play_black = Play black
 # A friend's King's chase's end: who won, the winner's score first, or the draw.

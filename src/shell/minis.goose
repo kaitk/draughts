@@ -143,7 +143,7 @@ fn best_line(ui_pieces: board::Overlay&, g: gui::Gui&, r: float4, mini: i64, bes
     let u = g.scale;
     var c = r;
     let k = 22.0 * u;
-    if game::sides_differ(mini) && (best[0] >= 0 || best[1] >= 0) {
+    if mini == game::MINI_CHASE && (best[0] >= 0 || best[1] >= 0) {
         // The king's first, as the list's prototype.
         for i in 2 {
             let side = 1 - i;

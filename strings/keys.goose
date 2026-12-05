@@ -302,6 +302,18 @@ let KEYS = [
     "mini.fewer",
     "mini.fewer_idea",
     "mini.fewer_goal",
+    "mini.hare",
+    "mini.hare_idea",
+    "mini.hare_goal",
+    "mini.small",
+    "mini.small_idea",
+    "mini.small_goal",
+    "mini.catch",
+    "mini.catch_idea",
+    "mini.catch_goal",
+    "mini.two_ahead",
+    "mini.two_ahead_idea",
+    "mini.two_ahead_goal",
     "mini.not_played",
     "mini.not_won",
     "mini.of_four",
@@ -309,6 +321,12 @@ let KEYS = [
     "mini.play_as",
     "mini.the_king",
     "mini.the_men",
+    "mini.the_hounds",
+    "mini.the_hare",
+    "mini.the_kings",
+    "mini.the_lone_king",
+    "mini.ahead",
+    "mini.behind",
     "mini.rows",
     "mini.one_row",
     "mini.rows_count",
@@ -324,6 +342,12 @@ let KEYS = [
     "mini.play_again",
     "mini.play_king",
     "mini.play_men",
+    "mini.play_hounds",
+    "mini.play_hare",
+    "mini.play_kings",
+    "mini.play_lone_king",
+    "mini.play_ahead",
+    "mini.play_behind",
     "mini.play_white",
     "mini.play_black",
     "mini.white_wins_score",
@@ -739,8 +763,9 @@ let ABOUT_NOT_IN_USE = 284;
 // Home's Mini-games row (home::menu), and the mini-games' list's title (minis.goose).
 let HOME_MINIGAMES = 285;
 // Each mini-game's name, its idea in a line on the list, and its goal over its choices
-// (game::MINI), in the order race, chase, give-away, fewer men; minis.goose steps through
-// them by offset (MINI_RACE + 3 * game).
+// (game::MINI), in the order race, chase, give-away, fewer men, hare and hounds, mini
+// draughts, catch the king, two ahead; minis.goose steps through them by offset
+// (MINI_RACE + 3 * game).
 let MINI_RACE = 286;
 let MINI_RACE_IDEA = 287;
 let MINI_RACE_GOAL = 288;
@@ -753,76 +778,101 @@ let MINI_GIVEAWAY_GOAL = 294;
 let MINI_FEWER = 295;
 let MINI_FEWER_IDEA = 296;
 let MINI_FEWER_GOAL = 297;
+let MINI_HARE = 298;
+let MINI_HARE_IDEA = 299;
+let MINI_HARE_GOAL = 300;
+let MINI_SMALL = 301;
+let MINI_SMALL_IDEA = 302;
+let MINI_SMALL_GOAL = 303;
+let MINI_CATCH = 304;
+let MINI_CATCH_IDEA = 305;
+let MINI_CATCH_GOAL = 306;
+let MINI_TWO_AHEAD = 307;
+let MINI_TWO_AHEAD_IDEA = 308;
+let MINI_TWO_AHEAD_GOAL = 309;
 // The list's best where there is no win kept: none played yet, or none won.
-let MINI_NOT_PLAYED = 298;
-let MINI_NOT_WON = 299;
+let MINI_NOT_PLAYED = 310;
+let MINI_NOT_WON = 311;
 // King's chase's best on the list, each side's men of four; and on its sides' tiles.
-let MINI_OF_FOUR = 300;
-let MINI_BEST = 301;
-// The choice before a game (home's setup): King's chase's side, the king or the men.
-let MINI_PLAY_AS = 302;
-let MINI_THE_KING = 303;
-let MINI_THE_MEN = 304;
+let MINI_OF_FOUR = 312;
+let MINI_BEST = 313;
+// The choice before a game (home's setup): the side in a game whose sides differ,
+// King's chase's king or men, Hare and hounds', Catch the king's, and Two ahead's.
+let MINI_PLAY_AS = 314;
+let MINI_THE_KING = 315;
+let MINI_THE_MEN = 316;
+let MINI_THE_HOUNDS = 317;
+let MINI_THE_HARE = 318;
+let MINI_THE_KINGS = 319;
+let MINI_THE_LONE_KING = 320;
+let MINI_AHEAD = 321;
+let MINI_BEHIND = 322;
 // Fewer men's rows of men, each tile's count.
-let MINI_ROWS = 305;
-let MINI_ONE_ROW = 306;
-let MINI_ROWS_COUNT = 307;
+let MINI_ROWS = 323;
+let MINI_ONE_ROW = 324;
+let MINI_ROWS_COUNT = 325;
 // King's chase's score in the game's panel: men home, men taken.
-let MINI_SCORE = 308;
+let MINI_SCORE = 326;
 // The end's card against the computer: who won, or King's chase's score from the
 // player's side; and under it the best kept, "{}" a level as pick.easy.., or men of four.
-let MINI_WON = 309;
-let MINI_LOST = 310;
-let MINI_MEN_HOME = 311;
-let MINI_KING_TOOK = 312;
-let MINI_BEATEN = 313;
-let MINI_FIRST_BEAT = 314;
-let MINI_BEST_SCORE = 315;
-let MINI_NEW_SCORE = 316;
-// The end's tiles: play again, and against the computer the other side next, King's
-// chase's by its piece, a game whose sides are alike by its color.
-let MINI_PLAY_AGAIN = 317;
-let MINI_PLAY_KING = 318;
-let MINI_PLAY_MEN = 319;
-let MINI_PLAY_WHITE = 320;
-let MINI_PLAY_BLACK = 321;
+let MINI_WON = 327;
+let MINI_LOST = 328;
+let MINI_MEN_HOME = 329;
+let MINI_KING_TOOK = 330;
+let MINI_BEATEN = 331;
+let MINI_FIRST_BEAT = 332;
+let MINI_BEST_SCORE = 333;
+let MINI_NEW_SCORE = 334;
+// The end's tiles: play again, and against the computer the other side next, a game
+// whose sides differ by its side's name, one whose sides are alike by its color.
+let MINI_PLAY_AGAIN = 335;
+let MINI_PLAY_KING = 336;
+let MINI_PLAY_MEN = 337;
+let MINI_PLAY_HOUNDS = 338;
+let MINI_PLAY_HARE = 339;
+let MINI_PLAY_KINGS = 340;
+let MINI_PLAY_LONE_KING = 341;
+let MINI_PLAY_AHEAD = 342;
+let MINI_PLAY_BEHIND = 343;
+let MINI_PLAY_WHITE = 344;
+let MINI_PLAY_BLACK = 345;
 // A friend's King's chase's end: who won, the winner's score first, or the draw.
-let MINI_WHITE_WINS_SCORE = 322;
-let MINI_BLACK_WINS_SCORE = 323;
-let MINI_DRAW_SCORE = 324;
+let MINI_WHITE_WINS_SCORE = 346;
+let MINI_BLACK_WINS_SCORE = 347;
+let MINI_DRAW_SCORE = 348;
 // Learn (learn.goose): home's door, lit while the player is learning, and its page's
 // title; its rows' lines, Rules in action (the puzzles' Learn theme) its second row, and
 // First steps' heading with its line.
-let LEARN_TITLE = 325;
-let LEARN_HOW_LINE = 326;
-let LEARN_RULES = 327;
-let LEARN_RULES_LINE = 328;
-let LEARN_FIRST = 329;
-let LEARN_FIRST_LINE = 330;
+let LEARN_TITLE = 349;
+let LEARN_HOW_LINE = 350;
+let LEARN_RULES = 351;
+let LEARN_RULES_LINE = 352;
+let LEARN_FIRST = 353;
+let LEARN_FIRST_LINE = 354;
 // First steps' sets (first_steps.goose), in the order walk, king walk, take them all,
 // read by offset (STEPS_WALK + 5 * set): the name, its line on Learn, the goal, the line
 // under it in the level, and what a level done says.
-let STEPS_WALK = 331;
-let STEPS_WALK_IDEA = 332;
-let STEPS_WALK_GOAL = 333;
-let STEPS_WALK_LINE = 334;
-let STEPS_WALK_WELL = 335;
-let STEPS_KING = 336;
-let STEPS_KING_IDEA = 337;
-let STEPS_KING_GOAL = 338;
-let STEPS_KING_LINE = 339;
-let STEPS_KING_WELL = 340;
-let STEPS_TAKE = 341;
-let STEPS_TAKE_IDEA = 342;
-let STEPS_TAKE_GOAL = 343;
-let STEPS_TAKE_LINE = 344;
-let STEPS_TAKE_WELL = 345;
+let STEPS_WALK = 355;
+let STEPS_WALK_IDEA = 356;
+let STEPS_WALK_GOAL = 357;
+let STEPS_WALK_LINE = 358;
+let STEPS_WALK_WELL = 359;
+let STEPS_KING = 360;
+let STEPS_KING_IDEA = 361;
+let STEPS_KING_GOAL = 362;
+let STEPS_KING_LINE = 363;
+let STEPS_KING_WELL = 364;
+let STEPS_TAKE = 365;
+let STEPS_TAKE_IDEA = 366;
+let STEPS_TAKE_GOAL = 367;
+let STEPS_TAKE_LINE = 368;
+let STEPS_TAKE_WELL = 369;
 // A move from which the goal can no longer be met, while it slides back.
-let STEPS_NO_STAR = 346;
-let STEPS_NO_TAKE = 347;
+let STEPS_NO_STAR = 370;
+let STEPS_NO_TAKE = 371;
 // A set's last level done: the mini-game that teaches the same, "{}" its name.
-let STEPS_PLAY = 348;
+let STEPS_PLAY = 372;
 // How to play's end card: the lines under its ways on, Rules in action and Fewer men.
-let HOW_RULES_NOTE = 349;
-let HOW_FEWER_NOTE = 350;
-let COUNT = 351;
+let HOW_RULES_NOTE = 373;
+let HOW_FEWER_NOTE = 374;
+let COUNT = 375;

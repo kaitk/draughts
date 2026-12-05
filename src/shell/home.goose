@@ -849,16 +849,17 @@ fn against_group(g: gui::Gui&, list: float4&, s: settings::Settings&, name_h: f3
 
 // The player's side, cut from the list under `name`: white (King's chase's men) and black
 // (its king), each tile its piece over its word (`words`) and note (`notes`, empty for
-// none), side `on` lit; with `kings`, black's piece a king. Returns the side tapped, or -1.
+// none), side `on` lit, each side's piece as `looks` has it (board::CROWN for a king).
+// Returns the side tapped, or -1.
 fn sides_group(ui_pieces: board::Overlay&, g: gui::Gui&, list: float4&, name: i64, on: i64, words: i64[2],
-               notes: u8[..64][2]&, kings: bool) -> i64 {
+               notes: u8[..64][2]&, looks: i64[2]) -> i64 {
     let u = g.scale;
     var chosen = -1;
     let sides = group(g, list, name, gui::stacked_tile_height());
     for i in 2 {
         let tapped, pic = gui::pick(g, COLOR_IDS + i, across(sides, 2, i, u), 30.0, strings::get(words[i]), notes[i][..], on == i,
                                     true);
-        game::add_ui_piece(ui_pieces, pic, 15.0 * u, i, if kings && i == rules::BLACK { board::CROWN } else { 0 }, 1.0, false);
+        game::add_ui_piece(ui_pieces, pic, 15.0 * u, i, looks[i], 1.0, false);
         if tapped { chosen = i; }
     }
     return chosen;
@@ -928,7 +929,7 @@ fn choose(ui_pieces: board::Overlay&, g: gui::Gui&, content: float4, apart: floa
         // The child's pieces, each tile showing one.
         var none: u8[..64][2] = [[], []];
         let side = sides_group(ui_pieces, g, list, strings::SETUP_COLOR, s.color, [strings::COLOR_WHITE, strings::COLOR_BLACK],
-                               none, false);
+                               none, [0, 0]);
         if side >= 0 {
             s.color = side;
             ask = CHANGED;
@@ -976,18 +977,17 @@ fn choose_mini(ui_pieces: board::Overlay&, g: gui::Gui&, content: float4, apart:
     gui::text(g, gui::face_that_fits(g, gui::BODY, goal, line.z), line, goal, 0.66, 0.0, gui::LEFT);
     if against_group(g, list, s, FIRST_GROUP_H) { ask = CHANGED; }
     if !s.friend {
-        let chase = game::sides_differ(mini);
+        let differ = game::sides_differ(mini);
         var notes: u8[..64][2] = [[], []];
-        if chase {
+        if mini == game::MINI_CHASE {
             let d = settings::draughts_index(s.variant);
             for i in 2 {
                 let best = s.mini_best[mini][d][i];
                 if best >= 0 { strings::fill_in(notes[i], strings::MINI_BEST, [best]); }
             }
         }
-        let words = if chase { [strings::MINI_THE_MEN, strings::MINI_THE_KING] } else { [strings::COLOR_WHITE, strings::COLOR_BLACK] };
-        let side = sides_group(ui_pieces, g, list, if chase { strings::MINI_PLAY_AS } else { strings::SETUP_COLOR }, s.mini_side,
-                               words, notes, chase);
+        let side = sides_group(ui_pieces, g, list, if differ { strings::MINI_PLAY_AS } else { strings::SETUP_COLOR }, s.mini_side,
+                               game::MINI[mini].sides, notes, [game::side_look(mini, 0), game::side_look(mini, 1)]);
         if side >= 0 {
             s.mini_side = side;
             ask = CHANGED;

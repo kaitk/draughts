@@ -487,6 +487,38 @@ let FRAG = """
             for (int i = 0; i < 3; i++) dots = min(dots, length(p - mix(vec2(9.4, 14.6), vec2(14.4, 9.6), float(i) * 0.42)));
             return min(min(s * sqrt(d) + 1.2, abs(length(p - vec2(5.6, 18.4)) - 3.6)), dots + 0.5);
         }
+        if (k == 64) {          // Mini draughts: a small board, its dark squares filled
+            vec2 q = abs(p - 12.0) - 8.4;
+            float d = abs(length(max(q, 0.0)) + min(max(q.x, q.y), 0.0));
+            float f = 1e9;
+            for (int i = 0; i < 4; i++) {
+                vec2 c = vec2(i == 1 ? 6.4 : (i == 2 ? 17.6 : 12.0), i == 0 ? 6.4 : (i == 3 ? 17.6 : 12.0));
+                vec2 b = abs(p - c) - 2.8;
+                f = min(f, length(max(b, 0.0)) + min(max(b.x, b.y), 0.0));
+            }
+            return min(d, f + 1.2);
+        }
+        if (k == 65) {          // Catch the king: a crown in a ring, and a dark man
+            const vec2 v[7] = vec2[](vec2(5.6, 10.1), vec2(5.2, 6.7), vec2(6.8, 7.9), vec2(8.0, 5.6), vec2(9.2, 7.9),
+                                     vec2(10.8, 6.7), vec2(10.4, 10.1));
+            float d = 1e9;
+            float s = 1.0;
+            for (int i = 0, j = 6; i < 7; j = i, i++) {
+                vec2 e = v[j] - v[i];
+                vec2 w = p - v[i];
+                vec2 b = w - e * clamp(dot(w, e) / dot(e, e), 0.0, 1.0);
+                d = min(d, dot(b, b));
+                bvec3 c = bvec3(p.y >= v[i].y, p.y < v[j].y, e.x * w.y > e.y * w.x);
+                if (all(c) || all(not(c))) s = -s;
+            }
+            float f = min(s * sqrt(d), length(p - vec2(17.0, 17.0)) - 4.6);
+            return min(f + 1.2, abs(length(p - vec2(8.0, 8.0)) - 5.6));
+        }
+        if (k == 66) {          // Two ahead: a plus, and two dark men
+            float d = min(seg(p, vec2(2.4, 12.0), vec2(9.6, 12.0)), seg(p, vec2(6.0, 8.4), vec2(6.0, 15.6)));
+            float f = min(length(p - vec2(13.6, 12.0)), length(p - vec2(20.4, 12.0))) - 2.9;
+            return min(d, f + 1.2);
+        }
         return 1e9;
     }
     // A player's badge's animal (badges/badges.goose): its signed distance at f, in a

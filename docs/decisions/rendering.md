@@ -523,6 +523,13 @@ Task 074 (2026-11-11) and 078 (2026-11-13):
   move is dimmed and takes no tap, as the hint is at a game's end: a mini-game's end is
   kept at once, its best with it, and its card says what comes next. A game's undo
   still takes its ending back ([ai](ai.md)).
+- The next four mini-games (2026-12-05, task 113's 07) join the list as rows of their
+  own, eight in all, with icons drawn as the others': Hare and hounds the Mini-games
+  door's (`03-games`, four hounds over the hare), Catch the king the concept's endgame
+  icon (`06-endgame`), Mini draughts a small board, Two ahead a plus and two men. A
+  game's sides, their names and which are kings are data on `game::Mini`, so the setup's
+  tiles and the end's other side need no code per game. Mini draughts' 6×6 board needed
+  nothing new on either board: both are sized by the row.
 
 ### Board and pieces
 

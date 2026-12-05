@@ -35,7 +35,7 @@ again from first principles rather than a school added beside the rest.
 | 04 | [The first mini-games](04-first-minigames.md) | in-progress: built; the Mac and the tablet to check |
 | 05 | [Learn](05-learn.md) | todo, after 04's step 0 |
 | 06 | [Puzzles](06-puzzles.md) | in-progress: built; the Mac and the tablet to check |
-| 07 | [The next mini-games](07-next-minigames.md) | todo, after 04 |
+| 07 | [The next mini-games](07-next-minigames.md) | in-progress: built; the Mac and the tablet to check |
 
 04, 05 and 06 run side by side, 05 once 04's step 0 is in
 ([03](03-code-review.md#report)). Each records its decisions in `docs/decisions/` and

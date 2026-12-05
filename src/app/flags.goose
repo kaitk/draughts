@@ -67,8 +67,9 @@ struct Flags {
     // a friend or the computer, or as the player's file has it
     setup:  i64 = home::NO_SETUP,
     friend: i64 = -1,       // 1 for --screen friend, 0 for computer
-    // --mini race|chase|giveaway|fewer: home's setup in the mini-games' mode for that game
-    // (home::MINI_PICK), its side the one --computer leaves, and --rows N Fewer men's rows;
+    // --mini race|chase|giveaway|fewer|hare|small|catch|two_ahead (game::MINI's ids): home's
+    // setup in the mini-games' mode for that game (home::MINI_PICK), its side the one
+    // --computer leaves, and --rows N Fewer men's rows;
     // --go play starts it, from --fen's position where that is given
     mini:    i64 = -1,
     rows:    i64 = -1,

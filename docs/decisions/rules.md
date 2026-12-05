@@ -98,3 +98,30 @@ tell an agreed draw from a game going on.
   black king in the far row's middle, white first. The first guess was kept: played out
   by the deepest search against itself it ends two each in all three draughts, so
   neither side wins by force (`test/ai/chase`).
+- **The next four (2026-12-05, task 113's 07) are rows too**, with three fields on
+  `Variant` and no code per game beyond `result`: `captures` (false for Hare and hounds,
+  whose moves `generate` then makes without captures, so nobody takes), `start_kings`
+  (the start's pieces that are kings: the hare, Catch the king's kings), and `road` (the
+  long diagonal's squares, set by `make_variant` for each board size, replacing the 8×8
+  and 10×10 table `ROAD` that the draw counts read). Hare and hounds, Catch the king and
+  Two ahead are goals (`HARE`, `CATCH_KING`, `TWO_AHEAD`), a row per draughts as the
+  first set's; Mini draughts is a `GAME` on 6×6 with two rows of men, a row per draughts
+  after Fewer men's (`small_row`). Its perft at depth 10 agrees with `test/perft.py`'s
+  (Russian 361,986; International and Brazilian 329,982), and the random games' compare
+  is clean.
+- **Hare and hounds** is on 8×8 in every draughts, International's too, as the concept
+  has it: four white hounds on the first row, men that never crown (white's promotion
+  row is empty), against a black hare, a king that steps one square (`flying` false), on
+  d8, moving first. The hare wins on reaching white's first row; the side with no move
+  loses, so the hounds win by trapping it. It has no draw counts: the hounds only step
+  forward, so it ends.
+- **Catch the king's starts**: three white kings on a1, c1 and e1 against a black king on
+  f8 on 8×8, four on 47 to 50 against one on 23 on 10×10, white first. The draughts' own
+  draw counts end it, so the kings must catch the lone king within them. Checked before
+  the game says so: on 8×8 the solved table ([ai](ai.md)) wins from the start in 21
+  plies, 11 of the kings' moves, inside the 15-move count; on 10×10 a deep search proves
+  a win in 9 plies (`test/ai/catch`).
+- **Two ahead's starts**: five white men against three black (8×8: a1, c1, e1, g1, h2
+  against b6, d6, f6; 10×10: 46 to 50 against 17, 18, 19), white first. White wins by
+  taking everything or leaving black no move; black wins by making a king, the side
+  behind's way out. Hard's five win every game the tests play (`test/ai/two_ahead`).
