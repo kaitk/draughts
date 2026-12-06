@@ -424,6 +424,23 @@ Add each new cost here as it lands, with its numbers.
   0.3; without the finer net no faster. The Mac's GPU switches to a state about 15 ms
   slower in these views; compare runs within one state. At 5120 × 2880 runs scatter by 2
   to 5 ms, no direction. Not measured on the tablet (task 115).
+- The library's stove shader split and sharp-box cleanup (2026-12-06, `stove-perf`,
+  `build/notes/stove-perf/`): moved `MAT_TILE` out of `GROUP_METALS` into its own
+  `GROUP_STOVE` / `ROOM_STOVE` pipeline (dropping brass, `METAL_PHYSICAL`, `hardware_seen`,
+  `niche_seen`, `books`, `corner_map`, and window `PROBE_VOLUMES`), enabled `box_map` on
+  the stove's sharp box reflection, skipped redundant `room_wide`, `window_light` (in
+  `box_sun`), and wall/edge shading when a reflected ray is wholly inside a window, and
+  changed `stove_backs` from `GLAZE_BARE` to matte `MAT_PLASTER` (fixing `k=1` winding and
+  removing shiny window reflections inside the stove). Replaced `mat2` in crazing so ngfx
+  Slang compiles cleanly. Headless 3840 × 2160, 2 rounds A B A B, before (`294c8455`) and
+  after (ms): under `--light physical --season autumn --woods ours`, `craze` 52.20 → 18.30
+  (-65%), `straight` 36.60 → 25.75 (-30%), `crown` 32.40 → 24.20 (-25%), `room` 28.90 →
+  26.70 (-8%), `corner` 27.60 → 25.70 (-7%), `stove` 26.20 → 25.10 (-4%); under default
+  light, `craze` 44.60 → 18.50 (-59%), `straight` 26.50 → 18.10 (-32%), `crown` 19.55 →
+  13.30 (-32%), `room` 19.50 → 17.80 (-9%), `stove` 17.90 → 16.80 (-6%). Pixel diff:
+  `craze` and `straight` max 1 level (0 px over 8); `stove` (46 px), `crown` (112 px),
+  `room` (2 px) only in the 1 px vertical gap behind the stove where `stove_backs` became
+  matte plaster.
 - The chairs at the games table (2026-11-25, task 107, `build/notes/chairs-build/`):
   about 12,500 triangles in the table's mesh, built only where the room shows, no new
   draw, pipeline or texture; a branch in `TABLE_FRAG` and a gated foot-contact term in the

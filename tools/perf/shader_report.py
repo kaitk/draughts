@@ -56,14 +56,17 @@ SHADERS = [
      for g, defs, mapped in [("floor", ["ROOM_FLOOR", "SHARP_BOX"], True), ("floor_nobox", ["ROOM_FLOOR"], True),
                              ("walls", ["ROOM_WALLS"], True), ("paint", ["ROOM_PAINT"], True), ("sill", ["ROOM_SILL"], True),
                              ("metals", ["ROOM_METALS", "SHARP_BOX"], True), ("metals_nobox", ["ROOM_METALS"], True),
+                             ("stove", ["ROOM_STOVE", "SHARP_BOX"], True), ("stove_nobox", ["ROOM_STOVE"], True),
                              ("glass", ["ROOM_GLASS"], False), ("lace", ["ROOM_LACE"], False)]] + [
     # The same with the room's block as constants after ROOM_HEAD (room_frag_fixed).
     (f"room_{g}_fixed", "frag", defs + ["NO_SSAO", "WINDOW_MAP"] + ROOM_FS[:4] + ["room_fixed.ROOM_FIXED"] + ROOM_FS[4:]
                                   + ["TABLE_MAP_FN", "SSAO_FN", "TONE_FN", "ROOM_FRAG"])
      for g, defs in [("floor", ["ROOM_FLOOR", "SHARP_BOX"]), ("walls", ["ROOM_WALLS"]), ("paint", ["ROOM_PAINT"]),
                      ("sill", ["ROOM_SILL"]), ("metals", ["ROOM_METALS", "SHARP_BOX"]),
+                     ("stove", ["ROOM_STOVE", "SHARP_BOX"]),
                      ("floor_boxmap", ["ROOM_FLOOR", "SHARP_BOX", "BOX_MAP"]),
-                     ("metals_boxmap", ["ROOM_METALS", "SHARP_BOX", "BOX_MAP"])]] + [
+                     ("metals_boxmap", ["ROOM_METALS", "SHARP_BOX", "BOX_MAP"]),
+                     ("stove_boxmap", ["ROOM_STOVE", "SHARP_BOX", "BOX_MAP"])]] + [
     # The box's map's bake (render3d_gpu's box_map_pass).
     ("box_map_bake", "vert", ["VS_SET", "FRAME", "BOX_MAP_VERT"]),
     ("box_map_bake", "frag", ["BOX_MAP_BAKE", "NO_SSAO", "WINDOW_MAP"] + ROOM_FS + ["TABLE_MAP_FN", "SSAO_FN", "TONE_FN", "ROOM_FRAG"]),

@@ -433,6 +433,7 @@ struct Gpu {
     room_paint:  Pipeline,
     room_sill:   Pipeline,
     room_metals: Pipeline,
+    room_stove:  Pipeline,
     room_ssao:   bool,
     room_views:  bool,              // with the tuner's views (room_views_on)
     room_props:  bool,              // the table's and its mirror's with shaders::PROPS_LIGHT (props_light)
@@ -497,6 +498,7 @@ struct Gpu {
     planar_paint:   Pipeline,
     planar_sill:    Pipeline,
     planar_metals:  Pipeline,
+    planar_stove:   Pipeline,
     planar_glass:   Pipeline,
     planar_lace:    Pipeline,
     planar_table:   Pipeline,
@@ -520,6 +522,7 @@ struct Gpu {
     refl_paint:  Pipeline,
     refl_sill:   Pipeline,
     refl_metals: Pipeline,
+    refl_stove:  Pipeline,
     refl_glass:  Pipeline,
     refl_lace:   Pipeline,
     refl_floor:  Pipeline,
@@ -934,6 +937,9 @@ struct HdrPipelines {
     metals:     Pipeline,
     // The metals under the physical light (shaders::METAL_PHYSICAL).
     metals_physical: Pipeline,
+    stove:           Pipeline,
+    // The stove under the physical light (shaders::STOVE_PHYSICAL).
+    stove_physical:  Pipeline,
     glass:           Pipeline,
     // The antique glass under the physical light (shaders::GLASS_PHYSICAL).
     glass_physical: Pipeline,
@@ -1547,7 +1553,7 @@ fn window_map<O>(o: O&, g: Gpu&) {
 // on the window wall it still traces. Baked again when what it is made from changes: the
 // probes, the window's light map, the sun, the room's light and the box's surfaces.
 fn box_map_shown(g: Gpu&) -> bool {
-    box_map_on && !ssao_allowed && sharp_box_allowed && window_map_shown(g) && light_baked(g) && g.light_volume.id != 0
+    box_map_on && sharp_box_allowed && window_map_shown(g) && light_baked(g) && g.light_volume.id != 0
 }
 let BOX_MAP_KEY = 54;
 fn box_map_key(g: Gpu&) -> float4[BOX_MAP_KEY] {
@@ -1885,7 +1891,8 @@ let GROUP_WALLS = 1;
 let GROUP_PAINT = 2;
 let GROUP_SILL = 3;
 let GROUP_METALS = 4;
-let ROOM_GROUPS = 5;
+let GROUP_STOVE = 5;
+let ROOM_GROUPS = 6;
 let ROOM_ZONES = 5;
 let ROOM_GROUP_ZONES = ROOM_GROUPS * ROOM_ZONES;
 let GROUP_GLASS = ROOM_GROUPS;
@@ -1898,6 +1905,7 @@ fn glass_group(group: i64) -> bool { group == GROUP_GLASS || group == GROUP_CASE
 fn room_group(mat: f32) -> i64 {
     let kind = floor(mat + 0.001);
     if kind < surfaces::MAT_FLOOR + 0.5 { return GROUP_FLOOR; }
+    if kind == surfaces::MAT_TILE { return GROUP_STOVE; }
     if kind == surfaces::MAT_BRASS || kind >= surfaces::MAT_BOOK { return GROUP_METALS; }
     if kind == surfaces::MAT_PAINT { return GROUP_PAINT; }
     if kind == surfaces::MAT_STONE { return GROUP_SILL; }
@@ -2200,9 +2208,11 @@ fn room_textures(g: Gpu&, group: i64, ssao: bool, planar: bool, mirror: bool = f
     } else if group == GROUP_METALS {
         add_texture(t, g.book_atlas, g.aniso);
         add_texture(t, g.stove_relief, g.aniso);
+    } else if group == GROUP_STOVE {
+        add_texture(t, g.stove_relief, g.aniso);
     }
-    // The box's map after the floor's and metals' own, on the phone's tier (box_map).
-    if g.room_boxed && !ssao && !planar && !mirror && (group == GROUP_FLOOR || group == GROUP_METALS) {
+    // The box's map after the floor's, metals' and stove's own, on the phone's tier (box_map).
+    if g.room_boxed && !ssao && !planar && !mirror && (group == GROUP_FLOOR || group == GROUP_METALS || group == GROUP_STOVE) {
         add_texture(t, g.box_map, g.linear);
     }
     if glass_group(group) { add_texture(t, if g.glass_tile.id != 0 { g.glass_tile } else { g.crown_map }, g.aniso); }
@@ -2210,6 +2220,9 @@ fn room_textures(g: Gpu&, group: i64, ssao: bool, planar: bool, mirror: bool = f
         add_texture(t, ssao_or_stand_in(g), g.linear);
         if !window_group(group) { add_texture(t, pre_place_or_stand_in(g), g.linear); }
         if group == GROUP_METALS { add_texture(t, if g.brass_tile.id != 0 { g.brass_tile } else { g.crown_map }, g.aniso); }
+        if group == GROUP_STOVE && !planar && !mirror && box_map_on && window_map_on && g.box_map.id != 0 {
+            add_texture(t, g.box_map, g.linear);
+        }
     }
     // The room's reflection on the floor, walls, metals, and antique glass under the physical
     // light (refl_map), else a stand-in.

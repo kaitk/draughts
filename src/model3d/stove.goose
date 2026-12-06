@@ -392,10 +392,11 @@ fn stove_cap(verts: mesh::Vertex[>..]&, indices: u32[>..]&, s: Shell, d: f32, h:
 
 // A tiled stage's backs, where its returns end STOVE_GAP short of the walls: on each wall
 // from the corner out to the return's face at d, h0 to h1, facing the wall, only seen down
-// the gap. Each stage's own, so no back stands out past a narrower stage or across a
-// moulding's end; the mouldings run on to the walls.
+// the gap. Matte plaster (unglazed back, no glaze reflections or crazing). Each stage's own,
+// so no back stands out past a narrower stage or across a moulding's end; the mouldings run
+// on to the walls.
 fn stove_backs(verts: mesh::Vertex[>..]&, indices: u32[>..]&, s: Shell, d: f32, h0: f32, h1: f32) {
-    let mat = glaze(GLAZE_BARE);
+    let mat = surfaces::MAT_PLASTER;
     let far = STOVE_BACK + d;
     let ends:    float2[2] = [float2 { far, STOVE_GAP }, float2 { STOVE_GAP, far }];
     let normals: float2[2] = [float2 { 0.0, -1.0 }, float2 { -1.0, 0.0 }];
@@ -407,7 +408,11 @@ fn stove_backs(verts: mesh::Vertex[>..]&, indices: u32[>..]&, s: Shell, d: f32, 
             verts.push(mesh::Vertex { stove_world(s, float2 { STOVE_GAP, STOVE_GAP }, h), wn, float2_0, 0.5, mat });
             verts.push(mesh::Vertex { stove_world(s, ends[k], h), wn, float2_0, 0.5, mat });
         }
-        indices.append([base, base + 1, base + 3, base, base + 3, base + 2]);
+        if k == 0 {
+            indices.append([base, base + 1, base + 3, base, base + 3, base + 2]);
+        } else {
+            indices.append([base, base + 3, base + 1, base, base + 2, base + 3]);
+        }
     }
 }
 

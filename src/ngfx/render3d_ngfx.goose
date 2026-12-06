@@ -190,6 +190,7 @@ fn board_pass(own: Own&, g: Gpu&, target: Texture, size: int2, backdrop: bool, o
             draw_room_group(g, f, u, h.sill, render3d::GROUP_SILL, ssao, false);
             draw_room_group(g, f, u, h.paint, render3d::GROUP_PAINT, ssao, false);
             draw_room_group(g, f, u, h.metals, render3d::GROUP_METALS, ssao, false);
+            draw_room_group(g, f, u, h.stove, render3d::GROUP_STOVE, ssao, false);
             if outside_vis && !table_covers {
                 draw_outside(own, g, f);
                 if render3d::tree_card_in_view(g) { draw_tree_card(own, g, f); }
@@ -206,6 +207,7 @@ fn board_pass(own: Own&, g: Gpu&, target: Texture, size: int2, backdrop: bool, o
             draw_room_group(g, f, u, g.room_sill, render3d::GROUP_SILL, ssao, false);
             draw_room_group(g, f, u, g.room_paint, render3d::GROUP_PAINT, ssao, false);
             draw_room_group(g, f, u, g.room_metals, render3d::GROUP_METALS, ssao, false);
+            draw_room_group(g, f, u, g.room_stove, render3d::GROUP_STOVE, ssao, false);
             if outside_vis && !table_covers {
                 draw_outside(own, g, f);
                 if render3d::tree_card_in_view(g) { draw_tree_card(own, g, f); }
@@ -347,9 +349,9 @@ fn make_room_tier(own: Own&, g: Gpu&) {
     let props = render3d::props_light && ssao;
     guard g.room_walls.id == 0 || g.room_ssao != ssao || g.room_props != props else { return; }
     if g.room_walls.id != 0 {
-        for p in [g.room_floor, g.room_walls, g.room_paint, g.room_sill, g.room_metals, g.room_glass, g.room_case_glass, g.room_lace, g.table_room] { nx::release(p); }
+        for p in [g.room_floor, g.room_walls, g.room_paint, g.room_sill, g.room_metals, g.room_stove, g.room_glass, g.room_case_glass, g.room_lace, g.table_room] { nx::release(p); }
         if g.room_planar.id != 0 {
-            for p in [g.room_planar, g.planar_walls, g.planar_paint, g.planar_sill, g.planar_metals, g.planar_glass, g.planar_lace, g.planar_table] {
+            for p in [g.room_planar, g.planar_walls, g.planar_paint, g.planar_sill, g.planar_metals, g.planar_stove, g.planar_glass, g.planar_lace, g.planar_table] {
                 nx::release(p);
             }
             g.room_planar = nx::Pipeline { 0 };
@@ -357,6 +359,7 @@ fn make_room_tier(own: Own&, g: Gpu&) {
             g.planar_paint = nx::Pipeline { 0 };
             g.planar_sill = nx::Pipeline { 0 };
             g.planar_metals = nx::Pipeline { 0 };
+            g.planar_stove = nx::Pipeline { 0 };
             g.planar_glass = nx::Pipeline { 0 };
             g.planar_lace = nx::Pipeline { 0 };
             g.planar_table = nx::Pipeline { 0 };
@@ -373,6 +376,7 @@ fn make_room_tier(own: Own&, g: Gpu&) {
         g.room_paint = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_room_paint.blob"), opaque);
         g.room_sill = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_room_sill.blob"), opaque);
         g.room_metals = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_room_metals.blob"), opaque);
+        g.room_stove = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_room_stove.blob"), opaque);
         g.room_glass = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_room_glass.blob"), blended);
         g.room_case_glass = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_room_case_glass.blob"), blended);
         g.room_lace = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_room_lace.blob"), blended);
@@ -384,6 +388,7 @@ fn make_room_tier(own: Own&, g: Gpu&) {
         g.room_paint = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_room_paint_phone.blob"), opaque);
         g.room_sill = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_room_sill_phone.blob"), opaque);
         g.room_metals = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_room_metals_phone.blob"), opaque);
+        g.room_stove = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_room_stove_phone.blob"), opaque);
         g.room_glass = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_room_glass_phone.blob"), blended);
         g.room_case_glass = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_room_case_glass_phone.blob"), blended);
         g.room_lace = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_room_lace_phone.blob"), blended);
@@ -395,6 +400,7 @@ fn make_room_tier(own: Own&, g: Gpu&) {
     g.planar_paint = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_mirror_paint.blob"), opaque);
     g.planar_sill = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_mirror_sill.blob"), opaque);
     g.planar_metals = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_mirror_metals.blob"), opaque);
+    g.planar_stove = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_mirror_stove.blob"), opaque);
     // The glass and lace write depth here, so the reflection resolves at the window.
     g.planar_glass = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_mirror_glass.blob"),
                                   ngfx::PipelineDesc { depth_test: true, depth_write: true, blend: ngfx::BLEND_PREMULTIPLIED });
@@ -488,6 +494,7 @@ fn planar_pass(own: Own&, g: Gpu&, size: int2, clip: render3d::Frame, plain: ren
     draw_room_group(g, f, u, g.planar_sill, render3d::GROUP_SILL, false, false, float4_0, true);
     draw_room_group(g, f, u, g.planar_paint, render3d::GROUP_PAINT, false, false, float4_0, true);
     draw_room_group(g, f, u, g.planar_metals, render3d::GROUP_METALS, false, false, float4_0, true);
+    draw_room_group(g, f, u, g.planar_stove, render3d::GROUP_STOVE, false, false, float4_0, true);
     if render3d::outside_shown(g) {
         let two: render3d::Frame[1] = [plain];
         let fp = ngfx::frame_data(bytes_of(two));
@@ -762,6 +769,7 @@ fn make_hdr(own: Own&, g: Gpu&) {
              else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_sill.blob"), opaque) };
     h.metals = if volumes { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_metals_volumes.blob"), opaque) }
                else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_metals.blob"), opaque) };
+    h.stove = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_stove.blob"), opaque);
     h.glass = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_glass.blob"),
                            ngfx::PipelineDesc { depth_test: true, blend: ngfx::BLEND_PREMULTIPLIED });
     h.case_glass = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_case_glass.blob"),
@@ -788,7 +796,7 @@ fn make_hdr(own: Own&, g: Gpu&) {
 // The HDR target's pipelines given back (make_hdr, release).
 fn release_hdr(own: Own&, g: Gpu&) {
     let h = g.hdr_pipes;
-    for p in [h.lit, h.fading, h.table, h.floor, h.planar, h.walls, h.paint, h.sill, h.metals, h.glass, h.case_glass, h.lace, h.outside, h.motes, h.tone,
+    for p in [h.lit, h.fading, h.table, h.floor, h.planar, h.walls, h.paint, h.sill, h.metals, h.stove, h.glass, h.case_glass, h.lace, h.outside, h.motes, h.tone,
               h.glow_first, h.glow_down, h.glow_up, h.adapt_first, h.adapt_down, h.haze_cross, h.haze, h.haze_full, h.haze_add,
               h.floor_kinds[0], h.floor_kinds[1], h.planar_kinds[0], h.planar_kinds[1]] {
         if p.id != 0 { nx::release(p); }
@@ -1930,9 +1938,9 @@ fn release(own: Own&, g: Gpu&) {
     for s in samplers { if s.id != 0 { nx::release(s); } }
     let pipelines = [g.lit, g.fading, g.shadow, g.backdrop, g.catcher, g.glow, g.pulse, g.depth_only, g.copy, g.show,
                      g.occ, g.kept, g.bake, g.bake_slab, g.bake_table, g.bake_case, g.shrink, g.blur, own.mip, own.down, g.smaa_edges, g.smaa_weights,
-                     g.smaa_blend, g.table_lit, g.table_room, g.motes, g.room_floor, g.room_walls, g.room_metals, g.bake_room, g.room_glass, g.room_case_glass, g.room_lace, g.outside, g.bloom_pick,
+                     g.smaa_blend, g.table_lit, g.table_room, g.motes, g.room_floor, g.room_walls, g.room_metals, g.room_stove, g.bake_room, g.room_glass, g.room_case_glass, g.room_lace, g.outside, g.bloom_pick,
                      g.bloom_blur, g.bloom_add, g.pre_room, g.pre_table, g.pre_lit, g.ssao, g.ssao_blur, g.gtao, g.room_planar, g.planar_walls,
-                     g.planar_metals, g.planar_glass, g.planar_lace, g.planar_table, g.planar_resolve, g.planar_show, g.planar_mip,
+                     g.planar_metals, g.planar_stove, g.planar_glass, g.planar_lace, g.planar_table, g.planar_resolve, g.planar_show, g.planar_mip,
                      g.upscale, g.upscale_cubic];
     for p in pipelines { if p.id != 0 { nx::release(p); } }
     release_hdr(own, g);

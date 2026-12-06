@@ -329,6 +329,20 @@ let ROOM_HEAD = """
     #endif
     #endif
     #endif
+    #ifdef ROOM_STOVE
+    // The stove's relief (room_shell::stove_relief): its slopes across and up, its height.
+    layout(set = 2, binding = 5) uniform sampler2D stove_relief;
+    #if defined(BOX_MAP) && defined(NO_SSAO)
+    layout(set = 2, binding = 6) uniform sampler2D box_map;
+    #endif
+    #ifndef NO_SSAO
+    layout(set = 2, binding = 6) uniform sampler2D ssao_map;
+    layout(set = 2, binding = 7) uniform sampler2D pre_place;
+    #ifdef BOX_MAP
+    layout(set = 2, binding = 8) uniform sampler2D box_map;
+    #endif
+    #endif
+    #endif
     #ifdef ROOM_GLASS
     // The antique glass's surface tile (model3d's glass_tile): organic film mottle (R),
     // fine dust specks (G), sparse faint age micro-wisps (B), broad age film (A).
@@ -1005,7 +1019,7 @@ let ROOM_FRAG = """
     // With PHYSICAL_COAT the light arriving at lp from r's side as it is: the probes' light
     // there is already what the room's surfaces send, so no albedo goes on it again.
     vec3 room_wide(vec3 lp, vec3 r) {
-    #if defined(PHYSICAL_COAT) || defined(METAL_PHYSICAL)
+    #if defined(PHYSICAL_COAT) || defined(METAL_PHYSICAL) || defined(STOVE_PHYSICAL)
         return room_irradiance(lp, r);
     #else
         float albedo = r.y > 0.0 ? mix(0.12, 0.41, r.y * r.y) : mix(0.12, 0.06, -r.y);
@@ -1050,9 +1064,12 @@ let ROOM_FRAG = """
         vec3 l = light_dir.xyz;
         float nol = dot(n, l);
         if (nol <= 0.0) return vec3(0.0);
-        float open = window_light(hw);
+        float open;
     #ifdef SHELL_WINDOWS
         if (room.y > 0.0 && shell.x > 0.5) open = mix(1.0 - room.y, 1.0, shell_open_soft(hw, blur));
+        else open = window_light(hw);
+    #else
+        open = window_light(hw);
     #endif
         return room_sun_color(room_sun.x) * light_dir.w * shell_sun.y * nol / PI * open;
     }
@@ -1521,7 +1538,37 @@ let ROOM_FRAG = """
         // the edges never alias; longer up the wall than across it at a grazing look.
         float spread = least + 1.2 * alpha + 2.0 * px;
         vec2 soft_w = vec2(1.0, 1.0 + 3.0 * (1.0 - nov)) * (0.01 * metre + t * spread);
-        vec3 c = box_face_seen(h, p + r * t, nl, soft_w, t * spread);
+        // The windows, on the window wall. Checked before box_face_seen so pixels wholly
+        // inside a window (rect > 0.999) skip the wall and corner-edge shading.
+        if (t == tz && lr.z < 0.0 && shell.x > 0.5) {
+            vec2 soft = soft_w / metre;
+            float half_w = shell_niche.x;
+            float rise = shell_niche.w;
+            float radius = (half_w * half_w + rise * rise) / (2.0 * rise);
+            float arch_mid = shell_niche.y + shell_niche.z + rise - radius;
+            float along = dot(hw.xz, axes.xy);
+            float mid = shell_mids[0];
+            for (int i = 1; i < 3; i++) {
+                if (float(i) < shell.x && abs(along - shell_mids[i]) < abs(along - mid)) mid = shell_mids[i];
+            }
+            vec2 w = vec2(along - mid, hw.y - shell.z) / metre;
+            float head = arch_mid + sqrt(max(radius * radius - w.x * w.x, 0.0));
+            rect = smoothstep(-soft.x, soft.x, half_w - abs(w.x))
+                 * smoothstep(-soft.y, soft.y, min(w.y - shell_niche.y, head - w.y));
+            if (rect >= 0.001) {
+                vec2 nw = -axes.zw;
+                float toward = max(dot(r.xz, nw), 1e-3);
+                vec3 qg = p + r * ((shell.y + shell_glass.x - dot(p.xz, nw)) / toward);
+                vec3 view = lace_light.rgb / max(params.x * shade.w, 1e-3);
+                vec3 bars = srgb(paint.rgb) * 0.12;
+                vec2 wg = vec2(dot(qg.xz, axes.xy) - mid, qg.y - shell.z) / metre;
+                win = mix(bars, view, casement(wg, max(soft.x, soft.y), vec2(0.0)));
+                if (rect > 0.999) return win;
+            } else {
+                rect = 0.0;
+            }
+        }
+        vec3 c = box_face_seen(h, hw, nl, soft_w, t * spread);
         // The edge to the next face the ray would meet (a corner, the ceiling's or floor's
         // edge), as soft as the rest: within soft of it, half of each face's light at the edge.
         float t2 = max(min(max(tx, ty), min(max(ty, tz), max(tx, tz))), 0.0);
@@ -1536,35 +1583,7 @@ let ROOM_FRAG = """
                 c = mix(c, c2, 0.5 - 0.5 * smoothstep(0.0, s, d));
             }
         }
-        win = c;
-        // The windows, on the window wall.
-        if (t != tz || lr.z > 0.0) return c;
-        vec2 soft = soft_w / metre;
-        float half_w = shell_niche.x;
-        float rise = shell_niche.w;
-        float radius = (half_w * half_w + rise * rise) / (2.0 * rise);
-        float arch_mid = shell_niche.y + shell_niche.z + rise - radius;
-        vec2 nw = -axes.zw;
-        float toward = max(dot(r.xz, nw), 1e-3);
-        vec3 qg = p + r * ((shell.y + shell_glass.x - dot(p.xz, nw)) / toward);
-        vec3 view = lace_light.rgb / max(params.x * shade.w, 1e-3);
-        vec3 bars = srgb(paint.rgb) * 0.12;
-        // The window nearest where the ray meets the wall: a ray sharp enough to show one
-        // (room_reflection) blurs its edges by less than the wall between two, so the others
-        // add nothing.
-        if (shell.x < 0.5) return c;
-        float along = dot(hw.xz, axes.xy);
-        float mid = shell_mids[0];
-        for (int i = 1; i < 3; i++) {
-            if (float(i) < shell.x && abs(along - shell_mids[i]) < abs(along - mid)) mid = shell_mids[i];
-        }
-        vec2 w = vec2(along - mid, hw.y - shell.z) / metre;
-        float head = arch_mid + sqrt(max(radius * radius - w.x * w.x, 0.0));
-        rect = smoothstep(-soft.x, soft.x, half_w - abs(w.x))
-             * smoothstep(-soft.y, soft.y, min(w.y - shell_niche.y, head - w.y));
-        if (rect < 0.001) { rect = 0.0; return c; }
-        vec2 wg = vec2(dot(qg.xz, axes.xy) - mid, qg.y - shell.z) / metre;
-        win = mix(bars, view, casement(wg, max(soft.x, soft.y), vec2(0.0)));
+        if (rect == 0.0) win = c;
         return c;
     }
     vec3 room_seen(vec3 p, vec3 lp, vec3 r, vec3 lr, float alpha, float nov, float px, float least) {
@@ -1576,14 +1595,15 @@ let ROOM_FRAG = """
 
     // What a glossy surface sees along r through a GGX lobe alpha wide: the room seen
     // (room_seen) while the lobe is narrow, toward the room's light that way (room_wide) as
-    // the lobe widens. Only the metals and, without the mirror, the floor (SHARP_BOX): a
-    // surface not a metal has px 1, so the rest take room_wide, which this is for them.
+    // the lobe widens. Only the metals, the stove and, without the mirror, the floor
+    // (SHARP_BOX): a surface not glossy has px 1, so the rest take room_wide.
     vec3 room_reflection(vec3 p, vec3 lp, vec3 r, float alpha, float nov, float px, float least) {
-        vec3 wide = room_wide(lp, r);
         float sharp = (1.0 - smoothstep(0.08, 0.45, alpha)) * (1.0 - smoothstep(0.05, 0.2, px));
-        if (sharp < 0.001) return wide;
+        if (sharp < 0.001) return room_wide(lp, r);
         vec3 lr = vec3(dot(r.xz, axes.xy), r.y, dot(r.xz, axes.zw));
-        return mix(wide, room_seen(p, lp, r, lr, alpha, nov, px, least), sharp);
+        vec3 seen = room_seen(p, lp, r, lr, alpha, nov, px, least);
+        if (sharp > 0.999) return seen;
+        return mix(room_wide(lp, r), seen, sharp);
     }
 
     #if defined(REFL_MAP) && defined(ROOM_FLOOR) && defined(SHELL_WINDOWS) && (!defined(FLOOR_REFL) || defined(FLOOR_VIEW_PASS))
@@ -1792,7 +1812,7 @@ let ROOM_FRAG = """
     }
     #endif
 
-    #if defined(SHELL_WINDOWS) && (defined(SHARP_BOX) || defined(ROOM_PAINT))
+    #if defined(SHELL_WINDOWS) && ((defined(ROOM_METALS) && defined(SHARP_BOX)) || defined(ROOM_PAINT))
     // What the windows' hardware (and the horizontal painted timber sill top) sees along r
     // from p, in the niche outside the room's box: the window's glass where r meets it (the
     // view out's light, the casement's members as the light map has them, blurred as the lobe
@@ -3185,8 +3205,7 @@ let ROOM_FRAG = """
             rough = mix(rough, 0.85, dust);
         }
     #endif
-    #ifdef ROOM_METALS
-        if (kind > 14.5) {
+    #ifdef ROOM_STOVE
             // The stove's glaze (room_shell::stove): its part in its fraction (stove.goose's
             // GLAZE_*), its uv metres along the face and up. Each tile is its own cell, the
             // front's rows in running bond: tilted a little, rolled over toward its joints
@@ -3293,11 +3312,17 @@ let ROOM_FRAG = """
             if (craze > 0.0 && tl > 0.2 && !glaze_old) {
                 float sc = 0.6 + 0.8 * rnd.y;
                 float a = 6.2832 * rnd.x;
-                mat2 turn = mat2(cos(a), sin(a), -sin(a), cos(a)) * (1.0 / (sc * CRAZE_TEXEL * shell.w));
-                vec2 t = turn * vec2(dot(p, tg), p.y) + CELL_CRAZE.zw * rnd.zw;
+                float inv = 1.0 / (sc * CRAZE_TEXEL * shell.w);
+                float ca = cos(a) * inv;
+                float sa = sin(a) * inv;
+                vec2 tp = vec2(dot(p, tg), p.y);
+                vec2 t = vec2(ca * tp.x - sa * tp.y, sa * tp.x + ca * tp.y) + CELL_CRAZE.zw * rnd.zw;
+                vec2 tx = vec2(dot(cdx, tg), cdx.y);
+                vec2 ty = vec2(dot(cdy, tg), cdy.y);
                 vec2 atlas = vec2(RELIEF_COLS, RELIEF_ROWS);
                 vec4 c = textureGrad(stove_relief, (CELL_CRAZE.xy + mod(t, CELL_CRAZE.zw)) / atlas,
-                                     turn * vec2(dot(cdx, tg), cdx.y) / atlas, turn * vec2(dot(cdy, tg), cdy.y) / atlas);
+                                     vec2(ca * tx.x - sa * tx.y, sa * tx.x + ca * tx.y) / atlas,
+                                     vec2(ca * ty.x - sa * ty.y, sa * ty.x + ca * ty.y) / atlas);
                 vec2 d = abs(c.rg * (255.0 / 127.0) - 128.0 / 127.0) * (CRAZE_FAR * sc);
                 float pc = 0.5 * fpm + 1e-6;
                 vec2 hw = vec2(0.00008 + 0.00008 * c.a, 0.0001) * sc;
@@ -3309,7 +3334,9 @@ let ROOM_FRAG = """
             }
             albedo = mix(body, srgb(STOVE_GROUT) * 0.7, grout);
             rough = mix(glaze_old ? 0.08 : (code > 3.5 ? STOVE_RELIEF_ROUGH : STOVE_ROUGH), 0.9, grout);
-        } else if (kind > 13.5) {
+    #endif
+    #ifdef ROOM_METALS
+        if (kind > 13.5) {
             // A book (model3d::books): its code in its fraction, the cover (32), the label
             // (4), ink rather than gilt, its fade. The spine's mask colours it as
             // tools/materials/books.py's colour() does, in sRGB: the label over the cover,
@@ -3478,12 +3505,14 @@ let ROOM_FRAG = """
         // occlusion only where it finds more than these know, so the box's planes and the
         // cases' shelves aren't darkened twice.
         float corner = 1.0;
+    #ifndef ROOM_STOVE
         if (kind < 13.5 && shell.x > 0.5) {
             vec2 size = vec2(textureSize(corner_map, 0));
             vec2 lo = vec2(mod(v_box.x, 4096.0), floor(v_box.x / 4096.0)) + 0.5;
             vec2 hi = vec2(mod(v_box.y, 4096.0), floor(v_box.y / 4096.0)) + 0.5;
             corner = texture(corner_map, clamp(v_corner * size, lo, hi) / size).r;
         }
+    #endif
     #ifdef METAL_PHYSICAL
         // The window's hardware as the brass, whatever its state: its mesh's occlusion alone.
         // The screen's kept 0.65 of the housing's open face, where Cycles' light is the paint's
@@ -3535,12 +3564,14 @@ let ROOM_FRAG = """
         // cases' shelves aren't darkened twice.
         float screen_ao = ssao_at(p);
         float corner = 1.0;
+    #ifndef ROOM_STOVE
         if (kind < 13.5 && shell.x > 0.5) {
             vec2 size = vec2(textureSize(corner_map, 0));
             vec2 lo = vec2(mod(v_box.x, 4096.0), floor(v_box.x / 4096.0)) + 0.5;
             vec2 hi = vec2(mod(v_box.y, 4096.0), floor(v_box.y / 4096.0)) + 0.5;
             corner = texture(corner_map, clamp(v_corner * size, lo, hi) / size).r;
         }
+    #endif
         ao = metal > 0.9 && !paper_matt ? ao : fine * min(ao * corner, ssao_kept(screen_ao));
     #endif
         float fill = room_baked.x > 0.5 ? room_baked.y : 1.0;
@@ -3596,13 +3627,15 @@ let ROOM_FRAG = """
         float variance = 0.15 * (dot(du, du) + dot(dv, dv));
         float ar = clamp(rough, 0.05, 1.0);
         ar = ar * ar;
-    #ifdef ROOM_METALS
+    #ifdef ROOM_STOVE
+        variance += 0.5 * relief_var;
+        ar = sqrt(clamp(ar * ar + min(2.0 * variance, 0.3), 0.0, 1.0));
+    #elif defined(ROOM_METALS)
         // The brass's hinges and levers turn their normals within a few pixels: the lobe
         // widened by the normals' spread over the pixel (Tokuyoshi and Kaplanyan's kernel,
         // its variance half a pixel, at most 0.5), or the highlights break into dashes as the
         // eye moves; the books' gilt as the rest. The window's hardware takes it all over, its
         // antique brass's tarnish and deposits too.
-        variance += 0.5 * relief_var;
         ar = sqrt(clamp(ar * ar + (metal > 0.9 || window_hw ? min(dot(du, du) + dot(dv, dv), 0.5) : min(2.0 * variance, 0.3)), 0.0, 1.0));
     #else
     #ifdef ROOM_PAINT
@@ -3708,7 +3741,11 @@ let ROOM_FRAG = """
         // The brass sees the room sharp over half its pixel's spread of directions (a
         // quarter sparkled on the hinges: the sun's leaves on the walls it shows), the gilt
         // over a quarter.
-        float px = metal > 0.5 ? (metal > 0.9 ? 0.5 : 0.25) * length(fwidth(rv)) : (kind > 14.5 ? max(0.5 * length(fwidth(rv)), 2.0 * sqrt(relief_var)) : 1.0);
+    #ifdef ROOM_STOVE
+        float px = max(0.5 * length(fwidth(rv)), 2.0 * sqrt(relief_var));
+    #else
+        float px = metal > 0.5 ? (metal > 0.9 ? 0.5 : 0.25) * length(fwidth(rv)) : 1.0;
+    #endif
     #endif
         // The windows' hardware stands in a niche, outside the room's box, where the box's sharp
         // lookup reads far too bright (1.4 times Cycles' on the grip): the room's wide light
@@ -3723,6 +3760,10 @@ let ROOM_FRAG = """
                                       : sh_eval(rv) * params.z;
     #else
         vec3 env;
+    #ifdef ROOM_STOVE
+        env = room_baked.x > 0.5 ? room_reflection(p, v_local, rv, ar_env, nov, px, stove.x < 0.5 ? STOVE_LEAST : 0.01)
+                                 : sh_eval(rv) * params.z;
+    #else
     #ifdef METAL_PHYSICAL
         // The brass under the physical light (the curtains' and the windows' hardware): the
         // room as baked along its reflection, the radiance Cycles' metal reflects.
@@ -3738,8 +3779,14 @@ let ROOM_FRAG = """
             }
         } else
     #endif
-        env = room_baked.x > 0.5 ? (window_hw ? niche_seen(p, v_local, rv, ar, spread) : (matt_floor ? floor_reflection(p, v_local, rv, ar_env, nov, px) : room_reflection(p, v_local, rv, ar_env, nov, px, kind > 14.5 && stove.x < 0.5 ? STOVE_LEAST : 0.01)))
+    #if defined(ROOM_METALS) && defined(SHELL_WINDOWS)
+        env = room_baked.x > 0.5 ? (window_hw ? niche_seen(p, v_local, rv, ar, spread) : room_reflection(p, v_local, rv, ar_env, nov, px, 0.01))
                                  : sh_eval(rv) * params.z;
+    #else
+        env = room_baked.x > 0.5 ? (matt_floor ? floor_reflection(p, v_local, rv, ar_env, nov, px) : room_reflection(p, v_local, rv, ar_env, nov, px, 0.01))
+                                 : sh_eval(rv) * params.z;
+    #endif
+    #endif
     #endif
     #elif defined(REFL_MAP)
         vec3 env = room_baked.x > 0.5 ? (refl.w > 0.5 ? refl_seen(p, rv, ar_env) : room_wide(v_local, rv)) : sh_eval(rv) * params.z;
@@ -4063,6 +4110,8 @@ let ROOM_WALLS = "#define ROOM_WALLS 1\n";
 let ROOM_PAINT = "#define ROOM_PAINT 1\n";
 let ROOM_SILL = "#define ROOM_SILL 1\n";
 let ROOM_METALS = "#define ROOM_METALS 1\n";
+let ROOM_STOVE = "#define ROOM_STOVE 1\n";
+let STOVE_PHYSICAL = "#define STOVE_PHYSICAL 1\n";
 let ROOM_GLASS = "#define ROOM_WINDOW 1\n#define ROOM_GLASS 1\n";
 // The glazed bookcase's glass in ROOM_GLASS's place (room_shell's glazed_case, task 138).
 let CASE_GLASS = "#define CASE_GLASS 1\n";

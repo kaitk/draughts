@@ -777,8 +777,9 @@ board's light:
   Both use 8× anisotropy.
 - **The room's shaders**: one pipeline a material group (`render3d::room_group`), each
   with only its group's code (`ROOM_FRAG` under `ROOM_FLOOR`, `ROOM_WALLS`, `ROOM_PAINT`,
-  `ROOM_SILL`, `ROOM_METALS`, `ROOM_GLASS`, `ROOM_LACE`). The floor, walls, painted wood,
-  stone, and metals have index ranges in the opaque room mesh. Glass and lace have separate
+  `ROOM_SILL`, `ROOM_METALS`, `ROOM_STOVE`, `ROOM_GLASS`, `ROOM_LACE`). The floor, walls,
+  painted wood, stone, metals, and stove have index ranges in the opaque room mesh. Glass
+  and lace have separate
   index ranges in the window mesh. Both renderers blend glass first and lace second after
   the opaque surfaces in the room and floor mirror. The lace writes no depth, so it is
   drawn back to front (`render3d::lace_order`, task 124): each panel's two grids hold their
@@ -790,9 +791,10 @@ board's light:
   if the tier changes. A phone's take the room's fixed numbers as constants
   (`room_fixed.goose`, written by `scripts/room_fixed.py` from the light tuner's
   `--dump-room-block`), what the app's state changes still uniforms; where the constants
-  aren't the block's any more, the uniform shaders draw (`render3d::room_fixed_stale`). With
-  them the floor's and metals' sharp box reflection reads the box's baked light from a map
-  (`render3d::box_map`, baked when the light or the box changes). Each shader declares only the textures it reads, in slots without
+  aren't the block's any more, the uniform shaders draw (`render3d::room_fixed_stale`). The
+  stove's sharp box reflection (and on the phone tier the floor's and metals') reads the
+  box's baked light from a map (`render3d::box_map`, baked when the light or the box
+  changes). Each shader declares only the textures it reads, in slots without
   gaps (`render3d::room_textures`). The output is tonemapped sRGB, or with `LINEAR_OUT`
   the light itself (the mirror's). The light tuner's views of the room are pipelines of
   their own, made while one is on (`ROOM_VIEWS`).
@@ -965,9 +967,11 @@ plaster's fraction.
 
 The tiles are not geometry. Each face carries uv in metres along it and up, scaled to its
 whole tiles (a moulding's front in four pieces, their inner joints square to it), and
-the glaze (`ROOM_FRAG`'s `MAT_TILE`, in the metals' group, which sees the room's box
-sharply) draws them: the front's rows in running bond, the sides and returns stacked;
-lime-grout joints that fade to their share under a pixel, each tile tilted up to 1.2°, a
+the glaze (`ROOM_FRAG`'s `MAT_TILE`, in its own `ROOM_STOVE` group, which sees the room's
+box sharply via `box_map` without the metals' brass, books, or window probe volumes) draws
+them: the front's rows in running bond, the sides and returns stacked; the unglazed back
+panels facing the wall gap are matte plaster (`MAT_PLASTER`).
+Lime-grout joints that fade to their share under a pixel, each tile tilted up to 1.2°, a
 cushion turned 0.6° at its edges and rolled over toward its joints within 8 mm, its glaze
 pooled darker in a band inside the roll, its value and hue a little its own. The coat's
 roughness is 0.035 on the tiles and 0.06 on the relief, and its sharp reflection's least
