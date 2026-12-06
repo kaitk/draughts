@@ -268,3 +268,14 @@ A tester found the easy daily puzzles "just forced moves" (2026-11-19, task 097)
   moving the rating up to its stretch, a jump past what the player has shown; and
   starting the fall from 96 at the first miss, which keeps the step large just when the
   rating has met the player's level.
+- **On 8×8 a one-move puzzle is kept once by its line and the men near it** (2026-12-06):
+  the generator and `tools/library.py` keep each puzzle once by its position and by its
+  line with the side to move, but on 8×8 a one-move line (a safe move, a crown or a
+  capture in one) is keyed with the men within two squares of its ends. 8×8 has about a
+  hundred quiet man moves, so keyed by the line alone each one-move theme stopped near
+  40 puzzles whatever the run's length: safe moves 41 and 43 distinct in 160 found, a
+  crown in 1 and a capture in 1 the same 9 to 12 every seed (task 097's 08). Two puzzles
+  with the same move and different men round it are different puzzles to read; men two
+  squares away still count, so the same move among the same near men stays one puzzle.
+  International keys as before. Rejected: keying by the position alone, which keeps
+  camps that differ only in a man far from the move.

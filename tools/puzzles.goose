@@ -544,12 +544,37 @@ fn motif(pz: puzzles::Puzzle&) -> i64, i64 {
 let KEPT = 20000;
 var kept: u64[..KEPT];
 
+// On 8x8 a one-move line keys a puzzle with the men within NEAR squares of the move's
+// ends, as the board has too few one-move lines for the line alone: one safe move, crown
+// or capture in one a line kept 8x8's to about 40 each (task 097's 08).
+let NEAR = 2;
+
 fn line_key(pz: puzzles::Puzzle&) -> u64 {
     var h: u64 = 0xcbf29ce484222325;
     for ply in pz.lines[0].plies {
         h = (h ^ (ply.from)) * 0x100000001b3;
         h = (h ^ (ply.to)) * 0x100000001b3;
         h = (h ^ ply.captured) * 0x100000001b3;
+    }
+    let v .= rules::VARIANTS[pz.start.variant];
+    if v.size == 8 && pz.lines[0].plies.len == 1 {
+        let ply = pz.lines[0].plies[0];
+        var near: u64 = 0;
+        for b in 64 {
+            guard v.mask & rules::bit(b) != 0 else { continue; }
+            let x = v.x_of[b] as i64;
+            let y = v.y_of[b] as i64;
+            let fx = v.x_of[ply.from] as i64;
+            let fy = v.y_of[ply.from] as i64;
+            let tx = v.x_of[ply.to] as i64;
+            let ty = v.y_of[ply.to] as i64;
+            if (abs(x - fx) <= NEAR && abs(y - fy) <= NEAR) || (abs(x - tx) <= NEAR && abs(y - ty) <= NEAR) {
+                near |= rules::bit(b);
+            }
+        }
+        h = (h ^ (pz.start.pieces[0] & near)) * 0x100000001b3;
+        h = (h ^ (pz.start.pieces[1] & near)) * 0x100000001b3;
+        h = (h ^ (pz.start.kings & near)) * 0x100000001b3;
     }
     return h ^ (pz.start.side);
 }

@@ -242,8 +242,8 @@ day, the set, or the player changes, never while a screen is drawn.
 game-like camps for a table of kinds (a capture to find, shots of two to four moves, the
 free tempo, crowning, a king's shots, the safe move, among 8 to 15 men a side), keeps
 those with exactly one right move at each turn that pass every check above, keeps each
-once by its position and by its line, the course's included, and turns a third for
-black. Each puzzle's theme and level are read off its line: a safe move, a crown, a
+once by its position and by its line (on 8×8 a one-move line with the men within two
+squares of it), the course's included, and turns a third for black. Each puzzle's theme and level are read off its line: a safe move, a crown, a
 king's capture, men given or a free tempo (shots), else a capture. `tools/puzzles.goose
 games` takes positions from the computer's own games, where the material is even and the
 side that just moved thought its move even, and the game then won men. `tools/puzzles.goose
