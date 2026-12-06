@@ -15,6 +15,9 @@ literature.
   inter-arrival times and durations (e.g. 4–5 s gusts separated by quiet lulls).
 - A gust shifts the whole tree sideways as one body, instead of a travelling turbulent
   eddy exciting branches and leaves locally at their own natural frequencies.
+- The short lawn grass currently sways in the wind much more than the tree; short, low
+  lawn grass should barely move at all, whereas the large maple leaves and distal branches
+  should show much stronger response to gusts.
 
 ## Goal
 
