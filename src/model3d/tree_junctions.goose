@@ -90,8 +90,8 @@ struct Root { round: f32, radius: f32, reach: f32, rise: f32, curve: f32 }
 struct Station { s: f32, p: float3, r: f32, way: float3, side: float3, up: float3, lit: float2, flare: f32 }
 
 // The arc length of l's joints from its foot.
-fn joint_arcs(t: Tree&, l: Limb) -> f32[..14] {
-    var arcs: f32[..14] = [];
+fn joint_arcs(t: Tree&, l: Limb) -> f32[..256] {
+    var arcs: f32[..256] = [];
     arcs.push(0.0);
     for i in l.count as i64 {
         let sg = t.segments[l.first as i64 + i];
@@ -101,7 +101,7 @@ fn joint_arcs(t: Tree&, l: Limb) -> f32[..14] {
 }
 
 // The point, radius and way at arc length s along l (joints' arcs `arcs`).
-fn chain_at(t: Tree&, l: Limb, arcs: f32[..14]&, s: f32) -> float3, f32, float3, i64, f32 {
+fn chain_at(t: Tree&, l: Limb, arcs: f32[..256]&, s: f32) -> float3, f32, float3, i64, f32 {
     let n = l.count as i64;
     var i = 0;
     while i < n - 1 && arcs[i + 1] < s { i++; }
@@ -318,7 +318,7 @@ fn shaped_tube(t: Tree&, density: f32[>..]&, g: Grid, sun: float3, ways: float3[
     if rooted { trunk_roots(l, r0, tier, roots); }
     let sides = if rooted { ROOTED_SIDES[tier] } else { SHAPED_SIDES[tier * 3 + level] };
     // The light at each joint, as tube() takes it; the rings between take it in between.
-    var joint_lit: float2[..14] = [];
+    var joint_lit: float2[..256] = [];
     for i in joints { joint_lit.push(crown_light(density, g, joint_at(t, l, i), sun, ways)); }
     // The rings' arc lengths: a branch starts inside its parent, the flare's level lines first.
     var at:      f32[..900] = [];

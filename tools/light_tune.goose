@@ -1686,6 +1686,14 @@ fn tune<O>(r3d: O&) {
         if parts.len > 2 { let v, ok = parse_flt(parts[2]); if ok { render3d::oak_splat_leaf = v as f32; } }
         if parts.len > 3 { let v, ok = parse_flt(parts[3]); if ok { render3d::oak_splat_yaw = v as f32; } }
     }
+    // The hero maple from the local Espoo QSM scan (tools/qsm_maple.py): --maple qsm[,HEIGHT_M[,YAW_DEG]] or --maple habit.
+    let maple_flag = flag_value(argv, "--maple");
+    if maple_flag > 0 {
+        let parts = split(argv[maple_flag], ',');
+        render3d::maple_qsm_on = parts[0] == "qsm" || parts[0] == "espoo";
+        if parts.len > 1 { let v, ok = parse_flt(parts[1]); if ok { render3d::maple_qsm_height = v as f32; } }
+        if parts.len > 2 { let v, ok = parse_flt(parts[2]); if ok { render3d::maple_qsm_yaw = v as f32; } }
+    }
     render3d::park_leaves_on = season == looks::AUTUMN && park != PARK_NO_LEAVES;
     if park > 0 {
         let part = if season != looks::AUTUMN && park == 1 { PARK_NO_LEAVES } else { park };
@@ -2112,7 +2120,9 @@ fn tune<O>(r3d: O&) {
         let v = render3d::tree_view_of(g);
         if render3d::tree_grown_whole {
             let s = room_shell::LIBRARY;
-            trees::grow_whole(t, render3d::whole_tree_of(g), v, rooms::whole_sight(g.room, s), true);
+            var w = render3d::whole_tree_of(g);
+            let sight = rooms::whole_sight(g.room, s);
+            render3d::grow_hero_maple(t, w, v, sight, true);
         } else {
             trees::grow(t, sp, v);
         }

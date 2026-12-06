@@ -358,9 +358,9 @@ struct Gpu {
     wall_normal:  Texture,
     // The glazed case's mahogany (bake_case), its albedo and roughness and its normal, the
     // fibres' lean, with their mips; 0 none. Its bake's time (measuring).
-    case_albedo:  Texture,
-    case_normal:  Texture,
-    case_ms:      f64,
+    case_albedo: Texture,
+    case_normal: Texture,
+    case_ms:     f64,
     // The woods' pictures (Wood's way 2; the light tuner's, read from files): the panelling's,
     // the floor's and the table's, each its albedo (RGBA8 sRGB, the roughness in A) and normal
     // (the slopes in R and G, B 0.4, the normal's up in A), with their mips; 0 none.
@@ -841,6 +841,12 @@ var oak_splat_leaves: i64 = 38000;
 var oak_splat_leaf:   f32 = 0.26; // blade unit in metres; sprig quad is 1.706× (~0.44 m across)
 var oak_splat_yaw:    f32 = 90.0; // degrees about the trunk: the splat's front toward the house
 
+// The hero maple grown from a local QSM scan (trees::grow_qsm_maple, tools/qsm_maple.py),
+// when requested (--maple qsm[,HEIGHT_M[,YAW_DEG]]); falls back to grow_whole if absent.
+var maple_qsm_on = false;
+var maple_qsm_height: f32 = 12.0; // metres (0 uses the scan's measured height, 11.253 m)
+var maple_qsm_yaw:    f32 = 0.0;  // degrees about Y
+
 fn grove_wanted(g: Gpu&) -> bool { grove_on && outside_shown(g) && g.tree.leaf_shape.id != 0 }
 fn grove_drawn(g: Gpu&) -> bool { grove_on && outside_shown(g) && g.grove.alb.id != 0 }
 fn oak_wanted(g: Gpu&) -> bool { grove_on && outside_shown(g) && g.tree.bark_height.id != 0 && g.tree.leaf_shape.id != 0 }
@@ -939,18 +945,18 @@ struct HdrPipelines {
     metals_physical: Pipeline,
     stove:           Pipeline,
     // The stove under the physical light (shaders::STOVE_PHYSICAL).
-    stove_physical:  Pipeline,
-    glass:           Pipeline,
+    stove_physical: Pipeline,
+    glass:          Pipeline,
     // The antique glass under the physical light (shaders::GLASS_PHYSICAL).
     glass_physical: Pipeline,
     // The glazed bookcase's glass (shaders::CASE_GLASS), as made and under the physical light.
     case_glass:          Pipeline,
     case_glass_physical: Pipeline,
-    lace:           Pipeline,
-    outside:        Pipeline,
-    outside_mound:  Pipeline,
-    motes:          Pipeline,
-    tone:           Pipeline,
+    lace:                Pipeline,
+    outside:             Pipeline,
+    outside_mound:       Pipeline,
+    motes:               Pipeline,
+    tone:                Pipeline,
     // The glow's (glow_pass): its first pick, a level halved, a level widened back up.
     glow_first: Pipeline,
     glow_down:  Pipeline,
@@ -1981,8 +1987,8 @@ fn group_end(g: Gpu&, k: i64) -> i64 { if k + 1 < ROOM_GROUPS { g.room_from[k + 
 // laid out to be drawn back to front (lace_order). The material is integral here, after
 // the fold shade moved into the corner.
 fn window_indices_by_group(g: Gpu&, verts: corner_map::RoomVertex[>..]&, indices: u32[>..]&) {
-    var sorted: u32[>..] = [];
-    var lace:   u32[>..] = [];
+    var sorted: u32[>..]   = [];
+    var lace:   u32[>..]   = [];
     var cases:  u32[..192] = [];
     var clo = float3 { 1e9, 1e9, 1e9 };
     var chi = float3 { -1e9, -1e9, -1e9 };
@@ -4299,7 +4305,9 @@ fn bake_tree<O>(o: O&, g: Gpu&) {
     {
         var t = trees::Tree { .. };
         if tree_grown_whole && g.room_on {
-            trees::grow_whole(t, whole_tree_of(g), v, rooms::whole_sight(g.room, room_shell::LIBRARY), true);
+            var w = whole_tree_of(g);
+            let sight = rooms::whole_sight(g.room, room_shell::LIBRARY);
+            grow_hero_maple(t, w, v, sight, true);
         } else {
             trees::grow(t, s, v);
         }
@@ -4336,6 +4344,21 @@ fn whole_tree_of(g: Gpu&) -> trees::Whole {
     var w = rooms::whole_tree(g.room, room_shell::LIBRARY);
     w.growth = tree_growth;
     return w;
+}
+
+// Grows the hero maple into `t`: from the local QSM scan when maple_qsm_on is set and the
+// file exists, otherwise procedurally via trees::grow_whole. Returns true when QSM was used.
+fn grow_hero_maple(t: trees::Tree&, w: trees::Whole&, v: trees::View&, sight: trees::Sight&, cull: bool) -> bool {
+    if maple_qsm_on {
+        var qsm = trees::QsmTree { .. };
+        if trees::load_qsm_tree(qsm) {
+            trees::grow_qsm_maple(t, qsm, w, v, sight, cull, maple_qsm_height, radians(maple_qsm_yaw));
+            return true;
+        }
+        print("no ", trees::QSM_MAPLE_PATH, " (tools/qsm_maple.py writes it): the habit's maple");
+    }
+    trees::grow_whole(t, w, v, sight, cull);
+    return false;
 }
 
 // The leaves' meshes (shaders::TREE_LEAF_VERT, trees::leaf_shapes): flat cards, the card in
@@ -4458,7 +4481,7 @@ fn tree_geometry_key(g: Gpu&) -> float4[TREE_GEOMETRY_KEY] {
     let t = room_shell::LIBRARY.table;
     let gk = trees::growth_key(tree_growth);
     return [r.key, r.window, r.tree, r.foliage, float4 { t.x, t.y, tree_draw, trees::wood_shape_key(tree_wood) },
-            float4 { gk.x, gk.y, 0.0, 0.0 }];
+            float4 { gk.x, gk.y, if maple_qsm_on { 1.0 } else { 0.0 }, maple_qsm_height * 1000.0 + maple_qsm_yaw }];
 }
 
 // The tree grown whole and made into its meshes and leaf cards (all drawn), lit by its
@@ -4505,11 +4528,17 @@ fn tree_geometry<O>(o: O&, g: Gpu&) {
     var leaf_count = 0;
     {
         var all = trees::Tree { .. };
-        trees::grow_whole(all, w, v, sight, false);
+        var w_mut = w;
+        let used_qsm = grow_hero_maple(all, w_mut, v, sight, false);
         let grid = trees::crown_grid(all, density);
         var t = trees::Tree { .. };
-        // A reshaped tree is culled from the whole one rather than grown and reshaped again.
-        if trees::reshaped(w.growth) { trees::cull_copy(all, t, w, v, sight); } else { trees::grow_whole(t, w, v, sight, true); }
+        if used_qsm {
+            grow_hero_maple(t, w_mut, v, sight, true);
+        } else if trees::reshaped(w.growth) {
+            trees::cull_copy(all, t, w, v, sight);
+        } else {
+            trees::grow_whole(t, w, v, sight, true);
+        }
         made = trees::wood_mesh(t, density, grid, trees::toward_sun(v), verts, indices, tree_wood);
         let d = trees::depths(t, v);
         g.tree.layers = float4 { v.shear.x, v.shear.y, d.near, d.far };
@@ -5738,7 +5767,7 @@ fn meter_of(b: room_light::Bounce&, gain: f32) -> f32 {
 // the camera's ease changes it without a step (task 122, 2026-11-27).
 var board_meter = false;
 var board_light: f32 = 0.0;
-let BOARD_KEY: f32 = 3.25;
+let BOARD_KEY:   f32 = 3.25;
 let BOARD_POWER: f32 = 1.0;
 let BOARD_SHARE = float2 { 0.08, 0.25 };
 fn board_light_of(sun: room_light::Sun, b: room_light::Bounce&) -> f32 {
