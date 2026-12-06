@@ -842,10 +842,12 @@ var oak_splat_leaf:   f32 = 0.26; // blade unit in metres; sprig quad is 1.706×
 var oak_splat_yaw:    f32 = 90.0; // degrees about the trunk: the splat's front toward the house
 
 // The hero maple grown from a local QSM scan (trees::grow_qsm_maple, tools/qsm_maple.py),
-// when requested (--maple qsm[,HEIGHT_M[,YAW_DEG]]); falls back to grow_whole if absent.
+// when requested (--maple qsm[,HEIGHT_M[,YAW_DEG[,DX_M[,DZ_M]]]]); falls back to grow_whole if absent.
 var maple_qsm_on = false;
-var maple_qsm_height: f32 = 12.0; // metres (0 uses the scan's measured height, 11.253 m)
+var maple_qsm_height: f32 = 12.0; // metres (0 uses the scan's measured height)
 var maple_qsm_yaw:    f32 = 0.0;  // degrees about Y
+var maple_qsm_dx:     f32 = 0.0;  // metres along window wall (tree frame +X)
+var maple_qsm_dz:     f32 = 0.0;  // metres away from house (tree frame +Z)
 
 fn grove_wanted(g: Gpu&) -> bool { grove_on && outside_shown(g) && g.tree.leaf_shape.id != 0 }
 fn grove_drawn(g: Gpu&) -> bool { grove_on && outside_shown(g) && g.grove.alb.id != 0 }
@@ -4288,7 +4290,9 @@ fn tree_key(g: Gpu&) -> float4[11] {
     let v = tree_view_of(g);
     let tree_v = if tree_grown_whole && g.room_on { float4 { r.tree.x, g.room.tree.y, r.tree.z, r.tree.w } } else { r.tree };
     let gk = if tree_grown_whole { trees::growth_key(tree_growth) } else { float2_0 };
-    return [tree_v, r.crown, r.foliage, r.leaves, r.window, r.panes, r.opening, r.key, float4 { r.tree_blur, 0.0, 0.0, 0.0 },
+    return [tree_v, r.crown, r.foliage, r.leaves, r.window, r.panes, r.opening, r.key,
+            float4 { r.tree_blur, if maple_qsm_on { 1.0 } else { 0.0 }, maple_qsm_height * 1000.0 + maple_qsm_yaw,
+                     maple_qsm_dx * 100.0 + maple_qsm_dz },
             float4 { r.species, if tree_grown_whole { 1.0 } else { 0.0 }, gk.x, gk.y }, float4 { v.size.x, v.size.y, v.middle.x, v.middle.y }];
 }
 
@@ -4352,7 +4356,9 @@ fn grow_hero_maple(t: trees::Tree&, w: trees::Whole&, v: trees::View&, sight: tr
     if maple_qsm_on {
         var qsm = trees::QsmTree { .. };
         if trees::load_qsm_tree(qsm) {
-            trees::grow_qsm_maple(t, qsm, w, v, sight, cull, maple_qsm_height, radians(maple_qsm_yaw));
+            var qw = w;
+            qw.foot = qw.foot + float3 { maple_qsm_dx * surfaces::METRE, 0.0, maple_qsm_dz * surfaces::METRE };
+            trees::grow_qsm_maple(t, qsm, qw, v, sight, cull, maple_qsm_height, radians(maple_qsm_yaw));
             return true;
         }
         print("no ", trees::QSM_MAPLE_PATH, " (tools/qsm_maple.py writes it): the habit's maple");
@@ -4481,7 +4487,8 @@ fn tree_geometry_key(g: Gpu&) -> float4[TREE_GEOMETRY_KEY] {
     let t = room_shell::LIBRARY.table;
     let gk = trees::growth_key(tree_growth);
     return [r.key, r.window, r.tree, r.foliage, float4 { t.x, t.y, tree_draw, trees::wood_shape_key(tree_wood) },
-            float4 { gk.x, gk.y, if maple_qsm_on { 1.0 } else { 0.0 }, maple_qsm_height * 1000.0 + maple_qsm_yaw }];
+            float4 { gk.x, gk.y, if maple_qsm_on { 1.0 } else { 0.0 },
+                     maple_qsm_height * 1000.0 + maple_qsm_yaw + maple_qsm_dx * 17.0 + maple_qsm_dz * 31.0 }];
 }
 
 // The tree grown whole and made into its meshes and leaf cards (all drawn), lit by its
