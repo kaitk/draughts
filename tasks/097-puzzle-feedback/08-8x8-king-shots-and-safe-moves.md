@@ -1,6 +1,6 @@
 # 08: King shots and safe moves in the 8×8 libraries
 
-Status: done (the 1600+ band still short)
+Status: done
 
 Since 0.9.5 every theme's page offers Practice, its library puzzles at the player's
 rating, but only where the set's library holds the theme (`picker::has_practice`). The
@@ -89,6 +89,7 @@ draughts:
 | 1, safe | 2 | safe-10, safe-15 and the 5 `small-safe` | 200, 580 | 87 min |
 | 2, safe, the new key | 2 | safe-15, small-safe-10, -11, -9x11, -11x9 | 60, 600 | 18 min |
 | 3, short counts | 1 | crown1-7 (Russian), capture-8 (Brazilian) | 30, 600 | under 1 s |
+| 4, the hard band | 4 | shot4m-14, shot4m-12; king3-12, small-king3t-9 | 1,000, 750 | 75 min |
 
 Then `merge`, only the themes and levels wanted, `rate` (5 and 3 min), `candidates`,
 `kings --every` (11 and 6 min), `passed`, a scratch pick (`build/work/n8/pick8.py`: king
@@ -117,18 +118,26 @@ left; the 2 short of crowning 1 and captures 1), and `assemble`. Every new puzzl
 | captures 1 | 30 | 30 | 25 | 25 | 2 |
 
 Found counts each process's kept puzzles (the same puzzle from two processes twice); new,
-once each and not before; safe moves 3 (3 found) left out, as 8×8's courses have no level
-3. Russian 2,339 to 2,542 puzzles (ids to 2,692), Brazilian 2,108 to 2,310 (ids to
-2,505); every theme and level now at least its count before 097.
+once each and not before; safe moves 3 (3 found) left out, as 8×8's courses have no
+level 3.
+
+Then run 4 for the 1600+ band: its shots 3 and king shots 3 rated (10 min), those of
+1,600 and up checked (Russian 277, Brazilian 320; 2 min), 30 and 28 passed, and 11 added
+to each, 7 king shots 3 and 4 shots 3 spread over their difficulties (Russian 1,626 to
+2,113, Brazilian 1,606 to 1,844). Russian 2,339 to 2,553 puzzles (ids to 2,703),
+Brazilian 2,108 to 2,321 (ids to 2,516); every theme and level at least its count
+before 097, and the 1600+ band back to it.
 
 | | 200 | 400 | 600 | 800 | 1000 | 1200 | 1400 | 1600+ |
 |---|---|---|---|---|---|---|---|---|
 | Russian before 097 | 139 | 69 | 738 | 853 | 292 | 146 | 50 | 41 |
 | Russian before | 171 | 72 | 742 | 856 | 290 | 149 | 32 | 27 |
-| Russian now | 192 | 80 | 793 | 894 | 351 | 161 | 41 | 30 |
+| Russian now | 192 | 80 | 793 | 894 | 351 | 161 | 41 | 41 |
 | Brazilian before 097 | 89 | 59 | 726 | 731 | 212 | 148 | 53 | 62 |
 | Brazilian before | 105 | 60 | 753 | 741 | 214 | 156 | 35 | 44 |
-| Brazilian now | 123 | 68 | 804 | 778 | 277 | 166 | 43 | 51 |
+| Brazilian now | 123 | 68 | 804 | 778 | 277 | 166 | 43 | 62 |
 
 The 8×8 king shots rate lower than International's: level 3 mostly 800 to 1,000 (7 of
-396 Russian passed 1,400 or more, 8 of 412 Brazilian), so the 1600+ band is still short.
+396 Russian passed 1,400 or more in runs 1 and 2, 8 of 412 Brazilian), and the kings
+check fails most of the hard ones (run 4: 247 of 277, 292 of 320). Left short of before
+097: Russian's 1400 band (41 of 50) and Brazilian's (43 of 53).
