@@ -444,14 +444,15 @@ struct Gpu {
     outside_on: bool,
     outside:    Pipeline,
     // The oak's mound drawn again after the oak, depth-tested at the oak's depths (draw_mound).
-    outside_mound:     Pipeline,
-    outside_vb:        Buffer,
-    outside_ib:        Buffer,
-    outside_count:     i64,
-    outside_far_count: i64,         // the sky, the lawn and the band alone (view_out::build)
-    outside_forest:    i64,         // the grove's bake the view out's forest was made from (GroveGpu.bakes), 0 none
-    outside_band:      Texture,
-    outside_oak:       Texture,
+    outside_mound:      Pipeline,
+    outside_vb:         Buffer,
+    outside_ib:         Buffer,
+    outside_count:      i64,
+    outside_far_count:  i64,        // the sky, the lawn and the band alone (view_out::build)
+    outside_forest:     i64,         // the grove's bake the view out's forest was made from (GroveGpu.bakes), 0 none
+    outside_park_scale: f32,         // view_out::park_dist_scale the outside mesh was built for
+    outside_band:       Texture,
+    outside_oak:        Texture,
     // The shell's baked light (model3d::room_light), RGBA16F: made again when what it is
     // baked from changes (light_key), its time (measuring) and how many sun patches lit it.
     light_volume: Texture,
@@ -844,10 +845,10 @@ var oak_splat_yaw:    f32 = 90.0; // degrees about the trunk: the splat's front 
 // The hero maple grown from a local QSM scan (trees::grow_qsm_maple, tools/qsm_maple.py),
 // when requested (--maple qsm[,HEIGHT_M[,YAW_DEG[,DX_M[,DZ_M]]]]); falls back to grow_whole if absent.
 var maple_qsm_on = false;
-var maple_qsm_height: f32 = 12.0; // metres (0 uses the scan's measured height)
-var maple_qsm_yaw:    f32 = 0.0;  // degrees about Y
-var maple_qsm_dx:     f32 = 0.0;  // metres along window wall (tree frame +X)
-var maple_qsm_dz:     f32 = 0.0;  // metres away from house (tree frame +Z)
+var maple_qsm_height: f32 = 21.28; // metres (0 uses the scan's measured height)
+var maple_qsm_yaw:    f32 = 257.1; // degrees about Y
+var maple_qsm_dx:     f32 = -2.46; // metres along window wall (tree frame +X)
+var maple_qsm_dz:     f32 = -2.58; // metres away from house (tree frame +Z)
 
 fn grove_wanted(g: Gpu&) -> bool { grove_on && outside_shown(g) && g.tree.leaf_shape.id != 0 }
 fn grove_drawn(g: Gpu&) -> bool { grove_on && outside_shown(g) && g.grove.alb.id != 0 }
@@ -881,13 +882,15 @@ fn park_sun_trees(g: Gpu&, out: float4[>..]&) {
     let gr = g.grove;
     var far: float4[>..] = [];
     view_out::forest_trees(far);
+    let ps = view_out::park_dist_scale;
     for t in far {
-        guard t.y < SUN_FAR_M else { continue; }
+        let d = t.y * ps;
+        guard d < SUN_FAR_M else { continue; }
         let sp = t.w as i64;
-        put_sun_tree(g, out, t.x, t.y, t.z, sp, 1.0, sp);
+        put_sun_tree(g, out, t.x, d, t.z, sp, 1.0, sp);
     }
     for t in view_out::GROVE_TREES {
-        put_sun_tree(g, out, t.az, t.dist, t.height, t.species as i64, 1.0, t.species as i64);
+        put_sun_tree(g, out, t.az, t.dist * ps, t.height, t.species as i64, 1.0, t.species as i64);
     }
     let oak = view_out::SOLITARY_OAK;
     if g.park_sun.oak.w > 0.0 {
@@ -895,7 +898,7 @@ fn park_sun_trees(g: Gpu&, out: float4[>..]&) {
         out.push(g.park_sun.oak);
         out.push(float4 { (SUN_OAK_TILE % 4) as f32, (SUN_OAK_TILE / 4) as f32, SUN_DENSITY, 0.0 });
     } else {
-        put_sun_tree(g, out, oak.az, oak.dist, oak.height, oak.species as i64, 1.0, oak.species as i64);
+        put_sun_tree(g, out, oak.az, oak.dist * ps, oak.height, oak.species as i64, 1.0, oak.species as i64);
     }
 }
 
@@ -2418,9 +2421,11 @@ fn room_surfaces<O>(o: O&, g: Gpu&) {
     // Made again once the grove is baked, with its forest in place of the band.
     let forest_ready = grove_on && park_ground && g.grove.alb.id != 0;
     let forest_bake = if forest_ready { g.grove.bakes } else { 0 };
-    if g.outside_vb.id != 0 && forest_bake != g.outside_forest {
+    let park_scaled = !g.bake_held && abs(view_out::park_dist_scale - g.outside_park_scale) > 1e-4;
+    if g.outside_vb.id != 0 && (forest_bake != g.outside_forest || park_scaled) {
         o.gpu_release_mesh(g.outside_vb, g.outside_ib);
         g.outside_vb = Buffer { 0 };
+        if park_scaled { g.park_sun.species_for = float3_0; }
     }
     if g.outside_vb.id == 0 {
         var verts:   mesh::Vertex[>..] = [];
@@ -2433,6 +2438,7 @@ fn room_surfaces<O>(o: O&, g: Gpu&) {
         }
         g.outside_far_count = view_out::build(verts, indices, view_out::centre_of(room_shell::LIBRARY), park_ground, forest);
         g.outside_forest = forest_bake;
+        g.outside_park_scale = view_out::park_dist_scale;
         g.outside_vb, g.outside_ib = o.gpu_mesh(bytes_of(verts), bytes_of(indices));
         // With pre-lit park cards baked, draw_outside draws sky + lawn + mound only and
         // draw_park_cards draws view_out::cards_first..cards_count in one 1-fetch pass.

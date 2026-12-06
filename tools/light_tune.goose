@@ -1696,6 +1696,7 @@ fn tune<O>(r3d: O&) {
         if parts.len > 3 { let v, ok = parse_flt(parts[3]); if ok { render3d::maple_qsm_dx = v as f32; } }
         if parts.len > 4 { let v, ok = parse_flt(parts[4]); if ok { render3d::maple_qsm_dz = v as f32; } }
     }
+    view_out::park_dist_scale = number(argv, "--park-depth", view_out::park_dist_scale);
     render3d::park_leaves_on = season == looks::AUTUMN && park != PARK_NO_LEAVES;
     if park > 0 {
         let part = if season != looks::AUTUMN && park == 1 { PARK_NO_LEAVES } else { park };
@@ -2497,6 +2498,7 @@ fn tune<O>(r3d: O&) {
                     slider(c, "QSM along (m)", render3d::maple_qsm_dx, -4.0, 4.0);
                     slider(c, "QSM out (m)", render3d::maple_qsm_dz, -3.0, 5.0);
                 }
+                slider(c, "Park depth (x)", view_out::park_dist_scale, 1.0, 2.2);
                 var seed = room.tree.y as i64;
                 count(c, "Seed", seed, 0, 99);
                 room.tree.y = seed;
@@ -2976,6 +2978,7 @@ fn tune<O>(r3d: O&) {
                     format(line, " --maple qsm,", render3d::maple_qsm_height, ",", render3d::maple_qsm_yaw, ",",
                            render3d::maple_qsm_dx, ",", render3d::maple_qsm_dz);
                 }
+                if abs(view_out::park_dist_scale - 1.0) > 1e-3 { format(line, " --park-depth ", view_out::park_dist_scale); }
             }
             format(line, " --wallpaper-tile ", paper_m);
             let tm = room_shell::LIBRARY.table;

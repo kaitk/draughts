@@ -140,9 +140,11 @@ let MOUND_SPOKES = 40;
 // The patch's indices in build's mesh: the first and how many.
 var mound_first: i64 = 0;
 var mound_count: i64 = 0;
+// Distance multiplier for the solitary oak and background park/grove trees (1.0 as laid out).
+var park_dist_scale: f32 = 1.0;
 
 fn mound_m(at: float2) -> f32 {
-    let foot = toward(SOLITARY_OAK.az) * SOLITARY_OAK.dist;
+    let foot = toward(SOLITARY_OAK.az) * (SOLITARY_OAK.dist * park_dist_scale);
     let q = at - foot;
     let d = length(q);
     let roots = 1.0 + 0.4 * cos(MOUND_ROOTS * atan2(q.y, q.x) + 0.7) * model3d::ease(0.5, 1.6, d);
@@ -385,7 +387,7 @@ fn bush_card(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, f: F
 // its outer ring a few centimetres under the lawn so it meets it unseen.
 fn oak_mound(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2) {
     let metre = surfaces::METRE;
-    let foot = toward(SOLITARY_OAK.az) * SOLITARY_OAK.dist;
+    let foot = toward(SOLITARY_OAK.az) * (SOLITARY_OAK.dist * park_dist_scale);
     mound_first = indices.len;
     let first = verts.len;
     for j in MOUND_RINGS + 1 {
@@ -467,9 +469,9 @@ let FOREST_FAR: f32 = 900.0;
 fn forest_cards(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, f: Forest&) {
     var trees: float4[>..] = [];
     forest_trees(trees);
-    for t in trees { forest_card(verts, indices, centre, f, t.x, t.y, t.z, t.w as i64, (fract(t.w) - 0.5) * 0.14); }
+    for t in trees { forest_card(verts, indices, centre, f, t.x, t.y * park_dist_scale, t.z, t.w as i64, (fract(t.w) - 0.5) * 0.14); }
     for t in GROVE_TREES {
-        forest_card(verts, indices, centre, f, t.az, t.dist, t.height, t.species as i64, t.tint);
+        forest_card(verts, indices, centre, f, t.az, t.dist * park_dist_scale, t.height, t.species as i64, t.tint);
     }
 }
 
@@ -593,7 +595,7 @@ let GROVE_TREES: GroveTree[GROVE_COUNT] = [
 
 // A grove tree's trunk foot in the room's frame (u, y, v).
 fn grove_foot(centre: float2, t: GroveTree) -> float3 {
-    let at = toward(t.az) * t.dist;
+    let at = toward(t.az) * (t.dist * park_dist_scale);
     let foot = centre + at * surfaces::METRE;
     return float3 { foot.x, LAWN_Y + ground_m(at) * surfaces::METRE, foot.y };
 }
