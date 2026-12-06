@@ -1,6 +1,6 @@
 # 08: Practice by the levels
 
-Status: to do (for a subagent, next session)
+Status: step 1 done (2026-12-06), the prototype; waiting for the user's pick before step 2
 
 ## What is wrong
 
@@ -40,3 +40,48 @@ being "at your level". It is not a panel off to the side, in landscape or in por
 The brief: lean, game-like code (`AGENTS.md`); no new strings unless the row needs a
 label of its own (then English and Estonian, and say so); report every change a player
 would notice.
+
+## Step 1: the prototype (2026-12-06)
+
+`prototypes/puzzles-practice.html?view=theme&theme=captures` now lays a theme's page out
+as `picker::page` does (it had shown the levels as "Level N" panels): back, the head
+(mark, name, puzzles solved, rating), and each level a glass row of its label (the
+level's bars over its name) beside its tiles, the label over the tiles where four don't
+fit, and its mark alone where the page is still too tall in portrait. The tiles show
+stars only, 96 dp (a tap on a phone), with the International set's counts per level.
+`&lang=et` puts the page in Estonian. Practice is a fourth row under *Kõige raskem*, its
+label the three bars in the glow over *Harjuta*, in two takes:
+
+- `&practice=one`: one tile the size of a puzzle's, primary, the arrow over *Mängi*, and
+  the line ("Veel ülesandeid sinu tasemel") beside it where 110 dp or more are left. It
+  reads as one more level with one puzzle in it.
+- `&practice=wide`: a single primary tile as wide as the widest level's tiles, the arrow
+  and the line in it as its words. A larger target that says what it does; on Shots it
+  runs five tiles wide.
+
+The tile starts where the levels' first tile does in both, so it lines up with them. No
+new strings: both use the existing `puzzles.practice`, `practice_line`, and
+`practice_play` (wide doesn't use `practice_play`).
+
+One change to the page's fitting was needed: with a fourth row, Captures no longer fit a
+phone in landscape with the name a line over the levels (Pixel 7a, 1066 × 480 with its
+insets: 448 dp wanted, 411 there). The name now stands in the column under back as well,
+between the mark and the count, so the four rows fit (408 dp); on the iPhone 13 mini
+(1083 × 500 dp) too. Themes with more puzzles (Shots, 26) still scroll, as now, the
+Practice row last under the fade.
+
+Checked with `agent-browser` at the tablet (1280 × 800, both ways), the Pixel 7a
+(`pixel`, both ways), and the iPhone 13 mini in the app's dp (`mini`, 1083 × 500, both
+ways: the density floor lays its 375 points out 500 dp across, `agents/testing.md`), in
+Estonian (Captures) and English (Shots). Fixed on the way: the portrait head's count and
+rating squeezed (now fixed width, the name shrinking as `gui::face_that_fits` does), and
+the portrait head as wide as the levels, as the app draws it.
+
+Shots, Captures in Estonian, both takes at the six sizes, in `notes/`
+(`practice-{one,wide}-{tablet,tablet-portrait,pixel,pixel-portrait,mini,mini-portrait}.png`,
+256 colors, 70 to 240 KB). They are not in git (no task screenshots are; `AGENTS.md`'s
+image rule), so they exist only in this checkout.
+
+The pick suggested: `one`, as the request reads: Practice as one more row of the same
+list, its tile the shape of the levels' tiles, the line beside it like a level's
+description. `wide` is the fallback if the single tile reads too small beside the levels.
