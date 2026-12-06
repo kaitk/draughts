@@ -11,9 +11,9 @@
      and nothing is locked. Today heads the library, open from the start; a row per theme
      under it, the course's stars and a bar. A theme's page (?view=theme) holds its course
      levels as rows of tiles and, a row under them, Practice: that theme's library puzzles
-     at the player's rating, one after another (?practice=one|wide|centre, task 113's 08). The
-     rating shows beside the title; &lang=et the theme's page in Estonian. ?today=N solved (2) of 4; all solved, the moon and "New puzzles
-     tomorrow", with no set after the day's. */
+     at the player's rating, one after another (task 113's 08). The rating shows beside
+     the title; &lang=et the theme's page in Estonian. ?today=N solved (2) of 4; all
+     solved, the moon and "New puzzles tomorrow", with no set after the day's. */
   .lib { display: flex; flex-direction: column; gap: 20px; }
   .top h1 { text-shadow: 0 0 6px rgb(0 0 0 / 0.5), 0 2px 4px rgb(0 0 0 / 0.5); }
   .top h1 .ic { width: 40px; height: 40px; vertical-align: -7px; margin-right: 10px; }
@@ -72,7 +72,7 @@
      beside it, and Practice a row under the levels (task 113's 08). Script sets the sizes
      (layout()): where the page is taller than the screen, in landscape the mark, count,
      and rating stand under back and the name a line over the levels; in portrait each
-     label is its mark alone. ?practice=one|wide|centre the takes on Practice's row. */
+     label is its mark alone. */
   .page { display: flex; gap: 24px; }
   .page.phone { padding: 16px; }
   .page.port { flex-direction: column; gap: 0; }
@@ -112,15 +112,11 @@
   .tiles .st .icon { width: 20px; height: 20px; }
   .tiles .st .icon.off { color: var(--fg); opacity: 0.28; }
   /* Practice's row: its label (the bars in the glow and its name) as a level's, then one
-     tile with its line beside it (one), or a single tile as wide as the levels' tiles
-     (wide). */
+     tile with its line beside it. */
   .practice .tiles { flex-wrap: nowrap; align-items: center; justify-content: start; }
   .practice .go { flex: none; flex-direction: column; gap: 2px; font-size: 17px; }
   .practice .go .icon { width: 34px; height: 34px; }
   .practice .line { min-width: 0; font-size: 17px; line-height: 1.25; color: var(--fg-dim); white-space: normal; margin-left: 14px; }
-  .practice .line.mid { flex: 1; margin: 0 14px 0 0; text-align: center; }
-  .practice .go.wide { flex-direction: row; justify-content: start; gap: 14px; padding: 0 20px; font-size: 22px; white-space: normal; text-align: left; line-height: 1.2; }
-  .practice .go.wide .icon { width: 34px; height: 34px; }
 </style>
 </head>
 <body>
@@ -172,9 +168,7 @@
   }
 
   // A theme's page (picker::page): its levels, a row each, and Practice a row under them,
-  // laid out by script as the app does (sizes in dp). ?practice=one (Practice's label and
-  // one tile, its line beside) or wide (a single tile as wide as the levels' tiles);
-  // &lang=et in Estonian.
+  // laid out by script as the app does (sizes in dp); &lang=et in Estonian.
   function theme() {
     layout();
     addEventListener('resize', layout);
@@ -189,7 +183,7 @@
 
   function layout() {
     const t = THEMES.find((x) => x[0] === P.get('theme')) || THEMES[0], [, m, , n, counts] = t;
-    const name = S.names[t[0]], take = ['wide', 'centre'].includes(P.get('practice')) ? P.get('practice') : 'one';
+    const name = S.names[t[0]];
     const b = document.body, W = b.offsetWidth, H = b.offsetHeight;
     const land = W >= H, phone = Math.min(W, H) < 600, short = land && H < 600;
     app.className = `screen page ${land ? 'land' : 'port'}${phone ? ' phone' : ''}${short ? ' short' : ''}`;
@@ -251,20 +245,13 @@
     // Practice's row: its tiles' room as wide as the widest level's tiles, from where
     // their first tile starts.
     const lab = bars(3, true) + (mode === 'icons' ? '' : `<small>${S.practice}</small>`);
-    // centre: the line in the middle, the tile at the right edge of the levels' tiles, so
-    // it stands under the widest level's last tile; the line left out where under 110 dp
-    // would be left for it.
-    const go = take === 'centre'
-      ? ((widest - side - 14 >= 110 ? `<span class="line mid">${S.line}</span>` : '') +
-        `<a class="tile primary go" href="puzzle.html" style="width:${side}px;height:${side}px;margin-left:auto">${icon('next')}<span>${S.play}</span></a>`)
-      : take === 'wide'
-      ? `<a class="tile primary go wide" href="puzzle.html" style="width:${widest}px;height:${side}px">${icon('next')}<span>${S.line}</span></a>`
-      : `<a class="tile primary go" href="puzzle.html" style="width:${side}px;height:${side}px">${icon('next')}<span>${S.play}</span></a>` +
-        (widest - side - 14 >= 110 ? `<span class="line">${S.line}</span>` : '');
+    // One tile, its line beside it where 110 dp or more are left.
+    const go = `<a class="tile primary go" href="puzzle.html" style="width:${side}px;height:${side}px">${icon('next')}<span>${S.play}</span></a>` +
+      (widest - side - 14 >= 110 ? `<span class="line">${S.line}</span>` : '');
     const practice = row(' practice', lab, go, widest, false);
 
     const mark = (d) => `<span class="mark" style="width:${d}px;height:${d}px">${icon(m)}</span>`;
-    const href = '?' + new URLSearchParams([...P].filter(([q]) => !['view', 'theme', 'practice'].includes(q)));
+    const href = '?' + new URLSearchParams([...P].filter(([q]) => !['view', 'theme'].includes(q)));
     const back = `<a class="tile glass" href="${href}">${icon('back')}${S.back}</a>`;
     const rh = short ? 52 : 56;
     const rating = (worded) => `<span class="rating glass" style="min-height:${rh}px">${icon('bars')}1,240${worded ? `<small>${S.rating}</small>` : ''}</span>`;

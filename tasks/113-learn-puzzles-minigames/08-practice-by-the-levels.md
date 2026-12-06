@@ -1,6 +1,6 @@
 # 08: Practice by the levels
 
-Status: step 1 done (2026-12-06), the prototype; waiting for the user's pick before step 2
+Status: built (2026-12-06), `one` picked; the check on the tablet and a phone is the user's
 
 ## What is wrong
 
@@ -96,3 +96,49 @@ description. `wide` is the fallback if the single tile reads too small beside th
 `centre` doesn't change that: its tile ends the row where a level's last tile ends
 rather than starting where the levels start, and where the line is left out the middle
 of the row stands empty.
+
+## Steps 2 to 4: built (2026-12-06)
+
+The user picked `one`. `picker::page` draws Practice as one more row after the levels
+(`picker::practice`, the labels shared with the levels in `row_label`); the side column
+and the foot row, and their `PRACTICE_W`, `practice_h`, `practice_pads`, and
+`practice_face`, are gone. `levels_h` and `tightest` count the row where `has_practice`,
+so the existing fitting sees it: in landscape where the head doesn't fit over the levels,
+the mark, the name (now between the mark and the count, in the heading face or smaller,
+shaded), the count, and the rating stand under back, and nothing stands over the levels;
+in portrait the labels go to the mark alone as before. The tile is `gui::labelled`,
+stacked, primary, the arrow over `puzzles.practice_play` in the body face; the line is
+`puzzles.practice_line` in the small face beside it, left out under 110 dp. No new
+strings. The prototype is folded to the built take (`wide` and `centre` removed).
+
+Different from the prototype: the app's level marks are its own bars glyph
+(`gui::LEVEL + l`), and Practice's is `gui::LEVEL + 2` in `gui::ON` (the glow); the
+tile's word is in the body face (20 dp) rather than the prototype's 17.
+
+Where the fitting now moves the head under back (measured in the headless shots): Captures
+on the 1066 × 480 phone and the iPhone 13 mini in landscape, as in the prototype, and also
+Shots on the tablet in landscape (its three levels of 10, 10, and 6 plus Practice's row
+are taller than 800 dp with the head over them), which before had its head over the
+levels and Practice at the right. Shots on a phone still scrolls, its back stacked.
+
+Shots, headless with the gfx build (`--frames 300`, the flat and 3D boards alike, since
+the page draws no board: before and after are byte-identical between the two), before and
+after, Estonian and English, at 1280 × 800, 800 × 1280, 1066 × 480 and 480 × 1066
+(`--dp 480`, insets 53,0,0,38 and 0,53,0,38), and the iPhone 13 mini (2436 × 1125 and
+1125 × 2436 at `--dp 500`, its insets): Captures, and Russian's King shots (no Practice),
+which is byte-identical before and after at every size; and Shots after, in English, at
+the tablet, the phone, and the mini in portrait. They are in `notes/app/`
+(`{before,after}-{captures,ru-kingshots}-{et,en}-{flat,3d}-{size}.png`,
+`after-shots-en-flat-*.png`), untracked, 256 colors.
+
+Tests: `test/run_tests.py` all pass. Blessed: `shell/picker` (Shots' and Safe move's
+tiles in fewer rows on the tablet and the phone in landscape, the levels being wider with
+no column beside them), `shell/puzzles` and `shell/today` (Practice's `NEXT` icons 1
+instead of 2: the disc over the words is gone, the tile's arrow stays). `shell/sizes`
+passes unchanged: every tile 88 dp or more, in the safe area, none overlapping.
+
+Not done here: no install on a device. On the tablet and a phone, look at Captures' and
+Shots' pages both ways: the Practice row under *Kõige raskem*, its tile lined up with the
+levels' first tiles, the line beside it, and in landscape on the phone the name under
+back; Play still opens a Practice puzzle, its board growing out of the tile, and back
+returns to the page.

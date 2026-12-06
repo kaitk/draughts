@@ -314,7 +314,8 @@ library's puzzles had by id, by word of 64, today's and Practice's), `daily.inte
 
 A theme's page offers Practice where the set's library has puzzles of the theme
 (`picker::has_practice`; Russian's and Brazilian's libraries hold only Captures, Crowning,
-and Shots): that theme's library puzzles at the player's rating, one after another, on the
+and Shots), as a row under its levels laid out as theirs are
+([rendering](rendering.md#controls)): that theme's library puzzles at the player's rating, one after another, on the
 puzzle screen as today's are, with no dots and no slot's word. Play
 (`shell::play_practice`) picks one with `puzzles::pick` as a day of one puzzle, in that
 theme alone: of those not had, the nearest the rating, walking out from it where the

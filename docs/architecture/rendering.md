@@ -448,14 +448,16 @@ Learn's theme isn't listed: it is Rules in action, opened from [Learn](#learn). 
 holds a tile per puzzle, and the row itself is a tile round them that opens the first
 unsolved, or the first once all are (`picker::today_row`). Rows are one column in portrait
 and two in landscape where they fit, scrolling where they don't. A theme's page has its
-head (the mark, the name, the count, and the rating; where the head is a column at the
-left, a short landscape phone's, the name over the levels and the count on glass), its levels as rows of tiles with 0
-to 3 stars, scrolling under its head where they run past the foot (International's three
-levels of Shots on a small phone in landscape), and its Practice
-([puzzles](puzzles.md#practice)) where the library has puzzles of the theme: a glass column
-at the right in landscape (300 dp, 260 in a short one), its disc, "Practice", a line, and
-a primary Play; in portrait a row at the foot as wide as the levels, the words at its left
-and Play at its right. A Practice puzzle's board grows out of Play.
+head (the mark, the name, the count, and the rating; where the page is too tall for it in
+landscape, a column under back, the name between the mark and the count on glass), its
+levels as rows of tiles with 0 to 3 stars, each its label (the level's bars and name)
+beside its tiles or over them, scrolling under its head where they run past the foot
+(International's three levels of Shots on a small phone in landscape), and its Practice
+([puzzles](puzzles.md#practice)) where the library has puzzles of the theme: one more row
+under the levels, its label the bars all lit in the glow over "Practice", one primary tile
+a puzzle's size with the arrow over Play where the levels' first tiles start, and its line
+beside the tile where 110 dp or more are left. A Practice puzzle's board grows out of
+Play.
 
 **A puzzle** (`prototypes/puzzle.html`): the game's layout; on the right whose puzzle it
 is, the goal's icon and words, the three stars at stake, and next (dim until solved). A
