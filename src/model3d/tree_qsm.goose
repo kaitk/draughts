@@ -67,9 +67,11 @@ struct QsmWork { place: float3, first_kid: i32, next_kid: i32, limb_of: i32, seg
 // scaled uniformly to `height_m` metres — or `q.height_m` if <= 0 — and rotated by `yaw`
 // radians about Y). Branches follow the original QSM branch IDs into continuous chains for
 // tapered tubes (orders 0-2) and ribbons (orders 3+). Opposite-paired Norway maple foliage
-// (add_plates) is placed on the measured distal branch tips and short terminal shoots.
+// (add_plates) is placed on the measured distal branch tips and short terminal shoots,
+// adapted by `season` (looks::AUTUMN patchy shedding, SUMMER full lush canopy, SPRING
+// lighter fresh green, WINTER bare wood).
 fn grow_qsm_maple(t: Tree&, q: QsmTree&, w: Whole&, v: View&, sight: Sight&, cull: bool,
-                  height_m: f32 = 0.0, yaw: f32 = 0.0, seed: u64 = 37) {
+                  height_m: f32 = 0.0, yaw: f32 = 0.0, season: i64 = looks::AUTUMN, seed: u64 = 37) {
     t.segments.clear();
     t.leaves.clear();
     t.limbs.clear();
@@ -170,10 +172,27 @@ fn grow_qsm_maple(t: Tree&, q: QsmTree&, w: Whole&, v: View&, sight: Sight&, cul
     qw.height = scale;
     qw.middle = float3 { 0.0, scale * 0.52, 0.0 };
     qw.crown = float4 { scale * 0.44, scale * 0.48, scale * 0.44, w.crown.w };
-    // Ensure plates, October tilts, and bent blades are active for QSM foliage.
+    // Ensure plates and bent blades are active for QSM foliage.
     if qw.growth.plates.x <= 0.0 { qw.growth = GROWTH_MAPLE_PLATES; }
-    // Keep plate spur count modest per shoot since we add opposite side shoots per distal tip.
-    qw.growth.plates.y = 2.0;
+    let is_winter = season == looks::WINTER;
+    let is_summer = season == looks::SUMMER;
+    let is_spring = season == looks::SPRING;
+    if is_summer {
+        qw.leafy = 1.0;
+        qw.leaf = w.leaf * 1.15;
+        qw.growth.plates.y = 4.0;
+        qw.growth.tilt.y = 0.0;
+    } else if is_spring {
+        qw.leafy = 0.90;
+        qw.growth.plates.y = 2.0;
+        qw.growth.tilt.y = 0.0;
+    } else if !is_winter {
+        // Mid-to-late October autumn: partial per-spur drop and drooping October leaf tilts.
+        qw.leafy = clamp(w.leafy * 0.85, 0.0, 1.0);
+        qw.growth.plates.y = 2.0;
+        qw.growth.tilt.y = 2.0;
+    }
+    let crown_r_m = max(scale * 0.42, 1.0);
 
     // Place opposite-paired Norway maple foliage on distal terminal nodes.
     let up = float3 { 0.0, 1.0, 0.0 };
@@ -193,10 +212,6 @@ fn grow_qsm_maple(t: Tree&, q: QsmTree&, w: Whole&, v: View&, sight: Sight&, cul
         guard dl > 1e-4 else { continue; }
         let axis = raw_dir / dl;
 
-        // Correlated autumn palette per branch: golden yellow/amber with pale yellow & ochre shifts.
-        var bd = Dice { mixed(q.nodes[i].branch as u64 * 0x9E3779B97F4A7C15 ^ seed) };
-        let branch_tint = clamp(qw.autumn * 0.85 + roll_between(bd, -0.35, 0.35), 0.2, 1.85);
-
         // Extend one short terminal current-year shoot along the measured distal axis.
         let shoot_len = roll_between(d, 0.14, 0.28) * metre;
         let shoot_dir = normalize(axis * 0.85 + up * 0.15 + roll_ball(d) * 0.12);
@@ -207,6 +222,28 @@ fn grow_qsm_maple(t: Tree&, q: QsmTree&, w: Whole&, v: View&, sight: Sight&, cul
             t.segments.push(Segment { tip, tip_end, r_twig, r_twig * 0.5, LEVELS - 1 });
             t.limbs.push(Limb { s_main as i32, 1, LEVELS - 1, wk[i].limb_of, wk[i].seg_of });
         }
+        guard !is_winter && qw.leafy > 0.0 else { continue; }
+
+        // Per-branch correlated seasonal palette and autumn shedding.
+        var bd = Dice { mixed(q.nodes[i].branch as u64 * 0x9E3779B97F4A7C15 ^ seed) };
+        let branch_tint = if is_summer {
+            -0.35 + roll_between(bd, -0.10, 0.10)
+        } else if is_spring {
+            0.05 + roll_between(bd, -0.08, 0.12)
+        } else {
+            clamp(qw.autumn * 0.85 + roll_between(bd, -0.35, 0.35), 0.25, 1.85)
+        };
+        if !is_summer && !is_spring {
+            // Patchy autumn shedding by branch: higher on wind-exposed upper crown, deep
+            // shaded interior, and branches already turned deepest amber/orange.
+            let outer = hypot(tip.x - w.foot.x, tip.z - w.foot.z) / crown_r_m;
+            let top_shed = 0.22 * model3d::ease(0.72, 1.0, rel_h);
+            let inner_shed = 0.15 * (1.0 - model3d::ease(0.15, 0.40, outer));
+            let turn_shed = 0.12 * model3d::ease(1.1, 1.7, branch_tint);
+            let shed_prob = clamp(0.24 + top_shed + inner_shed + turn_shed, 0.12, 0.72);
+            guard roll(bd) >= shed_prob else { continue; }
+        }
+
         var pts:  float3[13] = [float3_0; 13];
         var dirs: float3[13] = [up; 13];
         pts[0] = tip;
@@ -216,27 +253,33 @@ fn grow_qsm_maple(t: Tree&, q: QsmTree&, w: Whole&, v: View&, sight: Sight&, cul
         let use_seg = if s_main < t.segments.len { s_main } else { seg_idx };
         add_plates(t, qw, v, sight, cull, d, pts, dirs, 1, branch_tint, true, use_seg);
 
-        // Add one opposite pair of short lateral current-year shoots on outer/higher-order tips
-        // to build volumetric 3D sprays while keeping the scanned gaps open.
-        guard q.nodes[i].order >= 2 && roll(d) < 0.72 else { continue; }
+        // Add opposite pairs of short lateral current-year shoots on outer/higher-order tips
+        // to build volumetric 3D sprays (two tiers in summer for a full canopy, one in autumn).
+        let lat_ord = if is_summer { 1 } else { 2 };
+        let lat_prob: f32 = if is_summer { 0.94 } else if is_spring { 0.78 } else { 0.62 };
+        guard q.nodes[i].order >= lat_ord && roll(d) < lat_prob else { continue; }
+        let lat_tiers = if is_summer { 2 } else { 1 };
         let roll_ang = roll(d) * TAU;
-        for side_i in 2 {
-            let side_dir = turned(axis, radians(roll_between(d, 38.0, 58.0)), roll_ang + side_i * PI);
-            let lat_dir = normalize(side_dir * 0.85 + up * 0.15);
-            let lat_len = roll_between(d, 0.10, 0.22) * metre;
-            let lat_foot = base + raw_dir * roll_between(d, 0.45, 0.85);
-            let lat_end = lat_foot + lat_dir * lat_len;
-            let s_lat = t.segments.len;
-            if s_lat < MAX_WHOLE_SEGMENTS && t.limbs.len < MAX_LIMBS {
-                t.segments.push(Segment { lat_foot, lat_end, r_twig * 0.85, r_twig * 0.4, LEVELS - 1 });
-                t.limbs.push(Limb { s_lat as i32, 1, LEVELS - 1, wk[i].limb_of, wk[i].seg_of });
+        for tier in lat_tiers {
+            let tier_roll = roll_ang + tier * (PI * 0.5);
+            for side_i in 2 {
+                let side_dir = turned(axis, radians(roll_between(d, 38.0, 58.0)), tier_roll + side_i * PI);
+                let lat_dir = normalize(side_dir * 0.85 + up * 0.15);
+                let lat_len = roll_between(d, 0.10, 0.22) * metre;
+                let lat_foot = base + raw_dir * roll_between(d, 0.30 + tier * 0.25, 0.60 + tier * 0.28);
+                let lat_end = lat_foot + lat_dir * lat_len;
+                let s_lat = t.segments.len;
+                if s_lat < MAX_WHOLE_SEGMENTS && t.limbs.len < MAX_LIMBS {
+                    t.segments.push(Segment { lat_foot, lat_end, r_twig * 0.85, r_twig * 0.4, LEVELS - 1 });
+                    t.limbs.push(Limb { s_lat as i32, 1, LEVELS - 1, wk[i].limb_of, wk[i].seg_of });
+                }
+                pts[0] = lat_foot;
+                pts[1] = lat_end;
+                dirs[0] = lat_dir;
+                dirs[1] = lat_dir;
+                let lat_seg = if s_lat < t.segments.len { s_lat } else { seg_idx };
+                add_plates(t, qw, v, sight, cull, d, pts, dirs, 1, branch_tint, true, lat_seg);
             }
-            pts[0] = lat_foot;
-            pts[1] = lat_end;
-            dirs[0] = lat_dir;
-            dirs[1] = lat_dir;
-            let lat_seg = if s_lat < t.segments.len { s_lat } else { seg_idx };
-            add_plates(t, qw, v, sight, cull, d, pts, dirs, 1, branch_tint, true, lat_seg);
         }
     }
 }

@@ -309,24 +309,112 @@ def write_qsm_txt(path, nodes, height_m):
             f.write(f"{p[0]:.6f} {p[1]:.6f} {p[2]:.6f} {r:.6f} {par} {o} {b}\n")
 
 
+def prune_curling_twigs(P, R, par, ord_, bid):
+    """Remove QSM cylinder-fit curling/U-turn twig artifacts on order >= 2 branches while
+    preserving the trunk, primary scaffold limbs, and healthy branching structure.
+    Returns compacted (P, R, par, ord_, bid, removed_count).
+    """
+    n = len(P)
+    kids = [[] for _ in range(n)]
+    for i in range(1, n):
+        kids[int(par[i])].append(i)
+
+    # Bottom-up tip count so we never prune a major scaffold subtree.
+    bfs = [0]
+    qi = 0
+    while qi < len(bfs):
+        u = bfs[qi]
+        qi += 1
+        bfs.extend(kids[u])
+    tips = np.zeros(n, dtype=np.int32)
+    for u in reversed(bfs):
+        tips[u] = 1 if not kids[u] else sum(tips[c] for c in kids[u])
+
+    # Collect contiguous branch chains by branch_id in BFS order.
+    chains = {}
+    for u in bfs[1:]:
+        b = int(bid[u])
+        chains.setdefault(b, []).append(u)
+
+    drop = np.zeros(n, dtype=bool)
+
+    def mark_subtree(root_idx):
+        stack = [root_idx]
+        while stack:
+            cur = stack.pop()
+            if drop[cur]:
+                continue
+            drop[cur] = True
+            stack.extend(kids[cur])
+
+    for b, idxs in chains.items():
+        o = int(ord_[idxs[0]])
+        if o < 1 or len(idxs) < 2 or drop[idxs[0]]:
+            continue
+        pts = [P[int(par[idxs[0]])]] + [P[i] for i in idxs]
+        vecs = [pts[k + 1] - pts[k] for k in range(len(pts) - 1)]
+        lens = [float(np.linalg.norm(v)) for v in vecs]
+        dirs = [v / max(l, 1e-9) for v, l in zip(vecs, lens)]
+
+        # 1. Prune short whole branches (order >= 2) that double back into a tight loop.
+        arc = sum(lens)
+        chord = float(np.linalg.norm(pts[-1] - pts[0]))
+        if o >= 2 and len(idxs) >= 3 and arc / max(chord, 1e-6) > 1.75 and tips[idxs[0]] <= 12:
+            mark_subtree(idxs[0])
+            continue
+
+        # 2. Truncate a branch at the point where its distal portion curls/reverses sharply
+        #    back on itself (QSM region-growing jumping onto a parallel/crossing twig).
+        avg = dirs[0].copy()
+        max_sub_tips = 8 if o == 1 else (14 if o == 2 else 30)
+        for k in range(1, len(dirs)):
+            if drop[idxs[k]]:
+                break
+            prev_dot = float(np.dot(dirs[k - 1], dirs[k]))
+            avg_u = avg / max(float(np.linalg.norm(avg)), 1e-9)
+            avg_dot = float(np.dot(avg_u, dirs[k]))
+            # Also check 2-step reversal (e.g. two 80-deg kinks forming a square hook).
+            two_dot = float(np.dot(dirs[k - 2], dirs[k])) if k >= 2 else 1.0
+            if (prev_dot < -0.25 or avg_dot < -0.35 or two_dot < -0.55) and tips[idxs[k]] <= max_sub_tips:
+                mark_subtree(idxs[k])
+                break
+            avg = 0.82 * avg_u + 0.18 * dirs[k]
+
+    keep_idx = np.where(~drop)[0]
+    remap = np.full(n, -1, dtype=np.int32)
+    remap[keep_idx] = np.arange(len(keep_idx), dtype=np.int32)
+
+    P2 = P[keep_idx]
+    R2 = R[keep_idx]
+    par2 = np.array([-1 if par[i] < 0 else int(remap[par[i]]) for i in keep_idx], dtype=np.int32)
+    ord2 = ord_[keep_idx]
+    bid2 = bid[keep_idx]
+    return P2, R2, par2, ord2, bid2, int(drop.sum())
+
+
 def age_skeleton(raw_nodes, raw_height_m, target_h=20.0, bole_m=2.0, spread=1.18,
                  trunk_d=0.80, sag_m=0.45, smooth_passes=2):
     """Grow the young 11.25 m Espoo maple skeleton into a mature open-grown park maple:
-    1. Rigidly straighten the sapling's basal lean so the lower trunk stands upright.
-    2. Lightly smooth QSM cylinder-fit jitter along interior branch chains (forks/tips pinned).
-    3. Scale vertically to (target_h - bole_m) and widen horizontally by `spread`.
-    4. Raise onto a clear mature lower bole of height `bole_m` (6 smooth segments).
-    5. Apply gentle gravity settle on wide outer limbs.
-    6. Recompute allometric secondary-thickening radii via the pipe model (trunk_d at base,
+    1. Prune QSM curling/U-turn twig artifacts on order >= 2 branches.
+    2. Rigidly straighten the sapling's basal lean so the lower trunk stands upright.
+    3. Lightly smooth QSM cylinder-fit jitter along interior branch chains (forks/tips pinned).
+    4. Scale vertically to (target_h - bole_m) and widen horizontally by `spread`.
+    5. Raise onto a clear mature lower bole of height `bole_m` (6 smooth segments).
+    6. Apply gentle gravity settle on wide outer limbs.
+    7. Recompute allometric secondary-thickening radii via the pipe model (trunk_d at base,
        tapering cleanly to 2.5 mm fine twigs).
     Returns (aged_nodes_normalized, final_height_m, starts_m, ends_m, radii_m, orders).
     """
-    n = len(raw_nodes)
     P = np.array([nd[0] for nd in raw_nodes], dtype=np.float64) * raw_height_m
     R = np.array([nd[1] for nd in raw_nodes], dtype=np.float64) * raw_height_m
     par = np.array([nd[2] for nd in raw_nodes], dtype=np.int32)
     ord_ = np.array([nd[3] for nd in raw_nodes], dtype=np.int32)
     bid = np.array([nd[4] for nd in raw_nodes], dtype=np.int32)
+
+    P, R, par, ord_, bid, pruned = prune_curling_twigs(P, R, par, ord_, bid)
+    if pruned > 0:
+        print(f"Pruned {pruned} curling/U-turn twig nodes ({100.0 * pruned / len(raw_nodes):.1f}%)")
+    n = len(P)
 
     kids = [[] for _ in range(n)]
     for i in range(1, n):

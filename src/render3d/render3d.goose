@@ -4317,7 +4317,7 @@ fn tree_key(g: Gpu&) -> float4[11] {
     let tree_v = if tree_grown_whole && g.room_on { float4 { r.tree.x, g.room.tree.y, r.tree.z, r.tree.w } } else { r.tree };
     let gk = if tree_grown_whole { trees::growth_key(tree_growth) } else { float2_0 };
     return [tree_v, r.crown, r.foliage, r.leaves, r.window, r.panes, r.opening, r.key,
-            float4 { r.tree_blur, if maple_qsm_on { 1.0 } else { 0.0 }, maple_qsm_height * 1000.0 + maple_qsm_yaw,
+            float4 { r.tree_blur, if maple_qsm_on { 1.0 + grove_season as f32 * 0.1 } else { 0.0 }, maple_qsm_height * 1000.0 + maple_qsm_yaw,
                      maple_qsm_dx * 100.0 + maple_qsm_dz },
             float4 { r.species, if tree_grown_whole { 1.0 } else { 0.0 }, gk.x, gk.y }, float4 { v.size.x, v.size.y, v.middle.x, v.middle.y }];
 }
@@ -4384,7 +4384,7 @@ fn grow_hero_maple(t: trees::Tree&, w: trees::Whole&, v: trees::View&, sight: tr
         if trees::load_qsm_tree(qsm) {
             var qw = w;
             qw.foot = qw.foot + float3 { maple_qsm_dx * surfaces::METRE, 0.0, maple_qsm_dz * surfaces::METRE };
-            trees::grow_qsm_maple(t, qsm, qw, v, sight, cull, maple_qsm_height, radians(maple_qsm_yaw));
+            trees::grow_qsm_maple(t, qsm, qw, v, sight, cull, maple_qsm_height, radians(maple_qsm_yaw), grove_season);
             return true;
         }
         print("no ", trees::QSM_MAPLE_PATH, " (tools/qsm_maple.py writes it): the habit's maple");
@@ -4514,7 +4514,7 @@ fn tree_geometry_key(g: Gpu&) -> float4[TREE_GEOMETRY_KEY] {
     let gk = trees::growth_key(tree_growth);
     return [r.key, r.window, r.tree, r.foliage, float4 { t.x, t.y, tree_draw, trees::wood_shape_key(tree_wood) },
             float4 { gk.x, gk.y, if maple_qsm_on { 1.0 } else { 0.0 },
-                     maple_qsm_height * 1000.0 + maple_qsm_yaw + maple_qsm_dx * 17.0 + maple_qsm_dz * 31.0 }];
+                     maple_qsm_height * 1000.0 + maple_qsm_yaw + maple_qsm_dx * 17.0 + maple_qsm_dz * 31.0 + grove_season as f32 * 53.0 }];
 }
 
 // The tree grown whole and made into its meshes and leaf cards (all drawn), lit by its
