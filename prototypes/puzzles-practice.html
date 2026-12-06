@@ -11,7 +11,7 @@
      and nothing is locked. Today heads the library, open from the start; a row per theme
      under it, the course's stars and a bar. A theme's page (?view=theme) holds its course
      levels as rows of tiles and, a row under them, Practice: that theme's library puzzles
-     at the player's rating, one after another (?practice=one|wide, task 113's 08). The
+     at the player's rating, one after another (?practice=one|wide|centre, task 113's 08). The
      rating shows beside the title; &lang=et the theme's page in Estonian. ?today=N solved (2) of 4; all solved, the moon and "New puzzles
      tomorrow", with no set after the day's. */
   .lib { display: flex; flex-direction: column; gap: 20px; }
@@ -72,7 +72,7 @@
      beside it, and Practice a row under the levels (task 113's 08). Script sets the sizes
      (layout()): where the page is taller than the screen, in landscape the mark, count,
      and rating stand under back and the name a line over the levels; in portrait each
-     label is its mark alone. ?practice=one|wide the two takes on Practice's row. */
+     label is its mark alone. ?practice=one|wide|centre the takes on Practice's row. */
   .page { display: flex; gap: 24px; }
   .page.phone { padding: 16px; }
   .page.port { flex-direction: column; gap: 0; }
@@ -118,6 +118,7 @@
   .practice .go { flex: none; flex-direction: column; gap: 2px; font-size: 17px; }
   .practice .go .icon { width: 34px; height: 34px; }
   .practice .line { min-width: 0; font-size: 17px; line-height: 1.25; color: var(--fg-dim); white-space: normal; margin-left: 14px; }
+  .practice .line.mid { flex: 1; margin: 0 14px 0 0; text-align: center; }
   .practice .go.wide { flex-direction: row; justify-content: start; gap: 14px; padding: 0 20px; font-size: 22px; white-space: normal; text-align: left; line-height: 1.2; }
   .practice .go.wide .icon { width: 34px; height: 34px; }
 </style>
@@ -188,7 +189,7 @@
 
   function layout() {
     const t = THEMES.find((x) => x[0] === P.get('theme')) || THEMES[0], [, m, , n, counts] = t;
-    const name = S.names[t[0]], take = P.get('practice') === 'wide' ? 'wide' : 'one';
+    const name = S.names[t[0]], take = ['wide', 'centre'].includes(P.get('practice')) ? P.get('practice') : 'one';
     const b = document.body, W = b.offsetWidth, H = b.offsetHeight;
     const land = W >= H, phone = Math.min(W, H) < 600, short = land && H < 600;
     app.className = `screen page ${land ? 'land' : 'port'}${phone ? ' phone' : ''}${short ? ' short' : ''}`;
@@ -250,7 +251,13 @@
     // Practice's row: its tiles' room as wide as the widest level's tiles, from where
     // their first tile starts.
     const lab = bars(3, true) + (mode === 'icons' ? '' : `<small>${S.practice}</small>`);
-    const go = take === 'wide'
+    // centre: the line in the middle, the tile at the right edge of the levels' tiles, so
+    // it stands under the widest level's last tile; the line left out where under 110 dp
+    // would be left for it.
+    const go = take === 'centre'
+      ? ((widest - side - 14 >= 110 ? `<span class="line mid">${S.line}</span>` : '') +
+        `<a class="tile primary go" href="puzzle.html" style="width:${side}px;height:${side}px;margin-left:auto">${icon('next')}<span>${S.play}</span></a>`)
+      : take === 'wide'
       ? `<a class="tile primary go wide" href="puzzle.html" style="width:${widest}px;height:${side}px">${icon('next')}<span>${S.line}</span></a>`
       : `<a class="tile primary go" href="puzzle.html" style="width:${side}px;height:${side}px">${icon('next')}<span>${S.play}</span></a>` +
         (widest - side - 14 >= 110 ? `<span class="line">${S.line}</span>` : '');

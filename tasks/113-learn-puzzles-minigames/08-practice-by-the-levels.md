@@ -50,7 +50,7 @@ level's bars over its name) beside its tiles, the label over the tiles where fou
 fit, and its mark alone where the page is still too tall in portrait. The tiles show
 stars only, 96 dp (a tap on a phone), with the International set's counts per level.
 `&lang=et` puts the page in Estonian. Practice is a fourth row under *Kõige raskem*, its
-label the three bars in the glow over *Harjuta*, in two takes:
+label the three bars in the glow over *Harjuta*, in three takes:
 
 - `&practice=one`: one tile the size of a puzzle's, primary, the arrow over *Mängi*, and
   the line ("Veel ülesandeid sinu tasemel") beside it where 110 dp or more are left. It
@@ -58,10 +58,17 @@ label the three bars in the glow over *Harjuta*, in two takes:
 - `&practice=wide`: a single primary tile as wide as the widest level's tiles, the arrow
   and the line in it as its words. A larger target that says what it does; on Shots it
   runs five tiles wide.
+- `&practice=centre` (added the same day, asked for as a third option): the line in the
+  middle, the same tile as `one` at the right, ending where the widest level's last
+  tile ends. The line wraps where it is narrow and is left out where under 110 dp would
+  be left for it (a theme whose widest level has fewer than three tiles; none now), the
+  tile staying at the right with the middle empty. At the six sizes, in Estonian on
+  Captures and in English on Shots, the line fits on one line every time; Shots scrolls
+  as in the other takes.
 
-The tile starts where the levels' first tile does in both, so it lines up with them. No
-new strings: both use the existing `puzzles.practice`, `practice_line`, and
-`practice_play` (wide doesn't use `practice_play`).
+In `one` and `wide` the tile starts where the levels' first tile does, so it lines up
+with them. No new strings: all three use the existing `puzzles.practice`,
+`practice_line`, and `practice_play` (wide doesn't use `practice_play`).
 
 One change to the page's fitting was needed: with a fourth row, Captures no longer fit a
 phone in landscape with the name a line over the levels (Pixel 7a, 1066 × 480 with its
@@ -77,11 +84,15 @@ Estonian (Captures) and English (Shots). Fixed on the way: the portrait head's c
 rating squeezed (now fixed width, the name shrinking as `gui::face_that_fits` does), and
 the portrait head as wide as the levels, as the app draws it.
 
-Shots, Captures in Estonian, both takes at the six sizes, in `notes/`
-(`practice-{one,wide}-{tablet,tablet-portrait,pixel,pixel-portrait,mini,mini-portrait}.png`,
-256 colors, 70 to 240 KB). They are not in git (no task screenshots are; `AGENTS.md`'s
+Shots, Captures in Estonian, every take at the six sizes, in `notes/`
+(`practice-{one,wide,centre}-{tablet,tablet-portrait,pixel,pixel-portrait,mini,mini-portrait}.png`),
+and Shots in English for `centre` (`practice-centre-shots-en-*.png`); 256 colors, 70
+to 240 KB. They are not in git (no task screenshots are; `AGENTS.md`'s
 image rule), so they exist only in this checkout.
 
 The pick suggested: `one`, as the request reads: Practice as one more row of the same
 list, its tile the shape of the levels' tiles, the line beside it like a level's
 description. `wide` is the fallback if the single tile reads too small beside the levels.
+`centre` doesn't change that: its tile ends the row where a level's last tile ends
+rather than starting where the levels start, and where the line is left out the middle
+of the row stands empty.
