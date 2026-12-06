@@ -622,10 +622,11 @@ let PARK_FN = """
         float ring = 1.0;
     #endif
         // Ground the foreground 3D hero maple's roots and crown shade on the near lawn.
-        float hero_d = distance(at, HERO_MAPLE_AT);
+        vec2 hero_at = sky_gain.w > 0.5 ? sky_gain.yz : HERO_MAPLE_AT;
+        float hero_d = distance(at, hero_at);
     #ifndef PARK_NO_GROUNDING
-        sky_kept *= 1.0 - 0.55 * exp(-pow(hero_d / 7.5, 2.0));
-        ring *= 1.0 - 0.65 * exp(-pow(hero_d / 1.8, 2.0));
+        sky_kept *= 1.0 - 0.58 * exp(-pow(hero_d / 8.0, 2.0));
+        ring *= 1.0 - 0.72 * exp(-pow(hero_d / 1.9, 2.0));
     #endif
         float sun = park_sun(p, s);
     #ifdef PARK_GROVE
@@ -683,7 +684,7 @@ let PARK_FN = """
         // (no procedural ovals, no flat-mean soup cutoff).
     #ifndef PARK_NO_LEAVES
         float r = length(at);
-        float hero_under = 0.92 * exp(-pow(hero_d / 9.5, 2.0));
+        float hero_under = 0.96 * exp(-pow(hero_d / 10.5, 2.0));
         float house_drift = LEAF_HOUSE * (1.0 - smoothstep(LEAF_NEAR, LEAF_FAR, r * (1.0 + LEAF_WARP * (2.0 * park_noise(at / 24.0 + 5.0) - 1.0))));
         float far_r = park_band_r(degrees(atan(at.x, -at.y)));
         float band_edge = 0.35 * smoothstep(far_r - 30.0, far_r - 2.0, r) * (1.0 - smoothstep(far_r + 2.0, far_r + 20.0, r));

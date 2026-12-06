@@ -819,6 +819,7 @@ struct NearGroundGpu {
     leaf:        Pipeline,
     hdr_leaf:    Pipeline,
     table_for:   float2,
+    hero_for:    float2,
 }
 
 struct GroveBakeBlock {
@@ -2325,12 +2326,19 @@ struct SunLook {
     veil:  float4 = float4 { 1.0, 1.5, 20.0, 1.0 },
 }
 var sun_look = SunLook {};
+// Hero maple trunk foot in park coordinates (x right looking out, y = -out_m, metres).
+fn hero_maple_park_at() -> float2 {
+    if maple_qsm_on { return float2 { view_out::NEAR_HERO_X + maple_qsm_dx, view_out::NEAR_HERO_Z - maple_qsm_dz }; }
+    return float2 { view_out::NEAR_HERO_X, view_out::NEAR_HERO_Z };
+}
+
 fn outside_block(g: Gpu&, in_mirror: bool = false) -> OutsideBlock {
+    let hero = hero_maple_park_at();
     OutsideBlock { float4 { g.room.outside, sun_look.disc.w, if in_mirror { max(g.room.planar.w, 1.0) } else { 0.0 }, sun_veil },
                    sun_look.disc, sun_look.glare,
                    if in_mirror || near_trees_left_out(g) { float4_0 }
                    else { float4 { sun_look.tree.x, sun_look.tree.y, sun_look.tree.z, sun_look.tree.w * surfaces::METRE } },
-                   float4 { outside_sky, 0.0, 0.0, 0.0 }, outside_aureole[0], outside_aureole[1],
+                   float4 { outside_sky, hero.x, hero.y, 1.0 }, outside_aureole[0], outside_aureole[1],
                    g.park_sun.axes[0], g.park_sun.axes[1], g.park_sun.axes[2], g.park_sun.maple }
 }
 
@@ -2406,9 +2414,12 @@ fn room_surfaces<O>(o: O&, g: Gpu&) {
     if g.glass_tile.id == 0 { put_glass_tile(o, g); }
     if g.brass_tile.id == 0 && room_shell::box_window_on { put_brass_tile(o, g); }
     if g.park_grass.id == 0 && park_ground { put_park_ground(o, g); }
-    if park_ground && (!g.near_ground.built || !same2(room_shell::LIBRARY.table, g.near_ground.table_for)) {
-        put_near_ground(o, g);
-    }
+    let hero_at = hero_maple_park_at();
+    if park_ground
+        && (!g.near_ground.built || !same2(room_shell::LIBRARY.table, g.near_ground.table_for)
+            || (!g.bake_held && !same2(hero_at, g.near_ground.hero_for))) {
+            put_near_ground(o, g);
+        }
     bake_room_light(o, g);
     // The view out of the shell's windows, round its middle window: made once, and again
     // with the shell's mesh where the games table moved in the plan (the room's frame is the
@@ -2637,7 +2648,7 @@ fn near_sector_of(centre: float2, p: float3) -> i64 {
     let metre = surfaces::METRE;
     let ax = (p.x - centre.x) / metre;
     let out_m = -(p.z - centre.y) / metre;
-    let ix = if ax < -2.6 { 0 } else if ax < 2.6 { 1 } else { 2 };
+    let ix = if ax < -3.2 { 0 } else if ax < 2.4 { 1 } else { 2 };
     let iz = if out_m < 4.6 { 0 } else if out_m < 8.0 { 1 } else { 2 };
     return iz * 3 + ix;
 }
@@ -2852,10 +2863,11 @@ fn put_near_ground<O>(o: O&, g: Gpu&) {
     let centre = view_out::centre_of(room_shell::LIBRARY);
     let phone = g.want_side > 0 && g.want_side <= model3d::PHONE_BAKE_SIDE;
     let margin = 0.35 * surfaces::METRE;
+    let hero = hero_maple_park_at();
     var grass: float4[>..] = [];
-    let grass_n = view_out::near_grass_instances(centre, grass, phone);
+    let grass_n = view_out::near_grass_instances(centre, grass, phone, hero);
     var leaves: float4[>..] = [];
-    let leaf_n = view_out::near_leaf_instances(centre, leaves, phone);
+    let leaf_n = view_out::near_leaf_instances(centre, leaves, phone, hero);
     var sg: float4[>..] = [];
     var sl: float4[>..] = [];
     for s in NEAR_SECTORS {
@@ -2893,6 +2905,7 @@ fn put_near_ground<O>(o: O&, g: Gpu&) {
     }
     ng.built = true;
     ng.table_for = room_shell::LIBRARY.table;
+    ng.hero_for = hero;
 }
 
 // The window hardware's brass tile made and put on the GPU with its mips.
