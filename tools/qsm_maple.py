@@ -5,21 +5,24 @@ normalized skeleton for the renderer, plus debug previews and provenance report.
 Reads build/notes/tree/espoo-maple/source/morpho-clones/EspooData.mat (pure-Python
 MAT v5 reader, falling back to EspooSegData.txt) and writes:
   - build/notes/tree/espoo-maple/provenance.txt
-  - build/notes/tree/espoo-maple/preview.png          (front/side/oblique/top, by order)
-  - build/notes/tree/espoo-maple/preview-neutral.png  (front/side/oblique/top, neutral)
-  - build/notes/tree/espoo-maple/maple.txt            (normalized continuous skeleton)
+  - build/notes/tree/espoo-maple/preview.png             (raw scan, by order)
+  - build/notes/tree/espoo-maple/preview-neutral.png     (raw scan, neutral)
+  - build/notes/tree/espoo-maple/preview-aged.png        (aged mature maple, by order)
+  - build/notes/tree/espoo-maple/preview-aged-neutral.png
+  - build/notes/tree/espoo-maple/maple-raw.txt           (unmodified scan skeleton)
+  - build/notes/tree/espoo-maple/maple.txt               (aged mature maple for renderer)
 
 Format of maple.txt (generic QSM skeleton, Y-up, foot at origin, height normalized to 1.0):
   qsm 1
-  height_m <measured_height_in_metres>
+  height_m <height_in_metres>
   nodes <N>
   x y z radius parent order branch_id
   ...
-where parent is 0-based (-1 for root), order is 0 for trunk, 1 for primary limbs, etc.,
-and branch_id is the original 1-based QSM branch id (0 for the synthetic root base node).
 
-Pure Python + numpy + PIL. Run with `python3 tools/qsm_maple.py`.
+Pure Python + numpy + PIL. Run with:
+  python3 tools/qsm_maple.py [--raw] [--height 20.0] [--bole 2.0] [--spread 1.18] [--trunk-d 0.80]
 """
+import argparse
 import hashlib
 import math
 import os
@@ -297,7 +300,173 @@ def build_continuous_skeleton(st_y, en_y, radii, lengths, par0, bid, orders, hei
     return nodes, dropped
 
 
+def write_qsm_txt(path, nodes, height_m):
+    with open(path, "w") as f:
+        f.write("qsm 1\n")
+        f.write(f"height_m {height_m:.6f}\n")
+        f.write(f"nodes {len(nodes)}\n")
+        for p, r, par, o, b in nodes:
+            f.write(f"{p[0]:.6f} {p[1]:.6f} {p[2]:.6f} {r:.6f} {par} {o} {b}\n")
+
+
+def age_skeleton(raw_nodes, raw_height_m, target_h=20.0, bole_m=2.0, spread=1.18,
+                 trunk_d=0.80, sag_m=0.45, smooth_passes=2):
+    """Grow the young 11.25 m Espoo maple skeleton into a mature open-grown park maple:
+    1. Rigidly straighten the sapling's basal lean so the lower trunk stands upright.
+    2. Lightly smooth QSM cylinder-fit jitter along interior branch chains (forks/tips pinned).
+    3. Scale vertically to (target_h - bole_m) and widen horizontally by `spread`.
+    4. Raise onto a clear mature lower bole of height `bole_m` (6 smooth segments).
+    5. Apply gentle gravity settle on wide outer limbs.
+    6. Recompute allometric secondary-thickening radii via the pipe model (trunk_d at base,
+       tapering cleanly to 2.5 mm fine twigs).
+    Returns (aged_nodes_normalized, final_height_m, starts_m, ends_m, radii_m, orders).
+    """
+    n = len(raw_nodes)
+    P = np.array([nd[0] for nd in raw_nodes], dtype=np.float64) * raw_height_m
+    R = np.array([nd[1] for nd in raw_nodes], dtype=np.float64) * raw_height_m
+    par = np.array([nd[2] for nd in raw_nodes], dtype=np.int32)
+    ord_ = np.array([nd[3] for nd in raw_nodes], dtype=np.int32)
+    bid = np.array([nd[4] for nd in raw_nodes], dtype=np.int32)
+
+    kids = [[] for _ in range(n)]
+    for i in range(1, n):
+        kids[int(par[i])].append(i)
+
+    # 1. Rigidly balance the crown over the foot: align the vector from root to the crown's
+    # center of mass (nodes above 25% height) with +Y so the tree stands upright in all views.
+    crown_pts = P[P[:, 1] > 0.25 * raw_height_m]
+    if len(crown_pts) > 0:
+        v = np.mean(crown_pts, axis=0) - P[0]
+        v /= np.linalg.norm(v)
+        up = np.array([0.0, 1.0, 0.0])
+        axis = np.cross(v, up)
+        sin_a = np.linalg.norm(axis)
+        cos_a = float(np.dot(v, up))
+        if sin_a > 1e-6:
+            axis /= sin_a
+            ang = math.atan2(sin_a, cos_a) * 0.90
+            K = np.array([
+                [0.0, -axis[2], axis[1]],
+                [axis[2], 0.0, -axis[0]],
+                [-axis[1], axis[0], 0.0],
+            ])
+            Rot = np.eye(3) + math.sin(ang) * K + (1.0 - math.cos(ang)) * (K @ K)
+            P = (P - P[0]) @ Rot.T
+
+    # 2. Smooth interior chain nodes (keep root, forks, and tips pinned).
+    for _ in range(smooth_passes):
+        P_new = P.copy()
+        for i in range(1, n):
+            p = int(par[i])
+            if bid[p] != bid[i]:
+                continue
+            same_kids = [c for c in kids[i] if bid[c] == bid[i]]
+            if len(same_kids) != 1 or len(kids[i]) != 1:
+                continue
+            P_new[i] = 0.5 * P[i] + 0.25 * (P[p] + P[same_kids[0]])
+        P = P_new
+
+    # Shift lowest point to y=0 before scaling
+    P[:, 1] -= P[0, 1]
+    cur_h = float(P[:, 1].max())
+
+    # 3. Mature height & open-grown horizontal spread
+    sv = (target_h - bole_m) / max(cur_h, 1.0)
+    sh = sv * spread
+    P[:, 0] *= sh
+    P[:, 2] *= sh
+    P[:, 1] *= sv
+
+    # 4. Gentle gravity settle on wide outer boughs (0 at trunk & top leader, max on lower-mid outer reach)
+    r_xz = np.hypot(P[:, 0], P[:, 2])
+    max_r = max(float(r_xz.max()), 1.0)
+    h_frac = np.clip(P[:, 1] / max(target_h - bole_m, 1.0), 0.0, 1.0)
+    # Strongest settle on lower/middle spreading limbs, easing out toward the upper crown
+    h_weight = np.clip(1.0 - 0.85 * (h_frac ** 1.5), 0.0, 1.0) * np.clip(h_frac / 0.12, 0.0, 1.0)
+    P[:, 1] -= sag_m * ((r_xz / max_r) ** 1.7) * h_weight
+
+    # Lift crown onto mature lower bole
+    P[:, 1] += bole_m
+
+    # Prepend mature lower bole (6 segments from ground y=0 up to P[0])
+    bole_segs = 6
+    trunk_bid = int(bid[0])
+    bole_P = []
+    for k in range(bole_segs):
+        t = k / bole_segs
+        bole_P.append(np.array([P[0, 0] * t, bole_m * t, P[0, 2] * t], dtype=np.float64))
+
+    total_n = n + bole_segs
+    P_all = np.vstack([np.array(bole_P), P])
+    par_all = np.full(total_n, -1, dtype=np.int32)
+    ord_all = np.zeros(total_n, dtype=np.int32)
+    bid_all = np.full(total_n, trunk_bid, dtype=np.int32)
+    for k in range(1, bole_segs):
+        par_all[k] = k - 1
+    par_all[bole_segs] = bole_segs - 1
+    for i in range(1, n):
+        par_all[bole_segs + i] = bole_segs + int(par[i])
+        ord_all[bole_segs + i] = ord_[i]
+        bid_all[bole_segs + i] = bid[i]
+
+    # 5. Count tips bottom-up for allometric pipe-model girth (secondary thickening)
+    kids_all = [[] for _ in range(total_n)]
+    for i in range(1, total_n):
+        kids_all[int(par_all[i])].append(i)
+
+    # Topological order (BFS from root 0)
+    bfs = [0]
+    qi = 0
+    while qi < len(bfs):
+        u = bfs[qi]
+        qi += 1
+        bfs.extend(kids_all[u])
+
+    tips = np.zeros(total_n, dtype=np.float64)
+    for u in reversed(bfs):
+        if not kids_all[u]:
+            tips[u] = 1.0
+        else:
+            tips[u] = sum(tips[c] for c in kids_all[u])
+
+    # Pipe model anchored to mature trunk diameter at base, with smooth fine-twig taper down to 2.5 mm
+    pipe_exp = 2.15
+    r_base = trunk_d * 0.5
+    r_pipe = r_base * ((tips / max(tips[0], 1.0)) ** (1.0 / pipe_exp))
+    # Taper fine distal twigs (<= 8 tips) down toward natural 2.5 mm Norway maple shoot radius
+    twig_t = np.clip((tips - 1.0) / 7.0, 0.0, 1.0)
+    r_all = 0.0025 + (r_pipe - 0.0025) * (0.25 + 0.75 * (twig_t ** 0.65))
+    # Ensure monotonic non-increasing along same branch
+    for u in bfs:
+        p = int(par_all[u])
+        if p >= 0 and r_all[u] > r_all[p]:
+            r_all[u] = r_all[p]
+
+    final_h = float(P_all[:, 1].max() - P_all[:, 1].min())
+    aged_nodes = [
+        (P_all[i] / final_h, float(r_all[i] / final_h), int(par_all[i]), int(ord_all[i]), int(bid_all[i]))
+        for i in range(total_n)
+    ]
+
+    # Segment arrays for preview rendering
+    starts = P_all[par_all[1:]]
+    ends = P_all[1:]
+    seg_r = r_all[1:]
+    seg_o = ord_all[1:]
+    return aged_nodes, final_h, starts, ends, seg_r, seg_o
+
+
 def main():
+    ap = argparse.ArgumentParser(description="Import and optionally age the Espoo Norway maple QSM.")
+    ap.add_argument("--raw", action="store_true", help="Write unmodified scan to maple.txt instead of aged mature maple")
+    ap.add_argument("--height", type=float, default=20.0, help="Target mature height in metres (default 20.0)")
+    ap.add_argument("--bole", type=float, default=2.0, help="Clear lower trunk bole height in metres (default 2.0)")
+    ap.add_argument("--spread", type=float, default=1.18, help="Horizontal crown spread factor (default 1.18)")
+    ap.add_argument("--trunk-d", type=float, default=0.80, help="Mature basal trunk diameter in metres (default 0.80)")
+    ap.add_argument("--sag", type=float, default=0.45, help="Outer bough gravity sag in metres (default 0.45)")
+    ap.add_argument("--smooth", type=int, default=2, help="Interior branch smoothing passes (default 2)")
+    args = ap.parse_args()
+
     os.makedirs(OUT_DIR, exist_ok=True)
     seg, bra, src_used = load_espoo_qsm()
     n = len(seg)
@@ -365,15 +534,36 @@ def main():
     render_preview(st_y, en_y, radii, orders, prev_ord, neutral=False)
     render_preview(st_y, en_y, radii, orders, prev_neu, neutral=True)
 
-    # Build continuous node tree and write maple.txt
-    nodes, dropped = build_continuous_skeleton(st_y, en_y, radii, lengths, par0, bid, orders, height_m)
+    # Build continuous raw node tree (always preserved as maple-raw.txt)
+    raw_nodes, dropped = build_continuous_skeleton(st_y, en_y, radii, lengths, par0, bid, orders, height_m)
+    raw_txt = os.path.join(OUT_DIR, "maple-raw.txt")
+    write_qsm_txt(raw_txt, raw_nodes, height_m)
+
     out_txt = os.path.join(OUT_DIR, "maple.txt")
-    with open(out_txt, "w") as f:
-        f.write("qsm 1\n")
-        f.write(f"height_m {height_m:.6f}\n")
-        f.write(f"nodes {len(nodes)}\n")
-        for p, r, par, o, b in nodes:
-            f.write(f"{p[0]:.6f} {p[1]:.6f} {p[2]:.6f} {r:.6f} {par} {o} {b}\n")
+    if args.raw:
+        write_qsm_txt(out_txt, raw_nodes, height_m)
+        aged_summary = "Mode: raw unmodified scan"
+    else:
+        aged_nodes, aged_h, a_st, a_en, a_r, a_o = age_skeleton(
+            raw_nodes, height_m,
+            target_h=args.height, bole_m=args.bole, spread=args.spread,
+            trunk_d=args.trunk_d, sag_m=args.sag, smooth_passes=args.smooth,
+        )
+        write_qsm_txt(out_txt, aged_nodes, aged_h)
+        render_preview(a_st, a_en, a_r, a_o, os.path.join(OUT_DIR, "preview-aged.png"), neutral=False)
+        render_preview(a_st, a_en, a_r, a_o, os.path.join(OUT_DIR, "preview-aged-neutral.png"), neutral=True)
+        a_pts = np.vstack([a_st, a_en])
+        aw_x = float(a_pts[:, 0].max() - a_pts[:, 0].min())
+        aw_z = float(a_pts[:, 2].max() - a_pts[:, 2].min())
+        aged_summary = (
+            f"Aged mature maple: height={aged_h:.2f}m, width={aw_x:.2f}x{aw_z:.2f}m, "
+            f"bole={args.bole:.2f}m, trunk_d={args.trunk_d:.2f}m, spread={args.spread:.2f}, "
+            f"sag={args.sag:.2f}m, smooth={args.smooth}, nodes={len(aged_nodes)}"
+        )
+        print(aged_summary)
+        for o in sorted(np.unique(a_o)):
+            m = a_o == o
+            print(f"  aged order {o}: {m.sum():5d} segs, r=[{a_r[m].min()*100:.2f}, med {np.median(a_r[m])*100:.2f}, max {a_r[m].max()*100:.2f}] cm")
 
     # Provenance & measurement report
     zip_sha = sha256_file(ZIP_PATH) if os.path.exists(ZIP_PATH) else "n/a"
@@ -416,7 +606,8 @@ def main():
         f"  Reachable:        {int(vis.sum())}/{n}, cycles: {cycles}",
         f"  Axis norm range:  [{ax_norm.min():.6f}, {ax_norm.max():.6f}]",
         f"  Tiny (<0.5mm):    {dropped} collapsed into parent",
-        f"  Emitted nodes:    {len(nodes)} (root + {len(nodes)-1} segments)",
+        f"  Emitted raw nodes: {len(raw_nodes)} (root + {len(raw_nodes)-1} segments)",
+        f"  {aged_summary}",
         "",
         "Per-order breakdown:",
     ]
