@@ -19,7 +19,9 @@ variant russian
 12 | 300 | crowning 1 | crown in 1 | B:Wf2,c3,f4,g5:Bd4,a5,e5,d6 | e5:g3:e1:b4
 13 | 300 | crowning 1 | crown in 1 | W:Wa3,e3,d4,f4:Bc5,g5,g7,b8 | f4:h6:f8:b4
 14 | 300 | crowning 1 | crown in 1 | W:Wb2,a3,c3,d4:Bf4,e5,g5,g7 | d4:f6:h8
+2490 | 300 | crowning 1 | crown in 1 | W:Wb2,d2,c3,d4:Be5,g5,h6,g7 | d4:f6:h8
 15 | 300 | crowning 1 | crown in 1 | W:Wc1,a3,h4,e5:Bb4,a5,g5,g7 | h4:f6:h8
+2491 | 300 | crowning 1 | crown in 1 | W:We1,f2,c3,d4:Be5,g5,a7,g7 | d4:f6:h8
 16 | 300 | crowning 1 | crown in 1 | W:We3,b4,f4,e5:Bg5,d6,g7,h8 | f4:h6:f8:c5
 831 | 300 | crowning 1 | crown in 1 | W:Wf2,c3,d4,c5:Be5,g5,h6,e7 | d4:f6:d8
 17 | 300 | crowning 1 | crown in 1 | W:Wf2,e3,d4,f4:Bc5,g5,c7,h8 | d4:b6:d8:h4
@@ -29,6 +31,7 @@ variant russian
 21 | 300 | crowning 1 | crown in 1 | W:Wg1,d4,h4,c5:Bg5,b6,h6,e7 | h4:f6:d8:a5
 22 | 300 | crowning 1 | crown in 1 | W:Wg3,f4,h4,g5:Bc5,e5,e7,g7 | f4:d6:f8:h6
 846 | 310 | crowning 1 | crown in 1 | W:We3,d4,h4,e5:Bc5,f6,c7,h8 | d4:b6:d8:g5
+2492 | 316 | king-shots 1 | take 3 in 1 | B:Wa1,b2,b4,a5,g5:Bd4,f6,Ke7,d8,f8 | e7:a3:c1:h6
 23 | 316 | shots 1 | take 3 in 1 | B:Wa1,b2,c3,e3,g3:BKa5,c5,d6,e7,f8 | a5:d2:f4:h2
 24 | 316 | shots 1 | take 3 in 1 | B:Wa1,b2,e3,g3,b4:Bd6,Kh6,c7,e7,g7 | h6:c1:a3:c5
 25 | 316 | shots 1 | take 3 in 1 | B:Wa1,b2,f2,c3,c5:Bh4,e5,a7,Ke7,f8 | e7:b4:e1:g3
@@ -44,6 +47,9 @@ variant russian
 2433 | 316 | captures 1 | take 2 in 1 | B:Wa3,c3,e3,b4,e5:Bh4,f6,a7,g7,d8 | f6:d4:f2
 31 | 316 | shots 1 | take 3 in 1 | B:Wb2,d2,h2,f4,h4:Be5,d6,Kh6,e7,f8 | h6:e3:c1:a3
 32 | 316 | shots 1 | take 3 in 1 | B:Wb2,h2,b4,a5,g5:Bd4,Kd6,f6,e7,g7 | d6:a3:c1:h6
+2493 | 316 | king-shots 1 | take 3 in 1 | B:Wc1,b2,c3,g3,c5:Bf4,a5,e5,Ke7,d8 | e7:b4:e1:h4
+2494 | 316 | king-shots 1 | take 3 in 1 | B:Wc1,b2,d2,f2,d4:Bf4,h4,g5,Kf6,g7 | f6:c3:e1:g3
+2495 | 316 | king-shots 1 | take 3 in 1 | B:Wc1,b2,g3,c5,g5:Ba5,Kf6,a7,e7,b8 | f6:h4:f2:b6
 33 | 316 | captures 1 | take 2 in 1 | B:Wc3,b4,a5,c5,e5:Bh4,f6,h6,g7,f8 | f6:d4:b2
 34 | 316 | shots 1 | take 3 in 1 | B:Wd2,e3,g3,b4,a5:BKh4,g5,d6,e7,b8 | h4:f2:c5:a3
 35 | 316 | captures 1 | take 2 in 1 | B:We1,b2,a3,c5,e5:Bb4,h4,b6,a7,d8 | b4:d6:f4
@@ -51,6 +57,7 @@ variant russian
 37 | 316 | captures 1 | take 2 in 1 | B:We1,c3,e3,b4,c5:Bb6,f6,a7,e7,f8 | b6:d4:b2
 38 | 316 | captures 1 | take 2 in 1 | B:We1,e3,h4,e5,g5:Bb4,h6,g7,b8,d8 | h6:f4:d6
 39 | 316 | shots 1 | take 3 in 1 | B:We1,g1,b2,d2,g5:Bh4,b6,Kh6,c7,d8 | h6:f4:c1:a3
+2496 | 316 | king-shots 1 | take 3 in 1 | B:Wf2,a3,c3,d4,e5:Ba5,c5,b6,Kc7,b8 | c7:g3:e1:b4
 40 | 316 | captures 1 | take 2 in 1 | B:Wf2,g3,d4,f4,h4:Bc5,b6,c7,g7,d8 | c5:e3:g1
 41 | 316 | shots 1 | take 3 in 1 | B:Wg1,b2,d2,f2,c5:Bg5,f6,Ka7,c7,b8 | a7:e3:c1:a3
 2434 | 316 | captures 1 | take 2 in 1 | B:Wg1,b2,e3,b4,e5:Bd6,f6,c7,g7,h8 | d6:f4:d2
@@ -66,6 +73,7 @@ variant russian
 194 | 316 | captures 1 | take 2 in 1 | B:Wh2,e3,g3,h4,g5:Bb4,d4,c5,h6,h8 | h6:f4:d2
 2094 | 316 | captures 1 | take 1 in 1 | B:Wh2,g3,g5,e7,g7:Bb4,d4,c5,a7,f8 | f8:d6
 802 | 316 | shots 1 | take 3 in 1 | W:WKa1,e1,b4,a5,c5:Bf4,e5,g5,c7,e7 | a1:f6:d8:b6
+2497 | 316 | king-shots 1 | take 3 in 1 | W:WKa1,e1,g1,a3,b4:Bd4,b6,e7,g7,f8 | a1:f6:d8:a5
 50 | 316 | shots 1 | take 3 in 1 | W:WKc1,f2,d4,h4,c5:Bf4,b6,e7,g7,f8 | c1:g5:d8:a5
 51 | 316 | shots 1 | take 3 in 1 | W:WKe1,a3,f4,e5,g5:Bb4,b6,a7,e7,b8 | e1:a5:d8:f6
 52 | 316 | shots 1 | take 3 in 1 | W:WKg1,h2,g3,h4,g5:Bd4,a7,c7,e7,b8 | g1:b6:d8:f6
@@ -78,6 +86,7 @@ variant russian
 59 | 316 | captures 1 | take 2 in 1 | W:Wa1,e1,f2,h2,g3:Bd4,f4,g5,f6,h8 | g3:e5:c3
 60 | 316 | shots 1 | take 3 in 1 | W:Wa1,e1,g1,f2,Ka3:Bb4,c7,e7,g7,d8 | a3:c5:f8:h6
 61 | 316 | captures 1 | take 2 in 1 | W:Wa1,f4,h4,a5,g5:Bb4,d4,b6,a7,b8 | a5:c3:e5
+2498 | 316 | king-shots 1 | take 3 in 1 | W:Wa1,g1,Kf2,g3,h4:Bb4,d4,f6,c7,b8 | f2:b6:d8:g5
 62 | 316 | shots 1 | take 3 in 1 | W:Wa1,g1,b2,h2,Ka5:Bb4,e5,g5,d6,b8 | a5:c3:f6:h4
 64 | 316 | shots 1 | take 3 in 1 | W:Wa3,c3,Ke3,b4,h4:Bg5,d6,g7,b8,h8 | e3:h6:f8:c5
 65 | 316 | shots 1 | take 3 in 1 | W:Wb2,Kd2,e3,g3,f4:Bb4,g5,b6,a7,b8 | d2:a5:d8:h4
@@ -91,11 +100,13 @@ variant russian
 73 | 316 | shots 1 | take 3 in 1 | W:Wc1,e1,g1,Kd2,h2:Bb4,g5,a7,g7,b8 | d2:h6:f8:a3
 2095 | 316 | captures 1 | take 1 in 1 | W:Wc1,g3,f4,e5,g5:Bb2,d2,b4,b6,a7 | c1:e3
 74 | 316 | shots 1 | take 3 in 1 | W:Wd2,a3,e3,e5,Kg5:Bb4,a7,c7,e7,b8 | g5:d8:a5:c3
+2499 | 316 | king-shots 1 | take 3 in 1 | W:Wd2,c3,e3,d4,Ka5:Bh4,e5,g5,b6,a7 | a5:c7:f4:h6
 75 | 316 | shots 1 | take 3 in 1 | W:Wd2,f2,e3,g3,Kh4:Bb4,g5,b6,a7,b8 | h4:d8:a5:c3
 76 | 316 | shots 1 | take 3 in 1 | W:Wd2,f2,h2,Ke3,g3:Bb4,f4,h4,g7,h8 | e3:h6:f8:a3
 77 | 316 | shots 1 | take 3 in 1 | W:Wd2,g3,f4,Ka5,g5:Bb4,d4,c5,a7,c7 | a5:c3:e5:b8
 78 | 316 | captures 1 | take 2 in 1 | W:We1,a3,c3,b4,a5:Bc5,e5,b6,a7,b8 | b4:d6:f4
 79 | 316 | captures 1 | take 2 in 1 | W:We1,b2,a3,c3,e5:Bf4,g5,b6,d6,d8 | e5:c7:a5
+2500 | 316 | king-shots 1 | take 3 in 1 | W:We1,b2,d2,Kc3,g3:Bb4,e5,b6,g7,h8 | c3:a5:c7:f4
 80 | 316 | shots 1 | take 3 in 1 | W:We1,d2,f2,Ka3,e3:Bc5,e5,g5,b6,a7 | a3:d6:f4:h6
 81 | 316 | shots 1 | take 3 in 1 | W:We1,f2,Ke3,g3,f4:Bc5,g5,a7,c7,b8 | e3:b6:d8:h4
 82 | 316 | shots 1 | take 3 in 1 | W:We1,f2,Ke3,g3,f4:Bd4,a5,b6,e7,g7 | e3:c5:f8:h6
@@ -109,6 +120,11 @@ variant russian
 469 | 326 | captures 1 | take 2 in 1 | B:Wc1,h2,g3,e5,g5:Bh4,b6,a7,c7,h8 | h4:f6:d4
 1513 | 326 | captures 1 | take 2 in 1 | B:Wc3,b4,d4,e5,g5:Bh4,d6,c7,g7,b8 | d6:f4:h6
 472 | 326 | shots 1 | take 3 in 1 | W:We1,f2,h2,g3,Ka5:Bb4,f4,c5,d6,e7 | a5:d2:g5:d8
+2501 | 346 | king-shots 1 | take 3 in 1 | B:Wa1,c1,g1,b2,f2,c3,h4,e5:BKb4,a5,g5,b6,f6,c7,g7 | b4:e1:g3:d6
+2502 | 346 | king-shots 1 | take 3 in 1 | B:Wa1,d2,a3,c3,e3,g3,b4,e5:Bg5,a7,c7,e7,d8,f8,Kh8 | h8:d4:f2:h4
+2503 | 346 | king-shots 1 | take 3 in 1 | W:WKg1,b2,c3,g3,f4,h4,g5:Bd4,b6,d6,a7,c7,g7,b8,d8 | g1:c5:f8:h6
+2504 | 346 | king-shots 1 | take 3 in 1 | W:Wc1,e1,d2,c3,Ke3,b4,e5:Bh4,a5,g5,b6,a7,e7,g7,h8 | e3:h6:f8:d6
+2505 | 346 | king-shots 1 | take 3 in 1 | W:We1,g1,Kb2,f2,h2,a3,a5:Be5,g5,h6,c7,e7,g7,f8,h8 | b2:f6:d8:b6
 90 | 351 | shots 1 | take 3 in 1 | B:Wa1,b2,c3,g3,c5:Bf4,e5,Kd6,e7,f8 | d6:b4:e1:h4
 2329 | 351 | captures 1 | take 2 in 1 | B:Wa1,c1,b2,b4,d4:Bf4,a5,c5,b6,d6 | a5:c3:e5
 91 | 351 | shots 1 | take 3 in 1 | B:Wa1,g3,f4,c5,g5:Ba7,Ke7,g7,d8,f8 | e7:h4:f2:b6
@@ -117,6 +133,8 @@ variant russian
 2330 | 351 | captures 1 | take 2 in 1 | B:Wc1,e1,d2,b4,d4:Bc5,e5,b6,d6,f6 | e5:c3:a5
 1725 | 351 | shots 1 | take 3 in 1 | B:We1,f2,b4,e5,g5:Bb6,Kh6,a7,e7,g7 | h6:f4:d6:a3
 94 | 351 | shots 1 | take 3 in 1 | B:Wg1,a3,c3,e5,g5:Bb4,Kh4,a5,c5,b6 | h4:f6:d4:a1
+2506 | 351 | king-shots 1 | take 3 in 1 | B:Wg1,d2,f2,a3,e5:Ba5,a7,e7,Kb8,d8 | b8:g3:e1:c3
+2507 | 351 | king-shots 1 | take 3 in 1 | B:Wh2,g3,b4,d4,f4:Bh4,Kg5,h6,c7,b8 | g5:e3:c5:a3
 95 | 351 | shots 1 | take 3 in 1 | W:Wc1,Kb2,a3,b4,c5:Bd4,b6,e7,f8,h8 | b2:f6:d8:a5
 1642 | 351 | shots 1 | take 3 in 1 | W:Wc1,d2,f2,Ka3,g3:Bb4,d4,a5,g5,b6 | a3:c5:e3:h6
 181 | 351 | shots 1 | take 3 in 1 | W:Wc1,e1,b2,h4,Ka5:Bb4,e5,g5,h6,e7 | a5:c3:f6:d8
@@ -129,9 +147,12 @@ variant russian
 873 | 366 | captures 2 | take 3 in 1 | B:Wg1,h2,e3,g3,g5:Bb6,f6,h6,Ke7,g7 | f6:h4:f2:d4
 99 | 366 | captures 1 | take 2 in 1 | W:Wc1,g1,b2,c3,b4:Bd4,f4,f6,e7,f8 | c3:e5:g3
 100 | 376 | shots 1 | take 3 in 1 | B:Wa1,b2,e3,g3,e5:Bf4,c5,g5,b6,Kg7 | g7:d4:f2:h4
+2508 | 376 | king-shots 1 | take 3 in 1 | B:Wd2,h2,g3,c5,e5:BKf4,h4,f6,a7,g7 | f4:d6:b4:e1
 101 | 376 | shots 1 | take 3 in 1 | W:WKa1,c1,d2,b4,c5:Bd4,b6,d6,g7,h8 | a1:e5:c7:a5
 102 | 376 | shots 1 | take 3 in 1 | W:Wc1,b2,d2,Ka3,c3:Bb4,f4,g7,d8,h8 | a3:f8:h6:e3
 103 | 376 | shots 1 | take 3 in 1 | W:We1,f2,b4,Kh4,a5:Bd4,g5,c7,g7,h8 | h4:d8:b6:e3
+2509 | 381 | king-shots 1 | take 3 in 1 | B:Wa1,c1,b2,d2,e3,b4,e5,g5:BKa5,d6,c7,e7,d8,f8,h8 | a5:c3:f6:h4
+2510 | 381 | king-shots 1 | take 3 in 1 | W:Wb2,a3,g3,f4,h4,Ka5,g5:Bb4,e5,b6,h6,a7,c7,g7,b8 | a5:c3:f6:h8
 104 | 390 | captures 2 | take 3 in 1 | B:Wa1,c1,b2,a3,g3,d4,c5,e5:Bb4,h4,g5,e7,g7,b8,f8,h8 | b4:d6:f4:h2
 105 | 390 | captures 2 | take 3 in 1 | B:Wa1,c1,b2,d2,a3,g3,b4,g5:Ba5,d6,f6,e7,g7,b8,d8,f8 | a5:c3:e1:h4
 106 | 390 | captures 2 | take 3 in 1 | B:Wa1,c1,e1,b2,c3,e3,g3,a5:Bb4,h4,c5,b6,f6,h6,c7,d8 | b4:d2:f4:h2
@@ -197,7 +218,12 @@ variant russian
 153 | 461 | shots 1 | take 3 in 1 | B:Wb2,a3,g3,b4,d4:BKa5,b6,g7,f8,h8 | a5:c3:e5:h2
 154 | 466 | shots 1 | take 3 in 1 | B:Wg1,h2,e3,b4,g5:BKa5,b6,f6,e7,d8 | a5:d2:f4:h6
 155 | 466 | captures 1 | take 2 in 1 | W:Wf2,e3,g3,f4,c5:Bb4,a5,d6,f6,f8 | c5:e7:g5
+2511 | 470 | safe-move 1 | safe in 1 | W:Wa1,a3,g3,b4,f4,h4,a5,g5:Bd4,c5,e5,d6,f6,h6,a7,e7 | a5-b6
+2512 | 479 | safe-move 1 | safe in 1 | B:Wg1,b2,f2,a3,e3,g3,d4,f4,e5:Bb4,a5,c5,g5,b6,f6,h6,g7,h8 | b4-c3
+2513 | 485 | safe-move 1 | safe in 1 | W:Wg1,c3,b4,d4,a5,c5:Bh4,e5,b6,f6,a7,c7 | c5-d6
+2514 | 486 | safe-move 1 | safe in 1 | B:Wa1,e1,b2,d2,a3,c3,g3,b4,f4,a5,g5:Bd4,c5,e5,b6,d6,h6,a7,c7,d8 | d4-e3
 2098 | 491 | captures 1 | take 2 in 2 | W:Wf2,e3,g3,d4,f4,a5,e5:Bh4,c5,g5,f6,h6,c7,f8 | e5:g7 c5-b4 a5:c3
+2515 | 493 | safe-move 1 | safe in 1 | B:Wc1,g1,b2,d2,f2,h2,c3,e3,g3,b4,c5:Bd4,f4,h4,e5,g5,b6,d6,f6,a7,e7,d8 | b6-a5
 156 | 496 | crowning 3 | crown in 3 | B:Wa1,d2,c3,g3,e5:Bf4,a5,a7,c7,d8 | f4:h2 e5-d6 c7:e5 c3-b4 a5:c3:e1
 157 | 496 | crowning 3 | crown in 3 | B:Wc1,g3,d4,h4,e5:Bf4,e7,g7,d8,h8 | f4:h2 e5-d6 e7:c5:e3 c1-b2 h2-g1
 158 | 496 | crowning 3 | crown in 3 | B:Wg3,d4,h4,e5,g5:Ba5,h6,a7,c7,d8 | h6:f4:h2 e5-d6 c7:e5:c3 h4-g5 h2-g1
@@ -223,6 +249,8 @@ variant russian
 178 | 496 | crowning 3 | crown in 3 | W:Wg1,a3,e3,f4,g5:Bb4,b6,d6,d8,f8 | a3:c5:a7 d6-e5 f4:d6 d8-c7 d6:b8
 179 | 496 | crowning 3 | crown in 3 | W:Wg1,d2,f2,d4,e5:Bf4,a5,d6,f6,g7 | e5:c7 f4-e3 d2:f4 f6-e5 d4:f6:h8
 180 | 496 | crowning 3 | crown in 3 | W:Wg1,f2,g3,f4,c5:Bd4,h4,a5,b6,h8 | c5:a7 d4-e3 f4:d2 h8-g7 a7-b8
+2516 | 514 | safe-move 1 | safe in 1 | W:Wa1,b2,c3,e3,b4,d4,f4,c5,e5:Bh4,a5,g5,d6,h6,c7,e7,b8,d8 | e5-f6
+2517 | 521 | safe-move 1 | safe in 1 | B:Wa1,e1,g1,b2,d2,h2,a3,c3,g3,f4,g5:Bb4,d4,a5,c5,e5,d6,h6,a7,b8 | d4-e3
 182 | 526 | crowning 3 | crown in 3 | W:Wa3,g3,f4,e5,g5:Bb4,a5,d6,h6,d8 | e5:c7 d8:b6 a3:c5:a7 a5-b4 a7-b8
 2342 | 526 | captures 1 | take 2 in 2 | W:Wc1,g1,b2,d2,c3,e3,d4:Bb4,f4,h4,e5,b6,a7,b8 | d4:f6 b4-a3 e3:g5
 183 | 526 | crowning 3 | crown in 3 | W:Wh2,a3,f4,h4,e5:Bb4,a5,d6,d8,h8 | e5:c7 d8:b6 a3:c5:a7 h8-g7 a7-b8
@@ -230,6 +258,7 @@ variant russian
 185 | 531 | crowning 3 | crown in 3 | W:We1,a3,e3,f4,h4:Bb4,a5,g5,f8,h8 | a3:c5 a5-b4 c5:a3 f8-e7 h4:f6:d8
 2099 | 535 | shots 1 | take 1 in 2 | W:Wg3,f4,a5,e5,g5,f6:Bc5,b6,d6,h6,a7,c7 | g3-h4 c5-b4 a5:c3
 2100 | 535 | shots 1 | take 1 in 2 | W:Wh2,f4,a5,e5,g5,f6:Bc5,b6,d6,c7,e7,d8 | h2-g3 c5-b4 a5:c3
+2518 | 539 | safe-move 1 | safe in 1 | B:Wa1,c1,g1,b2,d2,f2,c3,e3,e5:Bb4,d4,a5,c5,f6,h6,a7,g7,h8 | b4-a3
 186 | 541 | crowning 3 | crown in 3 | W:Wa1,c1,b2,d4,c5:Bb4,a5,b6,d6,c7 | c5:e7 c7-d6 e7:c5:a7 b4-a3 a7-b8
 187 | 546 | shots 1 | take 3 in 1 | B:Wb2,d2,d4,h4,c5:Be5,g5,f6,g7,Kf8 | f8:a3:c1:f4
 2476 | 550 | captures 2 | take 3 in 1 | W:Wa1,e1,g1,b2,d2,f2,e3,a5:Bb4,d4,f4,d6,f6,e7,g7,d8 | a5:c3:e5:g3
@@ -248,6 +277,8 @@ variant russian
 200 | 601 | shots 1 | take 3 in 2 | B:Wc1,b2,a3,c3,e3,g3,a5:Bc5,b6,d6,a7,c7,e7,d8 | c5-b4 a3:c5 d6:b4:d2:f4:h2
 201 | 601 | shots 1 | take 3 in 2 | B:Wg1,f2,h2,c3,e3,b4,f4:Ba5,b6,d6,a7,c7,b8,d8 | d6-c5 b4:d6 c7:e5:g3:e1:b4
 202 | 601 | shots 1 | take 3 in 2 | W:Wa1,e1,g1,f2,h2,g3,h4:Bb4,c5,g5,f6,a7,c7,b8 | g3-f4 g5:e3 f2:d4:b6:d8:g5
+2519 | 603 | king-shots 1 | take 2 in 2 | W:WKc1,e1,b2,d2,a3:Bf4,h4,c5,e5,h6,g7 | d2-e3 f4:d2 c1:f4:d6:b4
+2520 | 603 | king-shots 1 | take 2 in 2 | W:WKg1,b2,f2,h2,a3:Bd4,e5,b6,h6,c7,g7 | f2-e3 d4:f2 g1:d4:f6:h8
 203 | 606 | crowning 2 | crown in 2 | W:Wg1,e3,f4,e5,g5:Ba5,d6,h6,c7,e7 | e5-f6 d6-c5 f6:d8:b6:d4
 2102 | 606 | crowning 2 | crown in 2 | W:Wh2,c3,b4,c5,d6:Bh4,a5,g5,f6,g7 | d6-c7 h4-g3 h2:f4:h6:f8
 204 | 608 | shots 1 | take 1 in 2 | W:Wa1,g1,b2,a3,c3,e3:Bc5,h6,g7,d8,f8,h8 | c3-d4 c5-b4 a3:c5
@@ -266,9 +297,13 @@ variant russian
 211 | 609 | shots 1 | take 2 in 2 | W:Wb2,f2,h2,a3,g3,h4:Bb6,d6,h6,e7,d8,f8 | h4-g5 h6:f4 g3:e5:c7:a5
 2109 | 609 | shots 1 | take 1 in 2 | W:Wf2,h2,c3,g3,h4,h6:Bf4,e5,f6,c7,b8,d8 | c3-d4 e5:c3 g3:e5:g7
 2110 | 609 | shots 1 | take 1 in 2 | W:Wf2,h2,e3,g3,f4,h6:Bb4,f6,a7,e7,b8,d8 | f4-e5 f6:d4 e3:c5:a3
+2521 | 614 | safe-move 2 | safe in 1 | W:Wa1,c1,e1,b2,a3,c3,f4,e5,g5:Bd4,h4,d6,f6,c7,e7,g7,d8,h8 | g5-h6
 2111 | 616 | crowning 3 | crown in 3 | W:Wa3,b4,a5,c5,b6:Be5,d6,f6,h6,e7 | b6-a7 e5-d4 c5:e3 d6-c5 b4:d6:f8
 2112 | 616 | crowning 2 | crown in 2 | W:Wf2,g3,f4,g5,h6:Bd4,e5,d6,b8,h8 | g5-f6 e5:g7 h6:f8:c5:e3
 212 | 616 | crowning 2 | crown in 2 | W:Wh2,a3,b4,a5,c5:Bh6,a7,c7,g7,h8 | c5-b6 a7:c5 b4:d6:b8
+2522 | 618 | king-shots 1 | take 2 in 2 | B:Wa1,c1,b2,g3,b4,a5:Bf6,h6,c7,e7,Kd8 | c7-b6 a5:c7 d8:a5:e1:h4
+2523 | 618 | king-shots 1 | take 2 in 2 | W:WKd2,a3,e3,b4,a5:Bf4,h4,e5,g5,f6,e7 | d2-c1 f4:d2 c1:f4:d6:f8
+2524 | 618 | king-shots 1 | take 2 in 2 | W:Wc1,Ke1,g1,d2,f2:Bd4,e5,h6,a7,e7,b8 | f2-e3 d4:f2 e1:g3:d6:f8
 213 | 619 | shots 1 | take 2 in 2 | W:Wg1,d2,f2,h2,c3,e3,g3,d4,f4:Be5,b6,d6,f6,h6,e7,g7,f8,h8 | f4-g5 f6:h4 d4:f6:d8:a5
 214 | 620 | shots 1 | take 3 in 2 | B:Wa1,b2,c3,b4,f4,a5,g5:Bh4,f6,e7,g7,d8,f8,h8 | f6-e5 f4:d6 e7:c5:a3:c1:h6
 215 | 620 | shots 1 | take 3 in 2 | B:Wa1,b2,e3,b4,f4,h4,a5:Bg5,d6,f6,h6,e7,d8,f8 | d6-e5 f4:d6 e7:c5:a3:c1:f4
@@ -279,6 +314,7 @@ variant russian
 220 | 620 | shots 1 | take 3 in 2 | W:Wa1,c1,e1,b2,d2,a3,c3:Ba5,c5,g5,d6,a7,c7,b8 | c3-b4 a5:c3 b2:d4:b6:d8:h4
 2113 | 620 | shots 1 | take 2 in 2 | W:We1,b2,d2,a3,c3,b4,h6:Bf4,a5,e5,g5,a7,c7,h8 | d2-e3 f4:d2 h6:f4:d6:b8
 2114 | 621 | crowning 2 | crown in 2 | W:Wc1,c3,b4,a5,b6:Bd6,f6,h6,e7,h8 | b6-a7 d6-c5 b4:d6:f8
+2525 | 621 | safe-move 2 | safe in 1 | W:Wc1,e1,f2,h2,a3,e3,d4,f4,h4,e5,g5:Bb4,c5,b6,f6,h6,a7,e7,g7,b8 | e5-d6
 221 | 625 | shots 1 | take 2 in 2 | B:Wa1,f2,a3,b4,f4,a5:Bh4,b6,h6,c7,b8,d8 | b6-c5 b4:d6 c7:e5:g3:e1
 222 | 625 | shots 1 | take 2 in 2 | B:Wc1,d2,c3,e3,g3,c5:Be5,f6,h6,g7,d8,h8 | e5-d4 c3:e5 f6:d4:f2:h4
 223 | 625 | shots 1 | take 2 in 2 | B:Wg1,f2,c3,f4,c5,g5:Ba7,c7,g7,b8,f8,h8 | g7-f6 g5:e7 f8:d6:b4:d2
@@ -291,11 +327,14 @@ variant russian
 2115 | 625 | shots 1 | take 1 in 2 | W:Wa1,h2,g3,f4,h4,f6:Bb4,d4,a5,c5,d6,h6 | f4-g5 h6:f4 g3:e5:c7
 230 | 625 | shots 1 | take 2 in 2 | W:Wc1,b2,d2,a3,b4,c5:Be5,g5,c7,e7,b8,d8 | c5-d6 e7:c5 b4:d6:f4:h6
 231 | 625 | shots 1 | take 2 in 2 | W:We1,g1,d2,f2,c3,e3:Ba5,c5,e5,b6,a7,c7 | c3-d4 e5:c3 d2:b4:d6:b8
+2526 | 628 | safe-move 1 | safe in 1 | W:Wa1,g1,b2,h2,c3,g3,b4,d4,a5,c5,e5:Bf4,b6,d6,f6,a7,c7,e7,g7,b8,d8,f8 | g3-h4
 232 | 631 | crowning 3 | crown in 3 | B:Wa1,g3,d4,c5,g5:Bh4,h6,a7,e7,f8 | h6:f4:h2 c5-b6 a7:c5:e3 a1-b2 h2-g1
 233 | 631 | shots 2 | take 2 in 3 | W:Wa1,c1,b2,d2,a3,c3,a5:Bb4,c5,g5,b6,c7,b8,d8 | c3-d4 c5:e3 d2:f4:h6 b8-a7 a5:c3
 234 | 631 | shots 2 | take 2 in 3 | W:Wa1,c1,b2,d2,a3,c3,a5:Bb4,h4,c5,g5,b6,a7,c7 | c3-d4 c5:e3 d2:f4:h6 h4-g3 a5:c3
 235 | 631 | crowning 3 | crown in 3 | W:Wc1,b2,d2,a3,a5:Bb4,f4,e5,b6,h6 | a3:c5:a7 f4-e3 d2:f4:d6 h6-g5 a7-b8
 236 | 631 | shots 2 | take 2 in 3 | W:We1,d2,f2,h2,e3,g3,h4:Bf4,e5,g5,b6,f6,a7,b8 | e3-d4 e5:c3 g3:e5:g7 c3-b2 h4:f6
+2527 | 632 | king-shots 1 | take 2 in 2 | W:WKc1,g1,b2,d2,h4:Bb4,a5,c5,d6,a7,c7 | d2-c3 b4:d2 c1:e3:b6:d8
+2528 | 634 | king-shots 1 | take 2 in 2 | W:Wa1,c1,g1,b2,f2,h2,a3,Kg3:Bf4,e5,g5,b6,f6,e7,g7,f8,h8 | f2-e3 f4:d2 g3:c7:a5:e1
 2116 | 635 | crowning 2 | crown in 2 | W:Wa1,b2,d2,h2,b6:Bd6,h6,g7,f8,h8 | b6-a7 d6-c5 a7-b8
 237 | 636 | shots 1 | take 3 in 2 | B:Wa1,b2,a3,g3,f4,e5,g5:Ba5,b6,a7,c7,g7,b8,d8 | a5-b4 a3:c5 b6:d4:f6:h4:f2
 238 | 636 | shots 1 | take 3 in 2 | B:Wa1,b2,d2,a3,g3,d4,h4:Bf6,h6,c7,e7,g7,d8,h8 | f6-g5 h4:f6 g7:e5:c3:e1:h4
@@ -334,6 +373,7 @@ variant russian
 263 | 636 | shots 1 | take 3 in 2 | W:Wc1,e1,b2,d2,c3,e3,a5:Bb4,h4,c5,g5,f6,g7,h8 | e3-d4 c5:e3 d2:f4:h6:f8:a3
 264 | 636 | shots 1 | take 3 in 2 | W:Wc1,e1,d2,a3,c3,e3,b4:Bh4,c5,g5,d6,f6,g7,h8 | e3-d4 c5:e3 d2:f4:h6:f8:c5
 265 | 636 | crowning 2 | crown in 2 | W:Wc3,e3,b4,d4,h4:Be5,f6,c7,g7,b8 | h4-g5 f6:h4 d4:f6:h8
+2529 | 636 | safe-move 1 | safe in 1 | W:Wd2,a3,e3,b4,d4,f4,a5,c5,e5,g5:Bh4,b6,d6,f6,a7,c7,e7,g7,f8,h8 | g5-h6
 266 | 636 | shots 1 | take 3 in 2 | W:We1,d2,f2,c3,e3,g3,h4:Ba5,c5,e5,b6,a7,e7,g7 | c3-d4 e5:c3 d2:b4:d6:f8:h6
 267 | 636 | shots 1 | take 3 in 2 | W:We1,d2,f2,h2,a3,c3,a5:Bb4,f4,c5,d6,f6,h6,b8 | a5-b6 c5:a7 a3:c5:e7:g5:e3
 268 | 636 | shots 1 | take 3 in 2 | W:We1,d2,f2,h2,a3,e3,g3:Bc5,e5,g5,f6,g7,b8,h8 | g3-f4 e5:g3 h2:f4:h6:f8:b4
@@ -368,6 +408,8 @@ variant russian
 2133 | 638 | shots 1 | take 2 in 2 | W:Wf2,c3,d4,c5,e5,a7:Bb6,h6,c7,e7,f8,h8 | e5-d6 c7:e5 d4:f6:d8:a5
 289 | 638 | shots 1 | take 2 in 2 | W:Wg1,b2,f2,h2,b4,a5:Bd4,f4,d6,h6,e7,g7 | b4-c5 d4:b6 a5:c7:e5:g3
 2134 | 638 | shots 1 | take 1 in 2 | W:Wh2,c3,e3,f4,e5,d6:Bh4,g5,b6,h6,b8,f8 | d6-e7 f8:d6 e5:c7:a5
+2530 | 643 | king-shots 1 | take 2 in 2 | B:Wg1,b2,a3,c3,d4,g5:Bb6,d6,Kc7,g7,d8 | b6-c5 d4:b6 c7:a5:d2:h6
+2531 | 643 | safe-move 1 | safe in 1 | W:Wb2,d2,a3,c3,e3,b4,d4,f4,h4,e5,g5:Bc5,b6,d6,f6,a7,c7,e7,g7,b8,d8,f8 | b4-a5
 2135 | 646 | crowning 2 | crown in 2 | B:Wg1,h2,g3,b4,a5:Be3,d4,f4,e5,g7 | d4-c3 b4:d2 e3:c1
 291 | 646 | crowning 2 | crown in 2 | W:Wa1,a3,b4,f4,e5:Bc5,d6,c7,g7,h8 | f4-g5 d6:f4:h6 b4:d6:b8
 292 | 646 | crowning 3 | crown in 3 | W:Wc1,b2,f2,a3,d4:Bb4,a5,b6,d6,c7 | a3:c5:e7 c7-d6 e7:c5:a7 a5-b4 a7-b8
@@ -425,6 +467,7 @@ variant russian
 2142 | 650 | shots 1 | take 2 in 2 | B:Wf2,h2,e3,g3,c5,e5:Bb2,a5,g5,h6,c7,g7 | g5-f4 e3:g5 h6:f4:d6:b4
 336 | 650 | shots 1 | take 2 in 2 | B:Wg1,b2,f2,a3,b4,d4:Bb6,d6,c7,b8,f8,h8 | d6-c5 b4:d6 c7:e5:c3:a1
 337 | 650 | shots 1 | take 2 in 2 | B:Wg1,h2,e3,h4,e5,g5:Bc5,b6,c7,g7,d8,f8 | g7-f6 e5:g7 f8:h6:f4:d2
+2532 | 650 | king-shots 1 | take 3 in 2 | W:Wa1,Kc1,g1,b2,d2,f2,e3,g3:Bd4,h4,a5,c5,e5,g5,c7,b8,d8 | b2-c3 d4:b2 c1:a3:d6:f4:h6
 2438 | 650 | shots 1 | take 1 in 2 | W:Wa1,b2,c3,e3,g3,a7:Bc5,e5,f6,h6,g7,h8 | c3-d4 e5:c3 b2:d4:b6
 338 | 650 | shots 1 | take 2 in 2 | W:Wa1,c1,e1,d2,e3,g3:Bc5,g5,f6,a7,g7,b8 | e3-d4 c5:e3 d2:f4:h6:f8
 2143 | 650 | shots 1 | take 2 in 2 | W:Wa1,e1,b2,f2,h2,g7:Bb4,d4,f4,c5,b6,a7 | b2-c3 b4:d2 e1:c3:e5:g3
@@ -449,6 +492,7 @@ variant russian
 2150 | 651 | crowning 2 | crown in 2 | W:We1,d2,a5,c5,b6:Bf4,h4,e5,f6,b8 | c5-d6 e5:c7 b6:d8:g5:e3
 2151 | 651 | crowning 2 | crown in 2 | W:We1,d2,c3,e3,h6:Bh4,c5,e5,e7,b8 | c3-d4 e5:c3 d2:b4:d6:f8
 351 | 651 | crowning 2 | crown in 2 | W:Wf2,c3,g3,d4,c5:Bh4,a7,c7,g7,b8 | c5-d6 c7:e5 d4:f6:h8
+2533 | 653 | king-shots 1 | take 2 in 2 | W:Wc1,Ke1,g1,f2,h2:Bf4,e5,a7,c7,g7,b8 | f2-e3 f4:d2 e1:c3:f6:h8
 352 | 654 | shots 1 | take 2 in 2 | B:Wa1,c1,b2,d2,f2,h2,a3,b4,a5:Bd4,f4,h4,e5,g5,f6,h6,e7,g7 | d4-c3 b2:d4 e5:c3:e1:g3
 353 | 654 | shots 1 | take 2 in 2 | B:Wa1,c1,b2,f2,g3,d4,f4,h4,a5:Bb6,d6,a7,c7,e7,b8,d8,f8,h8 | d6-e5 d4:f6 e7:g5:e3:g1
 354 | 654 | shots 1 | take 2 in 2 | B:Wa1,c1,b2,f2,h2,a3,g3,f4,h4:Bd6,f6,h6,c7,e7,g7,d8,f8,h8 | f6-g5 h4:f6 e7:g5:e3:g1
@@ -467,6 +511,7 @@ variant russian
 367 | 654 | shots 1 | take 2 in 2 | W:Wc1,e1,b2,d2,f2,a3,c3,g3,f4:Bd4,e5,b6,d6,g7,b8,d8,f8,h8 | g3-h4 e5:g3 c3:e5:c7:a5
 368 | 654 | shots 1 | take 2 in 2 | W:Wc1,e1,g1,b2,d2,f2,h2,c3,e3:Bb4,a5,c5,e5,b6,c7,g7,b8,d8 | e3-d4 c5:e3 f2:d4:f6:h8
 369 | 654 | shots 1 | take 2 in 2 | W:Wc1,e1,g1,b2,d2,f2,h2,c3,e3:Bb4,a5,c5,e5,b6,d6,a7,e7,h8 | e3-d4 c5:e3 f2:d4:f6:d8
+2534 | 656 | safe-move 2 | safe in 1 | B:We1,g1,d2,f2,h2,a3,e3,g3,b4,h4,g5:Bd4,f4,c5,e5,d6,h6,a7,b8,d8 | d4-c3
 370 | 656 | crowning 2 | crown in 2 | W:Wc1,b4,d4,a5,c5:Bb6,d6,h6,e7,h8 | c5:a7 d6-c5 b4:d6:f8
 2345 | 660 | shots 1 | take 1 in 2 | B:Wa1,b2,a3,c3,a5,c5:Bh2,e5,a7,c7,g7,d8 | c7-b6 a5:c7 d8:b6:d4
 2346 | 660 | shots 1 | take 1 in 2 | B:Wb2,a3,c3,b4,c5,e5:Bf2,h4,g5,c7,e7,f8 | e7-d6 c5:e7 f8:d6:f4
@@ -483,6 +528,7 @@ variant russian
 2158 | 660 | shots 1 | take 2 in 2 | W:We1,c3,g3,h4,g5,c7:Bc5,e5,e7,g7,f8,h8 | g5-f6 e7:g5 h4:f6:d4:b6
 2159 | 660 | shots 1 | take 1 in 2 | W:We1,g1,b2,c3,d4,h6:Bh4,a5,b6,f6,a7,c7 | d4-c5 b6:d4 c3:e5:g7
 371 | 660 | shots 1 | take 2 in 2 | W:We1,h2,c3,e3,g3,b4:Be5,g5,f6,a7,g7,b8 | g3-f4 e5:g3 h2:f4:h6:f8
+2535 | 660 | king-shots 2 | take 2 in 3 | W:Wg1,f2,h2,e3,g3,Kh4:Bg5,f6,h6,c7,g7,f8,h8 | e3-f4 g5:e3 h4:d8:a5 e3-d2 a5:e1
 372 | 661 | shots 1 | take 3 in 2 | B:Wa1,c1,b2,d2,g3,b4,d4:Bd6,f6,c7,g7,b8,d8,h8 | d6-c5 b4:d6 c7:e5:c3:e1:h4
 373 | 661 | shots 1 | take 3 in 2 | B:Wa1,e1,b2,c3,e3,c5,g5:Ba5,c7,g7,b8,d8,f8,h8 | g7-f6 g5:e7 f8:d6:b4:d2:f4
 2160 | 661 | shots 1 | take 2 in 2 | B:Wa1,e1,f2,h2,e3,g3,e5:Bc3,b4,a5,c7,b8,d8,h8 | c3-b2 a1:c3 b4:d2:f4:d6
@@ -517,6 +563,10 @@ variant russian
 398 | 661 | shots 1 | take 3 in 2 | W:We1,g1,f2,h2,e3,a5,c5:Be5,g5,h6,c7,e7,f8,h8 | e3-f4 e5:g3 f2:h4:f6:d8:b6
 399 | 661 | shots 1 | take 3 in 2 | W:Wg1,b2,a3,c3,e3,b4,c5:Bh4,e5,g5,f6,a7,g7,b8 | c5-b6 a7:c5 b4:d6:f4:h6:f8
 400 | 661 | shots 1 | take 3 in 2 | W:Wg1,b2,f2,a3,c3,e3,g3:Be5,g5,b6,d6,h6,e7,h8 | e3-f4 g5:e3 f2:d4:f6:d8:a5
+2536 | 663 | king-shots 1 | take 2 in 2 | B:Wa1,b2,d2,a3,c3,b4,d4,a5,e5:Bg5,h6,a7,c7,g7,Kb8,f8,h8 | c7-b6 a5:c7 b8:d6:f4:c1
+2537 | 663 | king-shots 1 | take 2 in 2 | B:We1,g1,b2,f2,h2,g3,f4,h4,g5:Ba5,c5,b6,f6,c7,e7,g7,Kd8 | e7-d6 g5:e7 d8:g5:c1:a3
+2538 | 663 | king-shots 1 | take 2 in 2 | W:We1,g1,Kd2,f2,h2,e3,g3,h4:Ba5,e5,b6,a7,c7,e7,g7,b8,d8 | e3-d4 e5:c3 d2:b4:f8:h6
+2539 | 664 | safe-move 1 | safe in 1 | B:Wa1,b2,d2,f2,c3,e3,g3,f4,a5:Bb4,d4,c5,e5,g5,d6,h6,g7,h8 | b4-a3
 2165 | 665 | crowning 2 | crown in 2 | B:Wb2,a3,c3,g3,b4:Be3,a5,h6,d8,f8 | e3-d2 c3:e1 a5:c3:a1
 401 | 665 | crowning 2 | crown in 2 | W:Wc1,g3,f4,e5,g5:Bb4,a5,b6,e7,g7 | e5-f6 g7:e5 f4:d6:f8
 402 | 665 | crowning 2 | crown in 2 | W:We1,g3,h4,e5,g5:Bb4,a5,a7,e7,g7 | g5-f6 e7:g5 h4:f6:h8
@@ -594,9 +644,12 @@ variant russian
 467 | 671 | shots 1 | take 3 in 2 | W:Wc1,e1,g1,d2,c3,g3,h4:Bc5,e5,b6,a7,c7,e7,g7 | c3-d4 c5:e3 d2:f4:d6:f8:h6
 2170 | 671 | shots 1 | take 2 in 2 | W:Wc1,g1,a3,c3,b4,c5,d6:Bf4,h4,f6,h6,g7,b8,h8 | d6-c7 b8:d6 c5:e7:g5:e3
 2171 | 671 | shots 1 | take 2 in 2 | W:We1,g1,b2,f2,a3,b4,g7:Bd4,f4,b6,d6,a7,c7,b8 | b4-c5 d6:b4 a3:c5:e3:g5
+2540 | 675 | king-shots 1 | take 3 in 2 | B:We1,b2,d2,f2,h2,g3,f4,h4,e5:Ba5,c5,b6,a7,g7,b8,Kf8,h8 | g7-f6 e5:g7 f8:h6:e3:c1:a3
 468 | 675 | shots 2 | take 2 in 3 | W:Wb2,d2,a3,c3,e3,b4,d4,c5:Bf4,a5,g5,c7,b8,d8,f8,h8 | c5-d6 c7:e5 d4:f6:h4 b8-a7 e3:g5
+2541 | 675 | king-shots 1 | take 3 in 2 | W:Wc1,Ke1,b2,d2,f2,h2,c3,b4:Bh4,e5,g5,b6,h6,e7,g7,d8,f8 | f2-g3 h4:f2 e1:h4:f6:d4:a7
 470 | 676 | crowning 2 | crown in 2 | B:We1,b2,f2,g3,f4:Ba5,e5,d6,f6,h6 | d6-c5 f4:d6:b4 a5:c3:a1
 471 | 676 | crowning 3 | crown in 3 | W:Wa1,a3,b4,a5,c5:Bf4,e5,g5,c7,g7 | c5-d6 c7-b6 a5:c7 f4-e3 d6:f4:h6:f8
+2542 | 678 | safe-move 1 | safe in 1 | B:Wa1,c1,e1,b2,d2,f2,h2,c3,e3,g3,f4:Bb4,d4,a5,c5,e5,g5,b6,d6,h6,c7,e7 | g5-h4
 473 | 679 | shots 1 | take 2 in 2 | B:Wa1,b2,f2,h2,a3,g3,d4,f4,h4:Bb6,f6,c7,e7,g7,b8,d8,f8,h8 | f6-e5 d4:f6 e7:g5:e3:g1
 474 | 679 | shots 1 | take 2 in 2 | B:Wa1,b2,h2,a3,e3,b4,d4,a5,e5:Bg5,h6,a7,e7,g7,b8,d8,f8,h8 | a7-b6 a5:c7 b8:d6:f4:d2
 475 | 679 | shots 1 | take 2 in 2 | B:Wa1,c1,b2,a3,c3,e3,b4,a5,c5:Bh4,g5,f6,a7,c7,e7,g7,b8,d8 | c7-b6 a5:c7 d8:b6:d4:f2
@@ -641,8 +694,11 @@ variant russian
 510 | 681 | crowning 2 | crown in 2 | W:Wc1,b2,d2,d4,e5:Bh4,g5,f6,e7,g7 | e5-d6 e7:c5:e3 d2:f4:h6:f8
 511 | 681 | crowning 2 | crown in 2 | W:We1,g1,f2,f4,e5:Bh4,c5,d6,c7,e7 | e5-f6 e7:g5:e3 f2:d4:b6:d8
 512 | 681 | crowning 2 | crown in 2 | W:Wh2,c3,g3,d4,f4:Ba5,h6,a7,e7,b8 | c3-b4 a5:c3:e5 f4:d6:f8
+2543 | 682 | king-shots 1 | take 2 in 2 | B:We1,b2,d2,g3,h4,a5:Bd6,h6,Ke7,d8,f8 | h6-g5 h4:f6 e7:g5:c1:a3
 2176 | 685 | crowning 2 | crown in 2 | B:Wa1,g3,f4,h4,g5:Bc3,b4,d4,b6,c7 | d4-e3 f4:d2 c3:e1
 513 | 685 | shots 1 | take 1 in 2 | W:Wa1,b2,a3,b4,h4,g5:Bc5,d6,f6,e7,g7,b8 | g5-h6 f6-e5 h6:f8
+2544 | 685 | king-shots 1 | take 2 in 2 | W:Wa1,e1,d2,h2,c3,e3,Kb4,c5:Be5,g5,d6,c7,e7,g7,d8,f8,h8 | b4-a3 d6:b4 a3:d6:f4:h6
+2545 | 685 | king-shots 1 | take 3 in 2 | W:Wc1,d2,h2,g3,d4,Kf4,h4,g5:Bb4,h6,a7,c7,e7,g7,b8,f8,h8 | f4-e3 h6:f4 e3:g5:d8:a5:c3
 514 | 686 | crowning 3 | crown in 3 | W:We3,b4,d4,f4,e5:Bg5,f6,h6,e7,g7 | b4-c5 e7-d6 e5:c7 f6-e5 d4:f6:h8
 2351 | 688 | shots 1 | take 1 in 2 | B:Wa1,d2,a3,e3,g3,b4:Bh2,f4,e5,g5,e7,g7 | g5-h4 e3:g5 h2:f4:h6
 515 | 688 | shots 1 | take 3 in 2 | B:Wg1,d2,f2,a3,b4,f4,a5:Bd4,d6,f6,c7,b8,d8,f8 | d6-c5 b4:d6 c7:e5:g3:e1:c3
@@ -651,6 +707,7 @@ variant russian
 517 | 689 | shots 1 | take 2 in 2 | B:Wa1,c1,g1,b2,d2,h2,b4,d4,a5:Bf4,g5,h6,e7,g7,b8,d8,f8,h8 | f4-g3 h2:f4 g5:e3:c5:a3
 518 | 689 | shots 1 | take 2 in 2 | B:Wc1,e1,g1,d2,f2,e3,b4,d4,f4:Bd6,f6,h6,c7,g7,b8,d8,f8,h8 | d6-e5 f4:d6 c7:e5:c3:a5
 519 | 689 | shots 1 | take 2 in 2 | W:Wa1,c1,e1,g1,b2,f2,a3,c3,g3:Bc5,e5,g5,d6,a7,c7,g7,b8,h8 | c3-d4 c5:e3 f2:d4:f6:h4
+2546 | 689 | safe-move 1 | safe in 1 | W:Wc1,b2,d2,e3,d4,f4,h4,e5,g5:Bc5,b6,d6,f6,c7,e7,g7,f8,h8 | g5-h6
 520 | 690 | shots 2 | take 3 in 2 | B:Wa1,b2,h2,c3,e3,b4,g5:Bh4,e5,f6,e7,g7,f8,h8 | h4-g3 h2:f4:d6 e7:c5:a3:c1:f4:h6
 521 | 690 | shots 2 | take 3 in 2 | B:Wb2,d2,h2,e3,g3,b4,f4:Be5,g5,d6,h6,c7,g7,h8 | e5-d4 e3:c5:e7 g5:e3:c1:a3:c5:f8
 522 | 690 | shots 2 | take 3 in 2 | B:We1,a3,c3,e3,g3,f4,g5:Ba5,c5,b6,d6,a7,c7,d8 | c5-b4 a3:c5:e7 d8:f6:h4:f2:d4:b2
@@ -682,11 +739,14 @@ variant russian
 547 | 691 | shots 2 | take 3 in 3 | W:Wf2,e3,g3,b4,f4,h4,a5:Bg5,f6,h6,c7,e7,g7,f8 | f4-e5 f6:d4 h4:f6:d8:b6 d4-c3 b4:d2
 548 | 691 | shots 2 | take 2 in 3 | W:Wf2,h2,e3,g3,b4,f4,a5:Be5,b6,d6,f6,c7,g7,h8 | b4-c5 d6:b4 f4:d6:b8 b4-a3 a5:c7
 549 | 691 | shots 2 | take 2 in 3 | W:Wg1,h2,g3,b4,f4,h4,g5:Bd4,e5,b6,d6,f6,a7,e7 | b4-c5 d6:b4 f4:d6:f8 b4-a3 g5:e7
+2547 | 694 | king-shots 1 | take 2 in 2 | W:We1,b2,f2,g3,Kd4,f4,h4,e5:Ba5,b6,f6,a7,c7,e7,g7,b8,d8 | d4-e3 f6:d4 e3:c5:f8:h6
 2178 | 695 | shots 2 | take 1 in 2 | B:Wa3,c3,e3,d4,a5,c5:Bg3,h4,e5,f6,g7,f8 | e5-f4 e3:g5:e7 f8:d6:b4:d2
 550 | 695 | crowning 2 | crown in 2 | W:Wa3,c3,g3,d4,f4:Ba5,c7,g7,f8,h8 | c3-b4 a5:c3:e5 f4:d6:b8
 551 | 695 | crowning 2 | crown in 2 | W:Wc1,e1,d2,d4,c5:Bh4,g5,f6,e7,g7 | c5-d6 e7:c5:e3 d2:f4:h6:f8
 2179 | 695 | shots 2 | take 1 in 2 | W:Wc1,g1,h2,g3,h4,h6:Bb4,d4,b6,f6,a7,c7 | h4-g5 f6:h4:f2 g1:e3:c5:a3
 552 | 696 | crowning 2 | crown in 2 | W:Wa3,b4,d4,h4,e5:Bg5,f6,e7,g7,h8 | d4-c5 f6:d4:b6 h4:f6:d8:a5
+2548 | 696 | safe-move 1 | safe in 1 | W:We1,g1,d2,f2,h2,c3,e3,g3,h4,e5,g5:Bb4,f4,a5,d6,h6,a7,c7,b8,f8 | e3-d4
+2549 | 696 | king-shots 2 | take 2 in 3 | W:We1,g1,f2,e3,g3,f4,Kh4:Bc5,g5,f6,h6,a7,g7,f8,h8 | f4-e5 f6:d4 h4:e7:b4 d4-c3 b4:d2
 553 | 698 | shots 1 | take 2 in 2 | W:Wc1,g1,b2,d2,a3,c3,e3,g3,a5:Bc5,e5,g5,f6,h6,e7,g7,b8,f8 | e3-f4 g5:e3 d2:f4:d6:b4
 554 | 700 | shots 2 | take 2 in 3 | B:Wa1,c1,a3,c3,e3,b4,d4,c5:Bb6,d6,a7,c7,e7,b8,d8,h8 | d6-e5 d4:f6 b6:d4:f2 c1-b2 e7:g5
 555 | 700 | shots 2 | take 2 in 3 | B:Wa1,c1,b2,c3,e3,b4,d4,c5:Bb6,d6,a7,c7,e7,b8,d8,h8 | d6-e5 d4:f6 b6:d4:f2 b2-a3 e7:g5
@@ -754,12 +814,15 @@ variant russian
 612 | 720 | shots 2 | take 2 in 3 | W:Wa1,e1,d2,c3,e3,b4,d4,c5:Bf4,a5,g5,a7,c7,b8,d8,h8 | c5-d6 c7:e5 d4:f6:h4 d8-c7 e3:g5
 613 | 720 | shots 2 | take 2 in 3 | W:Wc1,b2,f2,a3,c3,e3,g3,f4:Bd4,a5,c5,e5,b6,d6,a7,h8 | a3-b4 c5:a3 e3:c5:e7 e5-d4 c3:e5
 2188 | 720 | shots 2 | take 1 in 2 | W:Wc1,d2,f2,c3,d4,d6:Bb4,a5,b6,f6,g7,h8 | d4-e5 f6:d4:b2 c1:a3:c5:a7
+2550 | 720 | king-shots 2 | take 2 in 3 | W:Wc1,f2,h2,Kg3,f4,h4:Ba5,b6,h6,c7,e7,d8,h8 | f4-g5 h6:f4 g3:d6:f8 h8-g7 f8:h6
+2551 | 720 | king-shots 2 | take 2 in 3 | W:We1,g1,Kf2,g3,d4,h4:Bb4,a5,g5,f6,a7,e7,b8 | d4-e5 f6:d4 f2:c5:f8 b4-a3 h4:f6
 2189 | 720 | shots 2 | take 1 in 2 | W:We1,g1,d2,g3,h4,h6:Bd4,e5,b6,f6,e7,b8 | h4-g5 f6:h4:f2 g1:e3:c5:a7
 614 | 724 | shots 2 | take 2 in 2 | B:Wa1,g1,b2,d2,f2,a3,c3,b4,h4:Ba5,c5,b6,d6,a7,e7,g7,d8,f8 | c5-d4 c3:e5:c7 a5:c3:e1:g3:b8
 615 | 724 | shots 2 | take 2 in 2 | B:We1,g1,b2,d2,f2,h2,e3,d4,h4:Ba5,c5,g5,b6,f6,a7,c7,g7,b8 | g5-f4 e3:g5:e7 c5:e3:c1:a3:f8
 616 | 724 | shots 2 | take 2 in 2 | B:We1,g1,b2,d2,h2,e3,g3,f4,a5:Be5,g5,b6,d6,h6,a7,c7,g7,d8 | e5-d4 e3:c5:e7 g5:e3:c1:a3:f8
 617 | 724 | shots 2 | take 2 in 2 | W:Wc1,e1,d2,f2,c3,e3,g3,d4,f4:Bb4,a5,b6,d6,f6,h6,a7,c7,d8 | d4-c5 b6:d4:b2 c1:a3:c5:e7:g5
 618 | 724 | shots 2 | take 2 in 2 | W:We1,d2,h2,a3,c3,g3,b4,d4,h4:Ba5,e5,f6,c7,e7,g7,b8,f8,h8 | h4-g5 f6:h4:f2 d4:f6:d8:b6:g1
+2552 | 724 | safe-move 1 | safe in 1 | W:Wg1,f2,a3,c3,e3,b4,d4,f4,e5:Bc5,g5,b6,d6,f6,h6,c7,g7,d8 | b4-a5
 619 | 726 | shots 2 | take 2 in 3 | B:Wa1,c1,b2,a3,b4,f4,g5:Bd6,h6,c7,e7,b8,d8,f8 | d6-c5 b4:d6 c7:e5:g3 g5-f6 e7:g5
 620 | 726 | shots 2 | take 3 in 3 | B:Wa1,c1,b2,a3,e3,g3,f4:Bc5,e5,b6,d6,a7,e7,f8 | c5-b4 a3:c5 b6:d4:f2:h4 b2-a3 e5:g3
 621 | 726 | shots 2 | take 3 in 3 | B:Wa1,c1,b2,d2,f2,c3,b4:Bh4,a5,e5,g5,b6,d6,c7 | e5-d4 c3:e5 a5:c3:e1:g3 b2-a3 d6:f4
@@ -821,6 +884,8 @@ variant russian
 677 | 731 | shots 2 | take 3 in 2 | B:Wb2,d2,f2,g3,b4,f4,h4:Bd4,e5,d6,e7,b8,d8,f8 | d4-e3 f2:d4:f6 e7:g5:e3:c1:a3:c5
 678 | 731 | shots 2 | take 3 in 2 | W:Wa1,c1,b2,d2,d4,c5,e5:Bh4,a5,g5,a7,c7,e7,g7 | c5-b6 a7:c5:e3 d2:f4:h6:f8:d6:b8
 679 | 731 | shots 2 | take 3 in 2 | W:Wc1,e1,b2,f2,e3,f4,e5:Bc5,g5,h6,c7,e7,g7,b8 | e5-f6 g7:e5:g3 f2:h4:f6:d8:b6:d4
+2553 | 732 | king-shots 2 | take 2 in 3 | W:Wa1,e1,g1,d2,f2,h2,e3,Kg3,f4:Bd4,c5,h6,c7,e7,g7,b8,d8,f8,h8 | f4-g5 h6:f4 g3:d6:a3 d4-c3 d2:b4
+2554 | 734 | king-shots 2 | take 2 in 3 | W:Wc1,b2,d2,Kh2,g3,h4:Bd4,a5,c5,b6,h6,a7,c7 | h4-g5 h6:f4 g3:e5:c3 c5-b4 h2:b8
 680 | 735 | shots 2 | take 2 in 3 | B:Wa1,c1,b2,a3,c3,e3,d4,c5:Bb6,f6,a7,c7,e7,b8,d8,f8 | f6-e5 d4:f6 b6:d4:f2 c3-b4 e7:g5
 681 | 735 | shots 2 | take 2 in 3 | B:Wc1,b2,d2,a3,c3,g3,f4,g5:Bd6,h6,a7,c7,g7,b8,f8,h8 | d6-e5 f4:d6 h6:f4:h2 c3-b4 c7:e5
 2191 | 735 | shots 1 | take 1 in 2 | B:We1,g1,d2,f2,h2,d4:Ba3,b4,f4,g5,f6,h6 | f4-e3 d2:f4 g5:e3:c5
@@ -882,13 +947,18 @@ variant russian
 733 | 741 | crowning 3 | crown in 3 | W:We1,d2,h2,b4,a5:Bd4,h4,e5,g5,g7 | b4-c5 d4:b6 a5:c7 h4-g3 h2:f4:h6:f8
 734 | 741 | crowning 3 | crown in 3 | W:Wf2,h2,a3,h4,e5:Bb4,a5,c5,b6,h6 | e5-d6 c5:e7 a3:c5:a7 h6-g5 h4:f6:d8
 2195 | 741 | crowning 3 | crown in 3 | W:Wg1,f2,f4,g5,f6:Bd4,h4,a5,b6,h6 | f2-g3 h4:f2 g1:e3:c5:a7 a5-b4 a7-b8
+2555 | 744 | king-shots 2 | take 2 in 3 | W:WKe1,g1,b2,d2,f2,h2,g3:Bb4,a5,c5,b6,h6,a7,c7,b8 | d2-c3 b4:d2 e1:b4:e7 h6-g5 e7:h4
 735 | 745 | shots 1 | take 1 in 2 | B:Wg1,b2,h2,a3,g3,e5:Bg5,h6,c7,g7,b8,h8 | g5-f4 g1-f2 f4:d6
 736 | 745 | shots 1 | take 1 in 2 | W:Wa1,e1,g1,d2,f2,h2:Bf4,d6,a7,c7,b8,h8 | f2-e3 d6-c5 e3:g5
 737 | 745 | shots 1 | take 1 in 2 | W:Wa1,g1,h2,c3,b4,h4:Bf4,e5,g5,f6,h6,g7 | g1-f2 f4-e3 f2:d4
+2556 | 745 | king-shots 2 | take 2 in 3 | W:Wb2,d2,h2,Ka3,e3,f4:Bb6,d6,a7,c7,e7,g7,d8 | f4-e5 d6:f4 a3:f8:h6 b6-a5 e3:g5
 738 | 745 | shots 1 | take 1 in 2 | W:Wc1,d2,c3,b4,d4,h4:Be5,b6,f6,h6,g7,f8 | b4-a5 h6-g5 a5:c7
 739 | 745 | shots 2 | take 2 in 3 | W:Wc1,e1,g1,b2,d2,f2,c3,g3:Bb4,d4,a5,e5,g5,b6,a7,b8 | g3-f4 e5:g3 f2:h4:f6 b4-a3 c3:e5
 740 | 746 | crowning 2 | crown in 2 | W:Wa1,b2,a3,b4,c5:Bf4,e5,g5,c7,g7 | c5-b6 c7:a5:c3 b2:d4:f6:h8
 741 | 746 | crowning 3 | crown in 3 | W:Wg1,h2,g3,f4,h4:Bb4,d4,a5,b6,f6 | h4-g5 f6:h4:f2 g1:e3:c5:a7 b4-a3 a7-b8
+2557 | 748 | safe-move 2 | safe in 1 | B:Wa1,c1,b2,d2,a3,c3,g3,b4,f4:Bd4,c5,e5,b6,d6,a7,g7,b8,h8 | b6-a5
+2558 | 748 | safe-move 2 | safe in 1 | W:Wa1,c1,d2,f2,e3,g3,d4,f4,e5:Bc5,g5,b6,f6,h6,e7,g7,d8,f8 | g3-h4
+2559 | 748 | king-shots 2 | take 3 in 3 | W:We1,b2,f2,a3,c3,Kg3,b4,f4,a5:Bd4,c5,e5,d6,f6,h6,e7,g7,f8,h8 | g3-h2 e5:g3 c3:e5:c7 f6-e5 h2:f4:d6
 742 | 749 | shots 2 | take 2 in 3 | B:Wa1,c1,b2,c3,e3,b4,d4,c5:Bh4,g5,b6,f6,h6,a7,b8,d8 | f6-e5 d4:f6 b6:d4:f2 b2-a3 g5:e7
 743 | 749 | shots 2 | take 2 in 2 | B:Wa1,c1,g1,b2,d2,f2,a3,c3,b4:Bh4,a5,e5,g5,b6,d6,f6,g7,f8 | e5-d4 c3:e5:c7 a5:c3:e1:g3:b8
 744 | 749 | shots 2 | take 2 in 2 | B:We1,g1,b2,d2,f2,h2,e3,g3,f4:Bc5,g5,d6,f6,h6,a7,c7,b8,d8 | c5-d4 e3:c5:e7 g5:e3:c1:a3:f8
@@ -917,9 +987,12 @@ variant russian
 767 | 751 | crowning 3 | crown in 3 | W:We1,f2,e3,d4,f4:Bb4,a5,b6,f6,g7 | d4-e5 f6:d4 e3:c5:a7 b4-a3 a7-b8
 768 | 751 | shots 2 | take 2 in 3 | W:Wg1,d2,f2,c3,g3,h4,g5:Ba5,e5,a7,e7,g7,b8,d8 | g5-f6 e7:g5 h4:f6:h8 e5-d4 c3:e5
 2196 | 755 | crowning 3 | crown in 3 | B:Wb2,a3,c3,g3,h4:Be3,e5,d6,c7,d8 | e5-d4 c3:e5 d6:f4:h2 h4-g5 h2-g1
+2560 | 755 | king-shots 2 | take 2 in 3 | W:We1,f2,e3,g3,d4,Kh4:Bg5,b6,f6,h6,a7,g7,h8 | d4-e5 f6:d4 h4:d8:a5 d4-c3 a5:d2
 2197 | 755 | crowning 3 | crown in 3 | W:Wg1,f2,e3,f4,d6:Ba5,b6,f6,h6,h8 | f4-e5 f6:d4 e3:c5:a7 h6-g5 a7-b8
 2198 | 756 | crowning 3 | crown in 3 | B:Wa3,c3,b4,a5,g5:Be3,f4,e5,h6,h8 | e5-d4 c3:e5:g3 h6:f4:h2 b4-c5 h2-g1
 769 | 756 | crowning 2 | crown in 2 | B:Wb2,d2,h2,c3,a5:Bb4,b6,d6,c7,b8 | b4-a3 h2-g3 a3:c1:f4:h2
+2561 | 756 | king-shots 2 | take 2 in 3 | W:Wa1,c1,e1,b2,Kd2,e3,h4:Ba5,c5,b6,a7,c7,g7,d8,h8 | e3-d4 c5:e3 d2:h6:f8 h8-g7 f8:h6
+2562 | 756 | safe-move 2 | safe in 1 | W:Wc1,b2,d2,f2,a3,c3,e3,g3,f4,c5,e5:Bd4,h4,b6,f6,a7,g7,b8,d8,f8 | c3-b4
 770 | 756 | crowning 3 | crown in 3 | W:Wg1,d2,h2,g3,h4:Bd4,b6,d6,f6,g7 | h4-g5 f6:h4:f2 g1:e3:c5:a7 d6-c5 a7-b8
 772 | 758 | shots 1 | take 1 in 2 | B:Wc1,e1,b2,h2,g3,e5:Bg5,h6,c7,g7,b8,d8 | g5-f4 e1-d2 f4:d6
 773 | 758 | shots 1 | take 1 in 2 | B:We1,f2,a3,g3,h4,c5:Ba5,a7,e7,b8,d8,f8 | a5-b4 e1-d2 b4:d6
@@ -936,10 +1009,12 @@ variant russian
 782 | 760 | shots 2 | take 2 in 3 | W:Wc1,e1,g1,d2,h2,c3,g3,a5:Bf4,e5,g5,d6,f6,h6,g7,f8 | c3-d4 e5:c3 g3:e5:c7 c3-b2 c1:a3
 784 | 761 | crowning 3 | crown in 3 | B:Wa1,b2,d2,f2,a3:Bb4,a5,c5,b6,d6 | b4-c3 d2:b4 a5:c3 b2:d4 c5:e3:g1
 785 | 761 | shots 2 | take 3 in 3 | W:Wc1,g1,b2,d2,f2,c3,e5:Ba5,c5,g5,b6,a7,g7,h8 | c3-d4 c5:e3 d2:f4:h6:f8 h8-g7 f8:h6
+2563 | 764 | safe-move 2 | safe in 1 | W:Wc1,e1,b2,d2,e3,g3,d4,f4,e5:Bc5,g5,b6,f6,h6,e7,g7,d8,f8 | g3-h4
 786 | 765 | shots 3 | take 2 in 4 | W:We1,g1,f2,h2,e3,g3,f4,h4:Ba5,g5,b6,f6,h6,a7,e7,b8 | f4-e5 f6:d4 h4:f6:d8 d4-c3 d8-f6 c3-b2 f6:a1
 787 | 766 | crowning 3 | crown in 3 | B:Wa1,g3,h4,e5,g5:Bc5,c7,g7,d8,f8 | g7-f6 e5:g7 f8:h6:f4:h2 h4-g5 h2-g1
 788 | 766 | shots 2 | take 2 in 3 | W:Wb2,a3,c3,g3,b4,f4,a5:Bd4,c5,e5,d6,a7,g7,h8 | g3-h4 e5:g3 c3:e5:c7 g3-f2 b4:d6
 2201 | 766 | crowning 3 | crown in 3 | W:Wc1,b2,d2,f4,b6:Bd6,e7,g7,f8,h8 | b6-a7 d6-e5 f4:d6 e7:c5 a7-b8
+2564 | 766 | king-shots 2 | take 2 in 3 | W:Wg1,f2,a3,e3,g3,h4,Kg5:Bb4,a5,c5,b6,d6,a7,b8,h8 | e3-d4 c5:e3 a3:c5:e7 e3-d2 g5:c1
 789 | 767 | shots 1 | take 2 in 2 | W:Wa1,c1,g1,b2,f2,h2,g3,f4,h4:Bb4,d4,b6,d6,h6,a7,c7,g7,d8 | f4-g5 h6:f4 g3:e5:c3:a5
 790 | 767 | shots 1 | take 2 in 2 | W:Wc1,e1,g1,b2,d2,f2,h2,g3,h4:Bb4,d4,b6,d6,h6,a7,c7,b8,d8 | h4-g5 h6:f4 g3:e5:c3:a5
 791 | 770 | shots 1 | take 1 in 2 | B:Wa1,c1,b2,a3,c3,e5:Bc5,c7,e7,g7,d8,h8 | c5-d4 c3-b4 d4:f6
@@ -949,9 +1024,12 @@ variant russian
 795 | 770 | shots 1 | take 1 in 2 | W:Wc1,e1,b2,f2,a3,f4:Bd4,f6,h6,g7,b8,f8 | f4-e5 d4-c3 b2:d4
 796 | 770 | shots 2 | take 2 in 3 | W:Wc1,e1,g1,b2,d2,f2,d4,h4:Bb4,g5,f6,h6,a7,c7,g7,b8 | d4-e5 f6:d4 h4:f6:h8 b4-a3 h8:c3
 797 | 770 | shots 2 | take 2 in 3 | W:Wc1,e1,g1,d2,h2,a3,c3,e3:Bh4,a5,c5,g5,f6,h6,g7,h8 | c3-b4 a5:c3 d2:b4:d6 h4-g3 h2:f4
+2565 | 771 | safe-move 2 | safe in 1 | W:Wa1,c1,e1,b2,d2,h2,e3,d4,f4,e5:Bc5,g5,b6,f6,h6,a7,e7,g7,b8,d8 | e5-d6
 798 | 771 | crowning 3 | crown in 3 | W:Wb2,c3,e3,g3,f4:Be5,d6,f6,c7,e7 | e3-d4 c7-b6 f4-g5 f6:h4:f2 d4:f6:d8:a5
 799 | 771 | crowning 3 | crown in 3 | W:Wc1,d2,g3,f4,g5:Bb4,d4,e5,d6,e7 | d2-c3 b4:d2 c1:e3:c5 d6:b4 f4:d6:f8
 800 | 771 | crowning 3 | crown in 3 | W:We3,g3,b4,h4,c5:Bg5,f6,e7,g7,h8 | g3-f4 g7-h6 f4-e5 f6:d4:b6 h4:f6:d8:a5
+2566 | 772 | king-shots 2 | take 2 in 2 | W:Wa1,c1,Ke1,b2,f2,h2,e3,h4:Ba5,c5,h6,a7,c7,e7,g7,b8,d8 | h4-g5 h6:f4:d2 e1:b4:d6:f8:h6
+2567 | 773 | king-shots 2 | take 2 in 3 | W:Wa1,e1,Kb2,d2,a3,e3:Bf4,a5,g5,b6,a7,b8,d8 | a3-b4 a5:c3 b2:f6:h4 b6-a5 e3:g5
 801 | 775 | shots 1 | take 2 in 2 | W:Wa1,e1,g1,b2,f2,h2:Bb4,d4,h4,g5,c7,d8 | f2-g3 h4:f2 g1:e3:c5:a3
 803 | 776 | crowning 2 | crown in 2 | W:Wg1,d2,f2,h2,e3:Bh4,e5,g5,f6,g7 | e3-d4 e5:c3:e1:g3 h2:f4:h6:f8
 804 | 779 | shots 1 | take 2 in 2 | B:Wa1,c1,g1,b2,d2,c3,e3,e5,g5:Bc5,b6,a7,c7,e7,g7,b8,d8,h8 | c5-d4 e3:c5 b6:d4:f6:h4
@@ -960,6 +1038,7 @@ variant russian
 807 | 780 | shots 1 | take 1 in 2 | W:Wg1,b2,e3,d4,f4,h4:Bb4,a7,c7,g7,d8,h8 | b2-a3 c7-b6 a3:c5
 808 | 781 | shots 3 | take 2 in 4 | W:Wa1,b2,a3,c3,b4,a5,c5:Bf4,g5,h6,a7,c7,f8,h8 | c5-b6 a7:c5 b4:d6:b8 f4-e3 b8-a7 e3-d2 c3:e1
 809 | 781 | crowning 3 | crown in 3 | W:We1,h2,g3,b4,c5:Bd4,b6,d6,h6,g7 | c5:a7 d4-c3 b4:d2 d6-c5 a7-b8
+2568 | 783 | king-shots 2 | take 2 in 3 | W:Wa1,Kc1,e1,b2,f2,h2,g3:Bb4,a5,b6,a7,c7,g7,b8,h8 | b2-c3 b4:d2 c1:h6:f8 h8-g7 f8:h6
 2202 | 785 | crowning 3 | crown in 3 | W:Wd2,a3,f4,c5,d6:Bb4,a5,f6,h6,h8 | f4-e5 f6:d4:b6 a3:c5:a7 h6-g5 a7-b8
 2203 | 785 | crowning 3 | crown in 3 | W:We1,g1,e5,g5,f6:Ba5,a7,g7,f8,h8 | g5-h6 a5-b4 f6-e7 f8:d6:f4 h6:f8:a3
 810 | 786 | shots 3 | take 2 in 4 | B:Wb2,a3,e3,g3,f4,h4,g5:Bd6,f6,h6,e7,g7,f8,h8 | d6-e5 f4:d6 h6:f4:h2 d6-c7 e7-d6 c7:e5 f6:d4:f2
@@ -987,15 +1066,20 @@ variant russian
 825 | 795 | shots 3 | take 2 in 4 | W:We1,d2,f2,e3,g3,d4,f4,e5:Bh4,c5,g5,b6,h6,a7,e7,g7 | e5-f6 g7:e5:c3 d2:b4:d6:f8 b6-a5 f8-c5 a5-b4 c5:a3
 826 | 795 | shots 1 | take 1 in 2 | W:Wg1,b2,f2,h2,c3,e5:Bd4,f6,h6,a7,g7,f8 | c3-b4 d4-c3 b2:d4
 827 | 796 | crowning 3 | crown in 3 | B:Wc1,g3,h4,e5,g5:Ba5,b6,h6,a7,e7 | h6:f4:h2 e5-d6 e7:c5 c1-b2 h2-g1
+2569 | 798 | safe-move 2 | safe in 1 | B:Wc1,b2,d2,h2,a3,c3,g3,b4,f4:Bd4,c5,e5,b6,d6,c7,g7,f8,h8 | b6-a5
 2212 | 800 | shots 1 | take 1 in 2 | B:Wa1,b2,d2,d4,e5,g5:Bf2,a7,e7,g7,b8,h8 | g7-f6 e5:g7 h8:f6:h4
+2570 | 800 | king-shots 2 | take 3 in 3 | W:Wa1,Kc1,e1,g1,d2,h2,f4,h4,g5:Bd4,a5,c5,b6,a7,c7,e7,b8,d8,h8 | d2-c3 d4:b2 c1:a3:d6:f8 h8-g7 f8:h6
 2213 | 800 | shots 1 | take 1 in 2 | W:Wa1,g1,d2,f2,h2,g7:Bd4,f4,c5,b6,c7,b8 | f2-e3 d4:f2 g1:e3:g5
 829 | 800 | shots 2 | take 2 in 3 | W:Wc1,b2,d2,h2,c3,g3,h4,a5:Bb4,d4,e5,b6,f6,a7,c7,b8 | g3-f4 e5:g3 c3:e5:g7 g3-f2 a5:c3
 830 | 800 | shots 3 | take 2 in 4 | W:We1,g1,f2,h2,g3,d4,h4:Ba5,g5,b6,f6,h6,a7,e7 | d4-e5 f6:d4 h4:f6:d8 d4-c3 d8-f6 c3-b2 f6:a1
 832 | 800 | shots 3 | take 2 in 4 | W:Wg1,f2,h2,g3,f4,h4,e5:Bc5,b6,c7,e7,b8,d8,h8 | e5-d6 c7:e5 f4:d6:f8 c5-d4 f8-c5 d4-c3 c5:a7
 833 | 800 | shots 3 | take 2 in 4 | W:Wh2,a3,c3,g3,b4,f4,h4:Bc5,d6,c7,e7,d8,f8,h8 | f4-e5 d6:f4 b4:d6:b8 f4-e3 b8-a7 e3-d2 c3:e1
 835 | 801 | shots 3 | take 2 in 4 | W:Wb2,a3,c3,b4,h4,a5,g5:Bd4,c5,e5,b6,d6,c7,h8 | g5-f6 e5:g7 c3:e5 d6:f4 b4:d6:b8 f4-e3 a5:c7
+2571 | 802 | king-shots 3 | take 3 in 3 | W:Wa1,g1,h2,c3,g3,Kb4,d4,c5,e5:Bf4,b6,d6,f6,a7,c7,e7,g7,b8,d8 | b4-a3 d6:b4:d2 a3:f8:h6:e3:c1 b6-a5 e5:g7
+2572 | 804 | king-shots 2 | take 2 in 3 | W:WKc1,e1,g1,b2,h2,g3,d4:Ba5,b6,d6,a7,c7,g7,b8,h8 | d4-e5 d6:f4 c1:h6:f8 h8-g7 f8:h6
 836 | 804 | shots 1 | take 2 in 2 | W:Wa1,c1,b2,d2,f2,h2,g3,f4,g5:Bb4,d4,h4,d6,f6,h6,e7,d8,f8 | f4-e5 d6:f4 g5:e3:c5:a3
 837 | 804 | shots 1 | take 2 in 2 | W:Wa1,c1,e1,b2,d2,c3,e3,d4,h4:Be5,b6,d6,f6,h6,e7,g7,f8,h8 | h4-g5 f6:h4 d4:f6:d8:a5
+2573 | 804 | safe-move 2 | safe in 1 | W:Wa1,c1,e1,g1,f2,g3,f4,h4,g5:Bb4,e5,d6,f6,h6,e7,g7,f8,h8 | g1-h2
 838 | 805 | shots 3 | take 2 in 3 | B:Wg1,f2,h2,c3,e3,g3,h4,c5:Be5,g5,f6,h6,c7,g7,f8,h8 | g5-f4 e3:g5:e7 f8:d6:b4:d2 f2-e3 d2:f4
 839 | 805 | shots 3 | take 2 in 3 | W:Wa1,b2,f2,h2,a3,g3,b4,c5:Bf4,e5,g5,c7,g7,d8,f8,h8 | c5-b6 c7:a5:c3 b2:d4:f6:h4 f4-e3 f2:d4
 840 | 806 | crowning 3 | crown in 3 | B:Wd2,c3,e3,d4,a5:Bb4,e5,d6,f6,c7 | c7-b6 a5:c7 d6:b8 c3:a5 e5:c3:e1
@@ -1029,6 +1113,10 @@ variant russian
 865 | 811 | shots 3 | take 2 in 4 | W:Wf2,h2,g3,f4,h4,e5,g5:Ba5,b6,h6,a7,e7,g7,h8 | e5-f6 g7:e5 f4:d6:f8 h6:f4 g3:e5 h8-g7 f8:h6
 866 | 811 | shots 3 | take 2 in 4 | W:Wg1,f2,h2,a3,e3,g3,h4:Bb4,a5,c5,b6,d6,f8,h8 | e3-d4 c5:e3 a3:c5:a7 e3-d2 f2-e3 d2:f4 g3:e5:c7
 867 | 811 | shots 3 | take 2 in 4 | W:Wg1,h2,g3,f4,h4,e5,g5:Bc5,h6,a7,c7,e7,b8,h8 | e5-d6 c7:e5 f4:d6:f8 h6:f4 g3:e5 c5-b4 f8:a3
+2574 | 813 | king-shots 2 | take 2 in 3 | W:Wa1,c1,e1,g1,b2,Kd2,f2,c3,e3:Bb4,d4,h4,a5,c5,e5,g5,b6,f6,b8 | e3-f4 e5:g3 c3:e5:g7 b4-a3 d2:h6
+2575 | 813 | safe-move 2 | safe in 1 | W:Wa1,g1,b2,d2,f2,e3,g3,d4,f4,h4,e5:Bc5,g5,b6,f6,h6,a7,e7,g7,d8,f8,h8 | d2-c3
+2576 | 814 | safe-move 1 | safe in 1 | W:We1,d2,f2,h2,e3,g3,d4,f4,e5:Bc5,g5,b6,f6,h6,e7,g7,d8,f8 | g3-h4
+2577 | 815 | king-shots 2 | take 2 in 3 | W:Wa1,c1,e1,Kb2,d2,c3,e3:Bf4,e5,g5,d6,c7,d8,f8,h8 | c3-d4 e5:c3 b2:f6:h4 d6-c5 e3:g5
 868 | 816 | shots 3 | take 2 in 4 | B:Wa1,c1,b2,f2,h2,a3,g3:Bb4,h4,c5,b6,d6,h6,g7 | b4-c3 b2:d4 c5:e3:g1 g3-f4 h4-g3 c1-b2 g3:e5
 871 | 816 | shots 3 | take 2 in 4 | B:Wc1,e1,b2,d2,f2,e3,f4:Bh4,c5,g5,f6,h6,a7,b8 | c5-d4 e3:c5 g5:e3:g1 c5-d6 g1-h2 b2-a3 h2:c7
 872 | 816 | shots 3 | take 2 in 4 | B:We1,d2,f2,h2,e3,g3,f4:Bc5,g5,b6,h6,a7,g7,f8 | c5-d4 e3:c5 g5:e3:c1 c5-d6 c1-a3 e1-d2 a3:e7
@@ -1043,11 +1131,13 @@ variant russian
 2215 | 819 | shots 1 | take 2 in 2 | W:Wb2,d2,c3,f4,a5,e5,g7:Bb4,c5,b6,d6,a7,c7,b8 | b2-a3 c5-d4 a3:c5:e3
 2216 | 819 | shots 1 | take 1 in 2 | W:We1,b2,f2,h2,d4,c7:Bb4,f4,g5,h6,g7,h8 | f2-e3 f4:d2 e1:c3:a5
 885 | 819 | shots 3 | take 2 in 3 | W:We1,d2,h2,e3,g3,d4,f4,g5:Ba5,c5,b6,a7,c7,e7,g7,h8 | g5-f6 g7:e5:c3 d2:b4:d6:f8 h8-g7 f8:h6
+2578 | 820 | king-shots 1 | take 3 in 2 | B:Wc1,b2,d2,f2,g3,b4,d4,f4,c5:Bb6,h6,a7,c7,e7,g7,b8,Kd8 | e7-d6 c5:e7 d8:g5:e3:c5:a3
 886 | 820 | shots 3 | take 2 in 4 | B:Wc1,d2,f2,c3,e3,g3,d4,f4:Ba5,e5,g5,b6,d6,f6,h6,c7 | a5-b4 c3:a5 e5:c3:e1 c1-b2 e1-d2 e3:c1 g5:e3:g1
 887 | 820 | shots 3 | take 2 in 4 | B:We1,g1,f2,h2,g3,b4,h4,c5:Bf4,e5,g5,f6,e7,g7,f8,h8 | f4-e3 f2:d4 e5:c3:a5 e1-d2 g5-f4 g3:e5 f6:d4:b6
 888 | 820 | shots 3 | take 2 in 4 | W:Wa1,b2,a3,c3,g3,b4,h4,a5:Bd4,e5,d6,h6,g7,d8,f8,h8 | g3-f4 e5:g3 c3:e5:c7 d8:b6 h4:f2 h6-g5 a5:c7
 889 | 820 | shots 3 | take 2 in 4 | W:Wa1,b2,c3,b4,d4,a5,c5,e5:Bh4,g5,b6,h6,a7,c7,g7,b8 | e5-d6 c7:e5 a5:c7 b8:d6 d4:f6:h8 h4-g3 c5:e7
 890 | 820 | shots 3 | take 2 in 4 | W:Wa1,g1,b2,h2,a3,c3,g3,b4:Bd4,a5,e5,f6,a7,c7,b8,d8 | g3-f4 e5:g3 c3:e5:g7 a5:c3 b2:d4 g3-f2 g1:e3
+2579 | 820 | king-shots 2 | take 2 in 3 | W:Wd2,f2,e3,g3,Kf4,g5:Bd4,c5,c7,g7,b8,d8,f8 | g5-f6 g7:e5 f4:d6:a3 d4-c3 d2:b4
 891 | 820 | shots 3 | take 2 in 4 | W:We1,d2,f2,h2,e3,g3,f4,g5:Bb4,d4,a5,c5,b6,h6,c7,g7 | g5-f6 g7:e5 f4:d6:b8 b4-a3 b8-d6 c5:e7 e3:c5:a7
 892 | 820 | shots 3 | take 2 in 4 | W:We1,g1,f2,h2,c3,e3,g3,f4:Bh4,c5,e5,g5,d6,h6,e7,h8 | e3-d4 c5:e3 f2:d4:f6:d8 g5:e3 e1-f2 e3-d2 c3:e1
 893 | 820 | shots 3 | take 2 in 4 | W:Wf2,h2,g3,b4,f4,h4,a5,g5:Be5,d6,h6,a7,c7,g7,f8,h8 | b4-c5 d6:b4 f4:d6:b8 h6:f4 a5:c3 f4-e3 f2:d4
@@ -1056,6 +1146,7 @@ variant russian
 895 | 820 | shots 3 | take 2 in 4 | W:Wg1,f2,h2,a3,g3,b4,f4,a5:Bh4,c5,d6,f6,h6,g7,f8,h8 | f4-g5 h6:f4 g3:e5:c7 c5-d4 f2-g3 h4:f2 g1:e3:c5
 896 | 820 | shots 3 | take 2 in 4 | W:Wg1,h2,a3,e3,g3,f4,h4,g5:Bb4,a5,c5,b6,d6,h6,a7,h8 | e3-d4 c5:e3 f4:d2 h6:f4 a3:c5:e7 f4-e3 d2:f4
 897 | 820 | shots 3 | take 2 in 4 | W:Wg1,h2,a3,e3,g3,f4,h4,g5:Bb4,a5,c5,b6,h6,b8,d8,h8 | e3-d4 c5:e3 f4:d2 h6:f4 a3:c5:a7 f4-e3 d2:f4
+2580 | 821 | safe-move 2 | safe in 1 | B:Wc1,b2,d2,h2,a3,c3,g3,b4,f4:Bd4,c5,e5,b6,d6,a7,e7,g7,d8,f8,h8 | b6-a5
 898 | 821 | crowning 3 | crown in 3 | W:We1,b4,d4,h4,c5:Bf4,g5,f6,g7,b8 | d4-e5 f4:d6 c5:e7 f6:d8 h4:f6:h8
 899 | 825 | shots 3 | take 2 in 4 | W:Wa1,c1,b2,h2,a3,g3,b4,f4:Bc5,b6,d6,a7,c7,e7,b8,d8 | f4-e5 d6:f4 b4:d6:f8 f4-e3 f8-h6 e3-d2 c1:e3
 900 | 825 | shots 3 | take 2 in 4 | W:Wc1,e1,b2,d2,c3,d4,a5,e5:Bb4,h4,g5,b6,h6,a7,c7,g7 | e5-d6 c7:e5 d4:f6:h8 b6-c5 a5-b6 b4-a3 b6:d4
@@ -1063,6 +1154,7 @@ variant russian
 902 | 825 | shots 3 | take 2 in 4 | W:We1,f2,a3,c3,b4,d4,h4,c5:Bf4,e5,d6,f6,h6,e7,g7,h8 | h4-g5 f6:h4 d4:f6:d8 d6-e5 d8-f6 f4-e3 f2:d4
 903 | 826 | shots 2 | take 3 in 3 | B:We1,a3,e3,g3,b4,d4,c5:Bb6,d6,a7,e7,b8,d8,f8 | d6-e5 d4:f6 b6:d4:f2:h4 e1-d2 e7:g5
 905 | 826 | shots 2 | take 2 in 3 | W:We1,d2,f2,h2,a3,c3,g3:Bf4,e5,d6,f6,h6,g7,h8 | c3-d4 e5:c3 g3:e5:c7 c3-b2 a3:c1
+2581 | 827 | safe-move 2 | safe in 1 | W:Wc1,e1,g1,b2,d2,e3,d4,f4,e5:Bc5,g5,b6,f6,h6,e7,g7,b8,f8 | e1-f2
 2447 | 829 | shots 1 | take 1 in 2 | B:Wa1,b2,a3,e3,b4,c5:Bh4,e5,g5,h6,g7,h8 | e5-d4 b4-a5 d4:f2
 906 | 829 | shots 3 | take 2 in 4 | B:Wa1,b2,d2,f2,a3,e3,f4:Bc5,g5,h6,a7,g7,b8,f8 | c5-d4 e3:c5 g5:e3:g1 c5-d6 g1-h2 d2-c3 h2:c7
 907 | 829 | shots 3 | take 2 in 4 | B:Wa1,c1,b2,d2,a3,c3,b4:Ba5,e5,b6,a7,g7,d8,h8 | e5-d4 c3:e5 a5:c3:e1 e5-d6 e1-g3 d6-c7 g3:b8
@@ -1099,6 +1191,7 @@ variant russian
 936 | 830 | shots 3 | take 2 in 4 | W:Wg1,f2,a3,e3,g3,b4,f4:Be5,g5,d6,f6,h6,e7,h8 | b4-c5 d6:b4 f4:d6:f8 b4-c3 e3-f4 g5:e3 f2:d4:b2
 937 | 830 | shots 3 | take 2 in 4 | W:Wg1,f2,a3,e3,g3,b4,f4:Be5,g5,d6,h6,c7,g7,h8 | b4-c5 d6:b4 f4:d6:b8 b4-c3 e3-f4 g5:e3 f2:d4:b2
 938 | 830 | shots 3 | take 2 in 4 | W:Wg1,f2,h2,c3,g3,b4,a5:Bf4,e5,g5,d6,f6,c7,d8 | c3-d4 e5:c3 g3:e5:g7 c3-b2 b4-c5 d6:b4 a5:c3:a1
+2582 | 831 | king-shots 2 | take 2 in 3 | W:Wg1,f2,Kh2,a3,c3,g3,b4:Bg5,b6,d6,f6,h6,g7,f8,h8 | g3-f4 g5:e3 h2:c7:a5 e3-d2 c3:e1
 2450 | 833 | shots 1 | take 2 in 2 | W:We1,g1,Kf2,a3,b4:Be5,g5,a7,e7,b8,d8 | f2-b6 a7:c5 b4:d6:f4:h6
 2218 | 835 | crowning 2 | crown in 2 | W:We1,d2,c3,c5,d6:Bf4,h4,g5,f6,g7 | d6-c7 f4-e3 d2:f4:h6:f8
 939 | 835 | shots 2 | take 2 in 3 | W:We1,g1,d2,f2,e3,g3,d4,h4:Bb4,g5,b6,f6,a7,b8,d8,h8 | d4-e5 f6:d4 e3:c5:a3 g5-f4 g3:e5
@@ -1140,6 +1233,7 @@ variant russian
 971 | 841 | shots 3 | take 2 in 4 | W:We1,b2,a3,g3,d4,h4,a5:Bg5,f6,h6,e7,g7,f8,h8 | d4-e5 f6:d4 h4:f6:d8 d4-e3 d8-b6 e3-d2 e1:c3
 972 | 841 | crowning 3 | crown in 3 | W:Wg1,d2,h2,b4,a5:Bd4,f4,e5,g5,g7 | b4-c5 d4:b6 a5:c7 f4-e3 d2:f4:h6:f8
 973 | 841 | shots 3 | take 2 in 4 | W:Wg1,f2,h2,g3,f4,e5,g5:Bc5,d6,h6,a7,c7,e7,b8 | g5-f6 e7:g5:e3 f2:d4:b6:d8 d6:f4 g3:e5 h6-g5 d8:h4
+2583 | 842 | king-shots 2 | take 3 in 3 | W:Wc1,b2,Ka3,e3,g3,d4,f4,h4,e5:Bb4,c5,b6,f6,a7,c7,e7,g7,b8,d8 | b2-c3 b4:d2 a3:d6:f8:h6 b6-a5 e5:g7
 2453 | 845 | shots 1 | take 1 in 2 | B:Wa1,c1,b2,d2,c3,a5:Be3,b4,f4,g5,a7,h8 | b4-a3 c3-b4 a3:c5
 2454 | 845 | shots 1 | take 1 in 2 | W:Wa1,e3,g3,f4,e5,h6:Ba5,g5,b6,c7,e7,b8 | g3-h4 e7-d6 h4:f6
 974 | 845 | shots 3 | take 2 in 4 | W:We1,d2,f2,h2,c3,e3,g3,h4:Bf4,e5,g5,f6,h6,a7,c7,b8 | c3-d4 e5:c3 g3:e5:g7 h6:f8 d2:b4 g5-f4 e3:g5
@@ -1165,6 +1259,7 @@ variant russian
 993 | 847 | shots 2 | take 2 in 2 | B:Wa1,g1,b2,d2,c3,b4,d4,f4,a5:Bd6,f6,h6,a7,c7,e7,g7,f8,h8 | f6-e5 d4:f6:d8:b6 a7:c5:a3:c1:e3:g5
 994 | 847 | shots 2 | take 2 in 2 | W:Wa1,c1,g1,b2,d2,f2,h2,a3,c3:Bh4,a5,g5,b6,f6,e7,g7,d8,h8 | c3-b4 a5:c3:e1:g3 h2:f4:h6:f8:c5:a7
 995 | 847 | shots 2 | take 2 in 2 | W:Wa1,c1,g1,b2,d2,f2,h2,a3,c3:Bh4,e5,g5,b6,f6,e7,g7,b8,h8 | c3-d4 e5:c3:e1:g3 h2:f4:h6:f8:c5:a7
+2584 | 848 | king-shots 2 | take 3 in 3 | W:WKe1,g1,d2,f2,e3,g3,d4,f4,g5:Bb4,h4,a5,b6,f6,a7,c7,e7,g7,b8 | d2-c3 b4:d2 e1:b4:f8:h6 f6-e5 d4:f6
 996 | 849 | shots 2 | take 2 in 3 | W:Wa1,c1,e1,b2,f2,h2,c3,g3:Bf4,a5,e5,d6,h6,g7,f8,h8 | c3-d4 e5:c3 g3:e5:c7 h6-g5 b2:d4
 997 | 850 | shots 3 | take 2 in 4 | B:Wa1,b2,c3,e3,b4,d4,a5,c5:Bh4,b6,f6,a7,c7,g7,b8,h8 | f6-e5 d4:f6 b6:d4:f2 f6-e7 c7-b6 a5:c7 b8:d6:f8
 998 | 850 | shots 3 | take 2 in 4 | B:We1,b2,a3,e3,g3,f4,h4,g5:Bb6,f6,h6,e7,g7,d8,f8,h8 | f6-e5 f4:d6 h6:f4:h2 d6-c7 h2-g1 c7:a5 g1:d4:a1
@@ -1177,6 +1272,7 @@ variant russian
 1005 | 855 | shots 3 | take 2 in 4 | B:Wa1,e1,g1,d2,h2,a3,d4,e5:Bh4,a5,g5,b6,h6,a7,g7,b8 | h4-g3 h2:f4 g5:e3:c5 g1-f2 c5-b4 a3:c5 b6:d4:f6
 1006 | 855 | shots 3 | take 2 in 4 | B:Wb2,f2,h2,a3,g3,b4,h4,c5:Bf4,e5,g5,f6,c7,e7,g7,d8 | f4-e3 f2:d4 e5:c3:a1 b4-a5 g5-f4 g3:e5 f6:d4:b6
 1007 | 855 | shots 3 | take 2 in 4 | B:We1,g1,f2,h2,c3,e3,d4,c5:Bh4,a5,g5,b6,f6,a7,b8,h8 | f6-e5 d4:f6 b6:d4:b2 f6-e7 g5-f4 e3:g5 h4:f6:d8
+2585 | 855 | king-shots 2 | take 2 in 3 | W:WKa1,c1,e1,g1,f2,g3:Bd4,a5,c5,e5,b6,d6,f8 | g3-f4 e5:g3 a1:e5:h2 c5-b4 h2:b8
 1008 | 855 | shots 3 | take 2 in 4 | W:Wa1,b2,d2,f2,c3,b4,d4,c5:Bf4,a5,g5,b6,a7,c7,g7,b8 | c5-d6 c7:e5 d4:f6:h8 g5-h4 b4-c5 b6:d4 c3:e5:g3
 1009 | 855 | shots 3 | take 2 in 4 | W:Wa1,c1,e1,b2,h2,a3,g3,h4:Bf4,a5,e5,b6,a7,c7,e7,d8 | a3-b4 a5:c3 b2:d4:f6 e7:g5 g3:e5 g5-f4 e5:g3
 1010 | 855 | shots 3 | take 2 in 4 | W:Wa1,c1,g1,b2,h2,a3,b4,a5:Bd4,h4,h6,a7,e7,g7,b8,h8 | a5-b6 a7:c5 b4:d6:f8 g7-f6 h2-g3 h4:f2 g1:e3:c5
@@ -1229,8 +1325,10 @@ variant russian
 1053 | 861 | crowning 3 | crown in 3 | W:Wa3,b4,d4,a5,c5:Bh4,d6,a7,e7,b8 | d4-e5 d6:f4 c5-b6 a7:c5 b4:d6:f8
 1054 | 861 | shots 3 | take 2 in 4 | W:Wb2,d2,a3,c3,b4,h4,g5:Bd4,c5,e5,b6,d6,a7,c7 | g5-f6 e5:g7 c3:e5 d6:f4 b4:d6:b8 f4-e3 d2:f4
 2225 | 861 | crowning 3 | crown in 3 | W:Wh2,c3,d4,c5,d6:Bh4,g5,a7,g7,b8 | d6-e7 a7-b6 c5:a7 h4-g3 h2:f4:h6:f8
+2586 | 864 | safe-move 2 | safe in 1 | B:We1,g1,d2,f2,h2,e3,g3,b4,c5:Bd4,f4,h4,e5,g5,b6,a7,g7,d8 | d8-e7
 2226 | 866 | crowning 3 | crown in 3 | B:Wa1,c1,b2,d2,e3:Bg3,a5,g5,a7,e7 | g3-h2 e3-f4 g5:e3 d2:f4 h2-g1
 1055 | 866 | shots 2 | take 3 in 3 | W:Wa1,b2,a3,c3,g3,b4,f4:Bd4,c5,e5,b6,d6,g7,h8 | g3-h4 e5:g3 c3:e5:c7:a5 g3-f2 b4:d6
+2587 | 866 | king-shots 2 | take 2 in 3 | W:Wa1,h2,Kc3,e3,b4,d4,e5:Bh4,a5,g5,f6,h6,e7,g7,h8 | c3-e1 a5:c3 e1:b4:f8 h4-g3 h2:f4
 2227 | 866 | crowning 2 | crown in 2 | W:Wc3,d4,c5,e5,d6:Ba5,f6,h6,g7,f8 | c5-b6 a5:c7 d6:b8
 2228 | 866 | crowning 3 | crown in 3 | W:We3,d4,f4,g5,f6:Bb4,d6,h6,e7,d8 | d4-e5 b4-a3 e5:c7 d8:b6 f6:d8:a5
 1056 | 869 | shots 3 | take 2 in 4 | B:Wb2,f2,a3,e3,g3,d4,a5,e5:Bc5,g5,b6,h6,a7,c7,e7,f8 | g5-f4 e3:g5 c5:e3:g1 g3-f4 g1-e3 f4:d2 h6:f4:d6
@@ -1250,6 +1348,7 @@ variant russian
 1070 | 869 | shots 3 | take 2 in 4 | W:Wg1,d2,h2,a3,c3,b4,a5,c5:Bf4,h4,g5,a7,c7,e7,g7,f8 | c5-b6 a7:c5 b4:d6:b8 h4-g3 b8-e5 f4:d6 h2:f4:h6
 1071 | 870 | shots 3 | take 2 in 4 | B:Wa1,b2,a3,g3,f4,c5,e5,g5:Bb4,a5,d6,a7,c7,e7,b8,f8 | c7-b6 e5:c7 b4:d6 c7:e5 a5-b4 a3:c5 b6:d4:f6:h4:f2
 1072 | 870 | shots 3 | take 2 in 4 | B:Wa1,c1,e1,b2,a3,f4,h4,e5:Bb4,c5,b6,d6,a7,c7,e7,d8 | b4-c3 b2:d4 c5:e3:g5 h4:f6 e7:g5 c1-b2 d6:f4
+2588 | 870 | king-shots 2 | take 2 in 3 | W:WKa1,e1,f2,h2,g3,f4:Bb4,d4,a5,c5,e5,d6,a7 | g3-h4 e5:g3 a1:e5:b8 b4-a3 h2:f4
 1073 | 870 | shots 3 | take 2 in 4 | W:Wa1,b2,a3,c3,g3,b4,f4,a5:Bd4,e5,d6,f6,h6,e7,g7,d8 | g3-h4 e5:g3 c3:e5:c7 d8:b6 h4:f2 f6-e5 a5:c7
 1074 | 870 | shots 3 | take 2 in 4 | W:Wa1,c1,e1,b2,d2,a3,b4,a5:Bf4,c5,e5,d6,a7,c7,g7,b8 | a5-b6 c7:a5:c3 b2:d4:f6:h8 f4-g3 h8-d4 c5:e3 d2:f4:h2
 1075 | 870 | shots 3 | take 2 in 4 | W:Wa1,c1,e1,b2,d2,a3,c3,e3:Bb4,a5,c5,b6,f6,a7,c7,b8 | e3-d4 c5:e3 a3:c5 b6:d4 c3:e5:g7 c7-b6 d2:f4
@@ -1269,12 +1368,14 @@ variant russian
 1087 | 871 | shots 3 | take 2 in 4 | W:We1,f2,h2,c3,b4,d4,h4:Bf4,e5,b6,f6,h6,a7,g7 | h4-g5 f6:h4 d4:f6:h8 b6-a5 f2-g3 h4:f2 e1:g3:e5
 2358 | 875 | shots 1 | take 1 in 2 | B:Wg1,g3,d4,h4,e5,g5:Bd2,f6,c7,e7,g7,d8 | g7-h6 e5:g7 h6:f4:h2
 2231 | 875 | crowning 3 | crown in 3 | W:Wa1,g1,h2,f4,d6:Ba5,b6,h6,a7,h8 | d6-e7 h6-g5 f4:h6 h8-g7 h6:f8
+2589 | 875 | king-shots 2 | take 2 in 3 | W:Wc1,e1,g1,Kd2,c3,e3,g5:Ba5,c5,e5,b6,a7,c7,b8,h8 | c3-d4 e5:c3 d2:b4:f8 h8-g7 f8:h6
 1088 | 876 | shots 3 | take 2 in 4 | B:Wb2,a3,c3,e3,f4,a5,e5:Bc5,g5,d6,h6,c7,b8,d8 | c5-b4 a3:c5:e7 d8:f6:d4:f2 f4-e5 c7-b6 a5:c7 b8:d6:f4
 1089 | 876 | shots 3 | take 2 in 4 | B:Wg1,b2,f2,a3,b4,d4,c5:Bf4,h4,g5,b6,a7,g7,h8 | h4-g3 f2:h4:f6 g7:e5:c3:a5 c5-d6 b6-c5 d6:b4 a5:c3:a1
 1090 | 876 | shots 3 | take 2 in 4 | W:Wa1,e1,g1,b2,d2,f2,c3:Bd4,f4,a5,e5,d6,f6,e7 | f2-e3 d4:f2 g1:e3:g5 f6:h4 c3-b4 a5:c3 b2:d4:f6:d8
 1091 | 876 | shots 3 | take 2 in 4 | W:Wc1,b2,d2,a3,e3,f4,g5:Bb4,a5,c5,b6,d6,g7,f8 | e3-d4 c5:e3 a3:c5:e7 f8:d6 g5-h6 e3:g5 h6:f8:c5:a7
 1092 | 876 | shots 3 | take 2 in 4 | W:Wc1,e1,b2,d2,a3,b4,a5:Bd4,f4,g5,f6,a7,e7,f8 | d2-e3 d4:f2 e1:g3:e5:g7 f8:h6 a5-b6 a7:c5 b4:d6:f8
 1093 | 876 | shots 2 | take 2 in 3 | W:We1,d2,h2,a3,c3,g3,h4:Bf4,e5,d6,f6,c7,b8,d8 | c3-d4 e5:c3 g3:e5:g7 c3-b2 a3:c1
+2590 | 878 | safe-move 2 | safe in 1 | W:Wa1,c1,e1,b2,h2,g3,b4,d4,a5,c5,e5:Bf4,b6,d6,f6,a7,c7,e7,g7,b8,d8,f8 | g3-h4
 2457 | 879 | shots 1 | take 1 in 2 | B:Wa1,b2,e3,b4,a5,c5:Bh4,e5,g5,h6,g7,h8 | e5-d4 b2-a3 d4:f2
 2458 | 879 | shots 1 | take 1 in 2 | W:Wc1,b2,d2,c3,e3,a5:Bb4,c5,a7,g7,b8,f8 | a5-b6 b4-a3 b6:d4
 1094 | 879 | shots 3 | take 2 in 4 | W:Wc1,e1,b2,d2,a3,e3,h4,g5:Bb4,a5,c5,d6,a7,c7,b8,d8 | e3-d4 c5:e3 a3:c5:e7 d8:f6 g5:e7 c7-b6 d2:f4
@@ -1333,6 +1434,7 @@ variant russian
 1141 | 890 | shots 3 | take 2 in 4 | W:We1,d2,f2,h2,a3,c3,e3,g3:Bf4,e5,g5,b6,f6,g7,f8,h8 | c3-d4 e5:c3 g3:e5 f6:d4 e3:c5:a7 c3-b2 a3:c1
 1142 | 891 | shots 3 | take 2 in 4 | W:Wa1,c1,e1,g1,b2,a3,e3:Bb4,h4,c5,b6,d6,f6,h6 | e3-d4 c5:e3 a3:c5:e7:g5 h4:f6 e1-f2 e3-d2 c1:e3
 1143 | 891 | shots 3 | take 2 in 4 | W:Wb2,d2,h2,a3,c3,g3,h4:Bf4,e5,g5,d6,f6,c7,g7 | d2-e3 f4:d2:b4 a3:c5:e7 f6:d8 h4:f6:h8 e5-d4 h8:c3
+2591 | 892 | king-shots 2 | take 3 in 3 | W:Wc1,Ke1,g1,b2,d2,f2,h2,a3,e3:Bb4,f4,c5,e5,g5,b6,f6,e7,g7,h8 | d2-c3 f4:d2 c3:a5:c7 c5-b4 e1:c3:a5
 1144 | 895 | shots 3 | take 2 in 4 | B:Wg1,d2,f2,h2,a3,e3,b4,d4:Bh4,c5,b6,d6,f6,e7,g7,f8 | b6-a5 d4:b6 a5:c3:e1:g3 h2:f4 d6-e5 f4:d6 e7:c5:a7
 1145 | 895 | shots 3 | take 2 in 4 | W:Wb2,f2,g3,b4,f4,h4,a5,g5:Bd4,e5,b6,d6,c7,d8,f8,h8 | b4-c5 d6:b4 a5:c3 c7-d6 g5-f6 e5:g7 c3:e5:c7:a5
 2360 | 895 | shots 1 | take 1 in 2 | W:Wc1,b2,d2,e3,d4,b6:Bb4,c5,a7,b8,d8,f8 | d4-e5 b4-a3 b6:d4
@@ -1345,6 +1447,7 @@ variant russian
 1150 | 896 | shots 3 | take 2 in 4 | W:Wb2,d2,c3,g3,b4,f4,a5:Bd4,e5,d6,h6,g7,d8,h8 | g3-h4 e5:g3 c3:e5:c7 d8:b6 h4:f2 h6-g5 a5:c7
 1151 | 896 | shots 3 | take 2 in 4 | W:Wb2,f2,h2,c3,g3,d4,h4:Bg5,d6,f6,c7,g7,b8,d8 | d4-e5 d6:f4 g3:e5 f6:d4 h4:f6:h8 c7-b6 c3:e5
 1152 | 896 | shots 3 | take 2 in 4 | W:Wb2,h2,a3,g3,f4,e5,g5:Bb4,c5,a7,c7,e7,b8,d8 | e5-d6 c7:e5 f4:d6:f8 d8-c7 b2-c3 b4:d2 f8:b4:e1
+2592 | 896 | safe-move 1 | safe in 1 | W:We1,b2,d2,a3,c3,e3,b4,d4,f4,e5:Bc5,g5,b6,d6,f6,h6,c7,g7,b8,d8 | e1-f2
 1153 | 899 | shots 3 | take 2 in 4 | B:Wc1,g1,d2,h2,c3,b4,a5,c5:Bh4,g5,f6,h6,a7,c7,g7,d8 | c7-b6 a5:c7 d8:b6:d4:b2 c1:a3 h4-g3 h2:f4 g5:e3:c1
 1154 | 899 | shots 3 | take 2 in 4 | B:We1,g1,h2,a3,e3,h4,e5,g5:Ba5,c5,b6,a7,c7,e7,b8,f8 | e7-f6 e5:g7 f8:h6:f4:d2 e1:c3 c5-b4 a3:c5 b6:d4:b2
 1155 | 899 | shots 3 | take 2 in 4 | W:Wa1,c1,g1,b2,d2,a3,c3,e3:Ba5,c5,e5,b6,a7,c7,g7,b8 | e3-d4 c5:e3 d2:f4:d6 c7:e5 c3-b4 a5:c3 b2:d4:f6:h8
@@ -1368,6 +1471,7 @@ variant russian
 1168 | 905 | shots 3 | take 2 in 4 | W:Wa1,c1,g1,b2,h2,c3,g3,h4:Bf4,a5,e5,b6,a7,e7,b8,d8 | c3-b4 a5:c3 b2:d4:f6 e7:g5 g3:e5 g5-f4 e5:g3
 1169 | 905 | shots 3 | take 2 in 4 | W:Wa1,e1,g1,b2,f2,h2,a3,e3:Bb4,c5,e5,b6,e7,g7,f8,h8 | e3-d4 e5:c3 b2:d4 c5:e3 a3:c5:a7 e3-d2 e1:c3
 1170 | 905 | shots 3 | take 2 in 4 | W:Wc1,b2,d2,h2,a3,g3,b4,h4:Bc5,b6,d6,h6,a7,c7,g7,f8 | h4-g5 h6:f4 g3:e5 d6:f4 b4:d6:b8 f4-e3 d2:f4
+2593 | 905 | king-shots 2 | take 2 in 3 | W:We1,Kb2,d2,h2,g3,h4:Bd4,a5,c5,e5,b6,d6,a7 | g3-f4 e5:g3 b2:e5:b8 g3-f2 e1:g3
 1171 | 905 | crowning 3 | crown in 3 | W:We1,e3,d4,c5,e5:Bh4,a5,c7,g7,f8 | c5-b6 g7-f6 e5:g7 f8:h6 b6:d8
 1172 | 905 | shots 3 | take 2 in 4 | W:We1,g1,d2,f2,h2,c3,g3,a5:Bf4,e5,d6,f6,h6,e7,g7,d8 | c3-d4 e5:c3 g3:e5:c7 d8:b6 d2:b4 f6-e5 a5:c7
 1173 | 906 | crowning 3 | crown in 3 | B:Wb2,f2,h2,g3,h4:Ba5,c5,b6,d6,h6 | h6-g5 h4:f6 d6-e5 f6:d4 c5:e3:g1
@@ -1430,6 +1534,7 @@ variant russian
 1226 | 921 | crowning 3 | crown in 3 | B:Wa1,b2,e3,f4,g5:Bb4,c5,d6,e7,f8 | d6-e5 f4:d6 b4-a3 d6:b4 a3:c1:f4:h6
 1227 | 921 | crowning 3 | crown in 3 | B:Wa1,b2,h2,f4,g5:Bb4,c5,d6,e7,f8 | d6-e5 f4:d6 b4-a3 d6:b4 a3:c1:h6
 1228 | 921 | crowning 3 | crown in 3 | B:Wb2,h2,c3,b4,a5:Bh4,d6,f6,e7,f8 | h4-g3 h2:f4 d6-e5 f4:d6 e7:c5:a3:c1
+2594 | 921 | safe-move 2 | safe in 1 | B:Wc1,e1,b2,d2,f2,h2,c3,e3,g3,f4:Bb4,d4,a5,c5,e5,d6,g7,d8,f8,h8 | d8-c7
 1229 | 921 | crowning 3 | crown in 3 | B:Wd2,a3,e3,g3,f4:Ba5,b6,f6,a7,f8 | f6-e5 f4:d6 b6-c5 d6:b4 a5:c3:e1:h4
 1230 | 921 | crowning 3 | crown in 3 | B:Wd2,e3,d4,h4,c5:Bh6,e7,g7,b8,h8 | e7-d6 c5:e7 h6-g5 h4:f6 g7:e5:c3:e1
 1231 | 921 | crowning 3 | crown in 3 | B:We1,b2,a3,b4,h4:Bd4,f4,e5,f6,a7 | f4-g3 h4:f2 d4-e3 f2:d4 e5:c3:a1
@@ -1448,6 +1553,7 @@ variant russian
 1244 | 921 | crowning 3 | crown in 3 | W:We1,h2,e3,g3,h4:Bb4,a5,c5,d6,e7 | e3-d4 c5:e3 g3-f4 e3:g5 h4:f6:d8
 1245 | 921 | crowning 3 | crown in 3 | W:We3,g3,f4,c5,g5:Ba5,h6,g7,f8,h8 | c5-b6 a5:c7 g5-f6 g7:e5 f4:d6:b8
 1246 | 922 | shots 3 | take 2 in 4 | W:Wa1,e1,g1,c3,g3,d4,e5,g5:Ba5,b6,a7,c7,e7,g7,b8,f8 | e5-f6 g7:e5 d4:f6:d8 c7-d6 c3-b4 a5:c3 d8:a5:d2
+2595 | 925 | king-shots 3 | take 2 in 3 | W:Wg1,h2,a3,g3,Kh4,g5:Ba5,e5,b6,d6,a7,c7,g7 | a3-b4 a5:c3 g3-f4 e5:g3 h4:e1:b4:f8:h6
 1248 | 926 | crowning 3 | crown in 3 | B:Wa3,c3,g3,d4,e5:Bf4,a5,b6,b8,d8 | f4:h2 c3-b4 a5:c3 d4:b2 h2-g1
 1249 | 926 | shots 3 | take 2 in 4 | W:Wa1,e1,f2,a3,e3,b4,h4:Bd4,c5,d6,h6,c7,g7,h8 | h4-g5 h6:f4:d2 e1:c3:e5 d6:f4 b4:d6:b8 f4-e3 f2:d4
 2249 | 926 | crowning 2 | crown in 2 | W:Wc1,e1,e5,g5,f6:Bb4,a5,c5,b6,h8 | e5-d6 c5:e7 f6:d8
@@ -1478,7 +1584,9 @@ variant russian
 1272 | 930 | shots 3 | take 3 in 3 | W:Wc1,e1,g1,d2,f2,h2,e3:Bf4,c5,g5,c7,e7,g7,h8 | h2-g3 f4:h2 e3-d4 c5:e3 d2:f4:h6:f8:d6:b8
 1273 | 930 | shots 3 | take 2 in 3 | W:Wg1,f2,h2,a3,g3,b4,c5:Bf4,e5,g5,f6,a7,g7,b8 | f2-e3 f4:d2 c5-b6 a7:c5 b4:d6:f4:h6:f8
 1274 | 931 | shots 3 | take 2 in 4 | W:Wa1,c1,b2,d2,f2,b4,a5:Bd4,f4,e5,g5,d6,f6,c7 | d2-e3 f4:d2 c1:e3:c5:e7 f6:d8 a5-b6 c7:a5:c3 b2:d4:f6:h4
+2596 | 931 | king-shots 2 | take 2 in 3 | W:Wc1,e1,b2,d2,Ka3,e3,h4:Bb4,c5,b6,a7,c7,g7,f8,h8 | e3-d4 c5:e3 a3:d6:b8 b6-a5 d2:f4
 1275 | 931 | crowning 3 | crown in 3 | W:Wd2,f2,e3,g3,f4:Bb4,d4,a5,e5,b6 | e3:c5:a7 b4-a3 f4:d6 a3-b2 a7-b8
+2597 | 933 | king-shots 2 | take 2 in 2 | W:Wa1,b2,Kb4,d4,c5:Bh4,g5,f6,e7,g7,d8 | d4-e5 f6:d4:b6 b4:f8:h6:e3:a7
 1276 | 935 | crowning 3 | crown in 3 | B:Wa1,b2,f2,g3,f4:Bb4,d6,e7,d8,f8 | b4-c3 b2:d4 d6-e5 d4:f6 e7:g5:e3:g1
 1277 | 935 | crowning 3 | crown in 3 | B:Wa1,b2,f2,g3,f4:Bb4,d6,f6,e7,d8 | b4-c3 b2:d4 f6-e5 d4:f6 e7:g5:e3:g1
 1278 | 935 | crowning 3 | crown in 3 | B:Wa1,b2,f2,g3,f4:Bd4,d6,f6,e7,d8 | d4-c3 b2:d4 f6-e5 d4:f6 e7:g5:e3:g1
@@ -1497,6 +1605,7 @@ variant russian
 1292 | 935 | crowning 3 | crown in 3 | W:Wc1,e1,d2,c3,c5:Bh4,g5,f6,e7,g7 | c5-d6 e7:c5 c3-d4 c5:e3 d2:f4:h6:f8
 1293 | 935 | crowning 3 | crown in 3 | W:Wc1,e1,d2,c3,g5:Ba5,c5,b6,c7,g7 | g5-f6 g7:e5 c3-d4 c5:e3 d2:f4:d6:b8
 1294 | 935 | crowning 3 | crown in 3 | W:Wc1,e1,d2,e3,c5:Bg5,f6,e7,g7,b8 | c5-d6 e7:c5 e3-d4 c5:e3 d2:f4:h6:f8
+2598 | 935 | safe-move 2 | safe in 1 | W:Wc1,e1,g1,b2,d2,h2,e3,d4,f4,e5:Bc5,g5,b6,f6,h6,a7,e7,g7,f8,h8 | e1-f2
 1295 | 935 | crowning 3 | crown in 3 | W:We1,a3,c3,e3,b4:Bh4,g5,f6,h6,e7 | e3-f4 g5:e3 c3-d4 e3:c5 b4:d6:f8
 1296 | 935 | shots 3 | take 2 in 4 | W:We1,d2,f2,a3,c3,e3,g3,a5:Bb4,c5,e5,g5,d6,f6,h6,g7 | a5-b6 c5:a7 a3:c5:e7 f6:d8 g3-f4 e5:g3 f2:h4:f6:h8
 1297 | 935 | crowning 3 | crown in 3 | W:We1,f2,e3,g3,e5:Bg5,h6,c7,g7,b8 | e5-d6 c7:e5 g3-f4 e5:g3 f2:h4:f6:h8
@@ -1526,6 +1635,7 @@ variant russian
 1321 | 941 | shots 3 | take 2 in 3 | B:Wa1,g1,d2,f2,c3,e3,b4:Bf4,a5,e5,g5,f6,h6,h8 | g5-h4 e3:g5:e7 e5-d4 c3:e5 a5:c3:e1:g3:d6:f8
 1322 | 941 | shots 3 | take 2 in 3 | W:We1,d2,f2,e3,d4,f4,e5:Bg5,d6,h6,c7,e7,g7,b8 | d4-c5 d6:b4 e5-f6 g7:e5:g3 f2:h4:f6:d8:a5:c3
 1323 | 941 | shots 3 | take 2 in 3 | W:Wh2,a3,c3,b4,d4,h4,c5:Bg5,d6,f6,c7,e7,g7,f8 | b4-a5 d6:b4:d2 d4-e5 f6:d4 h4:f6:d8:b6:e3:c1
+2599 | 944 | king-shots 2 | take 2 in 3 | B:Wa1,d2,a3,c3,e3,d4,a5,e5:Bh4,Kg5,b6,f6,c7,g7,d8 | b6-c5 d4:b6 f6:d4:f2 c3-b4 g5:c1
 1324 | 945 | shots 1 | take 1 in 2 | B:We1,g1,b2,a3,c3,e5:Bd4,b6,f6,a7,c7,g7 | f6-g5 e1-d2 d4:f6
 1325 | 945 | shots 3 | take 2 in 4 | W:Wc1,b2,h2,a3,c3,g3,b4,h4:Bd4,f4,c5,e5,b6,d6,g7,h8 | h4-g5 f4:h6 g3-f4 e5:g3 c3:e5:c7:a5 g3-f2 b4:d6
 1326 | 946 | shots 3 | take 2 in 3 | B:Wa1,b2,c3,b4,f4,c5,g5:Bd6,c7,e7,g7,b8,d8,f8 | c7-b6 c5:a7 d6-e5 f4:d6 e7:c5:a3:c1:h6
@@ -1582,6 +1692,7 @@ variant russian
 1376 | 951 | crowning 3 | crown in 3 | W:We3,g3,b4,f4,a5:Bc7,e7,g7,b8,d8 | a5-b6 c7:a5:c3 e3-d4 c3:e5 f4:d6:f8:h6
 1377 | 951 | crowning 3 | crown in 3 | W:We3,g3,b4,f4,a5:Bh6,c7,e7,b8,h8 | a5-b6 c7:a5:c3 e3-d4 c3:e5 f4:d6:f8
 1378 | 951 | crowning 3 | crown in 3 | W:Wg1,g3,d4,h4,c5:Bb6,a7,e7,g7,d8 | c5-d6 e7:c5:e3 g3-f4 e3:g5 h4:f6:h8
+2600 | 954 | king-shots 3 | take 2 in 3 | W:We1,Kg1,d2,f2,c3,b4:Bf4,h4,e5,g5,b6,e7,f8 | d2-e3 f4:d2 f2-g3 h4:f2 g1:d4:f6:d8:a5
 1379 | 955 | shots 3 | take 2 in 3 | B:Wa1,c1,b2,d2,f2,c3,d4,a5:Bb4,e5,f6,a7,e7,g7,f8,h8 | a7-b6 a5:c7 g7-h6 c3:a5 e5:c3:e1:g3:b8
 1380 | 955 | shots 3 | take 2 in 3 | B:Wa1,c1,d2,a3,g3,b4,d4,c5:Bd6,f6,a7,c7,e7,b8,d8,f8 | a7-b6 c5:a7 d6-c5 b4:d6 c7:e5:c3:e1:h4
 1381 | 955 | shots 3 | take 2 in 3 | B:Wa1,c1,e1,d2,a3,g3,c5,g5:Bb4,a5,e5,d6,a7,c7,e7,d8 | e5-d4 c5:e3 c7-b6 a3:c5 b6:d4:f2:h4:f6
@@ -1647,12 +1758,15 @@ variant russian
 1439 | 961 | shots 3 | take 2 in 4 | B:Wa1,b2,a3,c3,g3,b4,f4:Bd4,a5,e5,d6,c7,e7,d8 | d4-e3 f4:d2 e5-d4 c3:e5 a5:c3:e1:h4 b2-c3 d6:f4
 1440 | 961 | shots 3 | take 2 in 4 | B:Wa1,c1,b2,f2,a3,c3,b4:Ba5,c5,e5,b6,d6,c7,e7 | e5-d4 c3:e5 a5:c3 b2:d4 c5:e3:g1 c1-b2 d6:f4
 1441 | 961 | shots 3 | take 2 in 4 | B:Wa1,c1,e1,b2,d2,f4,e5:Bb4,a5,c5,b6,d6,c7,b8 | b4-c3 d2:b4 a5:c3 b2:d4 c5:e3:g5 c1-b2 d6:f4
+2601 | 961 | king-shots 2 | take 2 in 3 | W:Wa1,e1,b2,d2,h2,Kc3,g3,h4,g5:Bd4,a5,c5,e5,b6,d6,a7,c7,e7,h8 | g3-f4 e5:g3 c3:f6:d8 g3-f2 e1:g3
 1442 | 961 | shots 3 | take 2 in 4 | W:Wd2,a3,c3,e3,b4,d4,c5:Bf4,g5,a7,c7,e7,b8,d8 | c5-d6 e7:c5 b4:d6 c7:e5 d4:f6:h4 d8-c7 e3:g5
 1443 | 961 | shots 3 | take 2 in 4 | W:Wd2,f2,e3,g3,d4,f4,h4:Bg5,f6,h6,c7,g7,f8,h8 | d4-e5 f6:d4 h4:f6 g7:e5 f4:d6:b8 d4-c3 d2:b4
 2252 | 961 | crowning 3 | crown in 3 | W:Wf2,g3,f4,e5,f6:Ba5,b6,h6,a7,h8 | f6-e7 h6-g5 f4:h6 h8-g7 h6:f8
 2253 | 961 | crowning 3 | crown in 3 | W:Wg1,h2,g3,g5,f6:Ba5,c5,b6,d6,f8 | f6-e7 c5-b4 e7:c5:a7 b4-a3 a7-b8
+2602 | 965 | king-shots 2 | take 2 in 3 | W:Wa1,d2,Kf2,g3,d4,a5:Bh4,b6,h6,c7,g7,f8,h8 | f2-e1 h4:f2 e1:g3:b8 h6-g5 a5:c7
 1444 | 965 | crowning 3 | crown in 3 | W:Wa3,e3,b4,d4,g5:Ba7,c7,e7,f8,h8 | g5-f6 e7:g5 e3-f4 g5:e3:c5 b4:d6:b8
 1445 | 965 | crowning 3 | crown in 3 | W:Wb2,g3,d4,h4,e5:Ba5,h6,e7,g7,d8 | e5-d6 e7:c5:e3 g3-f4 e3:g5 h4:f6:h8
+2603 | 965 | king-shots 3 | take 2 in 3 | W:Wc1,Kg1,b2,f2,c3,d4:Bf4,h4,g5,c7,e7,b8,h8 | d4-e5 f4:d6 f2-g3 h4:f2 g1:b6:d8:f6:h4
 1446 | 965 | crowning 3 | crown in 3 | W:Wc1,c3,g3,f4,e5:Bc5,d6,c7,g7,d8 | c3-d4 c5:e3:g5 g3-h4 d6:f4 h4:f6:h8
 1447 | 966 | crowning 3 | crown in 3 | W:Wc1,f2,b4,d4,c5:Bf4,h4,g5,h6,g7 | d4-e5 f4:d6 c5:e7 h4-g3 f2:h4:f6:h8
 1448 | 969 | shots 3 | take 3 in 3 | B:Wa1,b2,d2,c3,e3,b4,d4:Bh4,g5,b6,d6,f6,a7,e7 | g5-f4 e3:g5 b6-c5 d4:b6 a7:c5:a3:c1:e3:h6
@@ -1724,6 +1838,7 @@ variant russian
 1512 | 976 | shots 3 | take 2 in 3 | B:Wb2,d2,f2,a3,b4,h4,a5:Be5,d6,f6,h6,g7,f8,h8 | d6-c5 b4:d6:f4 f6-g5 h4:f6 g7:e5:g3:e1:c3:a1
 1515 | 976 | shots 3 | take 2 in 3 | B:Wg1,c3,e3,g3,h4,a5,g5:Bf6,a7,c7,e7,g7,b8,h8 | e7-d6 g5:e7:c5 c7-b6 a5:c7 b8:d6:b4:d2:f4:h2
 1516 | 976 | shots 3 | take 2 in 3 | B:Wg1,d2,f2,a3,c3,g3,b4:Ba5,c5,g5,d6,f6,g7,h8 | g5-f4 g3:e5:c7 c5-d4 c3:e5 a5:c3:e1:g3:d6:b8
+2604 | 976 | king-shots 3 | take 2 in 3 | W:Wa1,b2,a3,e3,Kg3,f4,g5:Be5,b6,d6,h6,e7,g7,d8,h8 | g5-f6 e7:g5 g3-e1 e5:g3 e1:h4:e7:c5:a7
 1517 | 976 | shots 3 | take 2 in 3 | W:Wa1,g1,b2,d2,f2,h2,g3:Bb4,h4,c5,b6,d6,f6,d8 | f2-e3 h4:f2:d4 b2-c3 d4:b2 a1:c3:a5:c7:e5:g7
 1518 | 976 | crowning 3 | crown in 3 | W:Wb2,g3,f4,h4,g5:Bd4,a7,e7,g7,h8 | f4-e5 d4:f6 g5-h6 f6-e5 h6:f8:d6:f4
 1519 | 976 | shots 3 | take 2 in 4 | W:Wc1,e1,d2,f2,h2,g3,h4:Bb4,d4,a5,d6,h6,e7,d8 | h4-g5 h6:f4 g3:e5:c7 d8:b6 d2-c3 b4:d2 c1:e3:c5:a7
@@ -1769,6 +1884,8 @@ variant russian
 1559 | 981 | shots 3 | take 2 in 4 | W:Wc1,g1,b2,d2,e3,d4,h4:Bg5,f6,a7,c7,e7,g7,b8 | d4-e5 f6:d4:f2 h4:f6:d8:a5 f2-e1 d2-c3 e1:b4 a5:c3:h8
 1560 | 981 | shots 3 | take 3 in 3 | W:Wc1,g1,d2,f2,a3,g3,a5:Bd4,c5,g5,h6,c7,e7,b8 | d2-c3 d4:b2 g3-f4 g5:e3 f2:d4:b6:d8:f6:a1
 1561 | 981 | shots 3 | take 3 in 3 | W:We1,g1,f2,a3,c3,e3,h4:Ba5,c5,e5,d6,c7,e7,b8 | c3-b4 a5:c3 e3-d4 c5:e3 f2:d4:f6:d8:a5:d2
+2605 | 982 | king-shots 3 | take 2 in 3 | B:Wa1,b2,h2,c3,g3,b4,f4,h4,a5,g5:Bd4,e5,b6,d6,f6,c7,e7,d8,Kf8 | d4-e3 f4:d2 e5-d4 c3:e5:g7 f8:h6:f4:c1:a3:c5
+2606 | 982 | king-shots 2 | take 3 in 3 | W:Wa1,b2,d2,h2,a3,c3,g3,b4,Kh4:Bd4,e5,b6,d6,f6,h6,e7,g7,d8,f8 | g3-f4 e5:g3 c3:e5:c7:a5 g3-f2 h4:e1
 1562 | 985 | shots 3 | take 2 in 3 | B:Wa1,e1,g1,b2,d2,c3,e3,f4:Ba5,c5,g5,b6,h6,g7,f8,h8 | a5-b4 c3:a5:c7 c5-d4 e3:c5 g5:e3:c1:a3:d6:b8
 1563 | 985 | shots 3 | take 2 in 3 | B:Wa1,g1,d2,f2,h2,c3,e3,b4:Ba5,e5,g5,b6,f6,a7,g7,h8 | g5-f4 e3:g5:e7 e5-d4 c3:e5 a5:c3:e1:g3:d6:f8
 1564 | 985 | shots 3 | take 2 in 4 | B:Wc3,b4,d4,f4,h4,a5,c5,e5:Bf6,h6,c7,e7,g7,b8,d8,h8 | f6-g5 h4:f6 e7:g5:e3 d4:f2 c7-d6 c5:e7 d8:f6:d4:b2
@@ -1804,6 +1921,7 @@ variant russian
 1591 | 990 | shots 3 | take 2 in 4 | W:Wg1,b2,d2,h2,a3,c3,g3,h4:Bd4,f4,e5,b6,d6,g7,f8,h8 | h4-g5 f4:h6 g3-f4 e5:g3 c3:e5:c7:a5 g3-f2 g1:e3
 1592 | 990 | shots 3 | take 2 in 3 | W:Wg1,f2,a3,c3,e3,a5,c5:Bh4,g5,h6,a7,c7,e7,b8 | c5-b6 a7:c5 e3-f4 g5:e3 f2:d4:b6:d8:f6
 1593 | 991 | shots 3 | take 2 in 4 | W:Wa1,c1,e1,b2,d2,a3,c3:Bd4,h4,a5,e5,b6,d6,e7 | d2-e3 d4:f2 e1:g3 h4:f2 c3-b4 a5:c3 b2:d4:f6:d8:a5
+2607 | 993 | king-shots 3 | take 2 in 3 | B:Wa1,e1,g1,b2,a3,g3,b4,h4,a5,c5:Be5,g5,f6,h6,c7,e7,b8,Kd8,h8 | e5-d4 c5:e3 c7-b6 a5:c7 d8:a5:d2:f4:h2
 1594 | 995 | shots 1 | take 1 in 2 | W:We1,g1,f2,e3,g3,d4:Bb4,a5,c5,g5,b6,c7 | g3-h4 b4-a3 h4:f6
 1595 | 996 | crowning 3 | crown in 3 | B:Wa1,c3,e3,g3,e5:Bb4,a5,c5,b6,d8 | b4:d2:f4:h2 e5-d6 c5:e7 a1-b2 h2-g1
 1596 | 996 | crowning 3 | crown in 3 | B:Wa1,e3,g3,d4,e5:Ba5,c5,b6,d6,c7 | d6:f4:h2 e3-f4 c5:e3:g5 a1-b2 h2-g1
@@ -1845,6 +1963,7 @@ variant russian
 1631 | 999 | shots 3 | take 2 in 3 | W:We1,g1,f2,h2,c3,e3,g3,b4:Ba5,g5,b6,f6,e7,g7,d8,h8 | c3-d4 a5:c3:e5 g3-f4 e5:g3 h2:f4:h6:f8:c5:a7
 1632 | 1000 | shots 3 | take 2 in 3 | B:Wa1,e1,b2,d2,a3,e3,g3,e5:Bc5,g5,a7,c7,g7,b8,d8,h8 | c5-b4 a3:c5 c7-d6 c5:e7 d8:f6:d4:f2:h4
 1633 | 1000 | shots 3 | take 2 in 3 | B:Wc1,b2,d2,f2,a3,g3,b4,f4:Bd4,d6,f6,a7,c7,g7,b8,f8 | d4-e3 f2:d4 d6-e5 f4:d6 c7:e5:c3:e1:h4
+2608 | 1000 | king-shots 3 | take 2 in 3 | W:Wa1,Kf2,a3,c3,g3,h4:Be5,f6,a7,c7,e7,g7,d8 | h4-g5 f6:h4 f2-e1 h4:f2 e1:g3:d6:f8:h6
 1634 | 1000 | shots 3 | take 2 in 3 | W:Wa1,c1,e1,d2,f2,g3,d4,f4:Bb4,b6,d6,f6,e7,g7,b8,d8 | d4-e5 f6:d4 d2-c3 b4:d2 e1:c3:e5:c7:a5
 1635 | 1000 | shots 3 | take 2 in 3 | W:Wa1,c1,g1,b2,f2,c3,e3,e5:Bc5,g5,b6,h6,c7,e7,g7,f8 | e5-d6 c7:e5 e3-d4 c5:e3 f2:d4:f6:d8:a5
 1636 | 1000 | shots 3 | take 2 in 3 | W:Wa1,e1,b2,f2,h2,c3,b4,f4:Bh4,b6,d6,f6,h6,g7,f8,h8 | f4-g5 h6:f4 f2-g3 h4:f2 e1:g3:e5:c7:a5
@@ -1852,21 +1971,35 @@ variant russian
 1638 | 1000 | shots 3 | take 2 in 3 | W:Wc1,e1,g1,b2,d2,a3,b4,d4:Bf4,g5,b6,d6,f6,e7,g7,b8 | d4-e5 f6:d4 d2-e3 d4:f2 e1:g3:e5:c7:a5
 1639 | 1000 | shots 3 | take 2 in 3 | W:Wc1,e1,g1,b2,d2,h2,f4,h4:Bb4,d6,f6,h6,g7,b8,f8,h8 | f4-g5 h6:f4 d2-c3 b4:d2 c1:e3:g5:e7:c5
 1640 | 1000 | shots 3 | take 2 in 3 | W:Wc1,g1,d2,h2,b4,f4,h4,a5:Bd4,d6,f6,h6,g7,d8,f8,h8 | f4-g5 h6:f4 d2-e3 d4:f2 g1:e3:g5:e7:c5
+2609 | 1000 | king-shots 3 | take 2 in 3 | W:Wd2,f2,a3,Kc3,d4,f4:Bh4,d6,f6,a7,c7,g7,b8 | f2-g3 h4:f2 d4-c5 d6:b4 c3:a5:d8:h4:e1
 1641 | 1001 | shots 3 | take 2 in 3 | B:Wc1,b2,c3,e3,g3,a5,g5:Bd6,a7,c7,g7,b8,d8,f8 | g7-f6 g5:e7:c5 c7-b6 a5:c7 b8:d6:b4:d2:f4:h2
 1643 | 1001 | crowning 3 | crown in 3 | W:Wc3,e3,d4,f4,c5:Bh6,a7,c7,g7,b8 | c5-d6 c7:e5:g3 e3-f4 g3:e5 d4:f6:h8
+2610 | 1003 | king-shots 3 | take 2 in 3 | B:Wa1,c1,e1,g1,b2,f2,a3,g3,b4,a5:Bd4,f6,h6,a7,c7,e7,g7,Kd8,f8 | d4-e3 f2:d4 c7-b6 a5:c7 d8:a5:c3:e5:h2
+2611 | 1003 | king-shots 3 | take 3 in 3 | B:Wa1,e1,g1,b2,d2,f2,h2,c3,b4,c5:Be5,g5,d6,h6,Kc7,e7,g7,b8,d8 | e7-f6 c5:e7 e5-d4 c3:e5 c7:f4:c1:a3:c5:f8
+2612 | 1003 | king-shots 3 | take 3 in 3 | B:Wa1,g1,b2,d2,f2,h2,a3,e3,b4,a5:Bf4,e5,Kg5,d6,h6,c7,e7,b8,f8 | c7-b6 a5:c7 g5-f6 e3:g5 f6:h4:e1:c3:a5:d8
+2613 | 1003 | king-shots 3 | take 2 in 3 | B:Wc1,e1,g1,b2,d2,h2,a3,e3,g3,d4:Bc5,Kb6,f6,h6,a7,g7,b8,d8,h8 | c5-b4 a3:c5 f6-e5 d4:f6 b6:d4:f2:h4:e7
+2614 | 1003 | king-shots 3 | take 2 in 3 | B:We1,g1,b2,d2,f2,h2,e3,d4:Bb4,g5,a7,e7,d8,Kf8,h8 | g5-f4 e3:g5 e7-f6 g5:e7 f8:c5:e3:c1:a3
+2615 | 1003 | king-shots 3 | take 2 in 3 | B:Wg1,b2,f2,h2,e3,g3,h4,g5:Bb4,a5,e5,c7,e7,Kf8,h8 | e5-f4 g3:e5 e7-f6 e5:g7 f8:h6:f4:c1:a3
+2616 | 1003 | king-shots 3 | take 3 in 3 | W:Wa1,c1,e1,Kg1,b2,f2,c3,h4,g5:Bd4,a5,e5,b6,d6,a7,e7,b8,f8,h8 | c3-b4 a5:c3 f2-e3 d4:f2 g1:d4:f6:d8:a5:d2
+2617 | 1003 | king-shots 3 | take 2 in 3 | W:Wa1,c1,g1,b2,h2,Kc3,g3,b4,h4:Ba5,g5,b6,d6,f6,c7,g7,b8,d8,f8 | g3-f4 g5:e3 c3-e1 a5:c3 e1:b4:e7:g5:d2
+2618 | 1003 | king-shots 3 | take 3 in 3 | W:Wa1,g1,d2,f2,h2,Ka3,g3,f4,h4:Bb4,c5,b6,d6,a7,c7,e7,g7,b8,d8 | d2-c3 b4:d2 f4-e5 d6:f4 a3:d6:f8:h6:e3:c1
+2619 | 1003 | king-shots 3 | take 2 in 3 | W:Wc1,e1,g1,h2,Ke3,d4,f4:Bh4,a5,c5,b6,d6,g7,f8,h8 | f4-g5 h4:f6 e3-d2 c5:e3 d2:g5:e7:c5:a7
 1644 | 1005 | shots 3 | take 2 in 4 | W:Wa1,c1,e1,b2,d2,a3,e3,f4:Bb4,h4,a5,c5,d6,b8,d8,f8 | f4-g5 h4:f6 e3-d4 c5:e3 a3:c5:e7:g5 b8-a7 d2:f4
 1645 | 1005 | shots 3 | take 2 in 4 | W:Wa1,d2,f2,a3,e3,d4,h4,e5:Bc5,g5,b6,f6,h6,g7,f8,h8 | e5-d6 c5:e7 d4-e5 f6:d4 h4:f6:d8:a5 d4-c3 d2:b4
 1646 | 1005 | shots 3 | take 2 in 4 | W:Wa1,e1,b2,d2,a3,c3,e3,a5:Bf4,e5,g5,c7,e7,d8,f8,h8 | a5-b6 c7:a5 c3-b4 a5:c3 b2:d4:f6:h4 e7-d6 e3:g5
 2366 | 1005 | shots 1 | take 1 in 2 | W:Wa1,h2,a3,c3,b4,d6:Bf4,e5,g5,c7,b8,d8 | h2-g3 f4:h2 d6:f4:h6
 1647 | 1005 | shots 3 | take 2 in 4 | W:Wc1,g1,b2,d2,h2,a3,c3,f4:Bb4,h4,a5,c5,b6,d6,a7,d8 | f4-g5 h4:f6 c3-d4 c5:e3 a3:c5:e7:g5 d8-c7 d2:f4
 1648 | 1005 | shots 3 | take 2 in 4 | W:We1,g1,f2,c3,e3,g3,d4,h4:Bc5,g5,b6,f6,h6,e7,g7,h8 | c3-b4 c5:a3 d4-e5 f6:d4 h4:f6:d8:a5 d4-c3 a5:d2
+2620 | 1005 | king-shots 3 | take 2 in 3 | W:Wg1,c3,b4,Kh4,c5,g5:Ba5,d6,a7,c7,e7,g7,b8 | c3-d4 a5:c3:e5 g5-h6 d6:b4 h4:d8:a5:c3:f6:h8
 2261 | 1005 | crowning 3 | crown in 3 | W:Wg1,f4,e5,g5,d6:Bb4,a5,b6,g7,f8 | g5-h6 b4-a3 d6-e7 f8:d6 h6:f8:c5:a7
 1649 | 1006 | crowning 3 | crown in 3 | W:Wa1,b2,a3,c3,c5:Bf4,a5,h6,c7,g7 | c5-d6 c7:e5 c3-b4 a5:c3 b2:d4:f6:h8
 1650 | 1006 | shots 3 | take 2 in 4 | W:Wa1,c1,b2,h2,a3,g3,b4:Bd4,e5,g5,b6,d6,c7,e7 | b4-c5 d6:b4 a3:c5:e3 b6-a5 g3-f4 e5:g3 h2:f4:h6
+2621 | 1006 | king-shots 2 | take 2 in 3 | W:Wa1,e1,Kb2,h2,g3,f4,g5:Bb4,d4,a5,e5,b6,d6,a7,h8 | g3-h4 e5:g3 b2:e5:b8 g3-f2 e1:g3
 1651 | 1006 | crowning 3 | crown in 3 | W:Wa3,b4,d4,a5,c5:Bf4,b6,d6,h6,e7 | c5:a7 f4-e3 d4:f2 d6-c5 b4:d6:f8
 1652 | 1006 | crowning 3 | crown in 3 | W:We1,g3,f4,h4,g5:Bd4,e5,b6,d6,f6 | g5:e7:c5:a7 d4-c3 f4:d6 c3-b2 a7-b8
 1653 | 1006 | crowning 3 | crown in 3 | W:Wf2,b4,d4,a5,c5:Bf4,b6,f6,g7,d8 | c5:a7 f4-g3 f2:h4 f6-e5 d4:f6:h8
 1654 | 1006 | crowning 3 | crown in 3 | W:Wf2,b4,d4,a5,e5:Bf4,g5,d6,a7,h8 | e5:c7 f4-g3 f2:h4:f6 h8-g7 f6:h8
+2622 | 1006 | king-shots 3 | take 2 in 3 | W:Wg1,Kf2,h2,c3,b4,d4,c5:Bg5,d6,f6,e7,g7,b8,d8,h8 | b4-a5 d6:b4:d2 d4-e5 f6:d4 f2:c5:f8:h6:f4:c1
 1655 | 1008 | shots 3 | take 2 in 3 | B:Wc1,b2,d2,a3,g3,b4,f4,a5:Bd4,d6,f6,c7,g7,b8,d8,f8 | d4-c3 b2:d4 d6-e5 f4:d6 c7:e5:c3:e1:h4
 2367 | 1008 | shots 1 | take 1 in 2 | W:Wa1,b2,e3,d4,f4,h4:Ba5,b6,d6,f6,a7,c7 | f4-g5 d6-c5 g5:e7
 1656 | 1009 | shots 3 | take 2 in 3 | B:Wa1,c1,b2,d2,f2,a3,b4:Bd4,h4,b6,d6,a7,c7,b8 | d4-c3 b2:d4 d6-c5 b4:d6 c7:e5:c3:e1:g3
@@ -1881,12 +2014,26 @@ variant russian
 1665 | 1010 | shots 3 | take 2 in 4 | W:Wc1,e1,g1,b2,f2,a3,e3,g3:Bd4,c5,e5,g5,d6,f6,h6,g7 | a3-b4 c5:a3 e3:c5:e7 f6:d8 g3-f4 e5:g3 f2:h4:f6:h8
 1666 | 1010 | shots 3 | take 2 in 3 | W:Wd2,f2,h2,c3,e3,f4,h4,c5:Ba5,g5,f6,h6,a7,c7,e7,b8 | c5-b6 a7:c5 f4-e5 f6:d4:b2 h4:f6:d8:b6:d4:a1
 1667 | 1010 | shots 3 | take 2 in 4 | W:We1,d2,a3,c3,b4,d4,c5:Bh4,g5,d6,a7,e7,g7,h8 | d4-e5 d6:f4 d2-e3 f4:d2 c5-b6 a7:c5 b4:d6:f8:h6:f4:c1
+2623 | 1011 | king-shots 3 | take 2 in 3 | B:Wa1,b2,d2,f2,h2,a3,c3,g3,h4,g5:Bd4,a5,Ke5,b6,f6,a7,c7,e7,b8 | e5-d6 c3:e5:g7 a5-b4 a3:c5 d6:a3:c1:e3:h6:f8
+2624 | 1011 | king-shots 3 | take 2 in 3 | W:Wc1,Ke1,b2,d2,h2,c3,e3,d4,e5:Bb4,a5,c5,b6,f6,a7,c7,e7,g7,h8 | e3-f4 c5:e3:g5 e1-f2 f6:d4 f2:c5:f8:h6:f4:b8
+2625 | 1011 | king-shots 3 | take 2 in 3 | W:We1,g1,d2,f2,h2,c3,Ke3,d4,h4:Ba5,c5,b6,f6,h6,c7,e7,g7,b8,h8 | d4-e5 f6:d4:b2 h4-g5 h6:f4 e3:h6:f8:d6:a3:c1
+2626 | 1012 | king-shots 3 | take 2 in 3 | B:Wa1,c1,e1,b2,d2,h2,b4,d4,c5,e5:Bg5,h6,a7,e7,g7,b8,Kd8,f8,h8 | g5-f4 e5:g3 e7-d6 c5:e7 d8:h4:f2:c5:a3
+2627 | 1012 | king-shots 3 | take 2 in 3 | W:Wa1,e1,g1,b2,f2,c3,b4,Kd4,c5:Bf4,h4,a5,b6,a7,c7,e7,b8,f8,h8 | f2-e3 f4:d2 d4-f2 b6:d4 f2:b6:d8:g5:c1
+2628 | 1012 | king-shots 3 | take 3 in 3 | W:Wa1,g1,b2,d2,f2,Kg3,f4,h4,g5:Bb4,d4,c5,b6,a7,c7,e7,g7,b8,d8 | d2-c3 b4:d2 f2-e3 d4:f2 g3:e1:b4:d6:f8:h6
+2629 | 1012 | king-shots 3 | take 3 in 3 | W:Wc1,e1,g1,f2,a3,c3,e3,g3,Kh4:Bc5,e5,g5,f6,h6,a7,c7,g7,f8,h8 | c3-d4 e5:c3 e3-f4 g5:e3 h4:e7:b4:d2:f4:b8
+2630 | 1012 | king-shots 3 | take 2 in 3 | W:Wc1,g1,d2,f2,a3,Kc3,e3,b4,d4:Bh4,g5,b6,d6,h6,a7,g7,b8,f8,h8 | f2-g3 h4:f2 b4-c5 d6:b4 c3:a5:d8:h4:e1
+2631 | 1014 | safe-move 2 | safe in 1 | B:Wa1,c1,g1,b2,d2,h2,c3,g3,f4:Bb4,d4,a5,c5,e5,d6,g7,d8,h8 | d8-c7
+2632 | 1014 | safe-move 1 | safe in 1 | B:Wc1,g1,b2,d2,a3,c3,g3,b4,f4:Bd4,c5,e5,b6,d6,a7,c7,e7,b8 | b6-a5
+2633 | 1014 | safe-move 2 | safe in 1 | W:Wc1,g1,d2,e3,d4,f4,h4,e5,g5:Bc5,b6,f6,a7,e7,g7,d8,f8,h8 | g1-f2
+2634 | 1015 | king-shots 3 | take 2 in 3 | W:Wa1,Ke1,d2,e3,b4,f4:Bd6,f6,h6,c7,e7,g7,b8 | b4-c5 d6:b4 f4-e5 f6:d4:f2 e1:h4:d8:a5:c3:h8
 1669 | 1015 | shots 3 | take 2 in 4 | W:Wa1,g1,b2,d2,h2,c3,g3,a5:Bb4,d4,e5,f6,a7,c7,b8,h8 | g3-f4 e5:g3 c3:e5:g7 h8:f6 a5:c3 g3-f2 g1:e3
 1670 | 1015 | crowning 3 | crown in 3 | W:Wg1,e3,f4,h4,e5:Ba5,h6,a7,e7,g7 | e5-d6 e7:c5 e3-d4 c5:e3:g5 h4:f6:h8
+2635 | 1015 | king-shots 3 | take 2 in 3 | W:Wg1,f2,a3,Kc3,b4,d4:Bf4,e5,b6,d6,f6,h6,g7 | c3-e1 e5:c3:a5 a3-b4 a5:c3 e1:b4:e7:g5:e3:a7
 2262 | 1016 | crowning 2 | crown in 2 | B:Wa1,b2,a3,c3,h4:Be3,d4,f4,e5,d6 | f4-g3 h4:f2 e3:g1
 1671 | 1016 | crowning 3 | crown in 3 | B:Wb2,c3,b4,d4,a5:Bd6,a7,c7,b8,d8 | d6-e5 d4:f6 d8-e7 f6:d8:b6 a7:c5:a3:c1
 1672 | 1016 | crowning 3 | crown in 3 | B:Wg1,b2,d2,f2,h2:Bb4,a5,c5,b6,h8 | b4-c3 d2:b4:d6 b6-c5 d6:b4 a5:c3:a1
 1673 | 1016 | crowning 3 | crown in 3 | B:Wg1,b2,e3,f4,e5:Bb4,c5,h6,g7,h8 | h6-g5 f4:h6:f8 b4-a3 f8:b4 a3:c1:f4:d6:a3
+2636 | 1016 | king-shots 3 | take 2 in 3 | W:WKe1,g1,f2,a3,e3,g3,b4:Be5,g5,b6,f6,e7,g7,d8,h8 | e3-d4 e5:c3:a5 a3-b4 a5:c3 e1:b4:f8:h6:e3:a7
 1674 | 1016 | crowning 3 | crown in 3 | W:Wa3,c3,b4,d4,c5:Bh6,c7,e7,g7,f8 | c5-d6 e7:c5:e3 c3-d4 e3:c5 b4:d6:b8
 1675 | 1016 | crowning 3 | crown in 3 | W:We1,d4,h4,c5,g5:Bf4,f6,h6,a7,g7 | g5:e3 h6-g5 d4-e5 f6:d4:b6 h4:f6:h8
 2368 | 1018 | shots 1 | take 2 in 2 | B:Wc1,g1,b2,h2,g3,g5:BKb4,d4,a5,c5,b6 | b4-d2 c1:e3 d4:f2:h4:f6
@@ -1903,8 +2050,13 @@ variant russian
 1686 | 1021 | shots 3 | take 2 in 4 | W:Wc1,f2,h2,g3,d4,h4,e5:Bf4,g5,d6,f6,c7,e7,g7 | f2-e3 f4:d2 c1:e3 d6:f4:d2 d4-e5 f6:d4 h4:f6:d8:b6:e3:c1
 1687 | 1021 | crowning 3 | crown in 3 | W:We3,g3,f4,e5,g5:Bb4,c5,g7,b8,h8 | e5-d6 c5:e7 g5-f6 e7:g5 f4:h6:f8:a3
 2263 | 1021 | crowning 3 | crown in 3 | W:Wf2,h4,e5,g5,h6:Bb4,a7,c7,b8,h8 | e5-d6 c7:e5 g5-f6 e5:g7 h6:f8:a3
+2637 | 1023 | king-shots 3 | take 2 in 3 | B:We1,b2,d2,c3,g3,b4,h4:Be5,d6,f6,h6,b8,Kd8 | f6-g5 h4:f6:d4 d6-e5 d4:f6 d8:g5:c1:a3:d6:h2
+2638 | 1023 | king-shots 3 | take 2 in 3 | W:We1,d2,f2,h2,c3,g3,Kd4,h4,e5:Bb4,a5,f6,h6,a7,c7,e7,g7,d8,h8 | d4-e3 f6:d4:b2 h4-g5 h6:f4 e3:h6:f8:d6:a3:c1
+2639 | 1023 | king-shots 3 | take 2 in 3 | W:We1,g1,d2,f2,c3,Kd4,f4,h4,e5:Bb4,a5,b6,d6,f6,a7,c7,e7,g7,b8 | d4-e3 f6:d4:b2 f4-e5 d6:f4 e3:h6:f8:d6:a3:c1
+2640 | 1024 | king-shots 3 | take 2 in 3 | W:Wa1,Kg1,b2,e3,g3,f4,h4:Bb4,c5,e5,b6,d6,f6,e7,h8 | h4-g5 f6:h4:f2:d4 g1-h2 e5:g3 h2:f4:c7:a5:c3:f6:d8
 1688 | 1026 | crowning 3 | crown in 3 | B:Wb2,g3,h4,e5,g5:Bc5,b6,d6,c7,e7 | d6:f4:h2 g5-f6 e7:g5 h4:f6 h2-g1
 1689 | 1026 | crowning 3 | crown in 3 | W:Wa1,e1,g3,h4,c5:Bd4,g5,b6,f6,h6 | c5:a7 g5-f4 g3:e5:g7 h6:f8 a7-b8
+2641 | 1026 | king-shots 3 | take 2 in 3 | W:Wc1,b2,Kh2,e3,d4,f4,h4:Bb4,c5,b6,d6,f6,h6,g7,h8 | d4-e5 f6:d4:f2 f4-g5 h6:f4 h2:e5:c7:a5:e1:g3
 1690 | 1026 | crowning 3 | crown in 3 | W:Wd2,f2,e3,f4,g5:Bb4,d4,a5,b6,f8 | e3:c5:a7 b4-c3 d2:b4 a5:c3 a7-b8
 1691 | 1026 | crowning 3 | crown in 3 | W:Wd4,f4,h4,c5,g5:Ba5,b6,f6,g7,d8 | g5:e7 d8:f6 c5:a7 f6-e5 d4:f6:h8
 1692 | 1026 | shots 3 | take 2 in 4 | W:We1,d2,a3,c3,b4,d4,a5:Bh4,g5,d6,a7,e7,g7,b8 | d4-e5 d6:f4 d2-e3 f4:d2 a5-b6 a7:c5 b4:d6:f8:h6:f4:c1
@@ -1916,6 +2068,11 @@ variant russian
 1698 | 1031 | crowning 2 | crown in 2 | B:Wf2,h2,a3,g3,h4:Bc5,g5,b6,d6,f6 | f6-e5 h4:f6:d4 c5:e3:g1
 1699 | 1031 | crowning 3 | crown in 3 | W:Wb2,d2,b4,a5,c5:Bd4,e5,b6,f8,h8 | c5:a7 d4-c3 b2:d4:f6 f8-e7 f6:d8
 1700 | 1031 | crowning 3 | crown in 3 | W:We1,g1,b2,f2,a3:Bf4,c5,e5,d6,e7 | a3-b4 c5:a3:c1 e1-d2 c1:e3 f2:d4:f6:d8
+2642 | 1033 | king-shots 3 | take 2 in 3 | B:We1,b2,c3,e3,g3,f4,h4,g5:Bc5,d6,e7,g7,b8,Kd8,f8 | d6-e5 f4:d6:b4 e7-f6 g5:e7 d8:g5:c1:a3:d6:h2
+2643 | 1033 | king-shots 3 | take 2 in 3 | W:Wa1,c1,b2,d2,h2,a3,Kc3,b4,a5:Bd4,f4,h4,e5,g5,h6,c7,e7,g7,f8 | h2-g3 f4:h2 d2-e3 d4:f2 c3:f6:d8:b6:g1
+2644 | 1033 | king-shots 3 | take 2 in 3 | W:Wa1,g1,Kf2,a3,c3,g3,b4,d4,h4:Bg5,d6,f6,a7,c7,e7,g7,b8,d8,h8 | b4-c5 d6:b4:d2 d4-e5 f6:d4 f2:c5:f8:h6:f4:c1
+2645 | 1033 | king-shots 3 | take 2 in 3 | W:Wc1,e1,g1,f2,g3,Kf4,e5:Ba5,c5,d6,a7,c7,e7,g7,b8 | f4-d2 d6:f4:h2 f2-g3 h2:f4 d2:g5:d8:b6:d4:h8
+2646 | 1035 | king-shots 3 | take 2 in 3 | W:WKg1,b2,f2,h2,c3,g3:Bf4,h4,e5,g5,d6,f6,g7 | f2-e3 f4:d2:b4 b2-a3 h4:f2 g1:c5:f8:h6:d2:a5
 2264 | 1035 | crowning 2 | crown in 2 | W:Wc1,e1,b2,d2,b6:Bd4,e5,g5,g7,d8 | b6-a7 d4-c3 b2:d4:f6:h8
 1702 | 1035 | crowning 3 | crown in 3 | W:Wc3,e3,g3,f4,c5:Bg5,h6,e7,g7,f8 | g3-h4 g7-f6 f4-e5 f6:d4:b6 h4:f6:d8:a5
 2265 | 1035 | shots 1 | take 1 in 2 | W:We1,b2,d2,f2,c3,g7:Bb4,d4,a5,e5,b6,d8 | b2-a3 d4:b2 a3:c5:a7
@@ -1929,6 +2086,7 @@ variant russian
 1710 | 1040 | shots 3 | take 2 in 4 | W:Wa1,c1,b2,d2,h2,a3,e3,d4:Bb4,h4,a5,c5,b6,d6,a7,b8 | h2-g3 h4:f2 e3:g1 c5:e3 a3:c5:e7 e3-f2 g1:e3
 1711 | 1040 | shots 3 | take 2 in 3 | W:Wa1,g1,b2,f2,h2,a3,d4,f4:Bh4,b6,d6,f6,h6,a7,g7,b8 | f4-g5 h6:f4 f2-g3 h4:f2 g1:e3:g5:e7:c5
 1712 | 1040 | shots 3 | take 2 in 4 | W:Wa3,g3,b4,d4,h4,a5,e5:Bg5,f6,h6,c7,e7,g7,h8 | g3-f4 g5:e3:c5 b4:d6:f8 f6:d4 h4-g5 h6:f4 f8:h6:e3:b6:d8
+2647 | 1042 | king-shots 3 | take 2 in 3 | W:Wa1,Kc1,e1,g1,b2,d2,e3,f4,e5:Bb4,h4,a5,c5,b6,a7,c7,e7,g7,h8 | e3-d4 c5:e3:g5 d2-c3 b4:d2 c1:e3:h6:f8:d6:b8
 1713 | 1045 | crowning 3 | crown in 3 | B:Wb2,f2,a3,g3,f4:Ba5,b6,d6,e7,b8 | d6-e5 f4:d6:f8 b6-c5 f8:b4 a5:c3:a1
 1714 | 1045 | crowning 3 | crown in 3 | W:Wd2,g3,b4,f4,g5:Bd4,e5,d6,c7,h8 | d2-c3 d4:b2 b4-c5 d6:b4 f4:d6:b8
 1715 | 1046 | shots 3 | take 3 in 3 | W:Wa1,c1,b2,h2,a3,c3,g3:Bc5,e5,g5,f6,a7,c7,g7 | g3-f4 g5:e3 c3-d4 e5:c3 b2:d4:b6:d8:g5:d2
@@ -1944,6 +2102,9 @@ variant russian
 1727 | 1051 | crowning 3 | crown in 3 | B:Wg1,d2,f2,h2,b4:Bd4,e5,g5,d6,f6 | d4-e3 d2:f4:h6 f6-g5 h6:f4 e5:g3:e1:a5
 1728 | 1051 | crowning 3 | crown in 3 | W:We1,f2,e3,f4,a5:Bd4,b6,d6,h6,g7 | e3:c5:a7 d6-e5 f4:d6 h6-g5 a7-b8
 2266 | 1051 | crowning 3 | crown in 3 | W:Wh2,c3,d4,c5,h6:Bf4,a5,g5,f6,e7 | c3-b4 a5:c3:e5 h2-g3 f4:h2 h6:f4:d6:f8
+2648 | 1052 | king-shots 3 | take 2 in 3 | W:Wa1,c1,b2,Kd2,f2,a3,c3,e3,b4:Bf4,a5,g5,b6,d6,f6,h6,g7,b8,f8 | f2-g3 f4:h2 e3-f4 g5:e3 d2:g5:e7:c5:a7
+2649 | 1055 | king-shots 3 | take 2 in 3 | W:WKg1,f2,h2,e3,f4,e5:Bc5,d6,h6,c7,e7,g7,h8 | f4-g5 d6:f4:d2 f2-g3 h6:f4 g1:b6:d8:g5:e3:c1
+2650 | 1055 | king-shots 3 | take 2 in 3 | W:WKg1,f2,h2,e3,f4,g5:Bb4,c5,d6,h6,a7,c7,e7 | f4-e5 d6:f4:d2 f2-g3 h6:f4 g1:b6:d8:g5:e3:c1
 1729 | 1055 | shots 3 | take 2 in 3 | W:Wc1,e1,d2,f2,a3,c3,b4,a5:Bf4,h4,c5,g5,d6,f6,g7,h8 | f2-g3 f4:h2 c3-d4 c5:e3 d2:f4:h6:f8:c5
 2371 | 1056 | shots 3 | take 2 in 3 | B:Wb2,d2,f2,h2,g3,b4,h4:Bb6,d6,f6,a7,c7,e7,b8 | f6-g5 h4:f6:d8 b6-a5 d8:b6 a7:c5:a3:c1:e3:g1
 1731 | 1056 | crowning 3 | crown in 3 | W:Wb4,d4,a5,c5,g5:Bb6,d6,e7,f8,h8 | c5:a7 d6-c5 b4:d6 e7:c5:e3 a7-b8
@@ -1958,6 +2119,7 @@ variant russian
 1737 | 1060 | shots 3 | take 2 in 4 | W:We1,b2,d2,a3,e3,b4,d4,a5:Bh4,g5,d6,a7,e7,g7,d8,h8 | d4-e5 d6:f4 d2-c3 f4:d2 a5-b6 a7:c5 b4:d6:f8:h6:f4:c1
 1738 | 1060 | shots 3 | take 2 in 4 | W:We1,g1,b2,f2,a3,g3,b4,a5:Bd4,e5,g5,h6,e7,d8,f8,h8 | b4-c5 d4:b6 a5:c7 d8:b6 g3-f4 e5:g3 f2:h4:f6:d8:a5
 2269 | 1061 | crowning 3 | crown in 3 | W:Wa1,b2,d4,a5,b6:Bf4,h4,g5,d6,e7 | b6-a7 f4-e3 d4:f2 h4-g3 f2:h4:f6:d8
+2651 | 1064 | safe-move 1 | safe in 1 | W:Wd2,a3,c3,b4,d4,f4,c5,e5,g5:Bh4,a5,d6,f6,c7,e7,g7,f8,h8 | g5-h6
 1739 | 1065 | shots 3 | take 2 in 4 | B:Wa1,c1,d2,f2,c3,e3,b4,g5:Bf4,a5,e5,b6,h6,c7,g7,d8 | g7-f6 g5:e7 d8:f6 e3:g5:e7 e5-d4 c3:e5 a5:c3:e1:g3:d6:f8
 1740 | 1065 | shots 3 | take 2 in 4 | B:Wg1,b2,d2,f2,h2,e3,g3,f4:Bd4,a5,c5,g5,f6,h6,a7,g7 | f6-e5 f4:d6:b4 a5:c3:e1 e3:c5 g5-f4 g3:e5 e1:g3:d6:a3:c1
 1741 | 1065 | shots 3 | take 2 in 3 | W:Wa1,c1,b2,d2,f2,c3,e3,g3:Bb4,a5,c5,e5,g5,d6,c7,e7 | c3-d4 e5:c3:e1 c1-d2 e1:c3 b2:d4:b6:d8:f6:h4
@@ -1982,6 +2144,8 @@ variant russian
 1758 | 1070 | shots 3 | take 2 in 3 | W:Wf2,h2,a3,e3,g3,b4,f4,g5:Bc5,d6,h6,c7,e7,g7,d8,h8 | f4-e5 h6:f4:d2 g3-h4 d6:f4 b4:d6:f8:h6:e3:c1
 2377 | 1071 | shots 1 | take 3 in 2 | B:Wa1,h2,a3,e3,g3,e5,g5:Bb6,c7,e7,g7,b8,f8,h8 | g7-f6 e5:g7 h8:f6:h4:f2:d4
 1759 | 1071 | shots 3 | take 3 in 3 | B:Wb2,e3,g3,b4,f4,a5,c5:Bf6,h6,c7,e7,b8,d8,f8 | c7-b6 c5:a7 f6-e5 f4:d6 e7:c5:a3:c1:f4:h2
+2652 | 1073 | king-shots 2 | take 2 in 3 | W:Wa1,c1,e1,d2,f2,Kh2,g3,f4,a5:Bd4,c5,e5,b6,d6,a7,c7,e7,b8,d8 | g3-h4 e5:g3 h2:e5:b2 c5-b4 a5:c3
+2653 | 1075 | king-shots 3 | take 2 in 3 | W:We1,Kd2,f2,h2,c3,d4,h4:Bb4,a5,f6,h6,a7,e7,g7,b8 | d4-e5 f6:d4:b2 h4-g5 h6:f4 d2:h6:f8:d6:a3:c1
 1760 | 1076 | shots 3 | take 2 in 3 | B:Wa1,b2,d2,f2,c3,g3,b4:Bd4,h4,a5,e5,g5,d6,g7 | e5-f4 g3:e5:c7 g7-h6 c3:e5 a5:c3:e1:g3:d6:b8
 1761 | 1076 | shots 3 | take 2 in 3 | B:Wb2,d2,f2,a3,e3,b4,f4:Bh4,c5,b6,d6,c7,b8,h8 | c5-d4 e3:c5:a7 d6-c5 b4:d6 c7:e5:g3:e1:c3:a1
 1762 | 1076 | crowning 3 | crown in 3 | B:Wc3,e3,g3,a5,e5:Bb4,h4,f6,g7,f8 | b4:d2:f4:h2 a5-b6 f6:d4 b6-a7 h2-g1
@@ -2018,6 +2182,9 @@ variant russian
 1791 | 1090 | shots 3 | take 2 in 3 | W:Wc1,e1,g1,b2,d2,f2,h2,d4:Bb4,f4,h4,f6,h6,g7,f8,h8 | d4-c5 b4:d6 f2-g3 h4:f2 g1:e3:g5:e7:c5
 1792 | 1090 | shots 3 | take 2 in 3 | W:We1,g1,d2,f2,a3,c3,e3,e5:Ba5,c5,g5,b6,a7,c7,g7,b8 | e5-f6 g5:e7 c3-b4 a5:c3 d2:b4:d6:f8:h6
 1793 | 1091 | shots 3 | take 2 in 4 | B:Wg1,d2,f2,a3,c3,b4,f4:Bc5,b6,d6,a7,c7,e7,b8 | c5-d4 c3:e5 e7-f6 e5:g7 d6-c5 b4:d6 c7:e5:g3:e1:c3:h8
+2654 | 1091 | king-shots 3 | take 2 in 3 | W:Wa1,h2,e3,Kf4,h4,e5,g5:Bb4,a5,c5,d6,h6,c7,e7,b8 | f4-g3 d6:f4:d2 g3-f2 h6:f4 f2:b6:d8:g5:e3:c1
+2655 | 1094 | king-shots 3 | take 2 in 3 | W:Wa1,b2,Kh2,a3,e3,f4,e5:Bc5,d6,h6,a7,c7,e7,b8,h8 | f4-g5 d6:f4:d2 h2-g1 h6:f4 g1:b6:d8:g5:e3:c1
+2656 | 1095 | king-shots 3 | take 2 in 3 | B:Wc1,b2,d2,f2,a3,e3,f4:Bb4,h4,Ka5,c5,d6,h8 | c5-d4 e3:c5:e7 a5-c7 a3:c5 c7:g3:e1:b4:d6:f8
 1794 | 1096 | shots 3 | take 2 in 4 | B:Wg1,b2,h2,a3,c3,g3,b4:Ba5,e5,g5,f6,e7,g7,h8 | e5-f4 g3:e5 f6:d4 c3:e5 a5:c3:a1 g1-f2 a1:f6
 1795 | 1099 | shots 3 | take 2 in 4 | B:Wa1,b2,c3,g3,b4,a5,c5,e5:Bh6,a7,e7,g7,b8,d8,f8,h8 | e7-d6 e5:c7 d8:b6:d4 c3:e5 a7-b6 a5:c7 b8:d6:f4:h2
 1796 | 1099 | shots 3 | take 2 in 3 | W:Wa1,h2,a3,e3,b4,f4,h4,e5:Bc5,b6,d6,h6,c7,e7,g7,d8 | f4-g5 h6:f4:d2 a1-b2 d6:f4 b4:d6:f8:h6:e3:c1
@@ -2035,8 +2202,13 @@ variant russian
 1807 | 1110 | shots 3 | take 2 in 4 | W:We1,d2,a3,c3,b4,d4,c5:Bf4,d6,a7,e7,g7,b8,h8 | d2-e3 f4:d2 d4-e5 d6:f4 c5-b6 a7:c5 b4:d6:f8:h6:e3:c1
 1808 | 1110 | shots 3 | take 2 in 4 | W:We1,g1,b2,d2,f2,h2,c3,d4:Bf4,a5,b6,f6,a7,c7,e7,d8 | d4-c5 b6:d4 c3:e5:g7 c7-b6 f2-e3 e7-d6 e3:g5
 1809 | 1110 | shots 3 | take 2 in 4 | W:We1,g1,d2,f2,e3,g3,f4:Bc5,g5,f6,h6,c7,e7,b8 | f4-e5 f6:d4 d2-c3 d4:b2 e3-f4 g5:e3 f2:d4:b6:d8:f6:a1
+2657 | 1111 | king-shots 3 | take 2 in 3 | B:We1,g1,b2,d2,f2,h2,a3,e3,f4,h4:Bb4,a5,c5,d6,Kh6,a7,c7,g7,h8 | c5-d4 a3:c5:e7 c7-b6 e3:c5 h6:e3:c1:a3:d6:f8
 1810 | 1111 | shots 1 | take 3 in 2 | W:Wc1,e1,g1,b2,f2,a3,b4:Bd4,f4,e5,b6,d6,f6,h6 | b4-c5 d6:b4 a3:c5:e3:g5:e7
+2658 | 1111 | king-shots 3 | take 2 in 3 | W:Wd2,f2,g3,Kf4,h4,e5,g5:Bb4,c5,d6,h6,c7,e7,g7,h8 | e5-f6 g7:e5 f4-e3 h6:f4:h2 e3:b6:d8:f6:c3:a5
+2659 | 1114 | king-shots 3 | take 2 in 3 | B:Wa1,c1,g1,b2,f2,g3,b4,a5:Bh4,g5,c7,e7,b8,Kd8,f8 | g5-f4 g3:e5 c7-b6 a5:c7 d8:a5:e1:g3:d6
+2660 | 1115 | king-shots 3 | take 2 in 3 | W:We1,g1,d2,Kf2,d4,h4:Bb6,f6,h6,c7,e7,g7,b8 | h4-g5 f6:h4 d4-c5 b6:d4 f2:b6:d8:f6:h8
 1811 | 1116 | crowning 3 | crown in 3 | B:Wd2,e3,f4,h4,g5:Bb4,a5,c5,d6,e7 | d6-e5 f4:d6:f8 b4-a3 f8:b4 a5:c3:e1
+2661 | 1116 | king-shots 3 | take 2 in 3 | W:Wc1,b2,d2,Kh2,e3,d4,e5:Ba5,b6,f6,a7,c7,e7,g7,b8 | d4-c5 b6:d4:f2 h2-g1 f6:d4 g1:e3:b6:d8:f6:h8
 2272 | 1116 | crowning 2 | crown in 2 | W:We3,d4,c5,e5,d6:Bh4,g5,b6,a7,b8 | e5-f6 g5:e7 d6:f8
 1812 | 1116 | crowning 3 | crown in 3 | W:Wg1,f2,h2,a3,e3:Bh4,e5,g5,g7,b8 | e3-f4 e5:g3:e1 g1-f2 e1:g3 h2:f4:h6:f8
 1813 | 1119 | shots 3 | take 3 in 3 | W:Wd2,h2,c3,e3,g3,b4,a5:Be5,g5,d6,f6,e7,g7,h8 | b4-c5 d6:b4 g3-f4 e5:g3 h2:f4:h6:f8:d6:a3
@@ -2053,10 +2225,13 @@ variant russian
 1822 | 1126 | shots 3 | take 2 in 4 | W:Wa1,b2,f2,a3,b4,f4,g5:Bh4,c5,d6,f6,e7,g7,d8 | f2-g3 h4:f2 b2-c3 f6:h4 f4-e5 d6:f4 b4:d6:f8:h6:e3:g1
 1823 | 1126 | shots 3 | take 2 in 4 | W:Wd2,h2,a3,b4,f4,a5,g5:Bh4,c5,d6,f6,e7,g7,h8 | h2-g3 h4:f2 d2-c3 f6:h4 f4-e5 d6:f4 b4:d6:f8:h6:e3:g1
 1824 | 1129 | shots 3 | take 2 in 4 | B:Wg1,d2,f2,e3,b4,d4,h4,e5:Bb6,f6,h6,c7,g7,d8,f8,h8 | f6-g5 h4:f6 d8-e7 f6:d8 b6-a5 d8:b6 a5:c3:e1:g3:c7:a5
+2662 | 1130 | king-shots 3 | take 2 in 3 | B:Wa1,b2,d2,f2,a3,e3,h4:Bb4,c5,d6,c7,Kg7,b8 | c5-d4 a3:c5:e7 g7-f8 e3:c5 f8:d6:a3:c1:e3:g1
 1826 | 1130 | shots 3 | take 2 in 4 | W:Wc1,b2,a3,c3,b4,d4,h4,c5:Bf4,g5,d6,f6,c7,e7,b8,f8 | b4-a5 d6:b4:d2 c1:e3 f4:d2 d4-e5 f6:d4 h4:f6:d8:b6:e3:c1
 1827 | 1130 | shots 3 | take 2 in 4 | W:Wc1,g1,b2,d2,c3,b4,d4,h4:Bg5,b6,f6,a7,c7,g7,b8,d8 | d4-c5 b6:d4 c3:e5 f6:d4 h4:f6:h8 d4-c3 b2:d4
 1828 | 1131 | crowning 3 | crown in 3 | W:Wc1,e1,d2,f2,g3:Bd4,e5,g5,c7,g7 | g3-f4 g5:e3:g1 e1-f2 g1:e3 d2:f4:d6:b8
 1829 | 1131 | crowning 3 | crown in 3 | W:Wd2,h2,e3,f4,h4:Bc5,h6,c7,g7,d8 | e3-d4 c5:e3:c1 h2-g3 c1:g5 h4:f6:h8
+2663 | 1133 | king-shots 3 | take 2 in 3 | W:Wa1,g1,b2,h2,a3,e3,Kg3,f4,g5:Bc5,d6,h6,a7,c7,e7,g7,b8,f8,h8 | f4-e5 d6:f4:d2 g3-f2 h6:f4 f2:b6:d8:g5:e3:c1
+2664 | 1133 | king-shots 3 | take 2 in 3 | W:Wc1,b2,d2,e3,Kg3,d4,f4,h4,g5:Bb4,a5,c5,b6,f6,a7,c7,e7,g7,d8 | d2-c3 b4:d2 d4-e5 f6:d4:f2 g3:e1:b4:d6:f8:h6
 1830 | 1135 | shots 3 | take 2 in 4 | B:Wa1,b2,d2,h2,c3,b4,a5,g5:Bd4,h4,e5,d6,f6,e7,d8,f8 | d4-e3 d2:f4 e5:g3 h2:f4 d6-e5 f4:d6 e7:c5:a3:c1:h6
 1831 | 1135 | shots 3 | take 2 in 4 | W:Wd2,f2,h2,c3,e3,g3,d4,c5:Bg5,b6,f6,a7,e7,g7,b8,h8 | d4-e5 b6:d4:b2 g3-f4 f6:d4 f4:h6:f8:a3:c1 d4-c3 d2:b4
 2274 | 1136 | crowning 2 | crown in 2 | B:Wa1,f2,e3,f4,e5:Bc3,h4,g5,h6,b8 | c3-d2 e3:c1 g5:e3:g1
@@ -2072,6 +2247,8 @@ variant russian
 1842 | 1145 | shots 1 | take 1 in 2 | W:Wc1,d2,h2,c3,g3,e5:Bf4,b6,d6,a7,c7,b8 | g3-h4 f4-e3 d2:f4
 2275 | 1146 | crowning 2 | crown in 2 | W:Wc1,d2,f2,c5,d6:Bh4,g5,h6,g7,b8 | d6-e7 h4-g3 f2:h4:f6:h8
 1845 | 1146 | crowning 2 | crown in 2 | W:Wf2,g3,d4,h4,e5:Bg5,f6,h6,a7,g7 | d4-c5 f6:d4:b6 h4:f6:h8
+2665 | 1148 | safe-move 2 | safe in 1 | B:Wc1,b2,d2,h2,a3,c3,g3,b4,f4:Bd4,c5,e5,d6,c7,e7,g7,f8,h8 | e7-f6
+2666 | 1148 | safe-move 2 | safe in 1 | W:Wb2,d2,h2,e3,d4,f4,h4,e5,g5:Bc5,b6,d6,f6,c7,e7,g7,d8,f8 | h2-g3
 1846 | 1149 | shots 3 | take 2 in 4 | B:We1,b2,d2,f2,h2,g3,f4,g5:Bb4,c5,d6,h6,a7,e7,g7,f8 | d6-e5 f4:d6 h6:f4 g3:e5 b4-a3 d6:b4 a3:c1:f4:d6:a3
 1847 | 1149 | shots 3 | take 2 in 4 | B:We1,b2,d2,h2,g3,f4,h4,g5:Bb4,a5,e5,d6,h6,e7,d8,f8 | d6-c5 f4:d6 h6:f4 g3:e5 b4-a3 d6:b4 a3:c1:f4:d6:a3
 1848 | 1149 | shots 3 | take 2 in 4 | W:Wa1,b2,d2,a3,b4,h4,a5,c5:Bf4,h6,a7,e7,g7,b8,d8,h8 | d2-e3 f4:d2 h4-g5 h6:f4 c5-b6 a7:c5 b4:d6:f8:h6:e3:c1
@@ -2099,6 +2276,7 @@ variant russian
 1868 | 1160 | shots 3 | take 2 in 4 | W:Wa1,e1,g1,b2,f2,a3,d4,h4:Bf4,g5,b6,d6,f6,e7,d8,h8 | d4-e5 f6:d4 h4:f6 e7:g5 f2-e3 d4:f2 e1:g3:e5:c7:a5
 1869 | 1160 | shots 3 | take 2 in 4 | W:Wd2,f2,a3,e3,b4,d4,h4,a5:Bd6,h6,a7,e7,g7,b8,d8,h8 | d4-e5 d6:f4 e3:g5 h6:f4 a5-b6 a7:c5 b4:d6:f8:h6:e3
 1870 | 1165 | shots 3 | take 2 in 4 | B:Wa1,b2,d2,f2,c3,e3,b4,c5:Bf4,a5,e5,g5,f6,a7,g7,f8 | g5-h4 e3:g5:e7 f8:d6 c5:e7 e5-d4 c3:e5 a5:c3:e1:g3:d6:f8
+2667 | 1165 | king-shots 3 | take 2 in 3 | B:Wg1,b2,d2,f2,h2,c3,e3,g5:Bb4,Ka5,c5,e5,b6,a7,h8 | c5-d4 e3:c5:a3 e5-d4 c3:e5 a5:e1:h4:f6:d4:a1
 1871 | 1165 | shots 3 | take 2 in 4 | W:Wa1,c1,e1,b2,d2,a3,e3,f4:Bb4,h4,c5,b6,d6,a7,c7,b8 | f4-g5 h4:f6 e3-d4 c5:e3 a3:c5:e7:g5 b6-a5 d2:f4
 1872 | 1165 | shots 3 | take 2 in 3 | W:Wa1,c1,g1,b2,d2,h2,a3,c3:Bh4,c5,e5,g5,f6,e7,g7,b8 | c3-d4 e5:c3:e1 g1-f2 e1:g3 h2:f4:h6:f8:d6:b4
 1873 | 1165 | shots 3 | take 2 in 4 | W:We1,d2,h2,a3,g3,d4,h4,c5:Bb4,g5,d6,f6,a7,c7,e7,f8 | d2-c3 b4:d2 e1:c3 d6:b4:d2 d4-e5 f6:d4 h4:f6:d8:b6:e3:c1
@@ -2121,6 +2299,7 @@ variant russian
 1887 | 1179 | shots 3 | take 2 in 4 | W:Wa1,c1,g1,b2,d2,a3,e3,f4:Bb4,h4,a5,c5,b6,d6,a7,b8 | f4-g5 h4:f6 e3-d4 c5:e3 a3:c5:e7:g5 e3-f2 g1:e3
 1889 | 1181 | shots 3 | take 2 in 4 | W:Wa1,e1,b2,c3,e3,f4,e5:Ba5,c5,g5,b6,h6,c7,e7 | e5-d6 c7:e5:g3 e3-d4 c5:e3 c3-b4 a5:c3 b2:d4:f2:h4:f6:d8:a5
 1890 | 1181 | shots 3 | take 2 in 4 | W:Wc1,g1,c3,b4,d4,h4,a5:Bf4,g5,d6,f6,c7,e7,h8 | b4-c5 d6:b4:d2 c1:e3 f4:d2 d4-e5 f6:d4 h4:f6:d8:b6:e3:c1
+2668 | 1182 | king-shots 3 | take 2 in 3 | W:Wc1,b2,Kd2,f2,a3,c3,e3,b4,d4:Bf4,e5,g5,b6,f6,a7,e7,g7,b8,h8 | f2-g3 f4:h2 d4-c5 b6:d4:f2 d2:h6:f8:d6:g3:e1
 2386 | 1182 | shots 1 | take 2 in 2 | W:We3,f4,h4,e5,Kg5:Bb4,b6,a7,g7,b8,f8 | g5-e7 f8:d6 e5:c7:a5:c3
 1891 | 1186 | crowning 2 | crown in 2 | B:Wa1,f2,e3,g3,f4:Bc5,g5,d6,h6,g7 | c5-d4 e3:c5:e7 g5:e3:g1
 1892 | 1186 | crowning 2 | crown in 2 | B:Wg1,b2,f2,c3,d4:Ba5,e5,b6,f6,e7 | a5-b4 c3:a5:c7 e5:c3:a1
@@ -2134,10 +2313,12 @@ variant russian
 2280 | 1196 | crowning 3 | crown in 3 | W:Wd2,c3,b4,a5,f6:Bf4,b6,d6,a7,c7 | f6-g7 f4-e3 d2:f4 d6-c5 b4:d6:b8
 1902 | 1199 | shots 3 | take 2 in 4 | W:Wa1,e1,b2,d2,f2,e3,d4,h4:Bb4,g5,f6,a7,c7,b8,d8,h8 | d4-e5 f6:d4 e3:c5:a3 g5-f4 f2-e3 c7-b6 e3:g5
 1904 | 1200 | shots 3 | take 2 in 4 | W:Wa1,e1,g1,b2,a3,e3,f4,e5:Ba5,c5,g5,b6,h6,e7,g7,f8 | e5-f6 g7:e5:g3 e3-d4 c5:e3 a3-b4 a5:c3 b2:d4:f2:h4:f6:d8:a5
+2669 | 1200 | king-shots 3 | take 2 in 3 | W:Wc1,b2,c3,g3,Kh4,g5:Bd4,c5,e5,a7,e7,g7,d8 | c3-b4 c5:a3 g3-f4 e5:g3 h4:f2:c5:f8:h6
 1906 | 1201 | shots 3 | take 2 in 4 | W:Wd2,f2,a3,c3,b4,f4,a5:Bh4,h6,a7,e7,g7,d8,h8 | f2-g3 h4:f2 f4-g5 h6:f4 a5-b6 a7:c5 b4:d6:f8:h6:e3:g1
 1907 | 1206 | crowning 2 | crown in 2 | B:Wd2,a3,e3,g3,f4:Ba5,c5,d6,f6,f8 | d6-e5 f4:d6:b4 a5:c3:e1:h4
 1908 | 1206 | crowning 3 | crown in 3 | W:Wg3,d4,f4,e5,g5:Bb6,d6,a7,c7,e7 | g3-h4 b6-a5 e5-f6 d6-c5 d4:b6:d8
 1909 | 1208 | shots 1 | take 1 in 2 | W:We1,f2,h2,e3,g3,e5:Ba5,c5,g5,b6,a7,b8 | g3-h4 c5-b4 h4:f6
+2670 | 1210 | king-shots 1 | take 3 in 2 | B:We1,h2,g3,b4,d4,f4,h4,a5,e5:Bb6,d6,f6,a7,c7,Kg7,d8,h8 | g7-f8 e5:g7 f8:h6:e3:c5:a3
 2282 | 1211 | crowning 3 | crown in 3 | W:Wc1,b2,a3,b4,b6:Bg5,d6,h6,g7,h8 | b6-a7 d6-c5 b4:d6 g5-f4 a7-b8
 2283 | 1211 | crowning 2 | crown in 2 | W:Wc3,g3,d4,h4,b6:Be5,f6,e7,b8,h8 | h4-g5 f6:h4:f2 d4:f6:d8
 1910 | 1216 | crowning 3 | crown in 3 | B:Wd2,h2,a3,b4,a5:Bh4,e5,g5,f6,h6 | h4-g3 h2:f4:d6 f6-e5 d6:f4 g5:e3:c1
@@ -2150,7 +2331,9 @@ variant russian
 1915 | 1229 | shots 3 | take 2 in 4 | B:Wh2,e3,g3,f4,h4,a5,g5:Bc5,d6,h6,e7,g7,b8,f8 | c5-b4 a5:c3 d6-e5 f4:d6 h6:f4:d2:b4 g3-f4 e7:c5
 2388 | 1230 | shots 3 | take 2 in 4 | B:Wg1,b2,c3,e3,b4,d4,a5,c5:Bh4,g5,b6,d6,a7,c7,e7,f8 | d6-e5 d4:f6:d8 b6:d4:f2 g1:e3 f8-g7 d8:b6 a7:c5:a3:c1:f4
 2287 | 1230 | shots 1 | take 1 in 2 | W:Wa1,e1,f2,b4,c5,g7:Bf4,h4,e5,f6,d8,h8 | c5-d6 e5:c7 g7:e5:g3
+2671 | 1233 | king-shots 2 | take 2 in 3 | W:Wa1,c1,e1,g1,d2,f2,Kg3,f4,a5:Bd4,c5,e5,b6,d6,a7,c7,e7,b8,d8 | g3-h2 e5:g3 h2:e5:b2 c5-b4 a5:c3
 1917 | 1235 | shots 3 | take 2 in 4 | W:Wa1,c1,g1,b2,f2,h2,g3,f4:Bd4,h4,d6,f6,h6,e7,d8,f8 | f4-g5 h6:f4 g3:e5:c7 d8:b6 f2-g3 h4:f2 g1:e3:c5:a7
+2672 | 1235 | safe-move 2 | safe in 1 | W:Wc1,e1,b2,h2,e3,g3,d4,f4,h4,e5,g5:Bc5,b6,f6,a7,e7,g7,b8,f8,h8 | e1-f2
 2288 | 1235 | crowning 3 | crown in 3 | W:Wg1,f2,a3,b4,d6:Bh4,g5,b6,a7,g7 | d6-e7 b6-c5 b4:d6 h4-g3 f2:h4:f6:h8
 1919 | 1236 | crowning 3 | crown in 3 | B:Wb2,d2,f2,h2,g3:Bf4,a5,e5,d6,f6 | f4-e3 d2:f4 d6-c5 f4:d6:b4 a5:c3:a1
 1920 | 1236 | crowning 3 | crown in 3 | B:Wb2,h2,a3,c3,b4:Ba5,b6,d6,a7,h8 | b6-c5 h2-g3 c5-d4 c3:e5:c7 a5:c3:a1
@@ -2199,6 +2382,7 @@ variant russian
 2296 | 1281 | crowning 3 | crown in 3 | W:Wc1,e1,d2,h4,h6:Bd4,c5,e5,f6,e7 | h4-g5 f6:h4 h6-g7 d4-c3 d2:b4:d6:f8
 1956 | 1281 | crowning 3 | crown in 3 | W:We3,d4,f4,h4,e5:Bc5,b6,d6,c7,g7 | f4-g5 d6:f4:h6 e3-f4 c5:e3:g5 h4:f6:h8
 2466 | 1285 | shots 3 | take 2 in 3 | B:Wc1,g1,b2,d2,f2,c3,e3,b4:Bf4,a5,e5,Kg5,b6,c7,h8 | g5-f6 e3:g5:e7 e5-d4 c3:e5 a5:c3:e1:g3:d6:f8
+2673 | 1285 | king-shots 3 | take 2 in 3 | W:Wc1,b2,c3,b4,Kh4,g5:Bb6,f6,a7,c7,e7,g7,b8 | h4-f2 f6:h4 b4-c5 b6:d4 f2:b6:d8:f6:h8
 1957 | 1285 | crowning 3 | crown in 3 | W:Wg1,g3,d4,f4,g5:Ba5,d6,h6,c7,g7 | d4-c5 d6:b4 g5-f6 g7:e5 f4:d6:b8
 1958 | 1286 | crowning 3 | crown in 3 | B:Wb2,a3,g3,f4,h4:Ba5,c5,h6,g7,h8 | h6-g5 h4:f6 g7:e5 f4:d6:b4 a5:c3:a1
 1959 | 1286 | crowning 3 | crown in 3 | B:Wb2,f2,a3,e3,f4:Bd4,c5,b6,d6,h8 | d6-e5 f4:d6:b4 b6-a5 e3:c5 a5:c3:a1
@@ -2220,8 +2404,10 @@ variant russian
 1972 | 1296 | crowning 3 | crown in 3 | B:We1,g1,b2,d2,f2:Bb4,d4,e5,f6,c7 | b4-c3 d2:b4 d4-e3 f2:d4 e5:c3:a1
 1973 | 1296 | crowning 3 | crown in 3 | W:Wa3,e3,b4,d4,c5:Bg5,d6,a7,e7,b8 | d4-e5 d6:f4:d2 c5-b6 a7:c5 b4:d6:f8
 1974 | 1296 | crowning 3 | crown in 3 | W:Wd2,d4,h4,c5,e5:Bg5,f6,c7,g7,d8 | c5-b6 c7:a5 d4-c5 f6:d4:b6 h4:f6:h8
+2674 | 1296 | king-shots 2 | take 2 in 3 | W:We1,g1,d2,f2,Kh2,e3,g3:Bd4,c5,e5,f6,e7,g7,f8,h8 | g3-f4 e5:g3 h2:d6:a3 d4-c3 d2:b4
 1975 | 1296 | crowning 3 | crown in 3 | W:Wg1,g3,f4,h4,g5:Bb6,a7,c7,e7,g7 | g5-f6 e7:g5:e3 g3-f4 e3:g5 h4:f6:h8
 2395 | 1300 | shots 3 | take 2 in 4 | B:Wa1,b2,d2,f2,a3,c3,g3,b4:Bd4,a5,e5,g5,f6,h6,e7,g7 | e5-f4 g3:e5 e7-d6 e5:c7 g5-h4 c3:e5 a5:c3:e1:g3:d6:b8
+2675 | 1300 | king-shots 3 | take 2 in 3 | W:WKa1,c1,b2,f2,g3,f4:Bb4,e5,d6,f6,c7,e7,b8 | f4-g5 f6:h4 b2-c3 b4:d2 a1:f6:d8:a5:e1
 2468 | 1300 | shots 3 | take 2 in 4 | W:Wb2,d2,a3,c3,b4,d4,h4,e5:Bg5,b6,f6,h6,c7,e7,g7,f8 | d4-c5 b6:d4 d2-e3 d4:f2 b4-a5 f6:d4 h4:f6:d8:b6:e3:g1
 1976 | 1301 | crowning 3 | crown in 3 | B:Wb2,d2,h2,g3,h4:Bf4,a5,e5,b6,b8 | f4-e3 d2:f4:d6 b6-c5 d6:b4 a5:c3:a1
 1977 | 1301 | crowning 3 | crown in 3 | B:Wg1,b2,d2,h2,g3:Bd4,a5,e5,d6,h8 | d4-e3 d2:f4 d6-c5 f4:d6:b4 a5:c3:a1
@@ -2239,6 +2425,7 @@ variant russian
 1987 | 1311 | crowning 3 | crown in 3 | W:Wa3,c3,g3,d4,e5:Bg5,b6,f6,c7,g7 | g3-f4 g5:e3:c5 c3-b4 f6:d4 b4:d6:b8
 1988 | 1311 | crowning 3 | crown in 3 | W:Wg1,b2,d4,h4,e5:Bb4,g5,f6,h6,g7 | b2-c3 b4:d2 d4-c5 f6:d4:b6 h4:f6:h8
 1989 | 1311 | crowning 3 | crown in 3 | W:Wh2,d4,c5,e5,g5:Bb6,a7,c7,g7,b8 | e5-d6 c7:e5:c3 g5-h6 b6:d4 h6:f8
+2676 | 1314 | king-shots 3 | take 2 in 3 | W:Wc1,e1,g1,b2,d2,Kh2,e3:Bf4,e5,g5,b6,f6,h6,a7,d8 | d2-c3 f4:d2:b4 h2:c7:a5:c3 g5-f4 c3:h8
 1990 | 1315 | crowning 3 | crown in 3 | W:Wb2,f2,d4,a5,e5:Bh4,g5,f6,h6,g7 | d4-c5 f6:d4:b6 a5:c7 h4-g3 f2:h4:f6:h8
 2301 | 1315 | crowning 3 | crown in 3 | W:Wc3,g3,b4,f4,f6:Ba5,b6,a7,c7,f8 | f6-g7 f8:h6 c3-d4 a5:c3:e5 f4:d6:b8
 2302 | 1315 | crowning 3 | crown in 3 | W:We1,f2,d4,c5,d6:Bh4,a5,g5,f6,g7 | d4-e5 f6:d4:b6 d6-e7 h4-g3 f2:h4:f6:h8
@@ -2255,12 +2442,14 @@ variant russian
 2000 | 1321 | crowning 3 | crown in 3 | B:Wd2,a3,c3,b4,c5:Bf4,a5,e5,c7,d8 | c7-b6 c5:a7 e5-d4 c3:e5:g3 a5:c3:e1:h4
 2001 | 1321 | shots 3 | take 3 in 3 | W:Wc1,e1,g1,b2,f2,h2,h4:Bb4,d4,b6,d6,h6,g7,h8 | h4-g5 h6:f4 f2-e3 d4:f2 e1:g3:e5:c7:a5:c3
 2469 | 1325 | shots 2 | take 2 in 3 | W:Wc1,Kb2,a3,g3,f4,h4,g5:Bb4,a5,c5,b6,d6,a7,b8,h8 | b2-d4 c5:e3 a3:c5:e7 e3-d2 c1:e3
+2677 | 1325 | king-shots 3 | take 2 in 3 | W:Wc1,Ke1,b2,d2,f2,c3,e3:Bf4,c5,e5,g5,b6,f6,g7,b8 | c3-b4 c5:a3 d2-c3 f4:d2:b4 e1:a5:c7:f4:h6:f8
 2003 | 1326 | crowning 3 | crown in 3 | W:We3,g3,d4,f4,h4:Ba5,c5,b6,d6,g7 | f4-e5 d6:f4:d2 g3-f4 c5:e3:g5 h4:f6:h8
 2004 | 1326 | crowning 3 | crown in 3 | W:We3,g3,d4,f4,h4:Ba5,c5,b6,h6,g7 | f4-g5 h6:f4:d2 g3-f4 c5:e3:g5 h4:f6:h8
 2402 | 1339 | shots 3 | take 2 in 4 | B:Wg1,b2,h2,b4,d4,a5,c5:Bh4,g5,h6,a7,e7,b8,d8 | a7-b6 a5:c7 d8:b6 c5:a7 h4-g3 h2:f4 g5:e3:c5:a3:c1
 2403 | 1340 | shots 3 | take 2 in 4 | W:We1,g1,b2,h2,a3,b4,a5,c5:Bf4,h4,e5,g5,f6,a7,g7,b8 | h2-g3 h4:f2 e1:g3 f4:h2 c5-b6 a7:c5 b4:d6:f4:h6:f8
 2005 | 1341 | crowning 3 | crown in 3 | W:Wc3,g3,d4,f4,g5:Bd6,h6,c7,g7,f8 | d4-c5 d6:b4:d2 g5-f6 g7:e5 f4:d6:b8
 2006 | 1345 | crowning 3 | crown in 3 | B:Wb2,c3,b4,d4,a5:Bh4,d6,a7,c7,f8 | d6-e5 d4:f6 f8-e7 f6:d8:b6 a7:c5:a3:c1
+2678 | 1345 | king-shots 3 | take 2 in 3 | W:WKc1,g1,d2,d4,h4,g5:Bb4,a5,b6,d6,a7,c7,g7 | d4-c5 b6:d4 d2-c3 b4:d2 c1:e3:c5:f8:h6
 2007 | 1345 | crowning 3 | crown in 3 | W:Wc3,g3,d4,f4,c5:Bf6,c7,g7,b8,d8 | f4-g5 f6:h4:f2 c5-d6 c7:e5 d4:f6:h8
 2008 | 1345 | shots 1 | take 1 in 2 | W:Wd2,f2,e3,g3,h4,g5:Bb4,e5,a7,g7,f8,h8 | g5-f6 b4-a3 f6:d4
 2404 | 1349 | shots 3 | take 2 in 4 | B:We1,b2,d2,c3,g3,b4,f4,h4:Be5,b6,d6,a7,c7,b8,d8,f8 | d6-c5 b4:d6 b6-c5 d6:b4 d8-e7 f4:d6 e7:c5:a3:c1:f4:h2
@@ -2272,8 +2461,10 @@ variant russian
 2013 | 1370 | shots 3 | take 2 in 4 | B:Wg1,b2,h2,c3,b4,d4,a5,c5:Bh4,g5,h6,c7,e7,g7,b8,d8 | c7-b6 a5:c7 d8:b6 c5:a7 h4-g3 h2:f4 g5:e3:c5:a3:c1
 2406 | 1370 | shots 3 | take 2 in 4 | W:Wc1,e1,g1,d2,h2,a3,b4,a5:Bf4,h4,e5,g5,f6,a7,g7,b8 | h2-g3 h4:f2 e1:g3 f4:h2 a5-b6 a7:c5 b4:d6:f4:h6:f8
 2014 | 1370 | shots 3 | take 2 in 4 | W:We1,g1,b2,d2,f2,a3,b4,a5:Bf4,h4,e5,g5,f6,a7,g7,b8 | f2-g3 h4:f2 e1:g3 f4:h2 a5-b6 a7:c5 b4:d6:f4:h6:f8
+2679 | 1375 | king-shots 3 | take 2 in 3 | B:Wb2,h2,c3,g3,b4,d4,f4,c5:Bd6,f6,c7,e7,g7,Kd8,f8 | f6-g5 f4:h6 e7-f6 c5:e7:g5 d8:h4:f2:c5:a3:c1
 2407 | 1378 | shots 1 | take 2 in 2 | W:Wg1,d2,h2,g3,Kh4:Bb4,d4,f4,e5,b8,d8 | h4-f6 e5:g7 g3:e5:c3:a5
 2015 | 1380 | shots 3 | take 2 in 4 | W:Wc1,e1,g1,b2,f2,e3,g3,d4:Bc5,g5,b6,f6,e7,g7,d8,h8 | e3-f4 g5:e3 g3-f4 e3:g5 e1-d2 c5:e3 d2:f4:h6:f8:c5:a7
+2680 | 1383 | king-shots 3 | take 2 in 3 | B:Wa1,c1,g1,d2,f2,a3,b4,d4,c5,e5:Bh4,g5,Kf6,h6,a7,e7,g7,f8,h8 | a7-b6 c5:a7 e7-d6 e5:c7 f6:c3:e1:g3:b8
 2408 | 1386 | shots 3 | take 2 in 4 | W:We1,g1,b2,d2,f2,c3,h4:Bb4,d4,a5,e5,d6,f6,h6 | b2-a3 d4:b2 a3:c5:e7:g5 h6:f4 d2-e3 f4:d2 e1:c3:a1
 2409 | 1389 | shots 1 | take 1 in 2 | B:Wa1,c1,a3,b4,a5,g5:Bh4,e5,f6,e7,g7,f8 | g7-h6 c1-b2 h6:f4
 2016 | 1389 | shots 3 | take 2 in 4 | W:Wa1,c1,e1,g1,b2,f2,h2:Bb4,d4,f4,g5,a7,c7,b8 | b2-c3 d4:b2 c1:a3:c5 c7-b6 f2-g3 b6:d4 g3:e5:c3
@@ -2282,11 +2473,14 @@ variant russian
 2410 | 1395 | crowning 3 | crown in 3 | W:We1,f2,h2,c3,e3:Bh4,e5,g5,f6,g7 | c3-d4 e5:c3 e1-d2 c3:e1:g3 h2:f4:h6:f8
 2019 | 1396 | crowning 3 | crown in 3 | B:We1,b2,d2,h2,a3:Bb4,a5,c5,b6,e7 | b4-c3 d2:b4:d6:f8 b6-c5 f8:b4 a5:c3:a1
 2020 | 1396 | crowning 3 | crown in 3 | W:Wd2,g3,f4,h4,g5:Bh6,e7,g7,b8,d8 | g5-f6 e7:g5:e3:c1 g3-f4 c1:g5 h4:f6:h8
+2681 | 1415 | king-shots 3 | take 2 in 3 | W:WKc1,g1,b2,f2,e3,f4:Ba5,c5,f6,c7,e7,g7,b8 | f4-e5 f6:d4 b2-c3 d4:b2 c1:a3:d6:f8:h6
+2682 | 1415 | king-shots 3 | take 2 in 3 | W:Wc1,Ke1,d2,f2,f4,h4:Bb4,a5,c5,h6,g7,d8,h8 | f4-g5 h6:f4 d2-c3 b4:d2 e1:b4:f8:h6:e3
 2031 | 1416 | crowning 3 | crown in 3 | B:Wb2,b4,d4,a5,c5:Bd6,f6,c7,e7,b8 | f6-e5 d4:f6:d8:b6 b8-a7 c5:e7 a7:c5:a3:c1
 2032 | 1416 | crowning 3 | crown in 3 | W:Wg1,d2,f2,c3,e3:Bf4,h4,e5,g5,g7 | c3-d4 e5:c3:e1:g3 g1-h2 f4:d2 h2:f4:h6:f8
 2033 | 1417 | shots 1 | take 2 in 2 | W:We1,b2,f2,a3,c3,e3,b4,d4,f4:Bg5,b6,d6,f6,h6,e7,g7,d8,f8 | d4-e5 f6:d4 c3:e5:c7:a5
 2034 | 1425 | shots 3 | take 2 in 4 | W:Wa1,g1,b2,d2,h2,a3,c3,e3:Bf4,h4,a5,e5,g5,e7,g7,d8 | c3-b4 a5:c3:e1 g1-f2 e1:g3 a3-b4 f4:d2 h2:f4:d6:f8:h6:f4:c1
 2035 | 1425 | crowning 3 | crown in 3 | W:Wg1,d2,h2,b4,c5:Bh4,g5,f6,c7,g7 | c5-b6 c7:a5:c3:e1 g1-f2 e1:g3 h2:f4:h6:f8
+2683 | 1427 | safe-move 2 | safe in 1 | W:Wc1,e1,h2,e3,d4,f4,h4,e5,g5:Bc5,b6,f6,a7,e7,g7,b8,d8,f8 | e1-f2
 2038 | 1431 | crowning 3 | crown in 3 | W:Wb2,a3,f4,h4,e5:Bh6,e7,g7,b8,d8 | e5-d6 e7:c5 a3-b4 c5:a3:c1:g5 h4:f6:h8
 2411 | 1446 | shots 3 | take 2 in 3 | B:Wc1,e1,g1,f2,h2,c3,a5,e5:BKh6,a7,c7,g7,b8,d8,h8 | h6-d2 c1:e3 c7-b6 a5:c7 b8:d6:f4:d2:b4
 2040 | 1449 | shots 3 | take 2 in 4 | W:We1,g1,b2,f2,a3,b4,a5:Bd4,f4,g5,f6,a7,e7,h8 | f2-e3 d4:f2 e1:g3:e5:g7 h8:f6 a5-b6 a7:c5 b4:d6:f8
@@ -2294,9 +2488,14 @@ variant russian
 2412 | 1455 | shots 1 | take 1 in 2 | W:Wd2,h2,e3,d4,g5,h6:Bf4,b6,d6,c7,b8,d8 | d4-e5 b6-a5 e5:g3
 2042 | 1456 | shots 3 | take 2 in 4 | W:We1,g1,b2,d2,f2,h2,c3:Bd4,f4,h4,c5,e5,b6,d6 | f2-g3 h4:f2 g1:e3:g5 b6-a5 g5-f6 e5:g7 c3:e5:c7
 2043 | 1458 | shots 2 | take 2 in 2 | W:Wc1,e1,b2,d2,a3,c3,e3,b4,d4:Bf4,g5,b6,d6,f6,h6,e7,d8,f8 | d4-e5 f6:d4:f2 e1:g3:e5:c7:a5
+2684 | 1464 | king-shots 3 | take 2 in 3 | B:Wg1,h2,a3,c3,g3,b4,d4,c5:Bd6,h6,Ka7,e7,g7,b8,d8 | e7-f6 c5:e7:g5 a7:f2:h4:f6 g1-f2 f6:a1
 2413 | 1466 | shots 2 | take 2 in 3 | W:WKa1,e1,h2,a3,g3,b4,a5:Bf4,e5,g5,d6,f6,g7,f8,h8 | a1-d4 e5:c3 g3:e5:c7 c3-b2 a3:c1
 2414 | 1469 | shots 3 | take 2 in 4 | W:Wa1,c1,e1,g1,d2,f2,h2:Bb4,d4,f4,h4,c5,e5,g5 | d2-e3 f4:d2 e1:c3:a5 d4-c3 c1-d2 c3:e1:g3 h2:f4:d6:b4
 2049 | 1471 | shots 1 | take 3 in 2 | B:Wc1,e1,d2,e3,g3,e5,g5:Ba5,c5,b6,e7,g7,d8,f8 | e7-f6 g5:e7 d8:f6:d4:f2:h4
+2685 | 1481 | king-shots 2 | take 2 in 3 | W:Wa1,c1,e1,b2,Kd2,c3,a5:Bb4,c5,b6,h6,c7,g7,f8,h8 | c3-d4 c5:e3 d2:f4:b8 b4-a3 a5:c7
+2686 | 1484 | king-shots 3 | take 2 in 3 | B:Wb2,d2,f2,a3,b4,f4,e5:Bc5,b6,d6,Kc7,g7,f8 | c7-d8 e5:c7:a5 d8-e7 b4:d6 e7:b4:e1:g3:e5:a1
+2687 | 1485 | king-shots 3 | take 2 in 3 | W:Wa1,c1,e1,Kd2,a3,h4:Ba5,b6,f6,h6,e7,g7,b8 | h4-g5 f6:h4 a3-b4 a5:c3 d2:a5:d8:f6:h8
+2688 | 1506 | safe-move 2 | safe in 1 | W:Wc1,e1,d2,e3,g3,d4,f4,h4,e5,g5:Bc5,b6,f6,a7,e7,g7,b8,d8,f8,h8 | e1-f2
 2415 | 1509 | shots 3 | take 2 in 4 | B:Wa1,c1,b2,d2,f2,a3,e3,d4:Bf4,c5,g5,b6,a7,g7,b8,h8 | f4-g3 f2:h4:f6 g7:e5:c3:e1 e3-f4 e1-c3 b2:d4 c5:e3:g5
 2416 | 1514 | shots 3 | take 2 in 3 | W:Wc1,e1,Kg1,d2,f2,g3,f4:Bb4,d4,h4,a5,d6,c7,b8,d8 | f4-g5 h4:f6 d2-c3 b4:d2 c1:e3:c5:e7:g5
 2477 | 1519 | shots 3 | take 2 in 4 | B:Wa1,g1,e3,f4,h4,a5,g5:Bc5,d6,h6,c7,g7,b8,f8 | c5-b4 a5:c3 d6-e5 f4:d6 h6:f4:d2:b4 g1-f2 c7:e5
@@ -2307,6 +2506,7 @@ variant russian
 2419 | 1538 | shots 1 | take 2 in 2 | W:Wc1,Ke1,g1,b4,f4:Bd4,h4,b6,e7,b8,f8 | e1-g3 h4:f2 g1:e3:c5:a7
 2057 | 1545 | shots 1 | take 1 in 2 | W:We1,e3,g3,d4,f4,h4:Bb4,a5,c5,b6,f6,b8 | f4-g5 b4-a3 g5:e7
 2420 | 1549 | shots 3 | take 2 in 4 | B:Wa1,g1,d2,h2,c3,b4,a5,c5:Bf4,h4,g5,h6,a7,c7,b8,d8 | c7-b6 a5:c7 d8:b6:d4:b2 a1:c3 f4-g3 h2:f4 g5:e3:c1
+2689 | 1555 | king-shots 3 | take 2 in 3 | W:We1,b2,d2,Kf2,c3,d4:Bf4,e5,g5,b6,d6,f6,g7 | d2-e3 f4:d2:b4 d4-c5 b6:d4 f2:c5:f8:h6:d2:a5
 2059 | 1556 | shots 3 | take 2 in 4 | W:Wc1,d2,g3,b4,f4,h4,a5:Bd4,e5,b6,d6,f6,a7,c7 | d2-c3 d4:b2 c1:a3 e5-d4 b4-c5 d6:b4 a5:c3:e5:g7
 2060 | 1558 | shots 1 | take 1 in 2 | W:Wb2,h2,e3,d4,f4,c5:Bh4,g5,f6,h6,g7,h8 | f4-e5 h4-g3 h2:f4
 2421 | 1560 | shots 3 | take 2 in 3 | W:Wc1,e1,Kg1,b2,h2,f4:Bb4,b6,d6,f6,a7,c7,b8 | g1-c5 b6:d4 b2-c3 b4:d2 c1:e3:c5:e7:g5
@@ -2314,6 +2514,7 @@ variant russian
 2422 | 1570 | shots 3 | take 2 in 3 | W:Wd2,e3,d4,f4,h4,Ke5:Bb4,f6,h6,a7,g7,b8,f8 | e5-c7 b8:d6 f4-g5 h6:f4 e3:g5:e7:c5:a3
 2064 | 1585 | shots 3 | take 2 in 3 | B:Wa1,b2,d2,f2,a3,e3,g3,f4:Bc5,e5,g5,d6,f6,h6,c7,d8 | c5-b4 a3:c5:e7 e5-d4 e3:c5 g5:e3:c1:a3:d6:f8
 2314 | 1590 | shots 1 | take 1 in 2 | W:Wf2,h2,e3,h4,g5,e7:Bb4,a5,b6,a7,g7,b8 | g5-h6 b4-a3 h6:f8
+2690 | 1601 | safe-move 2 | safe in 1 | W:Wc1,e1,g1,d2,e3,g3,d4,f4,h4,e5:Bc5,g5,b6,f6,h6,e7,g7,d8,f8,h8 | e1-f2
 2481 | 1605 | shots 3 | take 2 in 3 | B:Wa1,c1,a3,c3,e3,f4,a5,g5:Bh4,c5,f6,h6,e7,g7,d8,h8 | c5-b4 a3:c5 h4-g3 f4:h2 h6:f4:d2:b4:d6
 2423 | 1615 | shots 2 | take 2 in 3 | W:We1,d2,Kf2,h2,a3,g3:Bf4,e5,d6,f6,h6,g7,f8 | f2-d4 e5:c3 g3:e5:c7 c3-b2 a3:c1
 2068 | 1620 | shots 3 | take 2 in 3 | B:Wc1,b2,d2,f2,a3,c3,g3,b4:Ba5,c5,e5,d6,f6,h6,e7,g7 | e5-f4 g3:e5:c7 c5-d4 c3:e5 a5:c3:e1:g3:d6:b8
@@ -2328,6 +2529,7 @@ variant russian
 2485 | 1690 | shots 3 | take 2 in 3 | B:Wa1,c1,e1,b2,a3,e3,g3,e5:Bc5,g5,h6,e7,g7,d8,f8,h8 | c5-b4 a3:c5 e7-d6 c5:e7 d8:f6:d4:f2:h4
 2428 | 1690 | shots 1 | take 1 in 2 | W:We1,g1,d2,h2,d4,h4:Bb4,f4,a5,h6,c7,d8 | h4-g5 b4-a3 g5:e3
 2486 | 1701 | shots 3 | take 2 in 3 | W:Wc1,e1,b2,d2,h2,d4,h4:Bb4,b6,d6,h6,a7,f8,h8 | h4-g5 h6:f4 d2-e3 f4:d2 e1:c3:a5:c7:e5
+2691 | 1703 | safe-move 1 | safe in 1 | B:We1,g1,b2,d2,f2,h2,a3,c3,e3,g3,a5:Bb4,d4,f4,h4,c5,e5,g5,d6,h6,g7,f8 | f8-e7
 2081 | 1740 | shots 3 | take 2 in 4 | W:Wa1,g1,b2,f2,h2,a3,e3:Bb4,h4,c5,g5,b6,e7,d8 | e3-d4 c5:e3 a3:c5:a7 e3-d2 f2-g3 h4:f2 g1:e3:c1
 2487 | 1801 | shots 3 | take 2 in 4 | B:Wc3,e3,d4,f4,a5,c5,e5:Bg5,b6,h6,a7,c7,e7,b8 | c7-d6 e5:c7 b8:d6:b4:d2 a5:c7 e7-f6 e3:c1 g5:e3:c5
 2429 | 1819 | shots 3 | take 3 in 3 | B:We1,b2,d2,h2,b4,a5,c5:Bf4,h4,g5,h6,c7,g7,b8 | c7-d6 c5:e7 f4-g3 h2:f4 g5:e3:c1:a3:c5:f8
@@ -2339,5 +2541,6 @@ variant russian
 2431 | 2045 | shots 3 | take 2 in 3 | B:Wc1,b2,a3,g3,b4,a5,c5:BKh6,a7,c7,g7,b8,d8 | h6-d2 c1:e3 c7-b6 a5:c7 d8:b6:d4:f2:h4
 2470 | 2055 | shots 3 | take 2 in 3 | W:We1,b2,d2,f2,h2,Ka3,c3:Bf4,h4,g5,b6,h6,g7,f8,h8 | a3-e7 f8:d6 f2-g3 h4:f2 e1:g3:e5:c7:a5
 2471 | 2095 | shots 3 | take 2 in 3 | B:Wa1,c1,e1,b2,c3,c5,e5:BKg5,h6,a7,c7,e7,b8 | g5-d2 c1:e3 c7-d6 e5:c7 b8:d6:b4:d2:f4
+2692 | 2105 | king-shots 3 | take 2 in 3 | W:Wa1,Kc1,b2,g3,h4,e5,g5:Bb4,a5,c5,a7,c7,e7,g7,d8 | e5-d6 c7:e5 b2-c3 b4:d2 c1:f4:d6:f8:h6
 2472 | 2113 | shots 3 | take 2 in 3 | W:We1,g1,f2,h2,a3,b4,Kc5:Bf4,h4,f6,h6,g7,d8,f8,h8 | c5-e7 f8:d6 f2-g3 h4:f2 g1:e3:g5:e7:c5
 2473 | 2123 | shots 3 | take 2 in 3 | W:WKa1,e1,g1,d2,h2,a3,b4:Bf4,g5,b6,d6,f6,e7,g7,d8 | a1-e5 f6:d4 d2-e3 d4:f2 e1:g3:e5:c7:a5
