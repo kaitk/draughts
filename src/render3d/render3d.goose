@@ -773,7 +773,7 @@ let REFL_MAP_H = 128;
 // How much sun a crown's covered texel keeps out (its leaves let some through).
 let SUN_DENSITY: f32 = 0.9;
 // The far trees past this many metres cast no shadow the room sees (the horizon's strip).
-let SUN_FAR_M: f32 = 700.0;
+let SUN_FAR_M: f32 = 900.0;
 
 // The near ground's share of the park's sun map (shaders::NEAR_SUN_HEAD).
 struct ParkSunBlock { sun_x: float4, sun_y: float4, sun_k: float4, sun_maple: float4, park_at: float4 }
@@ -890,7 +890,7 @@ fn park_sun_trees(g: Gpu&, out: float4[>..]&) {
         put_sun_tree(g, out, t.x, d, t.z, sp, 1.0, sp);
     }
     for t in view_out::GROVE_TREES {
-        put_sun_tree(g, out, t.az, t.dist * ps, t.height, t.species as i64, 1.0, t.species as i64);
+        put_sun_tree(g, out, t.az, t.dist * view_out::PARK_DEPTH * ps, t.height, t.species as i64, 1.0, t.species as i64);
     }
     let oak = view_out::SOLITARY_OAK;
     if g.park_sun.oak.w > 0.0 {
@@ -898,7 +898,7 @@ fn park_sun_trees(g: Gpu&, out: float4[>..]&) {
         out.push(g.park_sun.oak);
         out.push(float4 { (SUN_OAK_TILE % 4) as f32, (SUN_OAK_TILE / 4) as f32, SUN_DENSITY, 0.0 });
     } else {
-        put_sun_tree(g, out, oak.az, oak.dist * ps, oak.height, oak.species as i64, 1.0, oak.species as i64);
+        put_sun_tree(g, out, oak.az, oak.dist, oak.height, oak.species as i64, 1.0, oak.species as i64);
     }
 }
 
@@ -2425,7 +2425,14 @@ fn room_surfaces<O>(o: O&, g: Gpu&) {
     if g.outside_vb.id != 0 && (forest_bake != g.outside_forest || park_scaled) {
         o.gpu_release_mesh(g.outside_vb, g.outside_ib);
         g.outside_vb = Buffer { 0 };
-        if park_scaled { g.park_sun.species_for = float3_0; }
+        if park_scaled {
+            g.park_sun.species_for = float3_0;
+            if g.park_grounding.id != 0 {
+                var grounding: u8[>..] = [];
+                view_out::grounding_map(grounding, grove_on);
+                o.gpu_upload(g.park_grounding, 0, grounding[..]);
+            }
+        }
     }
     if g.outside_vb.id == 0 {
         var verts:   mesh::Vertex[>..] = [];
