@@ -1,6 +1,6 @@
 # 08: King shots and safe moves in the 8×8 libraries
 
-Status: in-progress (a night run)
+Status: done (the 1600+ band still short)
 
 Since 0.9.5 every theme's page offers Practice, its library puzzles at the player's
 rating, but only where the set's library holds the theme (`picker::has_practice`). The
@@ -66,3 +66,69 @@ king on 8×8's long diagonal, a safe move's threat on a crowded centre) go in
 `tools/puzzles.goose`'s `KINDS` or a list of their own run on 8×8 alone, leaving
 International's batch as it is. `assemble` keeps every puzzle's id; new ones are numbered
 after the highest; ids stay under `MAX_LIBRARY` (4,096).
+
+## One-move lines on 8×8 (2026-12-06)
+
+The safe kinds found plenty but kept few: the generator and `tools/library.py` keep each
+puzzle once by its position and by its line, and a safe move's line is one move. 8×8 has
+about a hundred quiet man moves, so each process stopped near 40 safe moves whatever its
+time (small-safe-11: 25,000 sound in 580 s, 2 kept), and four processes gave 41 and 43
+distinct. The same capped 04's crown in 1 and capture in 1 ("the same 9 to 12 positions
+on every seed"). Now an 8×8 one-move line is keyed with the men within two squares of its
+ends (`NEAR`; `docs/decisions/puzzles.md`); International keys as before.
+
+## Generated on the Windows PC (2026-12-06)
+
+8 processes at most, below normal priority, `batch SEED PER SECONDS --kinds`, per
+draughts:
+
+| Run | Processes a draughts | Kinds | PER, SECONDS | Time |
+|---|---|---|---|---|
+| Probe (Russian) | 6 | king1-8, king2-9, king3-10, king3-12, safe-10, safe-15 | 40, 60 | 4 min |
+| 1, kings | 2 | the 4 king kinds and the 5 `small-king` | 40, 300 | 34 and 48 min |
+| 1, safe | 2 | safe-10, safe-15 and the 5 `small-safe` | 200, 580 | 87 min |
+| 2, safe, the new key | 2 | safe-15, small-safe-10, -11, -9x11, -11x9 | 60, 600 | 18 min |
+| 3, short counts | 1 | crown1-7 (Russian), capture-8 (Brazilian) | 30, 600 | under 1 s |
+
+Then `merge`, only the themes and levels wanted, `rate` (5 and 3 min), `candidates`,
+`kings --every` (11 and 6 min), `passed`, a scratch pick (`build/work/n8/pick8.py`: king
+shots 40, 40, 75 and safe moves 20, 25 a level, spread over bands of 200 by
+International's shares of that theme and level, a short band made up by the hardest
+left; the 2 short of crowning 1 and captures 1), and `assemble`. Every new puzzle passed
+`puzzles::check` (in `batch`), the kings check, `PREFERS`, and the real choice;
+`test/puzzles/library` checks them all again (0 problems, 0 without a real choice).
+
+| Russian | Found | New | Candidates | Passed | Added |
+|---|---|---|---|---|---|
+| king shots 1 | 430 | 315 | 282 | 266 | 40 |
+| king shots 2 | 337 | 246 | 244 | 217 | 40 |
+| king shots 3 | 536 | 436 | 435 | 396 | 75 |
+| safe move 1 | 741 | 429 | 429 | 360 | 21 |
+| safe move 2 | 168 | 105 | 105 | 83 | 25 |
+| crowning 1 | 30 | 30 | 30 | 30 | 2 |
+
+| Brazilian | Found | New | Candidates | Passed | Added |
+|---|---|---|---|---|---|
+| king shots 1 | 272 | 215 | 186 | 169 | 40 |
+| king shots 2 | 279 | 223 | 223 | 208 | 40 |
+| king shots 3 | 519 | 453 | 453 | 412 | 75 |
+| safe move 1 | 702 | 427 | 427 | 337 | 20 |
+| safe move 2 | 191 | 116 | 116 | 84 | 25 |
+| captures 1 | 30 | 30 | 25 | 25 | 2 |
+
+Found counts each process's kept puzzles (the same puzzle from two processes twice); new,
+once each and not before; safe moves 3 (3 found) left out, as 8×8's courses have no level
+3. Russian 2,339 to 2,542 puzzles (ids to 2,692), Brazilian 2,108 to 2,310 (ids to
+2,505); every theme and level now at least its count before 097.
+
+| | 200 | 400 | 600 | 800 | 1000 | 1200 | 1400 | 1600+ |
+|---|---|---|---|---|---|---|---|---|
+| Russian before 097 | 139 | 69 | 738 | 853 | 292 | 146 | 50 | 41 |
+| Russian before | 171 | 72 | 742 | 856 | 290 | 149 | 32 | 27 |
+| Russian now | 192 | 80 | 793 | 894 | 351 | 161 | 41 | 30 |
+| Brazilian before 097 | 89 | 59 | 726 | 731 | 212 | 148 | 53 | 62 |
+| Brazilian before | 105 | 60 | 753 | 741 | 214 | 156 | 35 | 44 |
+| Brazilian now | 123 | 68 | 804 | 778 | 277 | 166 | 43 | 51 |
+
+The 8×8 king shots rate lower than International's: level 3 mostly 800 to 1,000 (7 of
+396 Russian passed 1,400 or more, 8 of 412 Brazilian), so the 1600+ band is still short.
