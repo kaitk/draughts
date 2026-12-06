@@ -3783,6 +3783,12 @@ var window_vert_count = 0;
 var lace_lums: float2[WINDOW_VERTS];
 var lace_sun = room_light::Sun { float3_0, float3_0, float3_0, float4_0, 0.0, 0.0 };
 var lace_lit_once = false;
+// Cylindrical cotton threads catch grazing room and window-side light beyond a flat wall's +v
+// hemisphere (LACE_WRAP_TOWARD, keeping at least the flat +v light where floor bounce makes
+// v.w positive), and multiple scattering inside pale folds softens valley occlusion
+// (LACE_FOLD_OCCLUSION).
+let LACE_WRAP_TOWARD:    f32 = 0.30;
+let LACE_FOLD_OCCLUSION: f32 = 0.45;
 fn keep_window_verts(verts: corner_map::RoomVertex[>..]&) {
     window_vert_count = 0;
     guard room_light::lace_described && lace_probed && verts.len <= WINDOW_VERTS else { return; }
@@ -3832,8 +3838,10 @@ fn lace_into_mesh<O>(o: O&, g: Gpu&) {
         let wall = room_light::window_wall_light(lace_sun, light_bounce, p);
         let window_part = sky * v.box.x + niches[room_light::window_near(p)] * (v.box.y - v.box.x);
         let seen = window_part + wall * (1.0 - v.box.y);
-        let room = probe_light(float3 { p.x, face, p.z }, 1.0, true);
-        let hidden = min(v.corner.x * (room_shell::FOLD_HIDDEN / room_shell::FOLD_DEEP), 1.0);
+        let room_flat = probe_light(float3 { p.x, face, p.z }, 1.0, true);
+        let room_wrap = probe_light(float3 { p.x, face, p.z }, LACE_WRAP_TOWARD, true);
+        let room = float3 { max(room_flat.x, room_wrap.x), max(room_flat.y, room_wrap.y), max(room_flat.z, room_wrap.z) };
+        let hidden = min(v.corner.x * (room_shell::FOLD_HIDDEN / room_shell::FOLD_DEEP) * LACE_FOLD_OCCLUSION, 1.0);
         let glow = room_light::lace_glow(light_bounce, p, seen);
         let beside = wall * (1.0 - thread) + (albedo * (room * (1.0 - through)) + glow) * thread;
         let front = room * (1.0 - hidden) + beside * hidden;

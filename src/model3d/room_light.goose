@@ -102,12 +102,13 @@ fn lace_lets(h: f32) -> f32 {
 // of 1 / max(|cos|, 0.5) straight through. Over the pattern that is lace_open_share, from
 // the field's mask in eight bins (each bin's mean value and share of the field; their mean
 // 0.514). The thread scatters its albedo (surfaces::LOOK's lace_thread, linear) diffusely,
-// LACE_THROUGH of it on through the cloth and the rest back: a cream sheer's yarn, 0.355 on
-// and 0.19 back (Kotey, Wright and Collins 2009, solar, square on: openness 0.45, the cloth
-// 0.80 through and 0.19 back).
+// LACE_THROUGH of it on through the cloth and the rest back: twisted cream cotton lace yarn
+// scatters more back diffusely (0.55) than a thin synthetic sheer (Kotey, Wright and Collins
+// 2009's 0.65 solar voile), while its brighter cotton albedo (surfaces::LOOK.lace_thread,
+// linear lum 0.81) keeps forward-scattered light and backlit glow near the same level.
 let LACE_DENSITY:     f32    = 0.8;
 let LACE_COVER:       f32    = 0.411;
-let LACE_THROUGH:     f32    = 0.65;
+let LACE_THROUGH:     f32    = 0.45;
 let LACE_MASK_VALUES: f32[8] = [0.021, 0.1839, 0.3081, 0.441, 0.5619, 0.6876, 0.8214, 0.9317];
 let LACE_MASK_SHARES: f32[8] = [0.2085, 0.0527, 0.0632, 0.0919, 0.1478, 0.1269, 0.1688, 0.1402];
 var lace_described = false;

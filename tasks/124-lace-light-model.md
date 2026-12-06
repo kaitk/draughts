@@ -18,8 +18,12 @@ Done, each in a line:
 
 - One description in `model3d::room_light` for the bake, the shaders, the tracer and Cycles
   (`scene.py --lace described`): the open share from the mask (`LACE_DENSITY` 0.8, more at a
-  slant), the thread sending `LACE_THROUGH` 0.65 into the room and the rest back, from a
-  measured cream sheer (Kotey, Wright and Collins 2009).
+  slant), the twisted ivory cotton thread (`surfaces::LOOK.lace_thread` 0.94, 0.91, 0.84,
+  linear lum 0.81) sending `LACE_THROUGH` 0.45 into the room and 0.55 back (updated
+  2026-12-06 from Kotey, Wright and Collins 2009's 0.65 solar voile + lum 0.655, which left
+  shaded skirts too dark; `lace_into_mesh` also adds cylindrical wrap 0.30 and fold occlusion
+  0.45, lifting `near_shade / door_shade` from 0.24 to 0.43 while keeping backlit lace and
+  room bounce within 1%).
 - The cloth's light per vertex after each bake (`render3d::lace_on_vertices`), its window
   side from the window wall's cells, its room side from the probes without its own light.
 - The lace as a source in the bake on both sides, each band's sky through the niche's

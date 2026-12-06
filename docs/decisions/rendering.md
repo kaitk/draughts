@@ -2921,6 +2921,18 @@ to be is in tasks 042, 059, 071, 081, and 086.
   (Kotey, Wright and Collins 2009: openness 0.45, reflectance 0.19, transmittance 0.80).
   Replaces `lace_lets` with `LACE_SCATTER` and the old 1 : 0.45 split, tuned by eye. Its
   room side is lit from the probes, not the old harmonics and bounce.
+- Cotton lace in shade (2026-12-06, task 124): replaces `LACE_THROUGH` 0.65 and the old
+  `surfaces::LOOK.lace_thread` (linear lum 0.655, tuned before the split) with twisted ivory
+  cotton yarn (`LACE_THROUGH` 0.45, `lace_thread` sRGB 0.94, 0.91, 0.84, linear lum 0.81),
+  keeping the tie-back cord at its original albedo (`0.40 * lace_thread` in `ROOM_FRAG`),
+  and in `render3d::lace_into_mesh` takes `max(probe_light(+1), probe_light(0.30))` for
+  cylindrical thread grazing wrap and `0.45` fold-valley occlusion for pale multi-bounce.
+  With 0.65 and 0.655, the thread's front reflectance was 0.23 (darker than the half-albedo
+  cord), making shaded lower skirts and pier folds read charcoal-brown; the new values lift
+  the shaded lace ~+0.8–1.0 stop (`near_shade / door_shade` 0.24 → 0.43 against the concept's
+  0.52) while keeping backlit lace and room bounce within 1%. Rejected: using the raw 3D
+  fold normal `v.normal` in `probe_light` (drove the bottom hem black where `light_lace_wall`
+  over-subtracted `v.x`).
 - Cycles is the look's reference, made to match the concepts by its inputs, and the app made
   to match Cycles by the same inputs (2026-11-27, task 122). Cycles takes the app's sun,
   materials and woods (`tools/blender_export.goose`, `tools/blender/scene.py`), and is

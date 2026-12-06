@@ -848,8 +848,10 @@ it) and a CPU tracer for points and probes (`tools/path_trace.goose`).
   they catch and each other, and seen from the room past each other's depth. A probe before a
   wall, the floor or
   the ceiling holds that face's own light as it falls on the face. The lace has one description
-  shared with the tracer and Cycles: its open share from its mask, its thread sending 0.65 of
-  what it stops on into the room and the rest back. In the bake each band of a panel throws
+  shared with the tracer and Cycles: its open share from its mask, its twisted ivory cotton
+  thread (linear lum 0.81) sending 0.45 of what it stops on into the room and 0.55 back, with
+  cylindrical grazing wrap (`LACE_WRAP_TOWARD` 0.30) and softened multi-bounce fold occlusion
+  (`LACE_FOLD_OCCLUSION` 0.45) on its room side. In the bake each band of a panel throws
   that share into the room and the rest toward its window, from the sky its panel sees
   through the niche's outline and the sun that falls on it; a line along the wall at a slant
   crosses its folds more than once. The props read nine-harmonic probes, each probe's bands

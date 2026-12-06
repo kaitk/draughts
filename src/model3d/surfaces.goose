@@ -162,7 +162,7 @@ let LOOK = Look {
     // Eggshell to satin, doors 0.36 and the window joinery a little duller, organic
     // dust/grime in a 7 mm crevice band, physical brush/grain/waviness relief at 1.0.
     paint_quiet: float4 { 0.36, 0.42, 0.007, 1.0 },
-    lace_thread: float4 { 0.867, 0.827, 0.749, 0.9 },
+    lace_thread: float4 { 0.94, 0.91, 0.84, 0.9 },
     stone:       float4 { 0.714, 0.698, 0.659, 0.55 },
     // A Vasalemma-type limestone (build/notes/paint-research/), honed: the arris eased to
     // 4 mm, the band polished by hands 25 to 70 mm back, the nose 6 % darker at its foot (in

@@ -3043,7 +3043,7 @@ let ROOM_FRAG = """
             float f = fract(twist);
             float strand = smoothstep(0.0, 0.3, f) * (1.0 - smoothstep(0.7, 1.0, f));
             float seen = 1.0 - smoothstep(0.25, 0.6, fwidth(twist));
-            albedo = srgb(lace_thread.rgb) * 0.5 * mix(0.91, 0.7 + 0.3 * strand, seen);
+            albedo = srgb(lace_thread.rgb) * 0.40 * mix(0.91, 0.7 + 0.3 * strand, seen);
             rough = 0.9;
         }
     #endif
