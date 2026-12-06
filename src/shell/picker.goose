@@ -2,9 +2,9 @@
 // docs/architecture/puzzles.md, "The screen"): the library, a glass row per theme under
 // back, the title, the puzzle rating, and the draughts switch, over Today's row and a row
 // per theme; and a theme's page, its levels each a row of the puzzles' tiles, and its
-// Practice beside them (under them in portrait) where the library has puzzles of the
-// theme. Nothing is locked. Learn's theme, Rules in action, is opened from Learn, not
-// here. No board shows behind it.
+// Practice a row under them where the library has puzzles of the theme. Nothing is
+// locked. Learn's theme, Rules in action, is opened from Learn, not here. No board shows
+// behind it.
 namespace picker;
 import std;
 import vec;
@@ -635,9 +635,10 @@ fn tile(g: gui::Gui&, i: i64, r: float4, won: i64, lit: bool) -> bool {
 fn fit_of(w: f32, margin: f32, label: f32, side: f32, gap: f32) -> i64 { floor((w - 2.0 * margin - label + gap) / (side + gap)) as i64 }
 
 // A theme's levels laid out `fit` tiles to a row at most, each level's rows as even as
-// they go: their height with `between` before each and `above` over each level's tiles
-// (its label), and the widest level's tiles.
-fn levels_h(t: i64, fit: i64, side: f32, gap: f32, margin: f32, above: f32, between: f32) -> f32, f32 {
+// they go, and with `practice` Practice's row of one tile under them: their height with
+// `between` before each and `above` over each row's tiles (its label), and the widest
+// level's tiles.
+fn levels_h(t: i64, fit: i64, side: f32, gap: f32, margin: f32, above: f32, between: f32, practice: bool) -> f32, f32 {
     var h:      f32 = 0.0;
     var widest: f32 = 0.0;
     for l in puzzles::LEVELS {
@@ -648,11 +649,15 @@ fn levels_h(t: i64, fit: i64, side: f32, gap: f32, margin: f32, above: f32, betw
         widest = max(widest, per * side + (per - 1) * gap);
         h += between + rows * side + (rows - 1) * gap + 2.0 * margin + above;
     }
+    if practice {
+        widest = max(widest, side);
+        h += between + side + 2.0 * margin + above;
+    }
     return h, widest;
 }
 
-// How tall theme t's levels are at least on a landscape page w pixels wide, its head in
-// the column under back: as page() lays them out.
+// How tall theme t's levels and Practice's row are at least on a landscape page w pixels
+// wide, its head in the column under back: as page() lays them out.
 fn tightest(t: i64, w: f32, short: bool, phone: bool, u: f32) -> f32 {
     let side = (if phone { gui::tap_size() } else { 96.0 }) * u;
     let gap = (if short { 8.0 } else { 10.0 }) * u;
@@ -667,99 +672,68 @@ fn tightest(t: i64, w: f32, short: bool, phone: bool, u: f32) -> f32 {
         above = 30.0 * u + 8.0 * u;
         fit = fit_of(w, pad_x, label, side, gap);
     }
-    let lv, widest = levels_h(t, fit, side, gap, pad_y, above, between);
+    let lv, widest = levels_h(t, fit, side, gap, pad_y, above, between, has_practice(t));
     return lv - between;
 }
 
-// A theme's Practice (prototypes/puzzles-practice.html): on glass its title, its line,
-// and its play, which plays the theme's library puzzles at the player's rating one after
-// another. In landscape a column PRACTICE_W wide, the play under the words and a disc
-// over them where the page isn't short; in portrait a row under the levels, the words at
-// its left and the play PRACTICE_PLAY_W wide at its right.
-let PRACTICE_W = 300.0;
-let PRACTICE_W_SHORT = 260.0;
-let PRACTICE_PLAY_W = 170.0;
-let PRACTICE_DISC = 72.0;
-
-// How far in from its sides Practice keeps its words, across and down.
-fn practice_pads(landscape: bool, short: bool) -> f32, f32 {
-    if !landscape { return 20.0, 18.0; }
-    if short { return 16.0, 16.0; }
-    return 24.0, 24.0;
-}
-
-// Its line's face: the body's in a landscape not short, else the small one.
-fn practice_face(landscape: bool, short: bool) -> i64 { if landscape && !short { gui::BODY } else { gui::SMALL } }
-
-// How tall Practice is w pixels wide.
-fn practice_h(g: gui::Gui&, w: f32, landscape: bool, short: bool) -> f32 {
+// A row's label in c, as the page lays it out: the mark `icon` in `style` and the word
+// over the row's tiles (`above`), the mark alone beside them (`icon_only`), or the mark
+// over the word, `words` wide, beside them; c is left as the tiles' room.
+fn row_label(g: gui::Gui&, c: float4&, icon: i64, style: i64, word: const u8[:], above: bool, icon_only: bool,
+             words: f32) {
     let u = g.scale;
-    let px, py = practice_pads(landscape, short);
-    let face = practice_face(landscape, short);
-    let line = strings::get(strings::PUZZLES_PRACTICE_LINE);
-    if !landscape {
-        let words_w = w - 2.0 * px * u - (16.0 + PRACTICE_PLAY_W) * u;
-        let words = line_h(g, gui::LABEL) + 6.0 * u
-                    + gui::wrapped(g, face, float4 { 0.0, 0.0, words_w, 0.0 }, line, 1.0, gui::LEFT, 1.25, false);
-        return max(gui::tap_size() * u, words) + 2.0 * py * u;
-    }
-    var h = 2.0 * py * u + line_h(g, gui::LABEL) + 8.0 * u;
-    h += gui::wrapped(g, face, float4 { 0.0, 0.0, w - 2.0 * px * u, 0.0 }, line, 1.0, gui::LEFT, 1.25, false);
-    h += (if short { 16.0 + gui::tap_size() } else { 22.0 + 104.0 }) * u;
-    if !short { h += (PRACTICE_DISC + 14.0) * u; }
-    return h;
-}
-
-// Practice in r: true when its play is tapped; `play` set to where the play is.
-fn practice(g: gui::Gui&, r: float4, landscape: bool, short: bool, play: float4&) -> bool {
-    let u = g.scale;
-    gui::glass(g, r, 28.0);
-    let px, py = practice_pads(landscape, short);
-    let face = practice_face(landscape, short);
-    var c = r;
-    gui::cut_left(c, px * u);
-    gui::cut_right(c, px * u);
-    gui::cut_top(c, py * u);
-    gui::cut_bottom(c, py * u);
-    let name = strings::get(strings::PUZZLES_PRACTICE);
-    let line = strings::get(strings::PUZZLES_PRACTICE_LINE);
-    if landscape {
-        if !short {
-            let m = PRACTICE_DISC * u;
-            let disc = gui::cut_top(c, m);
-            let d = float4 { disc.x, disc.y, m, m };
-            gui::glow_fill(g, d, 0.2, 0.5 * m);
-            let s = 0.5 * m;
-            gui::glyph_icon(g, gui::center(d, s, s), gui::NEXT, gui::PLAIN, 0.0, 1.0);
-            gui::cut_top(c, 14.0 * u);
-        }
-        play = gui::cut_bottom(c, (if short { gui::tap_size() } else { 104.0 }) * u);
-        let name_r = gui::cut_top(c, line_h(g, gui::LABEL));
-        gui::text(g, gui::face_that_fits(g, gui::LABEL, name, name_r.z), name_r, name, 1.0, 0.0, gui::LEFT);
+    if above {
+        var top = gui::cut_top(c, 30.0 * u);
         gui::cut_top(c, 8.0 * u);
-        gui::wrapped(g, face, c, line, 0.66, gui::LEFT);
+        gui::glyph_icon(g, gui::center(gui::cut_left(top, 30.0 * u), 30.0 * u, 30.0 * u), icon, style, 0.0, 1.0);
+        gui::cut_left(top, 10.0 * u);
+        gui::text(g, gui::SMALL, top, word, 0.66, 0.0, gui::LEFT);
+    } else if icon_only {
+        let mark_r = gui::cut_left(c, 30.0 * u);
+        gui::cut_left(c, 10.0 * u);
+        gui::glyph_icon(g, gui::center(mark_r, 30.0 * u, 30.0 * u), icon, style, 0.0, 1.0);
     } else {
-        play = gui::cut_right(c, PRACTICE_PLAY_W * u);
-        gui::cut_right(c, 16.0 * u);
-        let words_h = line_h(g, gui::LABEL) + 6.0 * u + gui::wrapped(g, face, c, line, 1.0, gui::LEFT, 1.25, false);
-        var b = gui::center(c, c.z, words_h);
-        let name_r = gui::cut_top(b, line_h(g, gui::LABEL));
-        gui::text(g, gui::face_that_fits(g, gui::LABEL, name, name_r.z), name_r, name, 1.0, 0.0, gui::LEFT);
-        gui::cut_top(b, 6.0 * u);
-        gui::wrapped(g, face, b, line, 0.66, gui::LEFT);
+        let r = gui::cut_left(c, words);
+        gui::cut_left(c, 14.0 * u);
+        let s = 40.0 * u;
+        var mid = gui::center(r, r.z, s + 4.0 * u + line_h(g, gui::SMALL));
+        gui::glyph_icon(g, gui::center(gui::cut_top(mid, s), s, s), icon, style, 0.0, 1.0);
+        gui::cut_top(mid, 4.0 * u);
+        gui::text(g, gui::face_that_fits(g, gui::SMALL, word, r.z), mid, word, 0.66, 0.0, gui::CENTER);
     }
-    return gui::labelled(g, PRACTICE_ID, play, gui::NEXT, 36.0, strings::get(strings::PUZZLES_PRACTICE_PLAY), gui::LABEL,
-                         gui::MIDDLE, gui::PRIMARY);
+}
+
+// The least room in dp Practice's line takes beside its tile, else it is left out.
+let PRACTICE_LINE_MIN = 110.0;
+
+// A theme's Practice, a row under its levels (prototypes/puzzles-practice.html,
+// `practice=one`): its label the levels' three bars in the glow over its name, then one
+// tile a puzzle's size where the levels' first tiles start, the arrow over its play,
+// which plays the theme's library puzzles at the player's rating one after another, and
+// its line beside the tile, as far as the widest level's tiles reach. The row's tiles'
+// room is c; true when the tile is tapped, `play` set to where it is.
+fn practice(g: gui::Gui&, c: float4, side: f32, widest: f32, above: bool, play: float4&) -> bool {
+    let u = g.scale;
+    let start = if above { c.x + floor(0.5 * (c.z - widest) + 0.5) } else { c.x };
+    play = float4 { start, c.y, side, side };
+    let line_x = start + side + 14.0 * u;
+    let line_w = min(c.x + c.z, start + widest) - line_x;
+    if line_w >= PRACTICE_LINE_MIN * u {
+        let line = strings::get(strings::PUZZLES_PRACTICE_LINE);
+        let h = gui::wrapped(g, gui::SMALL, float4 { line_x, 0.0, line_w, 0.0 }, line, 1.0, gui::LEFT, 1.25, false);
+        gui::wrapped(g, gui::SMALL, float4 { line_x, c.y + floor(0.5 * (side - h) + 0.5), line_w, h }, line, 0.66, gui::LEFT);
+    }
+    return gui::labelled(g, PRACTICE_ID, play, gui::NEXT, 34.0, strings::get(strings::PUZZLES_PRACTICE_PLAY), gui::BODY,
+                         gui::STACKED, gui::PRIMARY);
 }
 
 // A theme's page: back, the theme's head (its mark, name, count, and the puzzle rating),
 // its levels, each its label (the level's mark and name) beside its tiles, or over them
-// where four tiles don't fit beside it, and its Practice where the library has puzzles of
-// the theme, at the right in landscape and under the levels in portrait. Where that
-// leaves the page taller than the screen (a phone with its insets), in landscape the mark,
-// count, and rating stand under back, the name a line over the levels, in place of the
-// head, and in portrait each level's label is its mark alone beside its tiles, spaced as
-// on a phone in landscape.
+// where four tiles don't fit beside it, and under them Practice's row where the library
+// has puzzles of the theme. Where that leaves the page taller than the screen (a phone
+// with its insets), in landscape the mark, name, count, and rating stand under back in
+// place of the head, and in portrait each row's label is its mark alone beside its
+// tiles, spaced as on a phone in landscape.
 fn page(g: gui::Gui&, area: float4, stars: const u8[:], at: i64, theme: i64&, spot: float4&, rating: i64) -> i64, i64 {
     let u = g.scale;
     let t = theme;
@@ -769,17 +743,7 @@ fn page(g: gui::Gui&, area: float4, stars: const u8[:], at: i64, theme: i64&, sp
     var room = gui::inset(area, (if phone { MARGIN_PHONE } else { MARGIN }) * u);
     var pick = NOTHING;
     var item = -1;
-    // Practice's room: a column at the right in landscape, a row at the foot in portrait.
     let practice_on = has_practice(t);
-    var aside = float4 { 0.0, 0.0, 0.0, 0.0 };
-    if practice_on && landscape {
-        aside = gui::cut_right(room, (if short { PRACTICE_W_SHORT } else { PRACTICE_W }) * u);
-        gui::cut_right(room, (if short { 16.0 } else { MARGIN }) * u);
-    }
-    if practice_on && !landscape {
-        aside = gui::cut_bottom(room, practice_h(g, room.z, false, false));
-        gui::cut_bottom(room, gui::PAD * u);
-    }
     let worded = landscape && !phone;
     var column = room;
     if landscape {
@@ -796,17 +760,16 @@ fn page(g: gui::Gui&, area: float4, stars: const u8[:], at: i64, theme: i64&, sp
     var pad_y = (if short { 4.0 } else { 14.0 }) * u;
     var between = (if short { 6.0 } else { 14.0 }) * u;
     let head_h = (if !landscape { gui::tap_size() } else if short { 52.0 } else { 72.0 }) * u;
-    let label_h = 30.0 * u;
     let words = (if short { 96.0 } else { 120.0 }) * u;
     var label = words + 14.0 * u;       // the label beside the tiles, and its gap
     var above: f32 = 0.0;               // or over them
     var fit = fit_of(room.z, pad_x, label, side, gap);
     if fit < 4 {
         label = 0.0;
-        above = label_h + 8.0 * u;
+        above = 30.0 * u + 8.0 * u;
         fit = fit_of(room.z, pad_x, label, side, gap);
     }
-    var lv, widest = levels_h(t, fit, side, gap, pad_y, above, between);
+    var lv, widest = levels_h(t, fit, side, gap, pad_y, above, between, practice_on);
     let tall = head_h + lv > room.w;
     let in_column = tall && landscape;
     let icon_only = tall && !landscape && above > 0.0;
@@ -818,31 +781,30 @@ fn page(g: gui::Gui&, area: float4, stars: const u8[:], at: i64, theme: i64&, sp
         pad_y = 4.0 * u;
         between = 6.0 * u;
         fit = fit_of(room.z, pad_x, label, side, gap);
-        lv, widest = levels_h(t, fit, side, gap, pad_y, above, between);
+        lv, widest = levels_h(t, fit, side, gap, pad_y, above, between, practice_on);
     }
-    let name_h = line_h(g, gui::LABEL);
-    let h = if in_column { name_h + lv } else { head_h + lv };
+    let h = if in_column { lv } else { head_h + lv };
     let w = if above > 0.0 { room.z } else { min(room.z, widest + 2.0 * pad_x + label) };
     let x = room.x + floor(0.5 * (room.z - w) + 0.5);
     var y = if landscape { room.y + max(0.0, floor(0.5 * (room.w - h) + 0.5)) } else { room.y };
-    let top_y = y;
     var n: u8[..64] = [];
     count_of(stars, t, n);
     let rh = (if short { 52.0 } else { 56.0 }) * u;
+    let name = strings::get(NAMES[t]);
     if in_column {
-        // The mark, the count in the head's face on glass of its own, as the rating's, so
-        // it reads over any photograph, and the rating under back; the name over the levels.
+        // The mark, the name, the count in the head's face on glass of its own, as the
+        // rating's, so it reads over any photograph, and the rating, all under back.
         gui::cut_top(column, gui::PAD * u);
         mark(g, gui::cut_top(column, 52.0 * u), t, 52.0);
+        gui::cut_top(column, 6.0 * u);
+        let face = gui::face_that_fits(g, gui::HEADING, name, column.z);
+        gui::shaded(g, face, gui::cut_top(column, line_h(g, face)), name, 1.0, gui::CENTER);
         gui::cut_top(column, 6.0 * u);
         let count = gui::cut_top(column, line_h(g, gui::BODY) + 12.0 * u);
         gui::under_tile(g, count, 16.0);
         gui::text(g, gui::face_that_fits(g, gui::BODY, n[..], count.z - 8.0 * u), count, n[..], 0.66, 0.0, gui::CENTER);
         gui::cut_top(column, gui::PAD * u);
         rating_pill(g, gui::cut_top(column, rh), rating, false);
-        let name = strings::get(NAMES[t]);
-        gui::text(g, gui::face_that_fits(g, gui::LABEL, name, w), float4 { x, y, w, name_h }, name, 1.0, 0.0, gui::LEFT);
-        y += name_h;
     } else {
         // The head: back in portrait, the mark, the name, the count, and the rating, the
         // mark left out where the name wouldn't fit beside them (a phone in portrait).
@@ -858,7 +820,6 @@ fn page(g: gui::Gui&, area: float4, stars: const u8[:], at: i64, theme: i64&, sp
         let count_w = gui::text_width(g, gui::BODY, n[..]);
         gui::text(g, gui::BODY, gui::cut_right(head, count_w + 8.0 * u), n[..], 0.66, 0.0, gui::LEFT);
         gui::cut_right(head, gui::PAD * u);
-        let name = strings::get(NAMES[t]);
         let m: f32 = if short { 52.0 } else if landscape { 60.0 } else { 64.0 };
         if landscape || head.z - (m + gui::PAD_WIDE) * u >= gui::text_width(g, gui::LABEL, name) {
             mark(g, gui::cut_left(head, m * u), t, m);
@@ -871,8 +832,7 @@ fn page(g: gui::Gui&, area: float4, stars: const u8[:], at: i64, theme: i64&, sp
     // past it (Shots' three levels on a phone), in their own column.
     let scrolls = !landscape || h > room.w;
     if scrolls {
-        // Over Practice's row in portrait, the levels end at its top.
-        let foot = if practice_on && !landscape { room.y + room.w } else { g.insets.w + area.y + area.w };
+        let foot = g.insets.w + area.y + area.w;
         let view = if landscape { float4 { x, y, w, foot - y } } else { float4 { area.x, y, area.z, foot - y } };
         y -= gui::scroll_begin(g, PAGE_LIST + t, view, lv + gui::PAD_WIDE * u);
     }
@@ -892,27 +852,7 @@ fn page(g: gui::Gui&, area: float4, stars: const u8[:], at: i64, theme: i64&, sp
         gui::cut_right(c, pad_x);
         gui::cut_top(c, pad_y);
         gui::cut_bottom(c, pad_y);
-        let word = strings::get(LEVEL_NAMES[l]);
-        if above > 0.0 {
-            var top = gui::cut_top(c, label_h);
-            gui::cut_top(c, 8.0 * u);
-            gui::glyph_icon(g, gui::center(gui::cut_left(top, 30.0 * u), 30.0 * u, 30.0 * u), gui::LEVEL + l, gui::PLAIN,
-                            0.0, 1.0);
-            gui::cut_left(top, 10.0 * u);
-            gui::text(g, gui::SMALL, top, word, 0.66, 0.0, gui::LEFT);
-        } else if icon_only {
-            let mark_r = gui::cut_left(c, 30.0 * u);
-            gui::cut_left(c, 10.0 * u);
-            gui::glyph_icon(g, gui::center(mark_r, 30.0 * u, 30.0 * u), gui::LEVEL + l, gui::PLAIN, 0.0, 1.0);
-        } else {
-            let r = gui::cut_left(c, words);
-            gui::cut_left(c, 14.0 * u);
-            let s = 40.0 * u;
-            var mid = gui::center(r, r.z, s + 4.0 * u + line_h(g, gui::SMALL));
-            gui::glyph_icon(g, gui::center(gui::cut_top(mid, s), s, s), gui::LEVEL + l, gui::PLAIN, 0.0, 1.0);
-            gui::cut_top(mid, 4.0 * u);
-            gui::text(g, gui::face_that_fits(g, gui::SMALL, word, r.z), mid, word, 0.66, 0.0, gui::CENTER);
-        }
+        row_label(g, c, gui::LEVEL + l, gui::PLAIN, strings::get(LEVEL_NAMES[l]), above > 0.0, icon_only, words);
         // The tiles from the left, or centered where the level stands over them; a short
         // last row centered under the others.
         let start = if above > 0.0 { c.x + floor(0.5 * (c.z - (per * side + (per - 1) * gap)) + 0.5) } else { c.x };
@@ -930,20 +870,27 @@ fn page(g: gui::Gui&, area: float4, stars: const u8[:], at: i64, theme: i64&, sp
             }
         }
     }
-    if scrolls { gui::scroll_end(g); }
     if practice_on {
-        // Practice's column from the head's top, as tall as it wants, or its row at the foot as
-        // wide as the levels; its play is where a Practice puzzle's board grows out of and shrinks
-        // back into.
-        let r = if landscape { float4 { aside.x, top_y, aside.z, min(practice_h(g, aside.z, true, short), room.y + room.w - top_y) } }
-                else { float4 { x, aside.y, w, aside.w } };
-        var play = r;
-        if practice(g, r, landscape, short, play) {
+        // Practice's row; its tile is where a Practice puzzle's board grows out of and
+        // shrinks back into.
+        y += between;
+        let row = float4 { x, y, w, side + 2.0 * pad_y + above };
+        y += row.w;
+        gui::glass(g, row, 22.0);
+        var c = row;
+        gui::cut_left(c, pad_x);
+        gui::cut_right(c, pad_x);
+        gui::cut_top(c, pad_y);
+        gui::cut_bottom(c, pad_y);
+        row_label(g, c, gui::LEVEL + 2, gui::ON, strings::get(strings::PUZZLES_PRACTICE), above > 0.0, icon_only, words);
+        var play = c;
+        if practice(g, c, side, widest, above > 0.0, play) {
             pick = PRACTICE;
             item = t;
         }
         if at < 0 { spot = play; }
     }
+    if scrolls { gui::scroll_end(g); }
     if pick == SHOWN { theme = -1; }
     return pick, item;
 }

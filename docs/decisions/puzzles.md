@@ -47,6 +47,18 @@ goal is the balance.
   Its pick is the day's (`puzzles::pick`) for one puzzle of the theme, so a band run dry
   steps to the nearest left. Once a theme's puzzles are all had, a puzzle had before
   comes again, unrated, rather than Practice going dark.
+- **Practice a row under the levels** (2026-12-06, task 113's 08): on a theme's page
+  Practice is one more row after the hardest level, its label the levels' bars, all lit
+  in the glow, over "Practice", then one tile a puzzle's size where the levels' first
+  tiles start and its line beside it, so the player reads down the levels to the one at
+  their level. It replaces 06's placement (2026-12-05): a column at the right in
+  landscape and a row at the foot in portrait, which read as something apart from the
+  levels. Where the page is too tall for the extra row in landscape (Captures on a phone,
+  Shots on the tablet), the theme's name stands under back with the mark, the count, and
+  the rating, rather than a line over the levels. Rejected in the prototype
+  (`prototypes/puzzles-practice.html`): a single tile as wide as the levels' tiles with
+  the line in it (`wide`), and the line in the middle with the tile at the right
+  (`centre`), whose tile ends the row instead of standing where the levels start.
 - **Leaving a puzzle that can't be continued is a miss** (the user, 2026-12-05, task 113):
   where leaving an unsolved puzzle means it can't be come back to and finished, its
   first try failed, and the rating moves as for a miss (no stars). A theme's Practice

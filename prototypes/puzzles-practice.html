@@ -10,10 +10,10 @@
   /* The puzzles (task 113), from puzzles.html: How to play and Learn have moved to Learn,
      and nothing is locked. Today heads the library, open from the start; a row per theme
      under it, the course's stars and a bar. A theme's page (?view=theme) holds its course
-     levels as rows of tiles and, beside them (under them in portrait), Practice: that
-     theme's library puzzles at the player's rating, one after another. The rating shows
-     beside the title. ?today=N solved (2) of 4; all solved, the moon and "New puzzles
-     tomorrow", with no set after the day's. */
+     levels as rows of tiles and, a row under them, Practice: that theme's library puzzles
+     at the player's rating, one after another (task 113's 08). The rating shows beside
+     the title; &lang=et the theme's page in Estonian. ?today=N solved (2) of 4; all
+     solved, the moon and "New puzzles tomorrow", with no set after the day's. */
   .lib { display: flex; flex-direction: column; gap: 20px; }
   .top h1 { text-shadow: 0 0 6px rgb(0 0 0 / 0.5), 0 2px 4px rgb(0 0 0 / 0.5); }
   .top h1 .ic { width: 40px; height: 40px; vertical-align: -7px; margin-right: 10px; }
@@ -66,44 +66,57 @@
     .mini .tile { flex: 1; width: auto; }
   }
 
-  /* A theme's page: the course's levels, a row of tiles each, scrolling; Practice beside. */
-  .page { display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: auto minmax(0, 1fr); gap: 20px 24px; }
-  .page .top { grid-column: 1 / -1; }
-  .course { min-height: 0; overflow-y: auto; scrollbar-width: none; display: grid; align-content: start; gap: 12px; }
-  .level { --r: 24px; display: grid; gap: 12px; padding: 16px 20px 20px; }
-  .level h2 { font-size: 22px; display: flex; align-items: center; gap: 12px; }
-  .level h2 small { margin-left: auto; display: flex; align-items: center; gap: 4px; }
-  .level h2 small .icon { width: 15px; height: 15px; color: var(--glow); }
-  .levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
-  .levels .tile { min-width: 0; min-height: 64px; padding: 0; border-radius: 14px; flex-direction: column; gap: 2px; font-size: 20px; }
-  .levels .st { display: flex; color: var(--glow); }
-  .levels .st .icon { width: 12px; height: 12px; }
-  .practice { --r: 28px; display: flex; flex-direction: column; gap: 14px; padding: 24px; align-self: start; }
-  .practice .disc { width: 72px; height: 72px; }
-  .practice h2 { font-size: 32px; }
-  .practice p { font-size: 20px; line-height: 1.35; color: var(--fg-dim); }
-  .practice .go { min-height: 104px; font-size: 28px; margin-top: 8px; }
-  .practice .go .icon { width: 36px; height: 36px; }
-  @container (max-height: 599px) and (orientation: landscape) {
-    .page { grid-template-columns: minmax(0, 1fr) 260px; gap: 12px 16px; }
-    .practice { padding: 16px; gap: 8px; }
-    .practice .disc { display: none; }
-    .practice h2 { font-size: 26px; }
-    .practice p { font-size: 17px; }
-    .practice .go { min-height: 80px; }
-    .course { mask-image: linear-gradient(#000 calc(100% - 32px), transparent); }
-  }
-  @container (orientation: portrait) {
-    .page { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
-    .page .top .end, .page .top h1 .ic { display: none; }
-    .course { mask-image: linear-gradient(#000 calc(100% - 32px), transparent); }
-    .practice { display: grid; grid-template-columns: minmax(0, 1fr) 170px; gap: 6px 16px; padding: 18px 20px; }
-    .practice .disc { display: none; }
-    .practice > :not(.go, .copy) { grid-column: 1; }
-    .practice h2 { font-size: 28px; }
-    .practice p { font-size: 17px; }
-    .practice .go { grid-column: 2; grid-row: 1 / span 3; margin: 0; min-height: 0; }
-  }
+  /* A theme's page, laid out as picker::page does: back, the head (the theme's mark, name,
+     puzzles solved, and the rating), and its levels, each a glass row of its label (the
+     level's bars and name) beside its tiles, or over them where four tiles don't fit
+     beside it, and Practice a row under the levels (task 113's 08). Script sets the sizes
+     (layout()): where the page is taller than the screen, in landscape the mark, count,
+     and rating stand under back and the name a line over the levels; in portrait each
+     label is its mark alone. */
+  .page { display: flex; gap: 24px; }
+  .page.phone { padding: 16px; }
+  .page.port { flex-direction: column; gap: 0; }
+  .page .col { flex: none; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .page .col .tile { align-self: stretch; }
+  .page .col .tile.stack { flex-direction: column; gap: 2px; padding: 0; font-size: 17px; }
+  .page .col .count { --r: 16px; padding: 6px 10px; font-size: 24px; color: var(--fg-dim); }
+  .room { flex: 1; min-width: 0; min-height: 0; display: flex; justify-content: center; align-items: center; }
+  .room.scrolls { align-items: stretch; }
+  .block { display: flex; flex-direction: column; max-height: 100%; min-height: 0; }
+  .port .room { align-items: stretch; }
+  .head { flex: none; display: flex; align-items: center; gap: 16px; }
+  .head .name { flex: 1; min-width: 0; font-size: 34px; white-space: nowrap; overflow: hidden; text-shadow: 0 0 6px rgb(0 0 0 / 0.5), 0 2px 4px rgb(0 0 0 / 0.5); }
+  .short .head .name { font-size: 30px; }
+  .head > .tile, .head > .rating, .head > .count { flex: none; }
+  .col .cname { font-size: 24px; line-height: 1.1; text-align: center; overflow-wrap: anywhere; text-shadow: 0 0 6px rgb(0 0 0 / 0.6), 0 2px 4px rgb(0 0 0 / 0.5); }
+  .head .count { font-size: 24px; color: var(--fg-dim); white-space: nowrap; text-shadow: 0 0 6px rgb(0 0 0 / 0.6), 0 2px 4px rgb(0 0 0 / 0.5); }
+  .mark { flex: none; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--glow) 20%, transparent); }
+  .mark .icon { width: 57%; height: 57%; }
+  .course { min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; }
+  .scrolls .course, .port .course { mask-image: linear-gradient(#000 calc(100% - 32px), transparent); }
+  .level { --r: 22px; flex: none; display: flex; }
+  .level.above { flex-direction: column; }
+  .lab { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+  .lab small { white-space: nowrap; font-size: 17px; }
+  .short .lab small { font-size: 15px; }
+  .above .lab { flex-direction: row; justify-content: start; gap: 10px; height: 30px; margin-bottom: 8px; }
+  .lab .lv { width: 40px; height: 40px; }
+  .above .lab .lv, .icons .lab .lv { width: 30px; height: 30px; }
+  .lv { fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; }
+  .lv .off { opacity: 0.3; }
+  .lv.glow { color: var(--glow); }
+  .tiles { display: flex; flex-wrap: wrap; align-content: start; }
+  .above .tiles { align-self: center; }
+  .tiles .tile { min-width: 0; min-height: 0; padding: 0; border-radius: 16px; }
+  .tiles .st { display: flex; gap: 2px; color: var(--glow); }
+  .tiles .st .icon { width: 20px; height: 20px; }
+  .tiles .st .icon.off { color: var(--fg); opacity: 0.28; }
+  /* Practice's row: its label (the bars in the glow and its name) as a level's, then one
+     tile with its line beside it. */
+  .practice .tiles { flex-wrap: nowrap; align-items: center; justify-content: start; }
+  .practice .go { flex: none; flex-direction: column; gap: 2px; font-size: 17px; }
+  .practice .go .icon { width: 34px; height: 34px; }
+  .practice .line { min-width: 0; font-size: 17px; line-height: 1.25; color: var(--fg-dim); white-space: normal; margin-left: 14px; }
 </style>
 </head>
 <body>
@@ -112,11 +125,18 @@
   const P = Draughts.params, icon = Draughts.icon, app = document.getElementById('app');
   const today = Number(P.get('today') ?? 2);
   const ratingHead = `<span class="rating glass">${icon('bars')}1,240<small>rating</small></span>`;
-  // The themes along the KNDB line: Shots takes the brief's tactics icon, and Endgame, the
-  // next theme, its own.
-  const THEMES = [['captures', 'captures', 'Captures', 21, 45], ['crowning', 'crown', 'Crowning', 12, 36],
-    ['shots', 'shots', 'Shots', 9, 45], ['kingshots', 'crown', 'King shots', 3, 30],
-    ['safe', 'shield', 'Safe move', 22, 30], ['endgame', 'endgame', 'Endgame', 0, 30]];
+  // A theme's puzzles per level (the International set's), and its stars won.
+  const THEMES = [['captures', 'captures', 'Captures', 21, [4, 3, 3]], ['crowning', 'crown', 'Crowning', 12, [4, 4, 4]],
+    ['shots', 'shots', 'Shots', 9, [10, 10, 6]], ['kingshots', 'crown', 'King shots', 3, [4, 3, 3]],
+    ['safe', 'shield', 'Safe move', 22, [3, 6, 5]], ['endgame', 'endgame', 'Endgame', 0, [3, 3, 3]]];
+  // A theme page's words, from strings/en.txt and strings/et.txt (?lang=et).
+  const S = P.get('lang') === 'et'
+    ? { back: 'Tagasi', rating: 'reiting', levels: ['Kerge', 'Raskem', 'Kõige raskem'], practice: 'Harjuta',
+        line: 'Veel ülesandeid sinu tasemel', play: 'Mängi',
+        names: { captures: 'Võtmine', crowning: 'Tammiks', shots: 'Löögid', kingshots: 'Tammi löögid', safe: 'Ohutu käik', endgame: 'Lõppmäng' } }
+    : { back: 'Back', rating: 'rating', levels: ['Easy', 'Harder', 'Hardest'], practice: 'Practice',
+        line: 'At your level, one after another.', play: 'Play',
+        names: { captures: 'Captures', crowning: 'Crowning', shots: 'Shots', kingshots: 'King shots', safe: 'Safe move', endgame: 'Endgame' } };
   const mark = icon;
   const back = `<a class="tile glass" href="${P.get('view') === 'theme' ? '?' + new URLSearchParams([...P].filter(([k]) => !['view', 'theme'].includes(k))) : 'home-learn.html'}" data-icon="back">Back</a>`;
 
@@ -141,33 +161,115 @@
       `<a class="tile">Brazilian<small>8 × 8</small></a><a class="tile">Russian<small>8 × 8</small></a></div></div>` +
       `<div class="rows"><div class="theme glass wide"><span class="disc">${icon(today >= 4 ? 'moon' : 'today')}</span><b>Today</b>` +
       `<span class="mini">${tiles}</span><small class="note">${left}</small></div>` +
-      THEMES.map(([id, m, name, n, all]) => { params.set('theme', id);
+      THEMES.map(([id, m, name, n, lv]) => { const all = 3 * lv.reduce((a, c) => a + c, 0); params.set('theme', id);
         return `<a class="theme glass" href="?${params}"><span class="disc">${mark(m)}</span><b>${name}</b>` +
         `<small>${icon('star')}${n} / ${all}</small><span class="bar"><i style="width:${100 * n / all}%"></i></span></a>`; }).join('') +
       `</div>`;
   }
 
-  // A theme's page: its course in three levels (Captures' 15 puzzles, five a level), and
-  // its Practice.
+  // A theme's page (picker::page): its levels, a row each, and Practice a row under them,
+  // laid out by script as the app does (sizes in dp); &lang=et in Estonian.
   function theme() {
-    app.className = 'screen page';
-    const t = THEMES.find((x) => x[0] === P.get('theme')) || THEMES[0], [, m, name, n] = t;
-    // The stars won per puzzle, the first n stars spread over the first puzzles.
-    const per = []; let s = n; for (let i = 0; i < t[4] / 3; i++) { const k = Math.min(3, s); per.push(k); s -= k; }
-    let at = per.findIndex((k) => k === 0);
-    const size = per.length / 3;
-    const levels = [0, 1, 2].map((lv) => {
-      const from = lv * size, here = per.slice(from, from + size), got = here.reduce((a, b) => a + b, 0);
-      return `<section class="level glass"><h2>Level ${lv + 1}<small>${icon('star')}${got} / ${here.length * 3}</small></h2><div class="levels">` +
-        here.map((k, i) => `<a class="tile${from + i === at ? ' on' : ''}" href="puzzle.html">${from + i + 1}` +
-          `<span class="st">${[0, 1, 2].map((j) => icon(j < k ? 'star' : 'starOff')).join('')}</span></a>`).join('') + `</div></section>`;
+    layout();
+    addEventListener('resize', layout);
+    document.fonts.ready.then(layout);
+  }
+
+  // A level's mark: three rising bars, k of them lit; Practice's all three in the glow.
+  function bars(k, glow) {
+    return `<svg class="lv${glow ? ' glow' : ''}" viewBox="0 0 24 24">${[[5, 15], [12, 10], [19, 4]].map(([x, y], i) =>
+      `<path class="${i < k ? '' : 'off'}" d="M${x} 20.5V${y}"/>`).join('')}</svg>`;
+  }
+
+  function layout() {
+    const t = THEMES.find((x) => x[0] === P.get('theme')) || THEMES[0], [, m, , n, counts] = t;
+    const name = S.names[t[0]];
+    const b = document.body, W = b.offsetWidth, H = b.offsetHeight;
+    const land = W >= H, phone = Math.min(W, H) < 600, short = land && H < 600;
+    app.className = `screen page ${land ? 'land' : 'port'}${phone ? ' phone' : ''}${short ? ' short' : ''}`;
+    const M = phone ? 16 : 24, cs = getComputedStyle(b);
+    const inset = (q) => parseFloat(cs.getPropertyValue(q)) || 0;
+    const roomW = W - inset('--il') - inset('--ir') - 2 * M, roomH = H - inset('--it') - inset('--ib') - 2 * M;
+    // Back as wide as its word wants, measured.
+    app.innerHTML = `<a class="tile glass" id="probe">${icon('back')}${S.back}</a>`;
+    const backW = app.querySelector('#probe').offsetWidth;
+
+    const side = phone ? 88 : 96;
+    let gap = short ? 8 : 10, padX = short ? 12 : 16, padY = short ? 4 : 14, between = short ? 6 : 14;
+    const headH = !land ? 88 : short ? 52 : 72, words = short ? 96 : 120;
+    let room = land ? roomW - backW - 24 : roomW;
+    let label = words + 14, above = 0, mode = 'beside';
+    const fitOf = () => Math.floor((room - 2 * padX - label + gap) / (side + gap));
+    let fit = fitOf();
+    if (fit < 4) { label = 0; above = 30 + 8; mode = 'above'; fit = fitOf(); }
+    // The levels and Practice's row (one row of tiles), each `between` after the one before.
+    const levelsH = () => {
+      let h = 0, widest = 0;
+      for (const c of counts) {
+        const rows = Math.ceil(c / fit), per = Math.ceil(c / rows);
+        widest = Math.max(widest, per * side + (per - 1) * gap);
+        h += between + rows * side + (rows - 1) * gap + 2 * padY + above;
+      }
+      h += between + side + 2 * padY + above;
+      return [h, widest];
+    };
+    let [lv, widest] = levelsH();
+    const tall = headH + lv > roomH, inColumn = tall && land, icons = tall && !land && above > 0;
+    if (icons) {
+      mode = 'icons'; label = 30 + 10; above = 0; gap = 8; padX = 12; padY = 4; between = 6;
+      fit = fitOf(); [lv, widest] = levelsH();
+    }
+    const w = above > 0 ? room : Math.min(room, widest + 2 * padX + label);
+    const scrolls = !land || (inColumn ? 0 : headH) + lv > roomH;
+
+    // The first puzzle without stars is lit; the theme's first n stars, three a puzzle.
+    let k = 0, sLeft = n;
+    const lit = Math.ceil(n / 3);
+    const tileHtml = () => {
+      const won = Math.max(0, Math.min(3, sLeft)); sLeft -= 3;
+      const on = k === lit ? ' on' : ''; k++;
+      return `<a class="tile${on}" href="puzzle.html" style="width:${side}px;height:${side}px"><span class="st">` +
+        [0, 1, 2].map((j) => j < won ? icon('star') : icon('starOff').replace('class="icon"', 'class="icon off"')).join('') + `</span></a>`;
+    };
+    const gapL = mode === 'icons' ? 10 : 14;
+    const row = (cls, lab, inner, tilesW, center) => `<section class="level glass${cls}${mode === 'beside' ? '' : ' ' + mode}" ` +
+      `style="padding:${padY}px ${padX}px;margin-top:${between}px">` +
+      (mode === 'above' ? `<div class="lab">${lab}</div>` : `<div class="lab" style="width:${label - gapL}px;margin-right:${gapL}px">${lab}</div>`) +
+      `<div class="tiles" style="width:${tilesW}px;gap:${gap}px${center ? ';justify-content:center' : ''}">${inner}</div></section>`;
+    const levels = counts.map((c, l) => {
+      const rows = Math.ceil(c / fit), per = Math.ceil(c / rows), rw = per * side + (per - 1) * gap;
+      let tiles = '';
+      for (let i = 0; i < c; i++) tiles += tileHtml();
+      return row('', bars(l + 1) + (mode === 'icons' ? '' : `<small>${S.levels[l]}</small>`), tiles, rw, true);
     }).join('');
-    app.innerHTML = `<div class="top">${back}<h1>${mark(m).replace('<svg class="icon"', '<svg class="icon ic"')}${name}</h1>` +
-      `${ratingHead}<span class="end"></span></div>` +
-      `<div class="course">${levels}</div>` +
-      `<aside class="practice glass"><span class="disc">${icon('next')}</span><h2>Practice</h2>` +
-      `<p>${name} at your level, one after another.</p>` +
-      `<a class="tile primary go" href="puzzle.html" data-icon="next">Play</a></aside>`;
+    // Practice's row: its tiles' room as wide as the widest level's tiles, from where
+    // their first tile starts.
+    const lab = bars(3, true) + (mode === 'icons' ? '' : `<small>${S.practice}</small>`);
+    // One tile, its line beside it where 110 dp or more are left.
+    const go = `<a class="tile primary go" href="puzzle.html" style="width:${side}px;height:${side}px">${icon('next')}<span>${S.play}</span></a>` +
+      (widest - side - 14 >= 110 ? `<span class="line">${S.line}</span>` : '');
+    const practice = row(' practice', lab, go, widest, false);
+
+    const mark = (d) => `<span class="mark" style="width:${d}px;height:${d}px">${icon(m)}</span>`;
+    const href = '?' + new URLSearchParams([...P].filter(([q]) => !['view', 'theme'].includes(q)));
+    const back = `<a class="tile glass" href="${href}">${icon('back')}${S.back}</a>`;
+    const rh = short ? 52 : 56;
+    const rating = (worded) => `<span class="rating glass" style="min-height:${rh}px">${icon('bars')}1,240${worded ? `<small>${S.rating}</small>` : ''}</span>`;
+    const count = `${lit} / ${counts.reduce((a, c) => a + c, 0)}`;
+    const head = inColumn ? ''
+      : `<div class="head" style="height:${headH}px">${!land ? back : ''}${mark(short ? 52 : land ? 60 : 64)}` +
+        `<span class="name">${name}</span><span class="count">${count}</span>${rating(land && !phone)}</div>`;
+    const col = !land ? '' : `<div class="col" style="width:${backW}px">${back}` +
+      (inColumn ? `${mark(52)}<span class="cname">${name}</span><span class="count glass">${count}</span>${rating(false)}` : '') + `</div>`;
+    app.innerHTML = col + `<div class="room${scrolls ? ' scrolls' : ''}"><div class="block" style="width:${w}px">` +
+      head + `<div class="course" style="padding-bottom:${scrolls ? 16 : 0}px">` +
+      `${levels}${practice}</div></div></div>`;
+    // In portrait the mark is left out where the name doesn't fit beside it, and the name
+    // then in a smaller face where it still doesn't (gui::face_that_fits).
+    const nm = app.querySelector('.head .name');
+    if (nm && nm.scrollWidth > nm.clientWidth) nm.parentElement.querySelector('.mark').remove();
+    for (let px = 34; nm && px > 20 && nm.scrollWidth > nm.clientWidth; px -= 2) nm.style.fontSize = `${px - 2}px`;
+    Draughts.sync();
   }
 </script>
 </body>

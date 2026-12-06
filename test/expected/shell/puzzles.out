@@ -2,7 +2,7 @@ loaded: true, 84 puzzles
 puzzles: picker library
   tiles 10, locks 0, lit 1, stars won 0, out 0, marks 0 1 1 1 1
 captures tapped: picker captures
-  tiles 12, locks 0, lit 1, stars won 0, out 30, Practice's play 2
+  tiles 12, locks 0, lit 1, stars won 0, out 30, Practice's play 1
 Rules in action's page: picker learn
   tiles 13, locks 0, lit 1, stars won 0, out 36, levels 1 1 2
 the first puzzle: puzzle 1, W:W32,41:B6,28, playing, misses 0, stars 3, moves left 1
