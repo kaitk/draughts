@@ -361,11 +361,11 @@ fn near_roll(seed: u64&) -> f32 {
 
 // Smooth root-collar mound height (metres) around the hero maple trunk flare so 3D grass
 // tufts and fallen leaves wrap naturally over the trunk's base.
-fn near_mound_y(ax: f32, az: f32) -> f32 {
-    let dx = ax - NEAR_HERO_X;
-    let dz = az - NEAR_HERO_Z;
+fn near_mound_y(ax: f32, az: f32, hero: float2) -> f32 {
+    let dx = ax - hero.x;
+    let dz = az - hero.y;
     let d = sqrt(dx * dx + dz * dz);
-    return 0.11 * exp(-(d / 1.45) * (d / 1.45));
+    return 0.12 * exp(-(d / 1.55) * (d / 1.55));
 }
 
 // The sun on the near lawn (0..1) less close against the house wall; the trees' shadows
@@ -375,18 +375,20 @@ fn near_sun_vis(ax: f32, az: f32) -> f32 {
 }
 
 // Build instanced 3D grass tufts (2 float4s each: pos+height_world, yaw+dryness+sun+phase).
-// Distributed densely across the entire near lawn (1.5..6.5 m dense continuous turf,
-// 6.5..12.5 m smooth density/height transition into the anisotropic grass tile, plus
-// root-collar tufts around the hero maple). Returns tuft count.
-fn near_grass_instances(centre: float2, out: float4[>..]&, phone: bool = false) -> i64 {
+// Distributed densely across the entire near lawn (1.5..6.8 m dense continuous turf,
+// 6.8..12.5 m smooth density/height transition into the anisotropic grass tile, plus
+// root-collar tufts around the hero maple at `hero`). Returns tuft count.
+fn near_grass_instances(centre: float2, out: float4[>..]&, phone: bool = false,
+                        hero: float2 = float2 { NEAR_HERO_X, NEAR_HERO_Z }) -> i64 {
     out.resize(0, float4_0);
     let metre = surfaces::METRE;
     var seed: u64 = 31337;
     var placed = 0;
-    // 1. Dense continuous close-up meadow across all three windows (x: -7.5..+7.5 m, out: 1.5..6.8 m).
-    let near_cols = if phone { 52 } else { 132 };
+    // 1. Dense continuous close-up meadow across all three windows and around the moved maple
+    //    (x: -10.0..+7.5 m, out: 1.5..6.8 m).
+    let near_cols = if phone { 60 } else { 154 };
     let near_rows = if phone { 22 } else { 54 };
-    let x0: f32 = -7.5;
+    let x0: f32 = -10.0;
     let x1: f32 = 7.5;
     let z0: f32 = 1.5;
     let z1: f32 = 6.8;
@@ -398,21 +400,21 @@ fn near_grass_instances(centre: float2, out: float4[>..]&, phone: bool = false) 
             let ax = x0 + ((c as f32) + 0.08 + 0.84 * near_roll(seed)) * ndx;
             let out_m = z0 + ((r as f32) + 0.08 + 0.84 * near_roll(seed)) * ndz;
             let az = -out_m;
-            let hd = hypot(ax - NEAR_HERO_X, az - NEAR_HERO_Z);
-            if hd < 0.44 { continue; }
-            let near_root = exp(-(hd / 2.2) * (hd / 2.2));
+            let hd = hypot(ax - hero.x, az - hero.y);
+            if hd < 0.34 { continue; }
+            let near_root = exp(-(hd / 2.4) * (hd / 2.4));
             let patch = 0.85 + 0.30 * sin(ax * 0.9 + out_m * 0.7) * cos(ax * 0.5 - out_m * 1.1);
-            let h_m = (0.105 + 0.055 * near_roll(seed) + 0.045 * near_root) * patch * (1.0 - 0.12 * rt);
-            let lift = near_mound_y(ax, az);
+            let h_m = (0.105 + 0.055 * near_roll(seed) + 0.055 * near_root) * patch * (1.0 - 0.12 * rt);
+            let lift = near_mound_y(ax, az, hero);
             out.push(float4 { centre.x + ax * metre, LAWN_Y + lift * metre, centre.y + az * metre, h_m * metre });
             out.push(float4 { near_roll(seed) * TAU, near_roll(seed), near_sun_vis(ax, az), near_roll(seed) });
             placed++;
         }
     }
-    // 2. Mid-transition lawn (x: -7.8..+7.8 m, out: 6.8..12.5 m), tapering smoothly into the tile.
-    let mid_cols = if phone { 32 } else { 84 };
+    // 2. Mid-transition lawn (x: -10.5..+7.8 m, out: 6.8..12.5 m), tapering smoothly into the tile.
+    let mid_cols = if phone { 38 } else { 98 };
     let mid_rows = if phone { 14 } else { 36 };
-    let mx0: f32 = -7.8;
+    let mx0: f32 = -10.5;
     let mx1: f32 = 7.8;
     let mz0: f32 = 6.8;
     let mz1: f32 = 12.5;
@@ -424,28 +426,29 @@ fn near_grass_instances(centre: float2, out: float4[>..]&, phone: bool = false) 
             let ax = mx0 + ((c as f32) + 0.08 + 0.84 * near_roll(seed)) * mdx;
             let out_m = mz0 + ((r as f32) + 0.08 + 0.84 * near_roll(seed)) * mdz;
             let az = -out_m;
-            let hd = hypot(ax - NEAR_HERO_X, az - NEAR_HERO_Z);
-            if hd < 0.44 { continue; }
-            let near_root = exp(-(hd / 2.4) * (hd / 2.4));
+            let hd = hypot(ax - hero.x, az - hero.y);
+            if hd < 0.34 { continue; }
+            let near_root = exp(-(hd / 2.6) * (hd / 2.6));
             let dist_fade = 0.88 - 0.36 * rt;
-            let h_m = (0.095 + 0.050 * near_roll(seed) + 0.050 * near_root) * dist_fade;
-            let lift = near_mound_y(ax, az);
+            let h_m = (0.095 + 0.050 * near_roll(seed) + 0.055 * near_root) * dist_fade;
+            let lift = near_mound_y(ax, az, hero);
             out.push(float4 { centre.x + ax * metre, LAWN_Y + lift * metre, centre.y + az * metre, h_m * metre });
             out.push(float4 { near_roll(seed) * TAU, near_roll(seed), near_sun_vis(ax, az), near_roll(seed) });
             placed++;
         }
     }
-    // 3. Extra root-collar tufts tightly wrapping the hero maple trunk flare (0.45..1.8 m).
-    let collar = if phone { 120 } else { 420 };
+    // 3. Extra root-collar tufts tightly wrapping the hero maple trunk flare (0.34..2.0 m)
+    //    so grass blades soften and ground its buttress roots into the lawn.
+    let collar = if phone { 160 } else { 540 };
     for i in collar {
         let ang = near_roll(seed) * TAU;
         let u = near_roll(seed);
-        let r = 0.45 + 1.35 * u * u;
-        let ax = NEAR_HERO_X + cos(ang) * r;
-        let az = NEAR_HERO_Z + sin(ang) * r;
+        let r = 0.34 + 1.66 * u * u;
+        let ax = hero.x + cos(ang) * r;
+        let az = hero.y + sin(ang) * r;
         if az > -1.55 { continue; }
-        let h_m = 0.12 + 0.09 * (1.0 - u) + 0.04 * near_roll(seed);
-        let lift = near_mound_y(ax, az);
+        let h_m = 0.13 + 0.11 * (1.0 - u) + 0.045 * near_roll(seed);
+        let lift = near_mound_y(ax, az, hero);
         out.push(float4 { centre.x + ax * metre, LAWN_Y + lift * metre, centre.y + az * metre, h_m * metre });
         out.push(float4 { near_roll(seed) * TAU, near_roll(seed), near_sun_vis(ax, az), near_roll(seed) });
         placed++;
@@ -455,10 +458,11 @@ fn near_grass_instances(centre: float2, out: float4[>..]&, phone: bool = false) 
 
 // Build instanced 3D curled autumn Norway maple leaves (3 float4s each:
 // pos+size_world, yaw+pitch+roll+curl, tint+sun+sky+kind_seed). Returns leaf count.
-fn near_leaf_instances(centre: float2, out: float4[>..]&, phone: bool = false) -> i64 {
+fn near_leaf_instances(centre: float2, out: float4[>..]&, phone: bool = false,
+                       hero: float2 = float2 { NEAR_HERO_X, NEAR_HERO_Z }) -> i64 {
     out.resize(0, float4_0);
     let metre = surfaces::METRE;
-    let count = if phone { 700 } else { 3200 };
+    let count = if phone { 800 } else { 3600 };
     var seed: u64 = 65537;
     var placed = 0;
     for i in count {
@@ -466,22 +470,22 @@ fn near_leaf_instances(centre: float2, out: float4[>..]&, phone: bool = false) -
         var ax:   f32 = 0.0;
         var az:   f32 = 0.0;
         var pile: f32 = 0.018;
-        if bucket < 0.48 {
-            // Thick natural drift under the hero maple and perched on top of its root grass.
+        if bucket < 0.54 {
+            // Thick natural drift under the hero maple and nestled into its root grass.
             let ang = near_roll(seed) * TAU;
             let u = near_roll(seed);
-            let r = 0.42 + 4.6 * u * u;
-            ax = NEAR_HERO_X + cos(ang) * r;
-            az = NEAR_HERO_Z + sin(ang) * r;
-            let perched = near_roll(seed) < 0.35;
+            let r = 0.34 + 5.2 * u * u;
+            ax = hero.x + cos(ang) * r;
+            az = hero.y + sin(ang) * r;
+            let perched = near_roll(seed) < 0.36;
             pile = if perched {
-                0.08 + 0.09 * (1.0 - u) * near_roll(seed)
+                0.08 + 0.095 * (1.0 - u) * near_roll(seed)
             } else {
-                0.022 + 0.055 * (1.0 - u) * near_roll(seed)
+                0.024 + 0.060 * (1.0 - u) * near_roll(seed)
             };
-        } else if bucket < 0.76 {
+        } else if bucket < 0.78 {
             // Wind-blown drift against the manor wall (1.6..5.5 m out), some perched on grass.
-            ax = -7.5 + 14.5 * near_roll(seed);
+            ax = -10.0 + 17.0 * near_roll(seed);
             let u = near_roll(seed);
             az = -(1.6 + 3.9 * u * u);
             let perched = near_roll(seed) < 0.30;
@@ -491,16 +495,16 @@ fn near_leaf_instances(centre: float2, out: float4[>..]&, phone: bool = false) -
                 0.018 + 0.038 * (1.0 - u) * near_roll(seed)
             };
         } else {
-            // Scattered near-lawn drifts (3.5..11.5 m out), some resting on top of grass tufts.
-            ax = -7.8 + 15.0 * near_roll(seed);
+            // Scattered near-lawn drifts (3.2..11.5 m out), some resting on top of grass tufts.
+            ax = -10.2 + 17.6 * near_roll(seed);
             let u = near_roll(seed);
-            az = -(3.5 + 8.0 * u);
+            az = -(3.2 + 8.3 * u);
             let perched = near_roll(seed) < 0.25;
             pile = if perched { 0.05 + 0.04 * near_roll(seed) } else { 0.015 + 0.026 * near_roll(seed) };
         }
-        let hd = hypot(ax - NEAR_HERO_X, az - NEAR_HERO_Z);
-        if hd < 0.40 || az > -1.55 { continue; }
-        let lift = near_mound_y(ax, az) + pile;
+        let hd = hypot(ax - hero.x, az - hero.y);
+        if hd < 0.34 || az > -1.55 { continue; }
+        let lift = near_mound_y(ax, az, hero) + pile;
         let px = centre.x + ax * metre;
         let py = LAWN_Y + lift * metre;
         let pz = centre.y + az * metre;

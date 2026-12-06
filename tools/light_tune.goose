@@ -1686,6 +1686,17 @@ fn tune<O>(r3d: O&) {
         if parts.len > 2 { let v, ok = parse_flt(parts[2]); if ok { render3d::oak_splat_leaf = v as f32; } }
         if parts.len > 3 { let v, ok = parse_flt(parts[3]); if ok { render3d::oak_splat_yaw = v as f32; } }
     }
+    // The hero maple from the local Espoo QSM scan (tools/qsm_maple.py): --maple qsm[,HEIGHT_M[,YAW_DEG[,DX_M[,DZ_M]]]] or --maple habit.
+    let maple_flag = flag_value(argv, "--maple");
+    if maple_flag > 0 {
+        let parts = split(argv[maple_flag], ',');
+        render3d::maple_qsm_on = parts[0] == "qsm" || parts[0] == "espoo";
+        if parts.len > 1 { let v, ok = parse_flt(parts[1]); if ok { render3d::maple_qsm_height = v as f32; } }
+        if parts.len > 2 { let v, ok = parse_flt(parts[2]); if ok { render3d::maple_qsm_yaw = v as f32; } }
+        if parts.len > 3 { let v, ok = parse_flt(parts[3]); if ok { render3d::maple_qsm_dx = v as f32; } }
+        if parts.len > 4 { let v, ok = parse_flt(parts[4]); if ok { render3d::maple_qsm_dz = v as f32; } }
+    }
+    view_out::park_dist_scale = number(argv, "--park-depth", view_out::park_dist_scale);
     render3d::park_leaves_on = season == looks::AUTUMN && park != PARK_NO_LEAVES;
     if park > 0 {
         let part = if season != looks::AUTUMN && park == 1 { PARK_NO_LEAVES } else { park };
@@ -2112,7 +2123,9 @@ fn tune<O>(r3d: O&) {
         let v = render3d::tree_view_of(g);
         if render3d::tree_grown_whole {
             let s = room_shell::LIBRARY;
-            trees::grow_whole(t, render3d::whole_tree_of(g), v, rooms::whole_sight(g.room, s), true);
+            var w = render3d::whole_tree_of(g);
+            let sight = rooms::whole_sight(g.room, s);
+            render3d::grow_hero_maple(t, w, v, sight, true);
         } else {
             trees::grow(t, sp, v);
         }
@@ -2478,6 +2491,14 @@ fn tune<O>(r3d: O&) {
                     }
                     shown_tree_draw = render3d::tree_draw;
                 }
+                switch(c, "Maple source", render3d::maple_qsm_on, ["habit", "qsm"]);
+                if render3d::maple_qsm_on {
+                    slider(c, "QSM height (m)", render3d::maple_qsm_height, 10.0, 26.0);
+                    slider(c, "QSM yaw (deg)", render3d::maple_qsm_yaw, 0.0, 360.0);
+                    slider(c, "QSM along (m)", render3d::maple_qsm_dx, -4.0, 4.0);
+                    slider(c, "QSM out (m)", render3d::maple_qsm_dz, -3.0, 5.0);
+                }
+                slider(c, "Park depth (x)", view_out::park_dist_scale, 1.0, 2.2);
                 var seed = room.tree.y as i64;
                 count(c, "Seed", seed, 0, 99);
                 room.tree.y = seed;
@@ -2953,6 +2974,11 @@ fn tune<O>(r3d: O&) {
                 }
                 format(line, " --tree-wind ", on_off(render3d::tree_wind), " --tree-junctions ",
                        on_off(render3d::tree_wood.junctions), " --tree-roots ", on_off(render3d::tree_wood.roots));
+                if render3d::maple_qsm_on {
+                    format(line, " --maple qsm,", render3d::maple_qsm_height, ",", render3d::maple_qsm_yaw, ",",
+                           render3d::maple_qsm_dx, ",", render3d::maple_qsm_dz);
+                }
+                if abs(view_out::park_dist_scale - 1.0) > 1e-3 { format(line, " --park-depth ", view_out::park_dist_scale); }
             }
             format(line, " --wallpaper-tile ", paper_m);
             let tm = room_shell::LIBRARY.table;

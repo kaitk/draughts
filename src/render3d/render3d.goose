@@ -358,9 +358,9 @@ struct Gpu {
     wall_normal:  Texture,
     // The glazed case's mahogany (bake_case), its albedo and roughness and its normal, the
     // fibres' lean, with their mips; 0 none. Its bake's time (measuring).
-    case_albedo:  Texture,
-    case_normal:  Texture,
-    case_ms:      f64,
+    case_albedo: Texture,
+    case_normal: Texture,
+    case_ms:     f64,
     // The woods' pictures (Wood's way 2; the light tuner's, read from files): the panelling's,
     // the floor's and the table's, each its albedo (RGBA8 sRGB, the roughness in A) and normal
     // (the slopes in R and G, B 0.4, the normal's up in A), with their mips; 0 none.
@@ -444,14 +444,15 @@ struct Gpu {
     outside_on: bool,
     outside:    Pipeline,
     // The oak's mound drawn again after the oak, depth-tested at the oak's depths (draw_mound).
-    outside_mound:     Pipeline,
-    outside_vb:        Buffer,
-    outside_ib:        Buffer,
-    outside_count:     i64,
-    outside_far_count: i64,         // the sky, the lawn and the band alone (view_out::build)
-    outside_forest:    i64,         // the grove's bake the view out's forest was made from (GroveGpu.bakes), 0 none
-    outside_band:      Texture,
-    outside_oak:       Texture,
+    outside_mound:      Pipeline,
+    outside_vb:         Buffer,
+    outside_ib:         Buffer,
+    outside_count:      i64,
+    outside_far_count:  i64,        // the sky, the lawn and the band alone (view_out::build)
+    outside_forest:     i64,         // the grove's bake the view out's forest was made from (GroveGpu.bakes), 0 none
+    outside_park_scale: f32,         // view_out::park_dist_scale the outside mesh was built for
+    outside_band:       Texture,
+    outside_oak:        Texture,
     // The shell's baked light (model3d::room_light), RGBA16F: made again when what it is
     // baked from changes (light_key), its time (measuring) and how many sun patches lit it.
     light_volume: Texture,
@@ -772,7 +773,7 @@ let REFL_MAP_H = 128;
 // How much sun a crown's covered texel keeps out (its leaves let some through).
 let SUN_DENSITY: f32 = 0.9;
 // The far trees past this many metres cast no shadow the room sees (the horizon's strip).
-let SUN_FAR_M: f32 = 700.0;
+let SUN_FAR_M: f32 = 900.0;
 
 // The near ground's share of the park's sun map (shaders::NEAR_SUN_HEAD).
 struct ParkSunBlock { sun_x: float4, sun_y: float4, sun_k: float4, sun_maple: float4, park_at: float4 }
@@ -818,6 +819,7 @@ struct NearGroundGpu {
     leaf:        Pipeline,
     hdr_leaf:    Pipeline,
     table_for:   float2,
+    hero_for:    float2,
 }
 
 struct GroveBakeBlock {
@@ -840,6 +842,14 @@ var oak_splat_on = true; // the splat oak where its local file is (tools/oak_spl
 var oak_splat_leaves: i64 = 38000;
 var oak_splat_leaf:   f32 = 0.26; // blade unit in metres; sprig quad is 1.706× (~0.44 m across)
 var oak_splat_yaw:    f32 = 90.0; // degrees about the trunk: the splat's front toward the house
+
+// The hero maple grown from a local QSM scan (trees::grow_qsm_maple, tools/qsm_maple.py),
+// when requested (--maple qsm[,HEIGHT_M[,YAW_DEG[,DX_M[,DZ_M]]]]); falls back to grow_whole if absent.
+var maple_qsm_on = false;
+var maple_qsm_height: f32 = 21.28; // metres (0 uses the scan's measured height)
+var maple_qsm_yaw:    f32 = 257.1; // degrees about Y
+var maple_qsm_dx:     f32 = -2.46; // metres along window wall (tree frame +X)
+var maple_qsm_dz:     f32 = -2.58; // metres away from house (tree frame +Z)
 
 fn grove_wanted(g: Gpu&) -> bool { grove_on && outside_shown(g) && g.tree.leaf_shape.id != 0 }
 fn grove_drawn(g: Gpu&) -> bool { grove_on && outside_shown(g) && g.grove.alb.id != 0 }
@@ -873,13 +883,15 @@ fn park_sun_trees(g: Gpu&, out: float4[>..]&) {
     let gr = g.grove;
     var far: float4[>..] = [];
     view_out::forest_trees(far);
+    let ps = view_out::park_dist_scale;
     for t in far {
-        guard t.y < SUN_FAR_M else { continue; }
+        let d = t.y * ps;
+        guard d < SUN_FAR_M else { continue; }
         let sp = t.w as i64;
-        put_sun_tree(g, out, t.x, t.y, t.z, sp, 1.0, sp);
+        put_sun_tree(g, out, t.x, d, t.z, sp, 1.0, sp);
     }
     for t in view_out::GROVE_TREES {
-        put_sun_tree(g, out, t.az, t.dist, t.height, t.species as i64, 1.0, t.species as i64);
+        put_sun_tree(g, out, t.az, t.dist * view_out::PARK_DEPTH * ps, t.height, t.species as i64, 1.0, t.species as i64);
     }
     let oak = view_out::SOLITARY_OAK;
     if g.park_sun.oak.w > 0.0 {
@@ -939,18 +951,18 @@ struct HdrPipelines {
     metals_physical: Pipeline,
     stove:           Pipeline,
     // The stove under the physical light (shaders::STOVE_PHYSICAL).
-    stove_physical:  Pipeline,
-    glass:           Pipeline,
+    stove_physical: Pipeline,
+    glass:          Pipeline,
     // The antique glass under the physical light (shaders::GLASS_PHYSICAL).
     glass_physical: Pipeline,
     // The glazed bookcase's glass (shaders::CASE_GLASS), as made and under the physical light.
     case_glass:          Pipeline,
     case_glass_physical: Pipeline,
-    lace:           Pipeline,
-    outside:        Pipeline,
-    outside_mound:  Pipeline,
-    motes:          Pipeline,
-    tone:           Pipeline,
+    lace:                Pipeline,
+    outside:             Pipeline,
+    outside_mound:       Pipeline,
+    motes:               Pipeline,
+    tone:                Pipeline,
     // The glow's (glow_pass): its first pick, a level halved, a level widened back up.
     glow_first: Pipeline,
     glow_down:  Pipeline,
@@ -1981,8 +1993,8 @@ fn group_end(g: Gpu&, k: i64) -> i64 { if k + 1 < ROOM_GROUPS { g.room_from[k + 
 // laid out to be drawn back to front (lace_order). The material is integral here, after
 // the fold shade moved into the corner.
 fn window_indices_by_group(g: Gpu&, verts: corner_map::RoomVertex[>..]&, indices: u32[>..]&) {
-    var sorted: u32[>..] = [];
-    var lace:   u32[>..] = [];
+    var sorted: u32[>..]   = [];
+    var lace:   u32[>..]   = [];
     var cases:  u32[..192] = [];
     var clo = float3 { 1e9, 1e9, 1e9 };
     var chi = float3 { -1e9, -1e9, -1e9 };
@@ -2314,12 +2326,19 @@ struct SunLook {
     veil:  float4 = float4 { 1.0, 1.5, 20.0, 1.0 },
 }
 var sun_look = SunLook {};
+// Hero maple trunk foot in park coordinates (x right looking out, y = -out_m, metres).
+fn hero_maple_park_at() -> float2 {
+    if maple_qsm_on { return float2 { view_out::NEAR_HERO_X + maple_qsm_dx, view_out::NEAR_HERO_Z - maple_qsm_dz }; }
+    return float2 { view_out::NEAR_HERO_X, view_out::NEAR_HERO_Z };
+}
+
 fn outside_block(g: Gpu&, in_mirror: bool = false) -> OutsideBlock {
+    let hero = hero_maple_park_at();
     OutsideBlock { float4 { g.room.outside, sun_look.disc.w, if in_mirror { max(g.room.planar.w, 1.0) } else { 0.0 }, sun_veil },
                    sun_look.disc, sun_look.glare,
                    if in_mirror || near_trees_left_out(g) { float4_0 }
                    else { float4 { sun_look.tree.x, sun_look.tree.y, sun_look.tree.z, sun_look.tree.w * surfaces::METRE } },
-                   float4 { outside_sky, 0.0, 0.0, 0.0 }, outside_aureole[0], outside_aureole[1],
+                   float4 { outside_sky, hero.x, hero.y, 1.0 }, outside_aureole[0], outside_aureole[1],
                    g.park_sun.axes[0], g.park_sun.axes[1], g.park_sun.axes[2], g.park_sun.maple }
 }
 
@@ -2395,9 +2414,12 @@ fn room_surfaces<O>(o: O&, g: Gpu&) {
     if g.glass_tile.id == 0 { put_glass_tile(o, g); }
     if g.brass_tile.id == 0 && room_shell::box_window_on { put_brass_tile(o, g); }
     if g.park_grass.id == 0 && park_ground { put_park_ground(o, g); }
-    if park_ground && (!g.near_ground.built || !same2(room_shell::LIBRARY.table, g.near_ground.table_for)) {
-        put_near_ground(o, g);
-    }
+    let hero_at = hero_maple_park_at();
+    if park_ground
+        && (!g.near_ground.built || !same2(room_shell::LIBRARY.table, g.near_ground.table_for)
+            || (!g.bake_held && !same2(hero_at, g.near_ground.hero_for))) {
+            put_near_ground(o, g);
+        }
     bake_room_light(o, g);
     // The view out of the shell's windows, round its middle window: made once, and again
     // with the shell's mesh where the games table moved in the plan (the room's frame is the
@@ -2410,9 +2432,18 @@ fn room_surfaces<O>(o: O&, g: Gpu&) {
     // Made again once the grove is baked, with its forest in place of the band.
     let forest_ready = grove_on && park_ground && g.grove.alb.id != 0;
     let forest_bake = if forest_ready { g.grove.bakes } else { 0 };
-    if g.outside_vb.id != 0 && forest_bake != g.outside_forest {
+    let park_scaled = !g.bake_held && abs(view_out::park_dist_scale - g.outside_park_scale) > 1e-4;
+    if g.outside_vb.id != 0 && (forest_bake != g.outside_forest || park_scaled) {
         o.gpu_release_mesh(g.outside_vb, g.outside_ib);
         g.outside_vb = Buffer { 0 };
+        if park_scaled {
+            g.park_sun.species_for = float3_0;
+            if g.park_grounding.id != 0 {
+                var grounding: u8[>..] = [];
+                view_out::grounding_map(grounding, grove_on);
+                o.gpu_upload(g.park_grounding, 0, grounding[..]);
+            }
+        }
     }
     if g.outside_vb.id == 0 {
         var verts:   mesh::Vertex[>..] = [];
@@ -2425,6 +2456,7 @@ fn room_surfaces<O>(o: O&, g: Gpu&) {
         }
         g.outside_far_count = view_out::build(verts, indices, view_out::centre_of(room_shell::LIBRARY), park_ground, forest);
         g.outside_forest = forest_bake;
+        g.outside_park_scale = view_out::park_dist_scale;
         g.outside_vb, g.outside_ib = o.gpu_mesh(bytes_of(verts), bytes_of(indices));
         // With pre-lit park cards baked, draw_outside draws sky + lawn + mound only and
         // draw_park_cards draws view_out::cards_first..cards_count in one 1-fetch pass.
@@ -2616,7 +2648,7 @@ fn near_sector_of(centre: float2, p: float3) -> i64 {
     let metre = surfaces::METRE;
     let ax = (p.x - centre.x) / metre;
     let out_m = -(p.z - centre.y) / metre;
-    let ix = if ax < -2.6 { 0 } else if ax < 2.6 { 1 } else { 2 };
+    let ix = if ax < -3.2 { 0 } else if ax < 2.4 { 1 } else { 2 };
     let iz = if out_m < 4.6 { 0 } else if out_m < 8.0 { 1 } else { 2 };
     return iz * 3 + ix;
 }
@@ -2831,10 +2863,11 @@ fn put_near_ground<O>(o: O&, g: Gpu&) {
     let centre = view_out::centre_of(room_shell::LIBRARY);
     let phone = g.want_side > 0 && g.want_side <= model3d::PHONE_BAKE_SIDE;
     let margin = 0.35 * surfaces::METRE;
+    let hero = hero_maple_park_at();
     var grass: float4[>..] = [];
-    let grass_n = view_out::near_grass_instances(centre, grass, phone);
+    let grass_n = view_out::near_grass_instances(centre, grass, phone, hero);
     var leaves: float4[>..] = [];
-    let leaf_n = view_out::near_leaf_instances(centre, leaves, phone);
+    let leaf_n = view_out::near_leaf_instances(centre, leaves, phone, hero);
     var sg: float4[>..] = [];
     var sl: float4[>..] = [];
     for s in NEAR_SECTORS {
@@ -2872,6 +2905,7 @@ fn put_near_ground<O>(o: O&, g: Gpu&) {
     }
     ng.built = true;
     ng.table_for = room_shell::LIBRARY.table;
+    ng.hero_for = hero;
 }
 
 // The window hardware's brass tile made and put on the GPU with its mips.
@@ -4290,7 +4324,9 @@ fn tree_key(g: Gpu&) -> float4[11] {
     let v = tree_view_of(g);
     let tree_v = if tree_grown_whole && g.room_on { float4 { r.tree.x, g.room.tree.y, r.tree.z, r.tree.w } } else { r.tree };
     let gk = if tree_grown_whole { trees::growth_key(tree_growth) } else { float2_0 };
-    return [tree_v, r.crown, r.foliage, r.leaves, r.window, r.panes, r.opening, r.key, float4 { r.tree_blur, 0.0, 0.0, 0.0 },
+    return [tree_v, r.crown, r.foliage, r.leaves, r.window, r.panes, r.opening, r.key,
+            float4 { r.tree_blur, if maple_qsm_on { 1.0 + grove_season as f32 * 0.1 } else { 0.0 }, maple_qsm_height * 1000.0 + maple_qsm_yaw,
+                     maple_qsm_dx * 100.0 + maple_qsm_dz },
             float4 { r.species, if tree_grown_whole { 1.0 } else { 0.0 }, gk.x, gk.y }, float4 { v.size.x, v.size.y, v.middle.x, v.middle.y }];
 }
 
@@ -4307,7 +4343,9 @@ fn bake_tree<O>(o: O&, g: Gpu&) {
     {
         var t = trees::Tree { .. };
         if tree_grown_whole && g.room_on {
-            trees::grow_whole(t, whole_tree_of(g), v, rooms::whole_sight(g.room, room_shell::LIBRARY), true);
+            var w = whole_tree_of(g);
+            let sight = rooms::whole_sight(g.room, room_shell::LIBRARY);
+            grow_hero_maple(t, w, v, sight, true);
         } else {
             trees::grow(t, s, v);
         }
@@ -4344,6 +4382,23 @@ fn whole_tree_of(g: Gpu&) -> trees::Whole {
     var w = rooms::whole_tree(g.room, room_shell::LIBRARY);
     w.growth = tree_growth;
     return w;
+}
+
+// Grows the hero maple into `t`: from the local QSM scan when maple_qsm_on is set and the
+// file exists, otherwise procedurally via trees::grow_whole. Returns true when QSM was used.
+fn grow_hero_maple(t: trees::Tree&, w: trees::Whole&, v: trees::View&, sight: trees::Sight&, cull: bool) -> bool {
+    if maple_qsm_on {
+        var qsm = trees::QsmTree { .. };
+        if trees::load_qsm_tree(qsm) {
+            var qw = w;
+            qw.foot = qw.foot + float3 { maple_qsm_dx * surfaces::METRE, 0.0, maple_qsm_dz * surfaces::METRE };
+            trees::grow_qsm_maple(t, qsm, qw, v, sight, cull, maple_qsm_height, radians(maple_qsm_yaw), grove_season);
+            return true;
+        }
+        print("no ", trees::QSM_MAPLE_PATH, " (tools/qsm_maple.py writes it): the habit's maple");
+    }
+    trees::grow_whole(t, w, v, sight, cull);
+    return false;
 }
 
 // The leaves' meshes (shaders::TREE_LEAF_VERT, trees::leaf_shapes): flat cards, the card in
@@ -4466,7 +4521,8 @@ fn tree_geometry_key(g: Gpu&) -> float4[TREE_GEOMETRY_KEY] {
     let t = room_shell::LIBRARY.table;
     let gk = trees::growth_key(tree_growth);
     return [r.key, r.window, r.tree, r.foliage, float4 { t.x, t.y, tree_draw, trees::wood_shape_key(tree_wood) },
-            float4 { gk.x, gk.y, 0.0, 0.0 }];
+            float4 { gk.x, gk.y, if maple_qsm_on { 1.0 } else { 0.0 },
+                     maple_qsm_height * 1000.0 + maple_qsm_yaw + maple_qsm_dx * 17.0 + maple_qsm_dz * 31.0 + grove_season as f32 * 53.0 }];
 }
 
 // The tree grown whole and made into its meshes and leaf cards (all drawn), lit by its
@@ -4513,11 +4569,17 @@ fn tree_geometry<O>(o: O&, g: Gpu&) {
     var leaf_count = 0;
     {
         var all = trees::Tree { .. };
-        trees::grow_whole(all, w, v, sight, false);
+        var w_mut = w;
+        let used_qsm = grow_hero_maple(all, w_mut, v, sight, false);
         let grid = trees::crown_grid(all, density);
         var t = trees::Tree { .. };
-        // A reshaped tree is culled from the whole one rather than grown and reshaped again.
-        if trees::reshaped(w.growth) { trees::cull_copy(all, t, w, v, sight); } else { trees::grow_whole(t, w, v, sight, true); }
+        if used_qsm {
+            grow_hero_maple(t, w_mut, v, sight, true);
+        } else if trees::reshaped(w.growth) {
+            trees::cull_copy(all, t, w, v, sight);
+        } else {
+            trees::grow_whole(t, w, v, sight, true);
+        }
         made = trees::wood_mesh(t, density, grid, trees::toward_sun(v), verts, indices, tree_wood);
         let d = trees::depths(t, v);
         g.tree.layers = float4 { v.shear.x, v.shear.y, d.near, d.far };
@@ -5746,7 +5808,7 @@ fn meter_of(b: room_light::Bounce&, gain: f32) -> f32 {
 // the camera's ease changes it without a step (task 122, 2026-11-27).
 var board_meter = false;
 var board_light: f32 = 0.0;
-let BOARD_KEY: f32 = 3.25;
+let BOARD_KEY:   f32 = 3.25;
 let BOARD_POWER: f32 = 1.0;
 let BOARD_SHARE = float2 { 0.08, 0.25 };
 fn board_light_of(sun: room_light::Sun, b: room_light::Bounce&) -> f32 {

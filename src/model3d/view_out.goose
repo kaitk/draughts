@@ -38,11 +38,11 @@ let BAND_SEGMENTS = 64;
 let BAND_LOW: f32 = -14.05;
 let BAND_TOP: f32 = 26.26;
 // With the park on the ground the tree line is the far shore's forest (task 134's layout,
-// shifted +12 m in task 137 step 2): PARK_BAND_M + BAND_DEEP metres out straight behind
-// the lake, coming in to about 132 m at ±45°, where the side woods meet it, and
-// PARK_BAND_M at ±BAND_AZ. Its picture stands in true metres, so the far shore looks far;
+// pushed back by PARK_DEPTH while keeping SOLITARY_OAK at 58 m): PARK_BAND_M + BAND_DEEP
+// metres out straight behind the lake, scaled radially by PARK_DEPTH so azimuths stay fixed.
 // PARK_FN (park_band_u) lays the picture along the curve's length, so its trees keep their
 // shape (park_band_r, kept equal).
+let PARK_DEPTH:  f32 = 1.32;
 let PARK_BAND_M: f32 = 122.0;
 let BAND_DEEP:   f32 = 170.0;
 
@@ -51,7 +51,7 @@ fn band_reach(az: f32, park: bool) -> f32 {
     guard park else { return BAND_M; }
     let c = cos(radians(az));
     let c2 = c * c;
-    return PARK_BAND_M + BAND_DEEP * c2 * c2 * c2 * c2;
+    return (PARK_BAND_M + BAND_DEEP * c2 * c2 * c2 * c2) * PARK_DEPTH;
 }
 
 // The oak: OAK_M out at OAK_AZ degrees right of straight out, OAK_W wide and OAK_H tall.
@@ -92,9 +92,9 @@ let SHORE: f32[40] = [112.9, 110.1, 108.3, 107.9, 108.4, 108.3, 108.8, 109.2, 10
                       112.7, 112.1, 112.1, 113.1, 113.9];
 
 fn shore_at(x: f32) -> f32 {
-    let f = clamp((x - SHORE_X0) / 5.0, 0.0, 39.0);
+    let f = clamp((x / PARK_DEPTH - SHORE_X0) / 5.0, 0.0, 39.0);
     let i = min(f as i64, 38);
-    return SHORE[i] + (SHORE[i + 1] - SHORE[i]) * (f - i as f32);
+    return (SHORE[i] + (SHORE[i + 1] - SHORE[i]) * (f - i as f32)) * PARK_DEPTH;
 }
 
 // The woods' near edges (PARK_FN's EDGE_L and EDGE_R, kept equal): metres out every 5 m
@@ -117,10 +117,12 @@ fn ground_m(at: float2) -> f32 {
     let out = -at.y;
     let open = model3d::ease(14.0, 34.0, out);
     let shore = shore_at(x);
-    let dry = 1.0 - model3d::ease(shore - 14.0, shore - 3.0, out);
+    let dry = 1.0 - model3d::ease(shore - 14.0 * PARK_DEPTH, shore - 3.0 * PARK_DEPTH, out);
     let swell = SWELL_M * (0.6 * sin(x * 0.071 + out * 0.043 + 1.3) + 0.4 * sin(-x * 0.038 + out * 0.083 + 4.1));
-    let right = model3d::ease(64.0, 82.0, out) * model3d::ease(26.0, 42.0, x);
-    let left = model3d::ease(67.0, 84.0, out) * (1.0 - model3d::ease(-26.0, -14.0, x));
+    let xs = x / PARK_DEPTH;
+    let os = out / PARK_DEPTH;
+    let right = model3d::ease(64.0, 82.0, os) * model3d::ease(26.0, 42.0, xs);
+    let left = model3d::ease(67.0, 84.0, os) * (1.0 - model3d::ease(-26.0, -14.0, xs));
     let woods = right * WOODS_RISE.x * (0.75 + 0.25 * sin(x * 0.21 + out * 0.17))
               + left * WOODS_RISE.y * (0.7 + 0.3 * sin(x * 0.19 - out * 0.23));
     return (swell + woods) * open * dry;
@@ -140,6 +142,8 @@ let MOUND_SPOKES = 40;
 // The patch's indices in build's mesh: the first and how many.
 var mound_first: i64 = 0;
 var mound_count: i64 = 0;
+// Live tuner multiplier for background park/grove trees on top of PARK_DEPTH (SOLITARY_OAK stays at 58 m).
+var park_dist_scale: f32 = 1.0;
 
 fn mound_m(at: float2) -> f32 {
     let foot = toward(SOLITARY_OAK.az) * SOLITARY_OAK.dist;
@@ -325,21 +329,22 @@ let BUSH_STEP: f32 = 4.5;
 let BUSH_SINK: f32 = 0.34;
 
 fn bushes(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, f: Forest&) {
+    let s = PARK_DEPTH * park_dist_scale;
     for side in 2 {
-        let x0: f32 = if side == 0 { -62.0 } else { 31.0 };
-        let x1: f32 = if side == 0 { -21.0 } else { 78.0 };
+        let x0: f32 = (if side == 0 { -62.0 } else { 31.0 }) * s;
+        let x1: f32 = (if side == 0 { -21.0 } else { 78.0 }) * s;
         var x = x0;
         var k: f32 = 0.0;
         while x < x1 {
             let r = dice(k, 101.0 + side);
             if r < 0.55 {
-                let edge = if side == 0 { table_at(EDGE_L[..], EDGE_L_X0, x) } else { table_at(EDGE_R[..], EDGE_R_X0, x) };
+                let edge = (if side == 0 { table_at(EDGE_L[..], EDGE_L_X0, x / s) } else { table_at(EDGE_R[..], EDGE_R_X0, x / s) }) * s;
                 let out = edge + 1.0 + 4.0 * dice(k, 103.0 + side);
                 let az = degrees(atan2(x, out));
                 let sp = if dice(k, 107.0 + side) < 0.5 { trees::PARK_MAPLE } else { trees::PARK_LIME_WIDE };
                 bush_card(verts, indices, centre, f, az, length(float2 { x, out }), 3.6 + 2.4 * dice(k, 109.0 + side), sp, (dice(k, 113.0 + side) - 0.5) * 0.12);
             }
-            x += BUSH_STEP * (0.6 + 0.8 * dice(k, 127.0 + side));
+            x += BUSH_STEP * s * (0.6 + 0.8 * dice(k, 127.0 + side));
             k += 1.0;
         }
     }
@@ -467,9 +472,9 @@ let FOREST_FAR: f32 = 900.0;
 fn forest_cards(verts: mesh::Vertex[>..]&, indices: u32[>..]&, centre: float2, f: Forest&) {
     var trees: float4[>..] = [];
     forest_trees(trees);
-    for t in trees { forest_card(verts, indices, centre, f, t.x, t.y, t.z, t.w as i64, (fract(t.w) - 0.5) * 0.14); }
+    for t in trees { forest_card(verts, indices, centre, f, t.x, t.y * park_dist_scale, t.z, t.w as i64, (fract(t.w) - 0.5) * 0.14); }
     for t in GROVE_TREES {
-        forest_card(verts, indices, centre, f, t.az, t.dist, t.height, t.species as i64, t.tint);
+        forest_card(verts, indices, centre, f, t.az, t.dist * PARK_DEPTH * park_dist_scale, t.height, t.species as i64, t.tint);
     }
 }
 
@@ -495,7 +500,7 @@ fn forest_trees(trees: float4[>..]&) {
     let FIELD_TREES = 36;
     for i in FIELD_TREES {
         let k = (FIELD_TREES - 1 - i) as f32;
-        let out = 140.0 + 520.0 * (FIELD_TREES - 1 - i) as f32 / FIELD_TREES;
+        let out = (140.0 + 520.0 * (FIELD_TREES - 1 - i) as f32 / FIELD_TREES) * PARK_DEPTH;
         for side in 2 {
             let sgn: f32 = if side == 0 { -1.0 } else { 1.0 };
             let az0 = sgn * (40.0 + 45.0 * dice(k, 13.0 + side));
@@ -603,10 +608,10 @@ fn grove_foot(centre: float2, t: GroveTree) -> float3 {
 // density (replaces the 46-tree per-pixel loop in park_ground).
 let GROUND_MAP_W = 512;
 let GROUND_MAP_H = 256;
-let GROUND_MAP_X0:     f32 = -140.0;
-let GROUND_MAP_SPAN_X: f32 = 280.0;
+let GROUND_MAP_X0:     f32 = -180.0;
+let GROUND_MAP_SPAN_X: f32 = 360.0;
 let GROUND_MAP_Y0:     f32 = 0.0;
-let GROUND_MAP_SPAN_Y: f32 = 152.0;
+let GROUND_MAP_SPAN_Y: f32 = 200.0;
 
 fn grounding_map(out: u8[>..]&, grove: bool) {
     let oak_aspect: f32 = 1.49;
@@ -624,8 +629,9 @@ fn grounding_map(out: u8[>..]&, grove: bool) {
         pos.push(p0);
         inv_cr2.push(1.0 / (cr0 * cr0));
         inv_rr2.push(1.0 / (rr0 * rr0));
+        let gs = PARK_DEPTH * park_dist_scale;
         for t in GROVE_TREES {
-            let p = toward(t.az) * t.dist;
+            let p = toward(t.az) * (t.dist * gs);
             let cr = crown_r * oak_aspect * t.height;
             let rr = ring_r * t.height;
             pos.push(p);

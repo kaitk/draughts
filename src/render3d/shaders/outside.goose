@@ -267,14 +267,15 @@ let PARK_FN = """
     // oak's picture's width over its
     // height and its trunk's foot over the picture's foot as a share of its height.
     const float PARK_METRE = 30.48;
-    const float BAND_R = 122.0;
-    const float BAND_DEEP = 170.0;
+    const float PARK_DEPTH = 1.32;
+    const float BAND_R = 122.0 * PARK_DEPTH;
+    const float BAND_DEEP = 170.0 * PARK_DEPTH;
     const float BAND_HALF = 64.0;
     // The band's picture laid along the far shore's curve: its middle at BAND_MID degrees
     // (the water's middle), as many metres of curve a picture's width as on the cylinder it
     // was made for (BAND_SPAN), mirrored past its ends, where the side woods hide the seam.
     const float BAND_MID = -5.0;
-    const float BAND_SPAN = 245.74;
+    const float BAND_SPAN = 245.74 * PARK_DEPTH;
     const float BAND_LOW = -14.05;
     const float BAND_TOP = 26.26;
     const vec2 BAND_FOOT = vec2(0.611, 0.650);
@@ -290,10 +291,10 @@ let PARK_FN = """
                                  vec4(-40.0, 18.0, 13.0, 6.0));
     #endif
     // 2D grounding map bounds (view_out::GROUND_MAP_*).
-    const float GROUND_MAP_X0 = -140.0;
-    const float GROUND_MAP_SPAN_X = 280.0;
+    const float GROUND_MAP_X0 = -180.0;
+    const float GROUND_MAP_SPAN_X = 360.0;
     const float GROUND_MAP_Y0 = 0.0;
-    const float GROUND_MAP_SPAN_Y = 152.0;
+    const float GROUND_MAP_SPAN_Y = 200.0;
     const vec3 CARD_TINT[7] = vec3[7](vec3(1.0, 1.0, 1.0), vec3(0.78, 0.86, 0.66), vec3(0.95, 0.78, 0.60),
                                       vec3(1.04, 0.96, 0.72), vec3(0.86, 0.90, 0.70), vec3(0.98, 0.84, 0.62),
                                       vec3(0.90, 0.88, 0.76));
@@ -433,30 +434,31 @@ let PARK_FN = """
         return t * ends * (1.0 - smoothstep(BAND_FOOT.y, BAND_FOOT.y + 0.002, uv.y));
     }
 
-    // The ground tables' value at x metres across (clamped at their ends).
+    // The ground tables' value at x metres across (clamped at their ends), scaled radially by PARK_DEPTH.
     float park_shore(float x) {
-        float f = clamp((x - SHORE_X0) / 5.0, 0.0, float(SHORE_N - 1));
+        float f = clamp((x / PARK_DEPTH - SHORE_X0) / 5.0, 0.0, float(SHORE_N - 1));
         int i = min(int(f), SHORE_N - 2);
-        return mix(SHORE[i], SHORE[i + 1], f - float(i));
+        return mix(SHORE[i], SHORE[i + 1], f - float(i)) * PARK_DEPTH;
     }
     float park_edge_l(float x) {
-        float f = clamp((x - EDGE_L_X0) / 5.0, 0.0, float(EDGE_L_N - 1));
+        float f = clamp((x / PARK_DEPTH - EDGE_L_X0) / 5.0, 0.0, float(EDGE_L_N - 1));
         int i = min(int(f), EDGE_L_N - 2);
-        return mix(EDGE_L[i], EDGE_L[i + 1], f - float(i));
+        return mix(EDGE_L[i], EDGE_L[i + 1], f - float(i)) * PARK_DEPTH;
     }
     float park_edge_r(float x) {
-        float f = clamp((x - EDGE_R_X0) / 5.0, 0.0, float(EDGE_R_N - 1));
+        float f = clamp((x / PARK_DEPTH - EDGE_R_X0) / 5.0, 0.0, float(EDGE_R_N - 1));
         int i = min(int(f), EDGE_R_N - 2);
-        return mix(EDGE_R[i], EDGE_R[i + 1], f - float(i));
+        return mix(EDGE_R[i], EDGE_R[i + 1], f - float(i)) * PARK_DEPTH;
     }
     // How much of the ground at `at` lies under the woods: behind either wood's near edge,
-    // softened and wobbled a few metres, the left wood ending at its lake side (-20 m
-    // across), the right beginning at its (33 m).
+    // softened and wobbled a few metres, the left wood ending at its lake side (-20 m * PARK_DEPTH
+    // across), the right beginning at its (33 m * PARK_DEPTH).
     float park_woods(vec2 at, float fw) {
         float out_m = -at.y;
+        float xs = at.x / PARK_DEPTH;
         float wob = 3.0 * (park_noise(at * 0.09 + 31.0) - 0.5) + 1.4 * (park_octave(at, 0.35, fw, 17.0) - 0.5);
-        float l = smoothstep(-1.5, 3.0, out_m + wob - park_edge_l(at.x)) * (1.0 - smoothstep(-22.0, -18.0, at.x));
-        float r = smoothstep(-1.5, 3.0, out_m + wob - park_edge_r(at.x)) * smoothstep(29.0, 34.0, at.x);
+        float l = smoothstep(-1.5, 3.0, out_m + wob - park_edge_l(at.x)) * (1.0 - smoothstep(-22.0, -18.0, xs));
+        float r = smoothstep(-1.5, 3.0, out_m + wob - park_edge_r(at.x)) * smoothstep(29.0, 34.0, xs);
         // Behind the far shore's forest and past the band's ends, fields.
         float far = 1.0 - smoothstep(0.0, 12.0, length(at) - park_band_r(degrees(atan(at.x, out_m))));
         return max(l, r) * far;
@@ -476,10 +478,12 @@ let PARK_FN = """
         float out_m = -at.y;
         float open_k = smoothstep(14.0, 34.0, out_m);
         float shore = park_shore(x);
-        float dry = 1.0 - smoothstep(shore - 14.0, shore - 3.0, out_m);
+        float dry = 1.0 - smoothstep(shore - 14.0 * PARK_DEPTH, shore - 3.0 * PARK_DEPTH, out_m);
         float swell = SWELL_M * (0.6 * sin(x * 0.071 + out_m * 0.043 + 1.3) + 0.4 * sin(-x * 0.038 + out_m * 0.083 + 4.1));
-        float right = smoothstep(64.0, 82.0, out_m) * smoothstep(26.0, 42.0, x);
-        float left = smoothstep(67.0, 84.0, out_m) * (1.0 - smoothstep(-26.0, -14.0, x));
+        float xs = x / PARK_DEPTH;
+        float os = out_m / PARK_DEPTH;
+        float right = smoothstep(64.0, 82.0, os) * smoothstep(26.0, 42.0, xs);
+        float left = smoothstep(67.0, 84.0, os) * (1.0 - smoothstep(-26.0, -14.0, xs));
         float woods = right * WOODS_RISE.x * (0.75 + 0.25 * sin(x * 0.21 + out_m * 0.17))
                     + left * WOODS_RISE.y * (0.7 + 0.3 * sin(x * 0.19 - out_m * 0.23));
         vec2 q = at - OAK_FOOT;
@@ -618,10 +622,11 @@ let PARK_FN = """
         float ring = 1.0;
     #endif
         // Ground the foreground 3D hero maple's roots and crown shade on the near lawn.
-        float hero_d = distance(at, HERO_MAPLE_AT);
+        vec2 hero_at = sky_gain.w > 0.5 ? sky_gain.yz : HERO_MAPLE_AT;
+        float hero_d = distance(at, hero_at);
     #ifndef PARK_NO_GROUNDING
-        sky_kept *= 1.0 - 0.55 * exp(-pow(hero_d / 7.5, 2.0));
-        ring *= 1.0 - 0.65 * exp(-pow(hero_d / 1.8, 2.0));
+        sky_kept *= 1.0 - 0.58 * exp(-pow(hero_d / 8.0, 2.0));
+        ring *= 1.0 - 0.72 * exp(-pow(hero_d / 1.9, 2.0));
     #endif
         float sun = park_sun(p, s);
     #ifdef PARK_GROVE
@@ -662,10 +667,10 @@ let PARK_FN = """
 
     #ifdef PARK_GROVE
         // The gravel road across the lawn, bent softly away from the house to its furthest
-        // point just behind the solitary oak (69 m out there, 61 m at the window's sides,
-        // about 4 m wide), as the reference's road is.
+        // point behind the solitary oak (84 m out there, ~77 m at the window's sides,
+        // sitting cleanly between the 58 m oak and the pushed-back woods edge).
         float path_bend = length(vec2(at.x - 6.0, 15.0)) - 15.0;
-        float path_z = -69.0 + 0.16 * path_bend - 0.8 * sin(at.x * 0.03 - 0.45);
+        float path_z = -84.0 + 0.16 * path_bend - 0.8 * sin(at.x * 0.03 - 0.45);
         float path_wob = 0.42 * (park_noise(at * 0.30 + 13.0) - 0.5);
         float path_d = abs(at.y - path_z) + path_wob;
         float path_mask = (1.0 - smoothstep(ROAD_HALF.x, ROAD_HALF.y, path_d)) * (1.0 - woods);
@@ -679,7 +684,7 @@ let PARK_FN = """
         // (no procedural ovals, no flat-mean soup cutoff).
     #ifndef PARK_NO_LEAVES
         float r = length(at);
-        float hero_under = 0.92 * exp(-pow(hero_d / 9.5, 2.0));
+        float hero_under = 0.96 * exp(-pow(hero_d / 10.5, 2.0));
         float house_drift = LEAF_HOUSE * (1.0 - smoothstep(LEAF_NEAR, LEAF_FAR, r * (1.0 + LEAF_WARP * (2.0 * park_noise(at / 24.0 + 5.0) - 1.0))));
         float far_r = park_band_r(degrees(atan(at.x, -at.y)));
         float band_edge = 0.35 * smoothstep(far_r - 30.0, far_r - 2.0, r) * (1.0 - smoothstep(far_r + 2.0, far_r + 20.0, r));
@@ -849,11 +854,12 @@ let PARK_REFL_BAKE_FRAG = """
     const vec3 R_HOR_WARM = vec3(0.98, 0.82, 0.56);
     const vec3 R_CORE = vec3(1.0, 0.9529, 0.8392);
     const vec3 R_LAWN = vec3(0.37, 0.305, 0.09);
-    const float R_BAND_R = 122.0;
-    const float R_BAND_DEEP = 170.0;
+    const float R_PARK_DEPTH = 1.32;
+    const float R_BAND_R = 122.0 * R_PARK_DEPTH;
+    const float R_BAND_DEEP = 170.0 * R_PARK_DEPTH;
     const float R_BAND_HALF = 64.0;
     const float R_BAND_MID = -5.0;
-    const float R_BAND_SPAN = 245.74;
+    const float R_BAND_SPAN = 245.74 * R_PARK_DEPTH;
     const float R_BAND_LOW = -14.05;
     const float R_BAND_TOP = 26.26;
     const float R_BAND_FOOT_X = 0.611;
@@ -920,7 +926,7 @@ let PARK_REFL_BAKE_FRAG = """
         float a_rad = radians(az);
         float e_rad = radians(el);
         vec3 r = vec3(sin(a_rad) * cos(e_rad), sin(e_rad), -cos(a_rad) * cos(e_rad));
-        vec3 p = vec3(0.0, 0.0, -94.0);
+        vec3 p = vec3(0.0, 0.0, -94.0 * R_PARK_DEPTH);
         vec3 l = normalize(light_dir.xyz);
         vec3 sky_light = 0.5 * (r_sky_air(vec3(0.0, 1.0, 0.0)) + r_sky_air(normalize(vec3(l.x, 0.0, l.z)))) * R_SKY_K;
         vec3 dw_hor = normalize(vec3(room_axes.x * r.x + room_axes.z * r.z, 0.0, room_axes.y * r.x + room_axes.w * r.z));
@@ -952,12 +958,13 @@ let PARK_REFL_BAKE_FRAG = """
             vec2 n = r_toward(cd.x);
             float rn = dot(r.xz, n);
             if (abs(rn) < 1e-4) continue;
-            float d_hit = dot(n * cd.y - p.xz, n) / rn;
+            float cd_y = cd.y * R_PARK_DEPTH;
+            float d_hit = dot(n * cd_y - p.xz, n) / rn;
             if (d_hit <= 0.0 || d_hit > near) continue;
             vec3 qq = p + r * d_hit;
             int sp = int(cd.w + 0.5);
             float w = cd.z * (sp == 5 ? 0.48 : 0.95);
-            vec2 cuv = vec2(dot(qq.xz - n * cd.y, r_toward(cd.x + 90.0)) / w + 0.5, 1.0 - qq.y / (cd.z * 1.04));
+            vec2 cuv = vec2(dot(qq.xz - n * cd_y, r_toward(cd.x + 90.0)) / w + 0.5, 1.0 - qq.y / (cd.z * 1.04));
             if (cuv.x < 0.0 || cuv.x > 1.0 || cuv.y < 0.0 || cuv.y > 1.0) continue;
             float col = clamp(floor((cd.x + 56.0) / 28.0), 0.0, 3.0);
             vec4 t = textureLod(refl_grove, (vec2(col, float(sp)) + clamp(cuv, 0.02, 0.98)) / vec2(4.0, 8.0), R_SOFT);
