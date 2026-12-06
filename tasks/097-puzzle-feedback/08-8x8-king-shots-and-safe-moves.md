@@ -1,6 +1,6 @@
 # 08: King shots and safe moves in the 8×8 libraries
 
-Status: to do (a night run)
+Status: in-progress (a night run)
 
 Since 0.9.5 every theme's page offers Practice, its library puzzles at the player's
 rating, but only where the set's library holds the theme (`picker::has_practice`). The
@@ -19,20 +19,34 @@ The courses (`src/puzzles/russian.txt`, `brazilian.txt`) do have both themes: Ki
 
 ## Why there are none
 
-Not yet known. In 088 (2026-11-14) `batch` ran every kind on 8×8 too, its men scaled to
-the board (`(n × 12 + 10) / 20`: king3-10 is 6 against 7 with a king, safe-10 is 6 a
-side), and the 8×8 libraries came out with shots, crowning and captures only. 088 noted
-that on 8×8 "the camps repeat much more (more than half seen before) … a larger 8×8
-library wants new kinds, not more time." 097's 04 refill ran no king or safe kinds on
-8×8. Possible causes to check, cheapest first:
+Found 2026-12-06: the 8×8 libraries were built before the 8×8 courses had either theme,
+and never regenerated for them. When 088 built them (15274a08, 2026-11-14), `batch`
+skipped the safe kinds and the king kinds of more than one move on 8×8
+(`small && (goal == SAFE || kings > 0 && k > 1)`), and `motif` tagged a king's capture on
+8×8 as Shots, as Russian's and Brazilian's sets then had no King shots. 8677578f
+(2026-11-16) added both themes to the 8×8 courses and lifted the skip and the tag, but
+no 8×8 run since asked for them: 04's refills replaced lost puzzles by theme and level
+(`pick.py`), and no 8×8 king shot or safe move had been lost; the Windows refill ran no
+king or safe kinds on 8×8. So none of the four causes above: 088 did not run every kind.
 
-1. The kinds find nothing: `batch`'s per-kind pass rates on stderr (its `Stages`) for
-   `--kinds king3-10,king3-12,safe-10,safe-15` on Russian, a few minutes.
-2. They find puzzles that are tagged another theme: `motif` tags a theme from the line,
-   so a king shot on 8×8 may come out as "shots"; `rate`'s output shows the tag.
-3. They are found but fail later: `candidates` (the real choice), the kings check, or
-   `PREFERS`.
-4. The scaled men are too few for a king shot or a threat worth a safe move on 8×8.
+The kinds work on 8×8 as they stand, men scaled. Russian, seed 5, PER 40, 60 s a kind
+(180 for a share of 3), on 6 processes at once:
+
+| Kind (men a side) | Tried | Sound | Seen before | Kept | Time |
+|---|---|---|---|---|---|
+| king1-8 (5, 6) | 579,563 | 189 | 149 | 40 | 0.8 s |
+| king2-9 (5, 6) | 73,515 | 51 | 11 | 40 | 0.4 s |
+| king3-10 (6, 7) | 2,783,524 | 182 | 34 | 120 | 27 s |
+| king3-12 (7, 8) | 5,583,153 | 215 | 49 | 120 | 46 s |
+| safe-10 (6) | 14,889,840 | 15 | 12 | 3 | 60 s |
+| safe-15 (9) | 30,808,370 | 479 | 453 | 24 | 180 s |
+
+The first 219 of them (taken while safe-15 still ran) tag as king shots 1 72, 2 43, 3 45,
+shots 28, captures 4, and safe move 1 10, 2 3; of the 204 not in the library, the kings
+check with `--every` and `PREFERS` passed 182: king shots 148 of 158, safe moves 11 of 13.
+The king shots rate 200 to 1,400 (most 600 to 800), the safe moves 400 to 1,200. King
+shots come at once; safe moves are scarce, nearly all of safe-15's sound positions seen
+before in its own run, so they want more kinds of camp.
 
 ## The goal
 
