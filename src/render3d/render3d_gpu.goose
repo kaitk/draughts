@@ -938,8 +938,8 @@ fn make_refl(g: render3d::Gpu&) {
     g.refl_pack = gfx::pipeline(full, embed_shader("frag", shaders::OCTA_FN, shaders::REFL_PACK_FRAG));
     g.refl_mip = gfx::pipeline(full, embed_shader("frag", shaders::PLANAR_MIP_FRAG));
     g.refl_filter = gfx::pipeline(full, embed_shader("frag", shaders::OCTA_FN, shaders::REFL_FILTER_FRAG));
-    let n = render3d::REFL_SIZE as i32;
-    let face = render3d::REFL_FACE;
+    let n = render3d::refl_size() as i32;
+    let face = render3d::refl_face;
     g.refl_face = gfx::render_target(face, face, gfx::RGBA16F);
     g.refl_depth = gfx::texture2d(face, face, gfx::DEPTH16, gfx::DEPTH_TARGET);
     g.refl_src = gfx::texture(gfx::TextureDesc { format: gfx::RGBA16F, usage: gfx::COLOR_TARGET | gfx::SAMPLED, width: n, height: n,
@@ -1020,7 +1020,7 @@ fn refl_pass(own: Own&, g: render3d::Gpu&) {
         gfx::begin_pass(out);
         gfx::bind(g.refl_filter);
         gfx::bind_texture(gfx::FRAGMENT, 0, g.refl_src, g.planar_sampler);
-        gfx::uniforms(gfx::FRAGMENT, 0, float4 { level as f32, r * r, render3d::REFL_SIZE as f32, render3d::REFL_SAMPLES });
+        gfx::uniforms(gfx::FRAGMENT, 0, float4 { level as f32, r * r, render3d::refl_size() as f32, render3d::REFL_SAMPLES });
         gfx::draw(3);
         gfx::end_pass();
     }
@@ -1365,7 +1365,13 @@ fn make_hdr(own: Own&, g: render3d::Gpu&) {
     if coat {
         h.glass_physical = gfx::pipeline(room_vert, embed_shader("frag", shaders::GLASS_PHYSICAL, shaders::ROOM_GLASS, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG),
                                          gfx::PipelineDesc { cull: gfx::CULL_NONE, depth_test: true, blend: gfx::BLEND_PREMULTIPLIED });
-        h.case_glass_physical = gfx::pipeline(room_vert, embed_shader("frag", shaders::CASE_GLASS, shaders::GLASS_PHYSICAL, shaders::ROOM_GLASS, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG),
+        // Its windows and glass as task 146 has them, or either as before (render3d::case_glass).
+        let windows = render3d::case_glass.x > 0.5;
+        let glass = render3d::case_glass.y > 0.5;
+        h.case_glass_physical = gfx::pipeline(room_vert, if windows && glass { embed_shader("frag", shaders::CASE_GLASS, shaders::GLASS_PHYSICAL, shaders::ROOM_GLASS, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }
+                                                         else if windows { embed_shader("frag", shaders::CASE_GLASS, shaders::CASE_PLAIN_GLASS, shaders::GLASS_PHYSICAL, shaders::ROOM_GLASS, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }
+                                                         else if glass { embed_shader("frag", shaders::CASE_GLASS, shaders::CASE_FLAT_WINDOWS, shaders::GLASS_PHYSICAL, shaders::ROOM_GLASS, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }
+                                                         else { embed_shader("frag", shaders::CASE_GLASS, shaders::CASE_FLAT_WINDOWS, shaders::CASE_PLAIN_GLASS, shaders::GLASS_PHYSICAL, shaders::ROOM_GLASS, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) },
                                               gfx::PipelineDesc { cull: gfx::CULL_NONE, depth_test: true, blend: gfx::BLEND_PREMULTIPLIED });
     }
     h.lace = gfx::pipeline(room_vert, if room_light::lace_described { embed_shader("frag", shaders::ROOM_LACE, shaders::LACE_DESCRIBED, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }

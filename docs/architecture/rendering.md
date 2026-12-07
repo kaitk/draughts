@@ -1116,8 +1116,14 @@ The panes are a material group of their own (`GROUP_CASE_GLASS`) in the window m
 blended before the windows' glass with a `CASE_GLASS` pipeline per tier. They reflect the
 room, not the outdoors: box-projected from the reflection map under the physical light,
 otherwise the room box's surface the ray meets lit by the room's light. A reflected ray that
-reaches a window sees the view out through its bars. Each pane is tilted a little and
-waves a little, so the reflection breaks pane by pane. On the desktop tier, direct-sun
+reaches a window sees the view out through its bars; under the physical light that view is
+the outside's light along the ray through both panes (`outside_map`, as the walls take it),
+and the lace panels before the window show their cloth from the map and let part of the view
+through. Each pane is tilted a little and waves a little, so the reflection breaks pane by
+pane; under the physical light it waves as the windows' cylinder glass does at a quarter of
+their swell, keeps a little dust along its putty and in its corners, and reflects 0.8 of its
+two faces' Fresnel, at most 0.4. The reflection map is baked from 256 × 256 views into a
+512 × 512 octahedral map with six levels (6.2 MB). On the desktop tier, direct-sun
 shadows on and inside the case come from `render3d::shell_map` (the glass panes live in
 `g.window_ib`, so sun enters through them and is shadowed by the real mullions, stiles, and
 shelves); on the phone tier (`NO_SSAO`), analytic `case_shade` (`glazed_shade`, checked

@@ -1161,6 +1161,13 @@ var floor_box = float2 { 0.0, 1.0 };
 // atlas bake_case's), 1 the new walnut (walnut_new), 0 the first (`walnut`). The light
 // tuner's --glazed-wood.
 var glazed_wood: i64 = 2;
+// Its glass under the physical light (task 146), each 1 as now and 0 as before, to show them
+// apart (the light tuner's --case-glass WINDOWS,GLASS, at the start): x the windows in its
+// reflection as the view out through their panes with the lace before them (ROOM_FRAG's
+// case_glass_seen), 0 a flat light over the casements' glass; y the windows' cylinder glass's
+// waves at a gentler swell, dust along the pane's edges and its reflection held lower at a
+// slant, 0 its own waves and both faces' Fresnel in full.
+var case_glass = float2 { 1.0, 1.0 };
 // The mahogany atlas's knobs (BAKE_FRAG's case_at: light_sq, light_fig): the figure's contrast
 // on the leaves and on the frame, the filled pores' darkness, the figure's middle on its
 // colours; the polish's undulations' depth (mm), the fibres' lean. The light tuner's
@@ -1849,11 +1856,12 @@ fn box_map_key(g: Gpu&) -> float4[BOX_MAP_KEY] {
     return k;
 }
 // The room's reflection (refl_pass, task 131), under the physical light on the desktop's
-// tier: baked again when the room's light, its surfaces or the woods change. REFL_SIZE the
-// octahedral map's side, REFL_FACE a view's, REFL_LEVELS its levels, roughness 0 to 1 evenly.
+// tier: baked again when the room's light, its surfaces or the woods change. refl_face a
+// view's side (the light tuner's --refl-face, at the start; 128 before task 146), refl_size
+// the octahedral map's, REFL_LEVELS its levels, roughness 0 to 1 evenly.
 var refl_on = true;
-let REFL_SIZE = 256;
-let REFL_FACE = 128;
+var refl_face = 256;
+fn refl_size() -> i64 { 2 * refl_face }
 let REFL_LEVELS = 6;
 let REFL_SAMPLES: f32 = 256.0;
 let REFL_HEIGHT:  f32 = 1.0;    // the probe's height over the floor, metres
@@ -1912,8 +1920,8 @@ fn refl_map<O>(o: O&, g: Gpu&) {
 // colour RGBA16F and its depth 16 bits.
 fn refl_bytes() -> i64 {
     var map = 0;
-    for level in REFL_LEVELS { map += (REFL_SIZE >> level) * (REFL_SIZE >> level) * 8; }
-    return 2 * map + REFL_FACE * REFL_FACE * (8 + 2);
+    for level in REFL_LEVELS { map += (refl_size() >> level) * (refl_size() >> level) * 8; }
+    return 2 * map + refl_face * refl_face * (8 + 2);
 }
 // The frame of the probe's view `face` (+x, -x, +y, -y, +z, -z), 90° square.
 fn refl_frame(g: Gpu&, face: i64) -> Frame {
@@ -1924,7 +1932,7 @@ fn refl_frame(g: Gpu&, face: i64) -> Frame {
     var f = g.frame;
     f.view_proj = gfx::mul(gfx::perspective(1.5707963, 1.0, 0.05 * surfaces::METRE, 40.0 * surfaces::METRE), gfx::look_at(at, at + dirs[face], up));
     f.eye = float4 { at.x, at.y, at.z, 1.0 };
-    f.screen = float4 { REFL_FACE as f32, REFL_FACE as f32, 0.0, 0.0 };
+    f.screen = float4 { refl_face as f32, refl_face as f32, 0.0, 0.0 };
     return f;
 }
 // The pack's block for view `face`.
@@ -1933,7 +1941,7 @@ fn refl_pack_of(g: Gpu&, f: Frame) -> ReflPack {
     let at = refl_probe(g);
     let exposure = max(g.frame.params.x * g.room.room_exposure, 1e-3);
     ReflPack { [f.view_proj.c0, f.view_proj.c1, f.view_proj.c2, f.view_proj.c3], float4 { at.x, at.y, at.z, 1.0 / exposure },
-               float4 { REFL_SIZE as f32, REFL_SIZE as f32, 0.0, 0.0 } }
+               float4 { refl_size() as f32, refl_size() as f32, 0.0, 0.0 } }
 }
 
 fn box_map<O>(o: O&, g: Gpu&) {
@@ -2526,8 +2534,8 @@ fn room_textures(g: Gpu&, group: i64, ssao: bool, planar: bool, mirror: bool = f
         // The floor's view out: FLOOR_REFL's floor its map (view), the others the outside's.
         let v = if view { g.floor_view } else { g.outside_map };
         if group == GROUP_FLOOR { add_texture(t, if v.id != 0 { v } else { g.crown_map }, g.linear); }
-        // The walls' view out past the glass (refl_wall).
-        if group == GROUP_WALLS { add_texture(t, if g.outside_map.id != 0 { g.outside_map } else { g.crown_map }, g.linear); }
+        // The walls' view out past the glass (refl_wall), the glazed case's past the windows'.
+        if group == GROUP_WALLS || group == GROUP_CASE_GLASS { add_texture(t, if g.outside_map.id != 0 { g.outside_map } else { g.crown_map }, g.linear); }
     }
     // The glazed case's mahogany after all the walls' others (ROOM_FRAG's case_albedo).
     if group == GROUP_WALLS {

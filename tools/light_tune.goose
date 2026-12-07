@@ -138,7 +138,9 @@
 //       [--case-wood LEAF,FRAME,PORES,LIGHT (the mahogany atlas's figure's contrast on the leaves and the frame, the filled
 //       pores' darkness, the figure's middle on its colours; render3d::case_wood; 3.5,1.5,0.25,0.36)] [--case-polish WEIGHT,ROUGH,DEPTH,LEAN (its polish:
 //       the coat's weight and roughness, its undulations' depth in mm, the fibres' lean; render3d::case_coat, case_wood;
-//       1,0.08,0.03,1)]
+//       1,0.08,0.03,1)] [--case-glass WINDOWS,GLASS (its glass under --light physical, 1 task 146's and 0 as before:
+//       the windows in its reflection, its waves, dust and Fresnel; render3d::case_glass; 1,1)]
+//       [--refl-face N (the room's reflection's view side, its map twice it; render3d::refl_face; 256, before task 146 128)]
 //       [--volumes on|off (--light physical: the probe volumes, room_light::volumes_on, the windows' spaces between
 //       the panes; on)] [--cavity-up N --cavity-across N (their probes up and across, room_light::cavity_up and
 //       cavity_across; 20, 7)] [--niche-light on|off (--light physical: the niche's light, room_light::niche_light, the
@@ -1840,6 +1842,9 @@ fn tune<O>(r3d: O&) {
     // filling the screen.
     // --refl off: the floor's matt wax back on the analytic box (task 131's room's reflection on).
     render3d::refl_on = !(flag_value(argv, "--refl") > 0 && argv[flag_value(argv, "--refl")] == "off");
+    render3d::refl_face = whole(argv, "--refl-face", render3d::refl_face);
+    let case_glass = four(argv, "--case-glass", float4 { 1.0, 1.0, 0.0, 0.0 });
+    render3d::case_glass = float2 { case_glass.x, case_glass.y };
     let pano4 = four(argv, "--env-pano", float4_0);
     let pano_alpha = number(argv, "--env-pano-alpha", 0.25);
     var wood_unread: bool[3] = [false, false, false];
@@ -2273,7 +2278,7 @@ fn tune<O>(r3d: O&) {
             }
             if g.props_baked { print("the props' occlusion baked in ", g.props_ms, " ms, ", g.table_count / 3, " triangles"); }
             if g.refl_ms > 0.0 {
-                print("the room's reflection baked in ", g.refl_ms, " ms, ", render3d::REFL_FACE, " a view's side, ", render3d::REFL_SIZE,
+                print("the room's reflection baked in ", g.refl_ms, " ms, ", render3d::refl_face, " a view's side, ", render3d::refl_size(),
                       " the map's, ", render3d::refl_bytes(), " bytes");
             }
             if walk_test > 0 {

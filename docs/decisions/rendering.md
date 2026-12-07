@@ -1202,6 +1202,33 @@ to be is in tasks 042, 059, 071, 081, and 086.
     `--case-polish`), for the close-up's spread. The close-up's view's lower door
     measures 0.495 as the luminance's spread over its mean, against the close-up's
     0.501 and the table's top's 0.495; the new walnut measured 0.27.
+- The glazed case's glass under the physical light sees the view out and the lace in the
+  windows it reflects, and takes the windows' cylinder glass and dust (2026-12-08, task
+  146's first pass, `build/notes/case-reflections/`), replacing for that light the
+  glass of the 2026-12-04 entry above: its flat light over the casements' glass, its own
+  waves, no glass tile, and both faces' Fresnel in full. The user had seen the windows
+  in it as flat rectangles that wiped out the lace and showed no sky.
+  - Where the reflected ray passes a window's face and meets its glass, `case_glass_seen`
+    adds the view out along the ray (`render3d::outside_map`, the lower sash's or the
+    upper lights', as the walls' `refl_wall` takes it), through both panes at the ray's
+    incidence, between the casements' members that the map holds over black. The lace
+    panels before the window (`lace_edges`) show the cloth as the map holds it and let
+    through 0.59 of what is behind, as `refl_lace` does. In the shots' angled view the
+    windows' reflection measures 5.4 times the flat light's (linear 0.158 against
+    0.029).
+  - Each pane waves with the windows' `glass_wave_normal` at a quarter of their swell
+    (half showed the window as broad S-curves), in its own metres from `GLAZED_PANE`'s
+    window, which moved out of the phone tier's block for it. The windows' inner panes'
+    dust (`glass_dust_factors` at 0.3 of the outer panes') lies along the putty and in
+    the corners, lit by the room. The faces reflect 0.8 of their Fresnel and at most 0.4.
+  - The room's reflection's views are 256 texels a side and its map 512 (from 128 and
+    256): 6.2 MB in place of 1.6 MB, the sitting group and the lace sharper in it. Its
+    contents stay as they were: the probe already drew the lace, the props and the
+    sitting group, and the view out stays out of the map, as the walls' entry of
+    2026-11-29 has it, so the glass adds it where it looks.
+  - The light tuner's `--case-glass WINDOWS,GLASS` (0 as before, at the start) and
+    `--refl-face 128` show each change alone. The phone's and the old light's case glass
+    and ngfx's are unchanged.
 - The games table's chairs are oval medallion side chairs of the 1860s (2026-11-25, task
   107, `build/notes/chairs-2/` and `-build/`, the user's choice of its six
   recommendations; `mesh::chairs`), as `library-autumn-02` has them, measured from ChatGPT's
