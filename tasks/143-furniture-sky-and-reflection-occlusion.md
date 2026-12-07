@@ -1,6 +1,6 @@
 # 143: Holistic sky, bounce, and grazing-reflection occlusion for room furniture
 
-Status: in-progress (done on branch `furniture-occlusion`, awaiting the user's look)
+Status: done (merged into room-light 2026-12-07)
 
 Follow-up to tasks 141 and 142. Give the glazed bookcase — and other room furniture — soft
 directional sky/bounce shadows on adjacent walls and floor, and stop grazing wall
