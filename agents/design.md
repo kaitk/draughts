@@ -39,6 +39,17 @@ where git ignores PNG files. They are references, not concepts, and nothing is c
 | `real-crest-scroll-02.png` | A carved acanthus scroll with a flower in its curl, the user's find (2026-12-05) | Leaves following a scroll's curve and rolling over at their ends |
 | `real-crest-scroll-03.png` | A carved crest, the user's closest match to ours (2026-12-05): a shell palmette in the middle and either side one great wave, a broad smooth band with a rounded rim that breaks over near the shell and runs out in a long tail to a volute, rolled foliage under it | The crest's waves: one broad, swelling mass a side that curls over at its crest and rolls into a volute, the leaves following its curve |
 
+Local IRL Estonian October reference photographs stay in `design/manor/outside/references/` (gitignored `design/manor/**/*.jpg`):
+
+| File | What it shows | Use it for |
+| --- | --- | --- |
+| `estonia-october-morning-away.jpg` | Early-morning Estonian October country road looking away from the sun: crisp saturated blue sky down to the treeline, low golden sunlight grazing spruce and birch tips, cool shaded foreground | Clean October sky blue away from the sun and golden-hour sun-vs-shadow contrast |
+| `estonia-october-morning-toward.jpg` | Same morning looking toward the sun with light ground fog: localized warm glow near the sun and horizon, clean blue sky above and to the side | Realistic October sky toward the sun (note: morning fog overstates the white slightly compared to a clear afternoon) |
+| `tartu-2018-10-15-01-slope-and-building.jpg` | Tartu (OnePlus 6, 15 Oct 2018, ~12:49–12:54): golden-yellow maple/linden canopy on a slope beside a wooden building, thick yellow-ochre leaf carpet, dappled shadows | Mid-October Estonian yellow foliage palette, leaf carpet density, and sunlit-vs-shaded trunk values |
+| `tartu-2018-10-15-02-backlit-canopy.jpg` | Tartu (15 Oct 2018): backlit yellow and yellow-green leaves against a crisp blue sky over pitched roofs | Leaf translucency / subsurface glow against blue sky and mixed yellow/green autumn canopy |
+| `tartu-2018-10-15-03-grove-and-carpet.jpg` | Tartu (15 Oct 2018): park grove trunks over a sunlit golden leaf carpet with dappled shadows and glowing upper canopy | Grove depth, trunk lightness in daylight, and dappled sun on fallen leaves |
+| `tartu-2018-10-15-04-park-path.jpg` | Tartu (15 Oct 2018): park path bordered by mixed yellow/green trees, dark trunks, grass peeking through fallen leaves, crisp blue sky | Species-dependent mid-October colour mix and grass-to-leaf-carpet transition |
+
 ## How the user makes images
 
 - Design boards and backgrounds come from ChatGPT; the user asks for the prompts
