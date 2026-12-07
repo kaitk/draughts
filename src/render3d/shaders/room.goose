@@ -1102,6 +1102,28 @@ let ROOM_FRAG = """
     }
     #endif
 
+    // The glazed bookcase off the stove's end (room_shell's glazed_case), in plan metres from
+    // the room's box (x out from the stove's end, y along it from the hall wall, z up), as the
+    // sun's shade (glazed_shade) and the reflections (glazed_between) take it. The numbers are
+    // room_shell's, checked by test/model3d/glazed.goose. GLAZED_AT: its back off the wall, its
+    // middle along it, its half width, the upper case's inset each side; GLAZED_DEEP: the
+    // base's doors' face, the ledge's lip, the upper doors' face, the cornice's front;
+    // GLAZED_UP: the ledge's foot, the base's top, the cornice's foot, the top.
+    const vec4 GLAZED_AT = vec4(0.095, 5.83, 0.75, 0.05);
+    const vec4 GLAZED_DEEP = vec4(0.4, 0.42, 0.32, 0.3679);
+    const vec4 GLAZED_UP = vec4(0.845, 0.9, 2.434, 2.5);
+    // How far the line from q (t 0 on, up to far; inv 1 over its direction, per axis) runs
+    // inside the box lo to hi, and t where it enters: the sun's shade and the reflections'
+    // test on the cases' boxes.
+    vec2 box_chord(vec3 q, vec3 inv, vec3 lo, vec3 hi, float far) {
+        vec3 t0 = (lo - q) * inv;
+        vec3 t1 = (hi - q) * inv;
+        vec3 tn = min(t0, t1);
+        vec3 tf = max(t0, t1);
+        float enter = max(max(tn.x, tn.y), max(tn.z, 0.0));
+        return vec2(max(min(min(tf.x, tf.y), min(tf.z, far)) - enter, 0.0), enter);
+    }
+
     #ifdef REFL_MAP
     // A direction's place in the reflection's octahedral map (passes.goose's OCTA_FN).
     vec2 octa_uv(vec3 d) {
@@ -1240,6 +1262,31 @@ let ROOM_FRAG = """
             }
         }
         return c;
+    }
+    // How much of a reflection's lobe alpha wide along p to e (world units) the glazed case
+    // keeps from e, and where along it (0 to 1) the case begins (task 143): the length the line
+    // runs inside its base to the ledge's lip, its upper case and its cornice (room_light's
+    // make_blockers), soft over the lobe's width there. The wallpaper's print and the
+    // panelling's coat beside the case otherwise showed the window past it.
+    vec2 glazed_between(vec3 p, vec3 e, float alpha) {
+        if (book_cases.w < 0.5) return vec2(0.0);
+        float m = shell.w;
+        vec3 a = vec3(room_box.y - dot(p.xz, axes.xy), room_box.w - dot(p.xz, axes.zw), p.y - shell.z) / m;
+        vec3 b = vec3(room_box.y - dot(e.xz, axes.xy), room_box.w - dot(e.xz, axes.zw), e.y - shell.z) / m;
+        float y0 = GLAZED_AT.y - GLAZED_AT.z;
+        float y1 = GLAZED_AT.y + GLAZED_AT.z;
+        if (min(a.x, b.x) > GLAZED_AT.x + GLAZED_DEEP.y || min(a.y, b.y) > y1 || max(a.y, b.y) < y0 || min(a.z, b.z) > GLAZED_UP.w) return vec2(0.0);
+        vec3 d = b - a;
+        vec3 inv = vec3(abs(d.x) < 1e-5 ? 1e5 : 1.0 / d.x, abs(d.y) < 1e-5 ? 1e5 : 1.0 / d.y, abs(d.z) < 1e-5 ? 1e5 : 1.0 / d.z);
+        float gap = GLAZED_AT.x;
+        vec2 c0 = box_chord(a, inv, vec3(gap, y0, 0.0), vec3(gap + GLAZED_DEEP.y, y1, GLAZED_UP.y), 1.0);
+        vec2 c1 = box_chord(a, inv, vec3(gap, y0 + GLAZED_AT.w, GLAZED_UP.y), vec3(gap + GLAZED_DEEP.z, y1 - GLAZED_AT.w, GLAZED_UP.z), 1.0);
+        vec2 c2 = box_chord(a, inv, vec3(gap, y0, GLAZED_UP.z), vec3(gap + GLAZED_DEEP.w, y1, GLAZED_UP.w), 1.0);
+        float inside = c0.x + c1.x + c2.x;
+        if (inside <= 0.0) return vec2(0.0);
+        float enter = min(min(c0.x > 0.0 ? c0.y : 1.0, c1.x > 0.0 ? c1.y : 1.0), c2.x > 0.0 ? c2.y : 1.0);
+        float len = length(d);
+        return vec2(smoothstep(0.0, 0.01 + alpha * enter * len, inside * len), enter);
     }
     // What r from p sees where its lobe meets the window wall, `base` the map where r meets the
     // room's box: the niche goes on behind the face, so the share of the lobe's footprint inside
@@ -1395,7 +1442,14 @@ let ROOM_FRAG = """
         // Toward the window wall its niches and lace take their share of the lobe wherever r meets
         // the box, so the windows' light doesn't end where r turns from the wall to the floor or
         // the ceiling.
-        if (window_wall && lr.z < 0.0 && shell.x > 0.5) return refl_lace(p, r, alpha, refl_wall(p, r, refl_at(p, p + r * t, alpha), alpha));
+        if (window_wall && lr.z < 0.0 && shell.x > 0.5) {
+            vec3 seen = refl_lace(p, r, alpha, refl_wall(p, r, refl_at(p, p + r * t, alpha), alpha));
+            // Where the glazed case stands before the wall, the lobe meets the case there, as the
+            // map shows it, and not the window or the lace past it. The map's probe sees the
+            // case from elsewhere, so the case only ever darkens what r sees.
+            vec2 kept = glazed_between(p, p + r * t, alpha);
+            return kept.x > 0.0 ? mix(seen, min(seen, refl_at(p, p + r * (t * kept.y), alpha)), kept.x) : seen;
+        }
     #endif
         return refl_at(p, p + r * t, alpha);
     }
@@ -1925,7 +1979,6 @@ let ROOM_FRAG = """
     }
     #endif
 
-    const vec4 GLAZED_AT = vec4(0.095, 5.83, 0.75, 0.05);
     #ifdef NO_SSAO
     // The bookcases' own shade on the sun (model3d's bookcases.goose): a point inside a
     // case (lp, the room's frame) sees the sun only where the ray to it leaves by the open
@@ -1935,13 +1988,6 @@ let ROOM_FRAG = """
     // it and see the sun as before). The compartments' tops (metres over the
     // floor) and the base's and upper case's depths are bookcases.goose's; a centimetre's
     // penumbra, two over the books' ragged tops.
-    float glazed_chord(vec3 q, vec3 inv, vec3 lo, vec3 hi) {
-        vec3 t0 = (lo - q) * inv;
-        vec3 t1 = (hi - q) * inv;
-        vec3 tn = min(t0, t1);
-        vec3 tf = max(t0, t1);
-        return max(min(min(tf.x, tf.y), tf.z) - max(max(tn.x, tn.y), max(tn.z, 0.0)), 0.0);
-    }
     const float CASE_TOPS[7] = float[7](0.669, 1.165, 1.562, 1.859, 2.151, 2.438, 2.668);
     float open_case_shade(vec3 lp, vec3 l) {
     #ifdef ROOM_SILL
@@ -1983,8 +2029,8 @@ let ROOM_FRAG = """
                                 : (rd.x > 0.0 && qx > -cx + half_w ? cx : -cx);
         vec3 q = vec3(qx - cx_hit, out_of, up);
         vec3 inv = vec3(abs(rd.x) < 1e-5 ? 1e5 : 1.0 / rd.x, abs(rd.y) < 1e-5 ? 1e5 : 1.0 / rd.y, abs(rd.z) < 1e-5 ? 1e5 : 1.0 / rd.z);
-        float c = glazed_chord(q, inv, vec3(-half_w, 0.0, 0.0), vec3(half_w, 0.45, 1.20))
-                + glazed_chord(q, inv, vec3(-half_w, 0.0, 1.20), vec3(half_w, 0.30, book_cases.z));
+        float c = box_chord(q, inv, vec3(-half_w, 0.0, 0.0), vec3(half_w, 0.45, 1.20), 1e9).x
+                + box_chord(q, inv, vec3(-half_w, 0.0, 1.20), vec3(half_w, 0.30, book_cases.z), 1e9).x;
         return 1.0 - smoothstep(0.0, 0.01, c);
     #endif
     }
@@ -1997,15 +2043,10 @@ let ROOM_FRAG = """
     // point inside the upper case (its shelves, books, sides and back) lit only where the ray
     // leaves by a pane (the glass's window either side of the meeting stiles), under the
     // shelf over it at the shelves' front. The numbers are room_shell's (glazed_case.goose),
-    // checked by test/model3d/glazed.goose. GLAZED_AT: its back off the wall, its middle along
-    // it, its half width, the upper case's inset each side; GLAZED_DEEP: the base's doors'
-    // face, the ledge's lip, the upper doors' face, the cornice's front; GLAZED_UP: the
-    // ledge's foot, the base's top, the cornice's foot, the top; GLAZED_IN: the glass, the
-    // shelves' front, the back, the inside's half width; GLAZED_PANE: the panes' window,
-    // from the middle in and out, low and high; GLAZED_TOPS: the inside's floor and the five
-    // compartments' tops.
-    const vec4 GLAZED_DEEP = vec4(0.4, 0.42, 0.32, 0.3679);
-    const vec4 GLAZED_UP = vec4(0.845, 0.9, 2.434, 2.5);
+    // checked by test/model3d/glazed.goose; GLAZED_AT, GLAZED_DEEP and GLAZED_UP above.
+    // GLAZED_IN: the glass, the shelves' front, the back, the inside's half width; GLAZED_PANE:
+    // the panes' window, from the middle in and out, low and high; GLAZED_TOPS: the inside's
+    // floor and the five compartments' tops.
     const vec4 GLAZED_IN = vec4(0.308, 0.292, 0.012, 0.678);
     const vec4 GLAZED_PANE = vec4(0.0534, 0.5953, 0.9897, 2.2958);
     const float GLAZED_TOPS[6] = float[6](0.968, 1.2415, 1.527, 1.8075, 2.083, 2.3475);
@@ -2035,10 +2076,10 @@ let ROOM_FRAG = """
         float y1 = GLAZED_AT.y + half_w;
         float u0 = y0 + GLAZED_AT.w;
         float u1 = y1 - GLAZED_AT.w;
-        float c = glazed_chord(q, inv, vec3(gap, y0, 0.0), vec3(gap + GLAZED_DEEP.x, y1, GLAZED_UP.x))
-                + glazed_chord(q, inv, vec3(gap, y0, GLAZED_UP.x), vec3(gap + GLAZED_DEEP.y, y1, GLAZED_UP.y))
-                + glazed_chord(q, inv, vec3(gap, u0, GLAZED_UP.y), vec3(gap + GLAZED_DEEP.z, u1, GLAZED_UP.z))
-                + glazed_chord(q, inv, vec3(gap, y0, GLAZED_UP.z), vec3(gap + GLAZED_DEEP.w, y1, GLAZED_UP.w));
+        float c = box_chord(q, inv, vec3(gap, y0, 0.0), vec3(gap + GLAZED_DEEP.x, y1, GLAZED_UP.x), 1e9).x
+                + box_chord(q, inv, vec3(gap, y0, GLAZED_UP.x), vec3(gap + GLAZED_DEEP.y, y1, GLAZED_UP.y), 1e9).x
+                + box_chord(q, inv, vec3(gap, u0, GLAZED_UP.y), vec3(gap + GLAZED_DEEP.z, u1, GLAZED_UP.z), 1e9).x
+                + box_chord(q, inv, vec3(gap, y0, GLAZED_UP.z), vec3(gap + GLAZED_DEEP.w, y1, GLAZED_UP.w), 1e9).x;
         return 1.0 - smoothstep(0.0, 0.01, c);
     }
     // The tiled stove's direct-sun shadow (room_light::meets_stove, stove.goose): in plan
