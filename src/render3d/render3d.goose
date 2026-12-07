@@ -2737,7 +2737,8 @@ fn room_surfaces<O>(o: O&, g: Gpu&) {
     // where the shell's parts changed.
     let shell_key: f32 =
         (if g.books_off { 2.0 } else { 1.0 }) + (if room_shell::shutters_on { 0.0 } else { 2.0 }) + 32.0 * room_shell::lace_hang;
-    let key = float4 { shell_key, 0.0, 0.0, 0.0 };
+    // y: the sitting group stands (the chairs), whose boxes the corners' shade takes.
+    let key = float4 { shell_key, if g.chairs { 1.0 } else { 0.0 }, 0.0, 0.0 };
     // The corners' shade is baked with the mesh, again when the room's corners change, but
     // not while a slider is held.
     let corners = g.room.corners;
@@ -2819,6 +2820,7 @@ fn room_surfaces<O>(o: O&, g: Gpu&) {
     g.corner_for = corners;
     let t1 = clock();
     var planes = corner_planes(g);
+    corner_map::suite_on = g.chairs;
     corner_map::bake(planes, verts, indices);
     g.corner_map = o.gpu_sampled(corner_map::WIDTH, corner_map::rows, 1, R8);
     o.gpu_upload(g.corner_map, 0, corner_map::atlas[0..corner_map::WIDTH * corner_map::rows]);
