@@ -35,17 +35,18 @@ def lum(c):
 
 
 # OUTSIDE_FRAG's sky() without the sun's disc and halo (far from it), linear: el, ang in degrees.
-ZENITH = np.array([0.6235, 0.7020, 0.8118])
-HOR_COOL = np.array([0.8392, 0.8667, 0.9020])
-HOR_WARM = np.array([0.9529, 0.8392, 0.6667])
+ZENITH = np.array([0.28, 0.44, 0.72])
+HOR_COOL = np.array([0.62, 0.70, 0.82])
+HOR_WARM = np.array([0.98, 0.82, 0.56])
 CORE = np.array([1.0, 0.9529, 0.8392])
 
 
 def sky_painted(el, ang):
-    warm = np.exp(-(ang / 45.0) ** 2)[..., None]
+    warm = (np.exp(-(ang / 28.0) ** 2) * np.exp(-np.maximum(el, 0.0) / 14.0))[..., None]
+    up = (1.0 - np.exp(-np.maximum(el, 0.0) / 18.0))[..., None]
     c = HOR_COOL + (HOR_WARM - HOR_COOL) * warm
-    c = c + (ZENITH - c) * np.clip(el / 40.0, 0.0, 1.0)[..., None]
-    c = c + (CORE - c) * np.exp(-(ang / 7.0) ** 2)[..., None]
+    c = c + (ZENITH - c) * up
+    c = c + (CORE - c) * np.exp(-(ang / 5.0) ** 2)[..., None]
     return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
 
 

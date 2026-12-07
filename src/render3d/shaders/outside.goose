@@ -116,9 +116,10 @@ let OUTSIDE_FRAG = """
         vec3 s = normalize(light_dir.xyz);
         float el = degrees(asin(clamp(d.y, -1.0, 1.0)));
         float ang = degrees(acos(clamp(dot(d, s), -1.0, 1.0)));
-        float warm = exp(-(ang / 45.0) * (ang / 45.0));
-        vec3 c = mix(mix(HOR_COOL, HOR_WARM, warm), ZENITH, clamp(el / 40.0, 0.0, 1.0));
-        c += (CORE - c) * exp(-(ang / 7.0) * (ang / 7.0));
+        float warm = exp(-(ang / 28.0) * (ang / 28.0)) * exp(-max(el, 0.0) / 14.0);
+        float up = 1.0 - exp(-max(el, 0.0) / 18.0);
+        vec3 c = mix(mix(HOR_COOL, HOR_WARM, warm), ZENITH, up);
+        c += (CORE - c) * exp(-(ang / 5.0) * (ang / 5.0));
         vec3 ground = LAWN * (1.0 - 0.35 * clamp(-el / 30.0, 0.0, 1.0));
         c = mix(c, ground, clamp(-el, 0.0, 1.0));
         return decode(c);
@@ -139,7 +140,8 @@ let OUTSIDE_FRAG = """
         disc *= 1.0 - sun_disc.y * (1.0 - mu);
         float core = sun_glare.x * exp(-(ang / sun_glare.y) * (ang / sun_glare.y));
         float glow = sun_glare.z * exp(-(ang / sun_glare.w) * (ang / sun_glare.w));
-        float halo = core + glow + exposure.w * SUN_VEIL * exp(-(ang / 10.0) * (ang / 10.0));
+        float veil = aureole_a.w > 0.0 ? 0.0 : exposure.w * SUN_VEIL * exp(-(ang / 10.0) * (ang / 10.0));
+        float halo = core + glow + veil;
         vec3 aureole = aureole_a.rgb * exp(-(ang / max(aureole_a.w, 1e-3)) * (ang / max(aureole_a.w, 1e-3)))
                      + aureole_b.rgb * exp(-(ang / max(aureole_b.w, 1e-3)) * (ang / max(aureole_b.w, 1e-3)));
         return c + ((disc * exposure.y + halo) * decode(CORE) + aureole) * step(0.0, el);
@@ -786,9 +788,9 @@ let PARK_CARD_VERT = """
     vec3 card_sky_air(vec3 d) {
         vec3 s = normalize(light_dir.xyz);
         float ang = degrees(acos(clamp(dot(d, s), -1.0, 1.0)));
-        float warm = exp(-(ang / 45.0) * (ang / 45.0));
+        float warm = exp(-(ang / 28.0) * (ang / 28.0));
         vec3 c = mix(C_HOR_COOL, C_HOR_WARM, warm);
-        c += (C_CORE - c) * exp(-(ang / 7.0) * (ang / 7.0));
+        c += (C_CORE - c) * exp(-(ang / 5.0) * (ang / 5.0));
         return card_decode(c);
     }
     void main() {
@@ -893,9 +895,10 @@ let PARK_REFL_BAKE_FRAG = """
         vec3 s = normalize(light_dir.xyz);
         float el = degrees(asin(clamp(d.y, -1.0, 1.0)));
         float ang = degrees(acos(clamp(dot(d, s), -1.0, 1.0)));
-        float warm = exp(-(ang / 45.0) * (ang / 45.0));
-        vec3 c = mix(mix(R_HOR_COOL, R_HOR_WARM, warm), R_ZENITH, clamp(el / 40.0, 0.0, 1.0));
-        c += (R_CORE - c) * exp(-(ang / 7.0) * (ang / 7.0));
+        float warm = exp(-(ang / 28.0) * (ang / 28.0)) * exp(-max(el, 0.0) / 14.0);
+        float up = 1.0 - exp(-max(el, 0.0) / 18.0);
+        vec3 c = mix(mix(R_HOR_COOL, R_HOR_WARM, warm), R_ZENITH, up);
+        c += (R_CORE - c) * exp(-(ang / 5.0) * (ang / 5.0));
         vec3 ground = R_LAWN * (1.0 - 0.35 * clamp(-el / 30.0, 0.0, 1.0));
         c = mix(c, ground, clamp(-el, 0.0, 1.0));
         return r_decode(c);

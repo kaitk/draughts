@@ -399,7 +399,7 @@ let PHYSICAL_ADAPT = render3d::LocalAdapt { knee: 4.0, share: 0.0, cap: 9.0, glo
 // Reflectance scale for the already-lit sRGB outside park pictures under --light physical,
 // bringing them from bright diffuse walls (~0.24 of sun) down to realistic autumn foliage (~0.45
 // outside exposure in autumn).
-let PHYSICAL_OUTSIDE_SCALE: f32 = 0.184;
+let PHYSICAL_OUTSIDE_SCALE: f32 = 0.105;
 // Under --light physical, reverse the old non-physical amber ceiling tint (surfaces::LOOK's
 // ceiling_shade/light) so real warm floor bounce colours a neutral limewash ceiling instead.
 let PHYSICAL_CEILING_TINT = float4 { 1.4, 0.35, 0.0, 0.0 };
