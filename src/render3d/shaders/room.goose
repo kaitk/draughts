@@ -2041,46 +2041,53 @@ let ROOM_FRAG = """
     }
     // The tiled stove's direct-sun shadow (room_light::meets_stove, stove.goose): in plan
     // metres from the (0, 0) stove/hall corner, the union of two convex pieces up to
-    // STOVE_TOP (3.40 m) cut by the front diagonal (x + y) / sqrt(2) <= 1.209117: the square
-    // behind the returns (x, y <= 1.038823) and the diagonal band between the sides
-    // (|x - y| / sqrt(2) <= 0.48). 1 cm penumbra over the chord; gated by stove.y.
-    float stove_shade(vec3 lp, vec3 l) {
-    #ifdef ROOM_STOVE
-        return 1.0;
-    #else
+    // STOVE_TOP (3.40 m) cut by the front diagonal (x + y) / sqrt(2) <= 1.209117 + proud:
+    // the square behind the returns (x, y <= 1.038823 + proud) and the diagonal band between
+    // the sides (|x - y| / sqrt(2) <= 0.48 + proud), with proud = 0.045 below WAIST_HIGH
+    // (1.37 m, matching the 4 cm lower body / 5 cm plinth) and 0 above. On ROOM_STOVE, q is
+    // offset 8 mm along the geometric normal so exterior faces never self-shadow while the
+    // concave return faces are shadowed by the stove's own front/side corner.
+    float stove_shade(vec3 lp, vec3 ng, vec3 l) {
     #ifdef ROOM_SILL
         return 1.0;
     #else
         if (stove.y < 0.5) return 1.0;
         float m = shell.w;
         vec3 q = vec3((room_box.y - lp.x) / m, (room_box.w - lp.z) / m, (lp.y - shell.z) / m);
+    #ifdef ROOM_STOVE
+        q += vec3(-dot(ng.xz, axes.xy), -dot(ng.xz, axes.zw), ng.y) * 0.008;
+    #endif
         vec3 d = vec3(-dot(l.xz, axes.xy), -dot(l.xz, axes.zw), l.y);
-        if (q.z > 3.41 || (d.y > 0.0 && q.y > 1.20) || (d.x > 0.0 && q.x > 1.20)) return 1.0;
+        if (q.z > 3.41 || (d.y > 0.0 && q.y > 1.28) || (d.x > 0.0 && q.x > 1.28)) return 1.0;
         vec3 inv = vec3(abs(d.x) < 1e-5 ? 1e5 : 1.0 / d.x, abs(d.y) < 1e-5 ? 1e5 : 1.0 / d.y, abs(d.z) < 1e-5 ? 1e5 : 1.0 / d.z);
         float qu = (q.x + q.y) * 0.70710678;
         float du = (d.x + d.y) * 0.70710678;
+        float t_est = du < -1e-5 ? max((1.254 - qu) / du, 0.0) : 0.0;
+        float proud = (q.z + d.z * t_est) < 1.37 ? 0.045 : 0.0;
         float t_in = 0.0;
         float t_out = 1e5;
+        float front = 1.209117 + proud;
         if (abs(du) < 1e-5) {
-            if (qu >= 1.209117) return 1.0;
+            if (qu >= front) return 1.0;
         } else {
-            float tu = (1.209117 - qu) / du;
+            float tu = (front - qu) / du;
             if (du < 0.0) t_in = max(t_in, tu); else t_out = min(t_out, tu);
         }
+        float back = 1.038823 + proud;
         vec3 t0 = -q * inv;
-        vec3 t1 = (vec3(1.038823, 1.038823, 3.40) - q) * inv;
+        vec3 t1 = (vec3(back, back, 3.40) - q) * inv;
         vec3 tn = min(t0, t1), tf = max(t0, t1);
         float c1 = max(min(min(tf.x, tf.y), min(tf.z, t_out)) - max(max(tn.x, tn.y), max(tn.z, t_in)), 0.0);
         float qv = (q.x - q.y) * 0.70710678;
         float dv = (d.x - d.y) * 0.70710678;
         float iv = abs(dv) < 1e-5 ? 1e5 : 1.0 / dv;
-        float tv0 = (-0.48 - qv) * iv, tv1 = (0.48 - qv) * iv;
+        float hw = 0.48 + proud;
+        float tv0 = (-hw - qv) * iv, tv1 = (hw - qv) * iv;
         float c2 = max(min(min(tf.z, t_out), max(tv0, tv1)) - max(max(tn.z, t_in), min(tv0, tv1)), 0.0);
         return 1.0 - smoothstep(0.0, 0.01, c1 + c2);
     #endif
-    #endif
     }
-    float case_shade(vec3 lp, vec3 l) { return open_case_shade(lp, l) * glazed_shade(lp, l) * stove_shade(lp, l); }
+    float case_shade(vec3 lp, vec3 ng, vec3 l) { return open_case_shade(lp, l) * glazed_shade(lp, l) * stove_shade(lp, ng, l); }
 
     #ifdef ROOM_WALLS
     // The glazed case's French-polished mahogany (render3d::glazed_wood 2, task 139), as a
@@ -3599,7 +3606,7 @@ let ROOM_FRAG = """
     #else
         float table_kept = table_map[3].x > 0.5 ? table_map_at(p + ng * 0.06) : table_shade(p, l);
     #endif
-        float kept = dot(ng, l) > 0.0 ? table_kept * case_shade(v_local, l) : 0.0;
+        float kept = dot(ng, l) > 0.0 ? table_kept * case_shade(v_local, ng, l) : 0.0;
         float open = kept > 0.0 ? window_open(p) : 0.0;
     #endif
     #ifndef NO_SSAO
