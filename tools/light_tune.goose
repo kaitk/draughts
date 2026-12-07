@@ -93,6 +93,8 @@
 //       [--props-light off|on|kept (the table and the chairs lit from the room's probes where each pixel is, through
 //       their occlusion baked per vertex, render3d::props_light; kept: the table's own shade terms kept beside the bake)]
 //       [--light today|physical (the room's light from physical inputs, physical_light; today as made)]
+//       [--furniture-shade on|off (--light physical: the stove, the bookcases and the sitting group hide the sky
+//       and the bounce from the room's bake, room_light::furniture_in_bake; on)]
 //       [--camera-toe room|neutral|none|agx (--light physical's one curve after the HDR pass: the shoulder after
 //       that toe, or AgX at the metered exposure, the default)] [--camera-ev EV (AgX's exposure over the meter's; 0)]
 //       [--season-air hazy|clear (--light physical in autumn: the sun and the light from outside from the season's air,
@@ -1824,6 +1826,7 @@ fn tune<O>(r3d: O&) {
     room_light::niche_faces = physical;
     room_light::stove_stops_sun = physical;
     room_light::chairs_in_bake = physical;
+    room_light::furniture_in_bake = physical && !(flag_value(argv, "--furniture-shade") > 0 && argv[flag_value(argv, "--furniture-shade")] == "off");
     room_light::faces_at_wall = physical;
     room_light::table_sides = physical && !(flag_value(argv, "--table-sides") > 0 && argv[flag_value(argv, "--table-sides")] == "off");
     render3d::props_seen = physical && !(flag_value(argv, "--props-seen") > 0 && argv[flag_value(argv, "--props-seen")] == "off");

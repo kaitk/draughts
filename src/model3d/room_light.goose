@@ -315,9 +315,9 @@ let SPLIT = 8;
 // its light to both its sides, into its niche as into the room, as the path tracer's thread
 // does.
 var niche_faces = false;
-// The stove stops the sun's rays (the tuner's --light physical); without it they pass through
-// its body and light the floor and the end wall inside it, which the probes there and before
-// its faces read from behind.
+// The stove stops the sun's rays (the tuner's --light physical; make_blockers); without it they
+// pass through its body and light the floor and the end wall inside it, which the probes there
+// and before its faces read from behind.
 var stove_stops_sun = false;
 
 // What the bake takes: the sun toward it in the plan's frame, its light on a plane facing
@@ -753,48 +753,323 @@ fn make_lets(table: f32[:], boxes: room_shell::Member[..room_shell::MEMBERS]&, z
         }
     }
 }
-// Whether the ray from b along d meets the stove's body before t: in the corner of the
-// stove wall (x 0) and the hall wall (y 0), to its top, the union of two convex pieces,
-// each cut by the front: the square behind the returns, and the band between the sides;
-// and the crest on its bar, a slab its depth thick and its width wide, from the stove's
-// top to the crest's highest. The mouldings' few centimetres out are left out.
-fn meets_stove(b: float3, d: float3, t: f32) -> bool {
-    guard room_shell::stove_on else { return false; }
+// The furniture that stands in the room's light (task 143), as one flat list the bake's rays
+// meet: the tiled stove, the glazed bookcase, the open bookcases in the hall wall and, with
+// the chairs, the sitting group. Each piece is convex, inside up to six planes (dot(n, p)
+// under w, the plan's metres), with its bounds for a quick miss; a few make one piece of
+// furniture. Made at each bake from the shell's and the furniture's own numbers
+// (make_blockers); the mouldings' few centimetres out are left out.
+//
+// passes_inside: a line from a point inside the piece passes its furniture. The walls' and the floor's
+// cells hold the stove and the hall's bookcases as faces of the wall (wall_albedo,
+// case_depth), their middles in them, and the sitting group's own light comes from the probes
+// inside it (props_light). The glazed case stands free: a point inside it is shut in, and a
+// probe inside takes its light at its nearest face (out_of_furniture), so the wall behind its
+// 9.5 cm gap reads the light there and its doors the light before them.
+struct Blocker { planes: float4[6], count: i64, lo: float3, hi: float3, passes_inside: bool }
+let BLOCKERS = 20;
+var blockers: Blocker[..BLOCKERS] = [];
+// The pieces of furniture: their bounds over their blockers', first .. first + count of them,
+// so a line misses a whole piece at one test.
+struct Piece { lo: float3, hi: float3, first: i64, count: i64 }
+let PIECES = 8;
+var pieces: Piece[..PIECES] = [];
+// The pieces (bit k piece k) that shade the light the probes gather: all but the sitting
+// group, which the props' probes light (props_light) through its own baked occlusion
+// (prop_occlusion), as the games table's chairs; it shades the cells and the sun's patches.
+var probe_pieces: u64 = 0;
+// The furniture shades the sky's and the room's light in the bake (the tuner's --light
+// physical, --furniture-shade off without); the stove stops the sun with stove_stops_sun
+// alone, as before.
+var furniture_in_bake = false;
+// A point within this of a piece's faces counts as inside it: a cell on a bookcase's front.
+let INSIDE_MARGIN: f32 = 1e-3;
+
+// The list for this bake; suite: the sitting group stands (the chairs in the bake).
+fn make_blockers(suite: bool) {
+    blockers.clear();
+    pieces.clear();
+    probe_pieces = 0;
+    if room_shell::stove_on && (stove_stops_sun || furniture_in_bake) { begin_piece(); add_stove(); }
+    guard furniture_in_bake else { return; }
+    if room_shell::glazed_on { begin_piece(); add_glazed(); }
+    let s = room_shell::LIBRARY;
+    for k in s.count {
+        let o = s.openings[k];
+        guard o.kind == room_shell::BOOKCASE else { continue; }
+        // Its middle along the hall wall from the far end; the base to the wainscot's cap, the
+        // upper case over it, as case_depth has them.
+        let w = s.walls[o.wall];
+        let mid = w.a.x + normalize(w.b - w.a).x * o.mid;
+        let x = float2 { mid - 0.5 * o.width, mid + 0.5 * o.width };
+        begin_piece();
+        add_box(float3 { x.x, 0.0, 0.0 }, float3 { x.y, o.glass.x, room_shell::WAINSCOT_TOP }, true);
+        add_box(float3 { x.x, 0.0, room_shell::WAINSCOT_TOP }, float3 { x.y, o.glass.y, o.height }, true);
+    }
+    probe_pieces = ((1 as u64) << pieces.len) - 1;
+    if suite {
+        begin_piece();
+        add_suite();
+    }
+}
+
+// The stove in the corner of the stove wall (x 0) and the hall wall (y 0), to its top: the
+// union of two convex pieces, each cut by the front, the square behind the returns and the
+// band between the sides; and the crest on its bar, a slab its depth thick and its width
+// wide, from the stove's top to the crest's highest.
+fn add_stove() {
     let back = room_shell::STOVE_BACK;
     let half = room_shell::STOVE_HALF;
     let front = room_shell::STOVE_FRONT_AT;
     let top = room_shell::STOVE_TOP;
-    let diag = float3 { 0.70710678, 0.70710678, 0.0 };
-    let square:    float3[4] = [float3 { 1.0, 0.0, 0.0 }, float3 { 0.0, 1.0, 0.0 }, diag, float3 { 0.0, 0.0, 1.0 }];
-    let square_at: f32[4]    = [back, back, front, top];
-    let band: float3[4] = [float3 { 0.70710678, -0.70710678, 0.0 }, float3 { -0.70710678, 0.70710678, 0.0 }, diag,
-                           float3 { 0.0, 0.0, 1.0 }];
-    let band_at: f32[4] = [half, half, front, top];
-    if meets_planes(b, d, t, square[..], square_at[..]) || meets_planes(b, d, t, band[..], band_at[..]) { return true; }
-    guard room_shell::stove_crest_on else { return false; }
+    let r2: f32 = 0.70710678;
+    let diag = float4 { r2, r2, 0.0, front };
+    let up = float4 { 0.0, 0.0, 1.0, top };
+    let square: float4[4] = [float4 { 1.0, 0.0, 0.0, back }, float4 { 0.0, 1.0, 0.0, back }, diag, up];
+    add_planes(square[..], float3_0, float3 { back, back, top }, true);
+    let reach = (front + half) * r2;
+    let band: float4[4] = [float4 { r2, -r2, 0.0, half }, float4 { -r2, r2, 0.0, half }, diag, up];
+    add_planes(band[..], float3_0, float3 { reach, reach, top }, true);
+    guard room_shell::stove_crest_on else { return; }
     let back_at = front + room_shell::CREST_BACK;
-    let crest: float3[6] = [diag, -diag, band[0], band[1], float3 { 0.0, 0.0, 1.0 }, float3 { 0.0, 0.0, -1.0 }];
-    let crest_at: f32[6] = [back_at + room_shell::CREST_DEPTH, -back_at, room_shell::CREST_U, room_shell::CREST_U,
-                            room_shell::CREST_FOOT + room_shell::CREST_V, -top];
-    return meets_planes(b, d, t, crest[..], crest_at[..]);
+    let high = room_shell::CREST_FOOT + room_shell::CREST_V;
+    let crest: float4[6] = [float4 { r2, r2, 0.0, back_at + room_shell::CREST_DEPTH }, float4 { -r2, -r2, 0.0, -back_at },
+                            float4 { r2, -r2, 0.0, room_shell::CREST_U }, float4 { -r2, r2, 0.0, room_shell::CREST_U },
+                            float4 { 0.0, 0.0, 1.0, high }, float4 { 0.0, 0.0, -1.0, -top }];
+    let far = (back_at + room_shell::CREST_DEPTH + room_shell::CREST_U) * r2;
+    add_planes(crest[..], float3 { 0.0, 0.0, top }, float3 { far, far, high }, true);
 }
-// Whether the ray from b along d meets, before t, the convex piece inside the planes
-// (dot(normals[i], p) under offsets[i]).
-fn meets_planes(b: float3, d: float3, t: f32, normals: const float3[:], offsets: const f32[:]) -> bool {
+
+// The glazed case off the stove wall (glazed_case.goose): its base to the ledge's lip, its
+// upper case to its doors' face, and its cornice as far out as its profile.
+fn add_glazed() {
+    let x0 = room_shell::GLAZED_GAP;
+    let y = float2 { room_shell::GLAZED_MID - 0.5 * room_shell::GLAZED_WIDTH, room_shell::GLAZED_MID + 0.5 * room_shell::GLAZED_WIDTH };
+    let inset = room_shell::GLAZED_UPPER_IN;
+    var proud: f32 = 0.0;
+    for c in room_shell::GLAZED_CORNICE_P { proud = max(proud, c.x); }
+    let cornice = room_shell::GLAZED_UPPER_D + proud * 0.01 * room_shell::GLAZED_SIZE;
+    add_box(float3 { x0, y.x, 0.0 }, float3 { x0 + room_shell::GLAZED_BASE_D, y.y, room_shell::BASE_TOP }, false);
+    add_box(float3 { x0, y.x + inset, room_shell::BASE_TOP }, float3 { x0 + room_shell::GLAZED_UPPER_D, y.y - inset, room_shell::CORNICE_LOW }, false);
+    add_box(float3 { x0, y.x, room_shell::CORNICE_LOW }, float3 { x0 + cornice, y.y, room_shell::GLAZED_TOP }, false);
+}
+
+// The sitting group (sitting_group.goose): the settee's and each armchair's seat with its arms
+// and its backrest, and the sofa table's top, as boxes in each piece's own frame (across,
+// along its front, up; metres); its legs are chair_seats' rings.
+fn add_suite() {
+    let ahead = float2 { 0.0, 1.0 };
+    let a_l = radians(mesh::SUITE_ARM_L_TURN);
+    let a_r = radians(mesh::SUITE_ARM_R_TURN);
+    let turned: float2[2] = [float2 { cos(a_l), sin(a_l) }, float2 { cos(a_r), sin(a_r) }];
+    let places: float2[2] = [mesh::SUITE_ARM_L_PLAN, mesh::SUITE_ARM_R_PLAN];
+    for k in 2 {
+        add_turned(places[k], turned[k], float3 { -0.335, -0.30, 0.22 }, float3 { 0.335, 0.32, 0.63 });
+        add_turned(places[k], turned[k], float3 { -0.30, -0.36, 0.37 }, float3 { 0.30, -0.18, 1.03 });
+    }
+    add_turned(mesh::SUITE_SETTEE_PLAN, ahead, float3 { -0.71, -0.28, 0.22 }, float3 { 0.71, 0.34, 0.63 });
+    add_turned(mesh::SUITE_SETTEE_PLAN, ahead, float3 { -0.68, -0.345, 0.37 }, float3 { 0.68, -0.16, 1.01 });
+    add_turned(mesh::SUITE_TABLE_PLAN, ahead, float3 { -0.49, -0.34, 0.60 }, float3 { 0.49, 0.34, 0.69 });
+}
+
+// An upright box from lo to hi in the plan; one standing on the floor needs no bottom.
+fn add_box(lo: float3, hi: float3, passes_inside: bool) {
+    var p: float4[6] = [float4 { 1.0, 0.0, 0.0, hi.x }, float4 { -1.0, 0.0, 0.0, -lo.x }, float4 { 0.0, 1.0, 0.0, hi.y },
+                        float4 { 0.0, -1.0, 0.0, -lo.y }, float4 { 0.0, 0.0, 1.0, hi.z }, float4 { 0.0, 0.0, -1.0, -lo.z }];
+    let n = if lo.z > 0.0 { 6 } else { 5 };
+    add_planes(p[..n], lo, hi, passes_inside);
+}
+// A box in the frame of a piece standing at `at` facing `fwd` (a unit vector of the plan; its
+// right (fwd.y, -fwd.x)): lo and hi across, along fwd and up.
+fn add_turned(at: float2, fwd: float2, lo: float3, hi: float3) {
+    let right = float2 { fwd.y, -fwd.x };
+    let r = dot(right, at);
+    let f = dot(fwd, at);
+    let p: float4[6] = [float4 { right.x, right.y, 0.0, r + hi.x }, float4 { -right.x, -right.y, 0.0, -(r + lo.x) },
+                        float4 { fwd.x, fwd.y, 0.0, f + hi.y }, float4 { -fwd.x, -fwd.y, 0.0, -(f + lo.y) },
+                        float4 { 0.0, 0.0, 1.0, hi.z }, float4 { 0.0, 0.0, -1.0, -lo.z }];
+    var bl = float3 { 1e9, 1e9, lo.z };
+    var bh = float3 { -1e9, -1e9, hi.z };
+    for c in 4 {
+        let u = if c % 2 == 0 { lo.x } else { hi.x };
+        let v = if c / 2 == 0 { lo.y } else { hi.y };
+        let q = at + right * u + fwd * v;
+        bl = float3 { min(bl.x, q.x), min(bl.y, q.y), bl.z };
+        bh = float3 { max(bh.x, q.x), max(bh.y, q.y), bh.z };
+    }
+    add_planes(p[..], bl, bh, true);
+}
+fn begin_piece() { pieces.push(Piece { float3 { 1e9, 1e9, 1e9 }, float3 { -1e9, -1e9, -1e9 }, blockers.len, 0 }); }
+fn add_planes(planes: const float4[:], lo: float3, hi: float3, passes_inside: bool) {
+    var b = Blocker { [float4_0; 6], planes.len, lo, hi, passes_inside };
+    for q, i in planes { b.planes[i] = q; }
+    blockers.push(b);
+    let pc .= pieces[pieces.len - 1];
+    pc.lo = float3 { min(pc.lo.x, lo.x), min(pc.lo.y, lo.y), min(pc.lo.z, lo.z) };
+    pc.hi = float3 { max(pc.hi.x, hi.x), max(pc.hi.y, hi.y), max(pc.hi.z, hi.z) };
+    pc.count++;
+}
+// Whether the box lo to hi meets piece pc's bounds.
+fn near_piece(pc: Piece&, lo: float3, hi: float3) -> bool {
+    lo.x < pc.hi.x && hi.x > pc.lo.x && lo.y < pc.hi.y && hi.y > pc.lo.y && lo.z < pc.hi.z && hi.z > pc.lo.z
+}
+// Whether the line from a by t × d, t 0 to 1, crosses the box lo to hi; inv: 1 / d, each
+// axis's (inverse's).
+fn crosses_box(a: float3, inv: float3, lo: float3, hi: float3) -> bool {
+    let t0 = (lo - a) * inv;
+    let t1 = (hi - a) * inv;
+    let enter = max(max(min(t0.x, t1.x), min(t0.y, t1.y)), max(min(t0.z, t1.z), 0.0));
+    let leave = min(min(max(t0.x, t1.x), max(t0.y, t1.y)), min(max(t0.z, t1.z), 1.0));
+    return enter < leave;
+}
+// 1 / d along each axis, a large number of d's sign where d is about 0.
+fn inverse(d: float3) -> float3 {
+    let big: f32 = 1e9;
+    float3 { if abs(d.x) > 1e-9 { 1.0 / d.x } else if d.x < 0.0 { -big } else { big },
+             if abs(d.y) > 1e-9 { 1.0 / d.y } else if d.y < 0.0 { -big } else { big },
+             if abs(d.z) > 1e-9 { 1.0 / d.z } else if d.z < 0.0 { -big } else { big } }
+}
+// Which sides of each piece's bounds p lies on, seven bits a piece from bit 7k: over its
+// lowest x, under its highest x, the same for y and z, and whether p lies in it where lines
+// pass it (passes_piece). A line between two points can meet a piece only where, along each
+// axis, one of them is over its lowest and one under its highest: where their bits together
+// fill the piece's first six, and neither passes it (furniture_may). The cells' are made with
+// the light (Bounce.sides), so most lines between a probe and a cell skip the furniture at once.
+let SIDES:  u64 = 63;
+let PASSES: u64 = 64;
+fn sides_of(p: float3) -> u64 {
+    var bits: u64 = 0;
+    for &pc, k in pieces {
+        var b: u64 = 0;
+        if p.x > pc.lo.x { b |= 1; }
+        if p.x < pc.hi.x { b |= 2; }
+        if p.y > pc.lo.y { b |= 4; }
+        if p.y < pc.hi.y { b |= 8; }
+        if p.z > pc.lo.z { b |= 16; }
+        if p.z < pc.hi.z { b |= 32; }
+        if b == SIDES && passes_piece(pc, p) { b |= PASSES; }
+        bits |= b << (7 * k);
+    }
+    return bits;
+}
+// The pieces (bit k piece k) a line between points of sides a and b may meet.
+fn furniture_may(a: u64, b: u64) -> u64 {
+    guard furniture_in_bake else { return 0; }
+    let m = a | b;
+    var may: u64 = 0;
+    for k in pieces.len {
+        if (m >> (7 * k)) & (SIDES | PASSES) == SIDES { may |= (1 as u64) << k; }
+    }
+    return may;
+}
+let ALL_PIECES: u64 = 255;     // PIECES bits
+// Whether p lies in one of piece pc's blockers that lines from inside pass.
+fn passes_piece(pc: Piece&, p: float3) -> bool {
+    for i in pc.first..pc.first + pc.count {
+        let k .= blockers[i];
+        if k.passes_inside && inside_blocker(k, p) { return true; }
+    }
+    return false;
+}
+// The pieces of furniture (bit k piece k) in the box lo to hi (furniture_in_bake).
+fn pieces_near(lo: float3, hi: float3) -> u64 {
+    guard furniture_in_bake else { return 0; }
+    var near: u64 = 0;
+    for &pc, k in pieces { if near_piece(pc, lo, hi) { near |= (1 as u64) << k; } }
+    return near;
+}
+
+// Whether the ray from b along d meets blocker k between 0 and t.
+fn meets_blocker(k: Blocker&, b: float3, d: float3, t: f32) -> bool {
     var t_in: f32 = 0.0;
     var t_out = t;
-    for m in normals.len {
-        let nd = dot(normals[m], d);
-        let nb = dot(normals[m], b);
+    for m in k.count {
+        let q = k.planes[m];
+        let n = float3 { q.x, q.y, q.z };
+        let nd = dot(n, d);
+        let gap = q.w - dot(n, b);
         if abs(nd) < 1e-6 {
-            if nb >= offsets[m] { return false; }
+            if gap <= 0.0 { return false; }
             continue;
         }
-        let tm = (offsets[m] - nb) / nd;
+        let tm = gap / nd;
         if nd < 0.0 { t_in = max(t_in, tm); } else { t_out = min(t_out, tm); }
+        if t_in >= t_out { return false; }
     }
-    return t_in < t_out;
+    return true;
 }
+fn inside_blocker(k: Blocker&, p: float3) -> bool {
+    for m in k.count {
+        let q = k.planes[m];
+        if q.x * p.x + q.y * p.y + q.z * p.z > q.w + INSIDE_MARGIN { return false; }
+    }
+    return true;
+}
+// Whether the sun's ray from b along d meets the furniture before t, a millimetre short of
+// what it lands on (a bookcase's front).
+fn meets_furniture(b: float3, d: float3, t: f32) -> bool {
+    let e = b + d * (t - 1e-3);
+    let lo = float3 { min(b.x, e.x), min(b.y, e.y), min(b.z, e.z) };
+    let hi = float3 { max(b.x, e.x), max(b.y, e.y), max(b.z, e.z) };
+    for &pc in pieces {
+        guard near_piece(pc, lo, hi) else { continue; }
+        for i in pc.first..pc.first + pc.count {
+            let k .= blockers[i];
+            guard lo.x < k.hi.x && hi.x > k.lo.x && lo.y < k.hi.y && hi.y > k.lo.y && lo.z < k.hi.z && hi.z > k.lo.z else { continue; }
+            if meets_blocker(k, b, d, t - 1e-3) { return true; }
+        }
+    }
+    return false;
+}
+// Whether the furniture stands between a and b (furniture_in_bake): the pieces of `may` (bit k
+// piece k), each tested only where the line crosses its bounds.
+fn furniture_between(a: float3, b: float3, may: u64 = ALL_PIECES) -> bool {
+    guard furniture_in_bake else { return false; }
+    let d = b - a;
+    let inv = inverse(d);
+    var left = may & (((1 as u64) << pieces.len) - 1);
+    while left != 0 {
+        let pc .= pieces[ctz(left)];
+        left &= left - 1;
+        guard crosses_box(a, inv, pc.lo, pc.hi) else { continue; }
+        var met = false;
+        for i in pc.first..pc.first + pc.count {
+            let k .= blockers[i];
+            if crosses_box(a, inv, k.lo, k.hi) && meets_blocker(k, a, d, 1.0) { met = true; break; }
+        }
+        if met && !passes_piece(pc, a) && !passes_piece(pc, b) { return true; }
+    }
+    return false;
+}
+// Whether the furniture hides p from the room's middle, 1.5 m up: a cell behind the settee's
+// back or the glazed case, or under it, which the camera's meter leaves out (render3d's
+// meter_of), as no view of the room shows it.
+fn furniture_hides(p: float3) -> bool {
+    let s = room_shell::LIBRARY;
+    let middle = float3 { 0.5 * s.walls[room_shell::FAR_WALL].a.x, 0.5 * wall_face(), 1.5 };
+    return furniture_between(p, middle);
+}
+// Probe point p moved out of a piece that stands free, a centimetre past its nearest face.
+fn out_of_furniture(p: float3) -> float3 {
+    guard furniture_in_bake else { return p; }
+    var q = p;
+    // Twice: a probe moved out of one of a piece's boxes may land in the next.
+    for pass in 2 { for &k in blockers {
+        guard !k.passes_inside && q.x > k.lo.x && q.x < k.hi.x && q.y > k.lo.y && q.y < k.hi.y && q.z > k.lo.z && q.z < k.hi.z else { continue; }
+        guard inside_blocker(k, q) else { continue; }
+        var near: f32 = 1e9;
+        var n = float3_0;
+        for m in k.count {
+            let pl = k.planes[m];
+            let at = float3 { pl.x, pl.y, pl.z };
+            let gap = pl.w - dot(at, q);
+            if gap < near { near = gap; n = at; }
+        }
+        q = q + n * (near + 0.01);
+    } }
+    return q;
+}
+
 // What sky sample (i, j) lets through along v (the plan's, from the room to the sample) in
 // place of the glazing: its share past the members times the panes. 1 when the members
 // aren't traced.
@@ -913,7 +1188,7 @@ fn sun_patches(sun: Sun, tree: const f32[:], out: Patch[BINS]&, bounce: Bounce&)
                         let dy = e.y - sun.table.y - table_off.y;
                         if dx * dx + dy * dy < sun.table.z * sun.table.z { t = tt; hit = 4; }
                     }
-                    if stove_stops_sun && meets_stove(b, d, t) { continue; }
+                    if meets_furniture(b, d, t) { continue; }
                     if table_sides && hit != 4 {
                         if !table_radii_made { make_table_radii(); }
                         var share: f32[TABLE_WAYS]    = [0.0; TABLE_WAYS];
@@ -1271,7 +1546,7 @@ fn to_room(d: float3) -> float3 { float3 { -d.x, d.z, -d.y } }
 // The light straight from the windows' sky and the sun's patches at p (probe place kp, near
 // faces f) into g: the sky seen through the niche's outline at the wall's face and past the
 // lace, each patch a small lambertian light facing its normal (bake's).
-fn direct_into(sun: Sun, patches: Patch[BINS]&, count: i64, patch_niche: i64[BINS]&, sky_at: float3[120]&, sky_area: f32[120]&,
+fn direct_into(sun: Sun, patches: Patch[BINS]&, count: i64, patch_niche: i64[BINS]&, patch_sides: u64[BINS]&, sky_at: float3[120]&, sky_area: f32[120]&,
                sky_window: i64[120]&, sky_ij: i64[120]&, sky_n: i64, wins: room_shell::Opening[3]&, p: float3, kp: i64, f: float3,
                g: Gathered&) {
     let face = wall_face();
@@ -1279,6 +1554,15 @@ fn direct_into(sun: Sun, patches: Patch[BINS]&, count: i64, patch_niche: i64[BIN
     let sky_scale = glazing / PI;
     let inv_pi2 = sun.bounce_gain / (PI * PI);
     let near2: f32 = gather_near;
+    // The pieces that may hide each window's glazing from p: those in the box round p and it.
+    var shaded: u64[3] = [0; 3];
+    let p_sides = sides_of(p);
+    for k in 3 {
+        let o = wins[k];
+        let gy = glass_y();
+        shaded[k] = probe_pieces & pieces_near(float3 { min(p.x, o.mid - GLAZED_HALF), min(p.y, gy), min(p.z, o.sill) },
+                                               float3 { max(p.x, o.mid + GLAZED_HALF), max(p.y, gy), max(p.z, o.sill + o.height + o.rise) });
+    }
     for si in sky_n {
         let s = sky_at[si];
         let v = s - p;
@@ -1292,7 +1576,7 @@ fn direct_into(sun: Sun, patches: Patch[BINS]&, count: i64, patch_niche: i64[BIN
             let c = p + v * ((lace_y - p.y) / v.y);
             if p.y < lace_y && in_lace(o, c) { lets = lace_passes(c.z, v); }
         }
-        guard !under_table(sun.table, p, s) else { continue; }
+        guard !under_table(sun.table, p, s) && !(shaded[sky_window[si]] != 0 && furniture_between(p, s, shaded[sky_window[si]])) else { continue; }
         lets = lets * legs_let(sun.table, p, s) * sky_through(sky_ij[si] % SKY_X, sky_ij[si] / SKY_X, v);
         let r2 = max(dot(v, v), near2);
         let r = sqrt(r2);
@@ -1306,7 +1590,7 @@ fn direct_into(sun: Sun, patches: Patch[BINS]&, count: i64, patch_niche: i64[BIN
         let off = -dot(pt.normal, v);
         guard off > 0.0 else { continue; }
         let facing = off / r;
-        let lets = seen_through(sun.table, wins, p, kp, pt.at, patch_niche[pi]);
+        let lets = seen_through(sun.table, wins, p, kp, pt.at, patch_niche[pi], probe_pieces & furniture_may(p_sides, patch_sides[pi]));
         guard lets > 0.0 else { continue; }
         take(g, f, pt.power * (lets * facing * inv_pi2 / r2), v / r);
     }
@@ -1390,16 +1674,20 @@ fn bake(sun: Sun, patches: Patch[BINS]&, count: i64, bounce: Bounce&, atlas: f32
     // The niche each patch lies in (-1 the room): a sill's or a reveal's light leaves its
     // niche only through the niche's outline.
     var patch_niche: i64[BINS] = [-1; BINS];
+    var patch_sides: u64[BINS] = [0; BINS];
     for pi in count {
         patch_niche[pi] = niche_of(patches[pi].at + patches[pi].normal * 0.01);
+        patch_sides[pi] = sides_of(patches[pi].at);
     }
     for ih in NH {
         for iz in NZ {
             for ix in NX {
-                let p = float3 { x0 - INSET - ix * CELL, PLAN_Y0 - iz * CELL, INSET + ih * CELL };
-                let kp = probe_place(wins, p);
+                let grid = float3 { x0 - INSET - ix * CELL, PLAN_Y0 - iz * CELL, INSET + ih * CELL };
+                let kp = probe_place(wins, grid);
                 guard kp > -2 else { continue; }
-                let f = near_faces(p);
+                let f = near_faces(grid);
+                // Its light where it stands, or at the face of a piece of furniture it lies in.
+                let p = out_of_furniture(grid);
                 // The bounced light, gathered on the half grid; a niche's own probes (the half
                 // grid has none in the niches) gather it themselves with niche_faces.
                 let hp = half_probe(bounce.half, ix, iz, ih);
@@ -1413,14 +1701,14 @@ fn bake(sun: Sun, patches: Patch[BINS]&, count: i64, bounce: Bounce&, atlas: f32
                 // faces_at_wall each near face's own term from its face (face_point), the
                 // bounced light's already so from the half grid.
                 let cells_e: float3[3] = [got.ex, got.ey, got.ez];
-                direct_into(sun, patches, count, patch_niche, sky_at, sky_area, sky_window, sky_ij, sky_n, wins, p, kp, f, got);
+                direct_into(sun, patches, count, patch_niche, patch_sides, sky_at, sky_area, sky_window, sky_ij, sky_n, wins, p, kp, f, got);
                 if faces_at_wall && kp == -1 {
                     for a in 3 {
                         let fa = axis_only(f, a);
                         guard fa.x + fa.y + fa.z != 0.0 && on_face(wins, face_point(p, fa)) else { continue; }
                         var at_face = Gathered { float3_0, float3_0, float3_0, float3_0, float3_0, float3_0, float3_0, float3_0, float3_0,
                                                  float3_0, float3_0, float3_0, float3_0 };
-                        direct_into(sun, patches, count, patch_niche, sky_at, sky_area, sky_window, sky_ij, sky_n, wins, face_point(p, fa), kp, fa,
+                        direct_into(sun, patches, count, patch_niche, patch_sides, sky_at, sky_area, sky_window, sky_ij, sky_n, wins, face_point(p, fa), kp, fa,
                                     at_face);
                         if a == 0 { got.ex = cells_e[0] + at_face.ex; }
                         if a == 1 { got.ey = cells_e[1] + at_face.ey; }
@@ -1591,6 +1879,7 @@ struct Bounce {
     gather:        float3[CELLS],
     seen:          float3[CELLS],
     norm:          f32[CELLS],
+    sides:         u64[CELLS],
     half:          f32[HALF_FLOATS],
 }
 
@@ -2004,7 +2293,8 @@ fn niche_of(p: float3) -> i64 {
 // two niches or through a wall, between the room and a niche only through the niche's
 // outline at the wall's face and past the lace hanging before it, none through the
 // table's top.
-fn seen_through(t: float4, wins: room_shell::Opening[3]&, a: float3, ka: i64, b: float3, kb: i64) -> f32 {
+// furniture: the pieces that may stand between them (furniture_may).
+fn seen_through(t: float4, wins: room_shell::Opening[3]&, a: float3, ka: i64, b: float3, kb: i64, furniture: u64 = ALL_PIECES) -> f32 {
     guard ka > -2 && kb > -2 else { return 0.0; }
     var lets: f32 = 1.0;
     if ka != kb {
@@ -2020,7 +2310,7 @@ fn seen_through(t: float4, wins: room_shell::Opening[3]&, a: float3, ka: i64, b:
         let c = room + v * ((lace_y - room.y) / v.y);
         if room.y < lace_y && in_lace(o, c) { lets = lace_passes(c.z, v); }
     }
-    guard !under_table(t, a, b) else { return 0.0; }
+    guard !under_table(t, a, b) && !(furniture != 0 && furniture_between(a, b, furniture)) else { return 0.0; }
     return lets * legs_let(t, a, b);
 }
 
@@ -2259,6 +2549,7 @@ fn first_light(sun: Sun, bounce: Bounce&) {
     var wins = windows();
     if members_traced && !sky_lets_made { make_sky_lets(); }
     let gain = sun.bounce_gain / PI;
+    for c in CELLS { bounce.sides[c] = sides_of(bounce.cells[c].at); }
     for c in CELLS {
         let cell = bounce.cells[c];
         bounce.leaves[c] = float3_0;
@@ -2308,7 +2599,7 @@ fn bounce_once(sun: Sun, bounce: Bounce&, first: bool) {
             let r2 = max(dot(v, v), 0.5 * (a.area + b.area));
             // Two members' cells of a window see each other by member_ff, below.
             guard !(is_member(i) && is_member(j)) else { continue; }
-            var lets = seen_through(sun.table, wins, a.at, a.niche, b.at, b.niche);
+            var lets = seen_through(sun.table, wins, a.at, a.niche, b.at, b.niche, furniture_may(bounce.sides[i], bounce.sides[j]));
             if is_member(i) { lets *= member_lets(member_of(i), v); }
             if is_member(j) { lets *= member_lets(member_of(j), float3_0 - v); }
             guard lets > 0.0 else { continue; }
@@ -2350,10 +2641,11 @@ fn gather_half(sun: Sun, bounce: Bounce&) {
     for ih in HALF_H {
         for iz in HALF_Z {
             for ix in HALF_X {
-                let p = float3 { x0 - INSET - half_column(ix) * CELL, PLAN_Y0 - 2 * iz * CELL, INSET + 2 * ih * CELL };
-                let kp = probe_place(wins, p);
+                let grid = float3 { x0 - INSET - half_column(ix) * CELL, PLAN_Y0 - 2 * iz * CELL, INSET + 2 * ih * CELL };
+                let kp = probe_place(wins, grid);
                 guard kp > -2 else { continue; }
-                let f = near_faces(p);
+                let f = near_faces(grid);
+                let p = out_of_furniture(grid);
                 var g = gather_cells(sun, bounce, wins, p, kp, f);
                 if faces_at_wall && kp == -1 {
                     for a in 3 {
@@ -2402,6 +2694,7 @@ fn gather_cells(sun: Sun, bounce: Bounce&, wins: room_shell::Opening[3]&, p: flo
                        float3_0 };
     let face = wall_face();
     let behind_lace = niche_light && f.y < 0.0 && p.y < face - room_shell::LACE_OFF && p.y > face - NEAR_PLANE;
+    let p_sides = sides_of(p);
     for j in CELLS {
         let b .= bounce.cells[j];
         let l = bounce.seen[j];
@@ -2414,7 +2707,7 @@ fn gather_cells(sun: Sun, bounce: Bounce&, wins: room_shell::Opening[3]&, p: flo
         let v = b.at - p;
         let off = if j >= LACE_C0 { lace_side_cosine(-dot(b.normal, v)) } else { -dot(b.normal, v) };
         guard off > 0.0 else { continue; }
-        var lets = seen_through(sun.table, wins, p, kp, b.at, b.niche);
+        var lets = seen_through(sun.table, wins, p, kp, b.at, b.niche, probe_pieces & furniture_may(p_sides, bounce.sides[j]));
         if is_member(j) { lets *= member_lets(member_of(j), float3_0 - v); }
         guard lets > 0.0 else { continue; }
         let side = sqrt(b.area);
