@@ -603,12 +603,17 @@ board's light:
   shadow and occlusion loops run inside bounds that include the light's sweep and the
   soft edges. The polish traces the board's silhouette only where the ray can reach it
   within the reflection blur.
-- **The games table's own shadow** (`render3d::table_map`): its top and base drawn into a
-  1024 × 512 depth map projected along the key onto the floor round the table, drawn again
-  only when the key or the table changes. The floor, the walls and the base itself take
-  it; the floor under the base is darker by the drum's and legs' own occlusion, tightest
-  round the scroll toes (`base_hides`), and no broader: the top's shade on the floor is
-  the probes' and the screen's occlusion's.
+- **The furniture's own shadow** (`render3d::table_map`): a 2-tile 2048 × 2048 `DEPTH16`
+  atlas (8 MB, room-only) rendered in one depth pass using viewport and scissor, redrawn
+  only when the sun or furniture changes (0 ms/frame at rest). The top half (2048 × 1024)
+  holds the games table and its two medallion chairs (`table_map_rows`, widened to
+  `TABLE_MAP_REACH = 215.0` / ~7 m so low-sun chair shadows do not clip); the bottom half
+  (2048 × 1024) holds the sitting group (`suite_map_rows`, settee, sofa table, and both
+  armchairs) when present (`table_map[3].y > 0.5`). `TABLE_MAP_FN`'s `table_map_at` tests
+  each active tile's bounds and runs its 9-tap PCF only inside a tile that contains `q`,
+  clamping `v` 0.5 texels inside each half so PCF never bleeds across the seam. The floor,
+  the walls, and the furniture itself take it; the floor under the games table's base is
+  darker by the drum's and legs' own occlusion (`base_hides`).
 - **Baked light** (`model3d::room_light`): a grid of 10,140 probes 0.3 m apart, half a step
   in from every wall, the floor and the ceiling, made on the CPU in about 88 ms when the
   room turns on and again when the sun, the room's light, the tree or the table changes,
@@ -740,13 +745,14 @@ board's light:
   normals' spread over the pixel and it sees the box sharp over half the pixel's spread
   of directions, so the hinges and the levers don't sparkle as the eye moves.
 - **What only the sun decides** (`render3d::SunDerived`, worked out by `sun_derived` when
-  the sun, the room's turn or the table's map changes, and only read by both renderers):
+  the sun, the room's turn or the furniture shadow maps change, and only read by both renderers):
   the floor's pieces. The shell's floor is cut along the sun into where no sun reaches it
-  through the windows, where it may, and where the table's map may darken that too (lines
-  along the sun at each window's sides and the map's, a band across the room where the
-  openings' heights reach, each widened by the penumbra's largest spread), and in the HDR
-  target each kind is drawn with a floor shader without what can't show there:
-  `FLOOR_SHADE` without the sun's trace and the table's taps, `FLOOR_NO_TABLE` without the
+  through the windows, where it may, and where the table's or sitting group's shadow tile
+  may darken that too (up to `SUN_CUTS = 10` lines along the sun at each window's sides and
+  both shadow tiles' spans, a band across the room where the openings' heights reach, each
+  widened by the penumbra's largest spread), and in the HDR target each kind is drawn with
+  a floor shader without what can't show there: `FLOOR_SHADE` without the sun's trace,
+  `case_shade`, or the furniture shadow taps, `FLOOR_NO_TABLE` without the furniture shadow
   taps. Elsewhere the floor is one quad with the full shader. The floor shaders trace
   the sun before they work out the view direction, light colour and occlusion.
 - **The window's light map** (`render3d::window_map`, baked by `window_map_pass`): the sun
@@ -1015,7 +1021,13 @@ the crest's plane, and the glaze shades them by the drawing's whole normal, from
 crest cells it reads by the fronts' uv, 0 to 1 out from the middle.
 The room's baked light sees the stove as its pale albedo on the two walls behind it
 (`room_light::STOVE_ALBEDO`), its crest's up to its outline's top, and under the physical
-light it stops the sun's rays, its crest as a slab (`room_light::meets_stove`). The bake reads the strips beside the stove with the same mix,
+light it stops the sun's rays, its crest as a slab (`room_light::meets_stove`). In
+`ROOM_FRAG`, `case_shade` also casts analytic direct-sun shadows for the stove
+(`stove_shade`, matching `meets_stove`'s chamfered square + diagonal band with a 1 cm
+penumbra and tight corner early-out, skipped on `ROOM_STOVE`, `ROOM_SILL`, and
+`FLOOR_SHADE`) and for the hall-wall open bookcases' stepped folio base and upper case
+(`open_case_shade` via `glazed_chord`, keeping their interior shelf/book shading intact).
+The bake reads the strips beside the stove with the same mix,
 up to its top (`room_light::strip_albedo`). The light tuner's `--stove off` leaves the stove out,
 `--stove-door on` adds the door, `--stove-crest off` leaves the crest off its bar, and
 `--strip-tone K` sets the strips' mix.

@@ -86,23 +86,39 @@ fn shadow_pass(own: Own&, g: Gpu&) {
     barrier_between_passes();
 }
 
-// The table's top and base, and the chairs, into its own map (render3d::table_map), seen along the key
-// through `place`: the key's pipeline, the board's frame with its light's projection
-// replaced, made the first time.
-fn table_map_pass(own: Own&, g: Gpu&, place: Mat) {
+// The games table + chairs (top half) and the sitting group (bottom half) into the 2-tile
+// 2048 × 2048 atlas (render3d::table_map), seen along the key in one depth pass.
+fn table_map_pass(own: Own&, g: Gpu&, place: Mat, suite: Mat, has_suite: bool) {
     if g.table_map.id == 0 {
         g.table_map = nx::texture2d(render3d::TABLE_MAP_W, render3d::TABLE_MAP_H, ngfx::DEPTH16,
                                     ngfx::DEPTH_TARGET | ngfx::SAMPLED);
     }
     let kept = g.frame.light_view_proj;
     g.frame.light_view_proj = place;
-    let f = frame_addr(own, g);
+    let f_table = frame_addr(own, g);
+    var f_suite: u64 = 0;
+    if has_suite {
+        g.frame.light_view_proj = suite;
+        f_suite = frame_addr(own, g);
+    }
     g.frame.light_view_proj = kept;
     nx::begin_pass(nx::PassDesc { depth: g.table_map });
     nx::bind(g.shadow);
-    var r = lit_root(own, g, f, g.table_vb);
+    let tw = render3d::TABLE_MAP_W;
+    let th = render3d::TABLE_MAP_TILE_H;
+    let table_n = if has_suite { g.suite_idx_start } else { g.table_count };
+    var r = lit_root(own, g, f_table, g.table_vb);
     r.u = blocks([float4 { 0.0, 1.0, 1.0, 0.0 }]);
-    nx::draw_indexed(ngfx::root(r), g.table_ib, 4, g.table_count);
+    ngfx::viewport(0.0, 0.0, tw, th);
+    ngfx::scissor(0, 0, tw, th);
+    nx::draw_indexed(ngfx::root(r), g.table_ib, 4, table_n);
+    if has_suite && g.table_count > g.suite_idx_start {
+        var rs = lit_root(own, g, f_suite, g.table_vb);
+        rs.u = r.u;
+        ngfx::viewport(0.0, th, tw, th);
+        ngfx::scissor(0, th, tw, th);
+        nx::draw_indexed(ngfx::root(rs), g.table_ib, 4, g.table_count - g.suite_idx_start, g.suite_idx_start);
+    }
     ngfx::end_pass();
     barrier_between_passes();
 }

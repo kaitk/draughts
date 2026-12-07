@@ -136,36 +136,48 @@ let TABLE_HEAD = """
     // the table's and chairs' finish (render3d::Wood, the light tuner's --woods).
     layout(set = 3, binding = 1) uniform Table { vec4 pool; vec4 coat; vec4 polish; vec4 worn; vec4 shape; vec4 table_map[4];
                                                  vec4 room_light[12]; vec4 room_mix; vec4 room_shade; vec4 ssao; vec4 base_wood; vec4 base_look;
-                                                 vec4 wood_finish[5]; };
+                                                 vec4 wood_finish[5]; vec4 suite_map[3]; };
     """;
 
-// The table's own shadow from its map (render3d::table_map), which TABLE_FRAG and ROOM_FRAG
-// share, after their heads (table_depth, the block's table_map): q's place in the map by
-// the rows 0 to 2, row 3's x 1 where the map is drawn; a 5 × 5 texel box in 9 taps, as
-// SHADOW_FN's. 1 where the map isn't drawn or doesn't reach.
+// The furniture's own shadow from its 2-tile atlas (render3d::table_map), which TABLE_FRAG
+// and ROOM_FRAG share, after their heads (table_depth, table_map, suite_map): top half
+// (tile 0) games table + chairs via table_map[0..2], bottom half (tile 1) sitting group via
+// suite_map[0..2] when table_map[3].y > 0.5; table_map[3].x > 0.5 when drawn. A 5 × 5 texel
+// box in 9 taps per containing tile, clamping v 0.5 texels inside each half so PCF never
+// bleeds across the seam. 1 where the map isn't drawn or doesn't reach.
 let TABLE_MAP_FN = """
     float table_map_at(vec3 q) {
         if (table_map[3].x < 0.5) return 1.0;
         vec4 h = vec4(q, 1.0);
-        vec3 s = vec3(dot(table_map[0], h), dot(table_map[1], h), dot(table_map[2], h));
-        if (abs(s.x) > 0.995 || abs(s.y) > 0.995) return 1.0;
         vec2 size = vec2(textureSize(table_depth, 0));
-        vec2 uv = vec2(s.x * 0.5 + 0.5, 0.5 - s.y * 0.5) * size;
-        float z = min(s.z, 0.9999);
-        vec2 base = floor(uv + 0.5);
-        vec2 f = uv + 0.5 - base;
-        base = (base - 0.5) / size;
-        vec3 w0 = vec3(4.0 - 3.0 * f.x, 7.0, 1.0 + 3.0 * f.x);
-        vec3 u = vec3((3.0 - 2.0 * f.x) / w0.x - 2.0, (3.0 + f.x) / 7.0, f.x / w0.z + 2.0) / size.x;
-        vec3 w1 = vec3(4.0 - 3.0 * f.y, 7.0, 1.0 + 3.0 * f.y);
-        vec3 v = vec3((3.0 - 2.0 * f.y) / w1.x - 2.0, (3.0 + f.y) / 7.0, f.y / w1.z + 2.0) / size.y;
-        float sum = 0.0;
-        for (int j = 0; j < 3; j++) {
-            for (int i = 0; i < 3; i++) {
-                sum += w0[i] * w1[j] * texture(table_depth, vec3(base + vec2(u[i], v[j]), z));
+        float tile_h = 0.5 * size.y;
+        float vis = 1.0;
+        int tiles = table_map[3].y > 0.5 ? 2 : 1;
+        for (int t = 0; t < tiles; t++) {
+            vec3 s = t == 0
+                ? vec3(dot(table_map[0], h), dot(table_map[1], h), dot(table_map[2], h))
+                : vec3(dot(suite_map[0], h), dot(suite_map[1], h), dot(suite_map[2], h));
+            if (abs(s.x) > 0.995 || abs(s.y) > 0.995) continue;
+            float y0 = float(t) * tile_h;
+            vec2 uv = vec2((s.x * 0.5 + 0.5) * size.x, y0 + (0.5 - s.y * 0.5) * tile_h);
+            float z = min(s.z, 0.9999);
+            vec2 base = floor(uv + 0.5);
+            vec2 f = uv + 0.5 - base;
+            base = (base - 0.5) / size;
+            vec3 w0 = vec3(4.0 - 3.0 * f.x, 7.0, 1.0 + 3.0 * f.x);
+            vec3 u = vec3((3.0 - 2.0 * f.x) / w0.x - 2.0, (3.0 + f.x) / 7.0, f.x / w0.z + 2.0) / size.x;
+            vec3 w1 = vec3(4.0 - 3.0 * f.y, 7.0, 1.0 + 3.0 * f.y);
+            vec3 v = vec3((3.0 - 2.0 * f.y) / w1.x - 2.0, (3.0 + f.y) / 7.0, f.y / w1.z + 2.0) / size.y;
+            vec3 vy = clamp(vec3(base.y) + v, vec3((y0 + 0.5) / size.y), vec3((y0 + tile_h - 0.5) / size.y));
+            float sum = 0.0;
+            for (int j = 0; j < 3; j++) {
+                for (int i = 0; i < 3; i++) {
+                    sum += w0[i] * w1[j] * texture(table_depth, vec3(base.x + u[i], vy[j], z));
+                }
             }
+            vis *= sum * (1.0 / 144.0);
         }
-        return sum * (1.0 / 144.0);
+        return vis;
     }
     """;
 

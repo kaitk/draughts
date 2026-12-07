@@ -1,6 +1,6 @@
 # 141: Direct-sun shadows for all room furniture, bookcases, and stove
 
-Status: todo
+Status: done
 
 Branch from `room-light` so the finished work merges cleanly back into `room-light`.
 
@@ -88,18 +88,36 @@ require splitting `g.room_vb` so the window wall and ceiling don't shadow the ro
 
 ## Acceptance criteria
 
-- [ ] Sitting group (settee, sofa table, both armchairs) casts crisp direct-sun shadows
+- [x] Sitting group (settee, sofa table, both armchairs) casts crisp direct-sun shadows
       onto the parquet floor, hall/far walls, and neighbouring pieces.
-- [ ] Armchairs, settee, sofa table, and games-table chairs self-shadow cleanly with no
+- [x] Armchairs, settee, sofa table, and games-table chairs self-shadow cleanly with no
       visible terminator acne or floor peter-panning at leg contacts.
-- [ ] Games-table and medallion-chair shadow crispness (~2–3 mm/texel) is unchanged, and
-      low-sun chair shadows do not clip prematurely.
-- [ ] Open bookcases cast exterior direct-sun shadows onto the hall wall wainscot and floor,
+- [x] Games-table and medallion-chair shadow crispness (~2–3 mm/texel) is unchanged, and
+      low-sun chair shadows do not clip prematurely (`TABLE_MAP_REACH` widened 122 → 215).
+- [x] Open bookcases cast exterior direct-sun shadows onto the hall wall wainscot and floor,
       while keeping their existing interior shelf/book shading intact.
-- [ ] Tiled stove casts direct-sun shadows onto the adjacent walls and floor when lit by the
+- [x] Tiled stove casts direct-sun shadows onto the adjacent walls and floor when lit by the
       sun.
-- [ ] Prebaked atlas only redraws on sun/furniture changes (0 ms/frame bake cost at rest),
+- [x] Prebaked atlas only redraws on sun/furniture changes (0 ms/frame bake cost at rest),
       open sunlit floor outside both furniture strips stays on `FLOOR_NO_TABLE`, and
       steady-state frame time delta is measured and recorded here.
-- [ ] Both `gfx` and `ngfx` renderers build and match; `scripts/test.sh ui` passes;
+- [x] Both `gfx` and `ngfx` renderers build and match; `scripts/test.sh ui` passes;
       `docs/architecture/rendering.md` and `docs/decisions/rendering.md` are updated.
+
+## Measurements (2026-12-07, Mac, `mac_room_bench.py`, 2 rounds, 3840 × 2160)
+
+| View | Before | After | Change |
+|---|---:|---:|---:|
+| `table` | 15.20 ms (±0.30) | 15.40 ms (±0.20) | +0.20 ms (+1.3%) |
+| `corner` | 18.55 ms (±0.05) | 20.60 ms (±0.70) | +2.05 ms (+11.1%) |
+
+- Atlas bake cost at rest: 0 ms/frame (only redraws on `table_map_key` change).
+- `corner` split (1-round isolation): +0.70 ms from the 2-tile `table_map` atlas + sitting
+  group `FLOOR_TABLE` strip in the foreground; +1.35 ms from `open_case_shade` exterior +
+  `stove_shade` register pressure in `ROOM_FRAG` (down from +2.20 ms after skipping
+  `case_shade` on `FLOOR_SHADE` and `open_case_shade`/`stove_shade` on `ROOM_SILL`).
+- Close-up inspection (`light_tune`, `--light physical --season autumn --woods ours`):
+  sitting group leg contacts and curved upholstery self-shadowing clean with existing bias
+  (`0.03 + 0.1 * (1 - N·L)` on furniture, `0.06` on room surfaces); low-sun (10°) chair
+  shadows extend cleanly without clipping; `light_tune_ngfx` matches `gfx` on sitting group
+  shadows.

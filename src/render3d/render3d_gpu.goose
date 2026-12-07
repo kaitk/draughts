@@ -100,10 +100,9 @@ fn shadow_pass(own: Own&, g: render3d::Gpu&) {
     gfx::end_pass();
 }
 
-// The table's top and base, and the chairs, into its own map (render3d::table_map), seen along the key
-// through `place`: the key's pipeline, the board's frame with its light's projection
-// replaced, made the first time.
-fn table_map_pass(own: Own&, g: render3d::Gpu&, place: render3d::Mat) {
+// The games table + chairs (top half) and the sitting group (bottom half) into the 2-tile
+// 2048 × 2048 atlas (render3d::table_map), seen along the key in one depth pass.
+fn table_map_pass(own: Own&, g: render3d::Gpu&, place: render3d::Mat, suite: render3d::Mat, has_suite: bool) {
     if g.table_map.id == 0 {
         g.table_map = gfx::texture2d(render3d::TABLE_MAP_W, render3d::TABLE_MAP_H, gfx::DEPTH16,
                                      gfx::DEPTH_TARGET | gfx::SAMPLED);
@@ -117,7 +116,19 @@ fn table_map_pass(own: Own&, g: render3d::Gpu&, place: render3d::Mat) {
     gfx::uniforms(gfx::VERTEX, 1, Draw { float4 { 0.0, 1.0, 1.0, 0.0 } });
     gfx::bind_vertex_buffer(g.table_vb);
     gfx::bind_index_buffer(g.table_ib, 4);
-    gfx::draw_indexed(g.table_count);
+    let tw = render3d::TABLE_MAP_W;
+    let th = render3d::TABLE_MAP_TILE_H;
+    let table_n = if has_suite { g.suite_idx_start } else { g.table_count };
+    gfx::viewport(0.0, 0.0, tw, th);
+    gfx::scissor(0, 0, tw, th);
+    gfx::draw_indexed(table_n);
+    if has_suite && g.table_count > g.suite_idx_start {
+        f.light_view_proj = suite;
+        gfx::uniforms(gfx::VERTEX, 0, f);
+        gfx::viewport(0.0, th, tw, th);
+        gfx::scissor(0, th, tw, th);
+        gfx::draw_indexed(g.table_count - g.suite_idx_start, 1, g.suite_idx_start, 0, 0);
+    }
     gfx::end_pass();
 }
 

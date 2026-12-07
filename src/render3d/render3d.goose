@@ -263,6 +263,7 @@ struct Gpu {
     table_ib:        Buffer,
     table_count:     i64,
     table_top_count: i64,
+    suite_idx_start: i64,
     // The two chairs at the table (mesh::chairs) in its mesh: wanted (a tuner's, where the
     // room shows; the game never), and as made, with the rug under their feet or not.
     chairs:          bool,
@@ -277,11 +278,12 @@ struct Gpu {
     props_ms:    f64,
     table_lit:   Pipeline,
     table_room:  Pipeline,
-    // The table's own shadow in the room (table_map): its map, what it was drawn for
-    // (table_map_key()), and the rows that place a point in it (table_map_rows()).
+    // The table's own shadow in the room (table_map): its 2-tile atlas, what it was drawn for
+    // (table_map_key()), and the rows that place a point in each tile (table_map_rows(), suite_map_rows()).
     table_map:       Texture,
     table_map_for:   float4[2],
     table_map_place: float4[4],
+    suite_map_place: float4[3],
     photo:           Texture,
     shadow_map:      Texture,
     aa:              i32,           // AA_OFF.. (set_aa), the renderer's ways
@@ -1087,6 +1089,7 @@ fn table_mesh<O>(o: O&, g: Gpu&) {
     g.table_vb, g.table_ib = o.gpu_mesh(bytes_of(verts), bytes_of(indices));
     g.table_count = indices.len;
     g.table_top_count = top_count;
+    g.suite_idx_start = suite_idx_start;
     g.props_baked = false;
     if props_light { bake_props_open(o, g, verts[..], indices[..], suite_vert_start, suite_idx_start); }
     g.chairs_made = g.chairs;
@@ -1308,7 +1311,7 @@ fn table_shown(g: Gpu&) -> bool { g.table && g.table_baked && g.table_side == g.
 struct TableBlock {
     pool:       float4, coat: float4, polish: float4, worn: float4, shape: float4, map: float4[4],
     room_light: float4[12], room_mix: float4, room_shade: float4, ssao: float4, base_wood: float4,
-    base_look:  float4, wood_finish: float4[5],
+    base_look:  float4, wood_finish: float4[5], suite_map: float4[3],
 }
 // How the base reads its wood (shaders::TABLE_FRAG's base_wood, the light tuner's
 // --base-wood): x 0 as made, 1 its own, its grain along the column and the legs; then y its
@@ -1331,29 +1334,35 @@ fn table_block(g: Gpu&) -> TableBlock {
     TableBlock { t.light, t.coat, t.polish, t.wear, float4 { mesh::TABLE_R, surfaces::FLOOR_Y, sin(turn), cos(turn) }, map,
                  table_probes, float4 { if on { 1.0 } else { 0.0 }, r.baked.z, r.room_exposure, shade_fill },
                  float4 { shade.x, shade.y, shade.z, surfaces::METRE }, if on { ssao_block_of(g) } else { float4_0 }, base_wood,
-                 base_look, wood_rows(g, WOOD_TABLE) }
+                 base_look, wood_rows(g, WOOD_TABLE), suite_map_shown(g) }
 }
 
-// The table's own shadow in the room (shaders::TABLE_MAP_FN): its top and base, and the
-// chairs where they stand, drawn into a map of their own, projected along the key onto the
-// floor round the table, so the floor, the walls it reaches, the base and the chairs take
-// the table's and the chairs' true shadows. Drawn when the room and the table show, again
-// only when the key or the table changes; the game, which shows no room, never draws it.
-// Fitted to the table and the chairs (table_map_rows): its texels about 3 mm on the floor
-// along the shadow, 2 mm across, 2.5 at the worst sun.
+// The furniture's own shadow in the room (shaders::TABLE_MAP_FN): a 2-tile 2048 × 2048
+// DEPTH16 atlas (top half games table + chairs, bottom half sitting group), projected along
+// the key onto the floor, so the floor, walls, and furniture take crisp direct-sun shadows
+// and self-shadow cleanly. Drawn when the room and the table show, again only when the key
+// or the furniture changes; the game, which shows no room, never draws it.
 let TABLE_MAP_W = 2048;
-let TABLE_MAP_H = 1024;
-let TABLE_MAP_MARGIN: f32 = 1.5;     // round the top (world units)
-let TABLE_MAP_REACH:  f32 = 122.0;   // the farthest the shadow is followed (4 m)
+let TABLE_MAP_H = 2048;
+let TABLE_MAP_TILE_H = 1024;
+let TABLE_MAP_MARGIN: f32 = 1.5;     // round each piece (world units)
+let TABLE_MAP_REACH:  f32 = 215.0;   // the farthest the shadow is followed (~7 m)
 let TABLE_MAP_DEPTH:  f32 = 150.0;   // half the depth range along the key (world units)
 
 // Whether the table's map is wanted this frame.
 fn table_map_wanted(g: Gpu&) -> bool { room_shown(g) && table_shown(g) }
 
+// Whether the sitting group is present in g.table_vb for the second tile.
+fn suite_map_wanted(g: Gpu&) -> bool { g.chairs_made && g.suite_idx_start < g.table_count && length(g.room_frame.along) > 0.5 }
+
 // The map's rows where it is drawn and wanted, else all 0 (the shaders then take none).
 fn table_map_shown(g: Gpu&) -> float4[4] {
     if g.table_map.id != 0 && table_map_wanted(g) { return g.table_map_place; }
     return [float4_0; 4];
+}
+fn suite_map_shown(g: Gpu&) -> float4[3] {
+    if g.table_map.id != 0 && table_map_wanted(g) && g.table_map_place[3].y > 0.5 { return g.suite_map_place; }
+    return [float4_0; 3];
 }
 
 // The rows that place a world point in the table's map: x along the shadow and y across it
@@ -1409,8 +1418,78 @@ fn table_map_rows(g: Gpu&) -> float4[4] {
     ];
 }
 
+// The rows that place a world point in the sitting group's tile (bottom half of table_map):
+// fitted to the four pieces' plan boxes and heights in the library's plan frame.
+fn suite_map_rows(g: Gpu&) -> float4[3] {
+    let l = float3 { g.frame.light_dir.x, g.frame.light_dir.y, g.frame.light_dir.z };
+    let ly = max(l.y, 0.05);
+    let h = length(float2 { l.x, l.z });
+    let d = if h > 1e-4 { float2 { l.x / h, l.z / h } } else { float2 { 1.0, 0.0 } };
+    let e = float2 { -d.y, d.x };
+    let fy = surfaces::FLOOR_Y;
+    let metre = surfaces::METRE;
+    let slope = h / ly;
+    let along = g.room_frame.along;
+    let into = g.room_frame.into;
+    let tbl = room_shell::LIBRARY.table;
+    // Reference centre on the floor: the sitting group's middle (around the sofa table).
+    let crx = (tbl.x - mesh::SUITE_TABLE_PLAN.x) * metre;
+    let crz = (tbl.y - mesh::SUITE_TABLE_PLAN.y) * metre;
+    let c = float3 { along.x * crx + into.x * crz, fy, along.y * crx + into.y * crz };
+    let cd = c.x * d.x + c.z * d.y;
+    let ce = c.x * e.x + c.z * e.y;
+    let deg_l: f32 = -52.0;
+    let a_l = radians(deg_l);
+    let deg_r: f32 = -107.0;
+    let a_r = radians(deg_r);
+    let centers: float2[4] = [mesh::SUITE_SETTEE_PLAN, mesh::SUITE_TABLE_PLAN, mesh::SUITE_ARM_L_PLAN, mesh::SUITE_ARM_R_PLAN];
+    let fwds:    float2[4] = [float2 { 0.0, 1.0 }, float2 { 0.0, 1.0 }, float2 { cos(a_l), sin(a_l) }, float2 { cos(a_r), sin(a_r) }];
+    // Half-width, half-depth, and height (metres) of each piece, with a small safety margin.
+    let sizes: float3[4] = [float3 { 0.74, 0.38, 1.06 }, float3 { 0.50, 0.35, 0.70 }, float3 { 0.36, 0.38, 1.08 }, float3 { 0.36, 0.38, 1.08 }];
+    var s0: f32 = 1e9;
+    var s1: f32 = -1e9;
+    var t0: f32 = 1e9;
+    var t1: f32 = -1e9;
+    for p in 4 {
+        let at = mesh::suite_place(centers[p], fwds[p], along, into, tbl);
+        let hw = sizes[p].x * metre;
+        let hd = sizes[p].y * metre;
+        let tall = min(sizes[p].z * metre * slope, TABLE_MAP_REACH);
+        for k in 4 {
+            let lx: f32 = if k % 2 == 0 { -hw } else { hw };
+            let lz: f32 = if k < 2 { -hd } else { hd };
+            let wx = at.x + at.w * lx + at.z * lz;
+            let wz = at.y - at.z * lx + at.w * lz;
+            let s = cd - (wx * d.x + wz * d.y);
+            let t = wx * e.x + wz * e.y - ce;
+            s0 = min(s0, s - TABLE_MAP_MARGIN);
+            s1 = max(s1, s + tall + TABLE_MAP_MARGIN);
+            t0 = min(t0, t - TABLE_MAP_MARGIN);
+            t1 = max(t1, t + TABLE_MAP_MARGIN);
+        }
+    }
+    let mid = 0.5 * (s0 + s1);
+    let half = max(0.5 * (s1 - s0), 1.0);
+    let tm = 0.5 * (t0 + t1);
+    let across = max(0.5 * (t1 - t0), 1.0);
+    let kz = 0.5 / TABLE_MAP_DEPTH;
+    return [
+        float4 { -d.x / half, slope / half, -d.y / half, (cd - slope * fy - mid) / half },
+        float4 { e.x / across, 0.0, e.y / across, -(ce + tm) / across },
+        float4 { -l.x * kz, -l.y * kz, -l.z * kz, 0.5 + dot(c, l) * kz },
+    ];
+}
+
 // The rows as a matrix for the map's pass (light_view_proj in its frame's copy).
 fn table_map_matrix(rows: float4[4]) -> Mat {
+    var m = default<Mat>();
+    m.c0 = float4 { rows[0].x, rows[1].x, rows[2].x, 0.0 };
+    m.c1 = float4 { rows[0].y, rows[1].y, rows[2].y, 0.0 };
+    m.c2 = float4 { rows[0].z, rows[1].z, rows[2].z, 0.0 };
+    m.c3 = float4 { rows[0].w, rows[1].w, rows[2].w, 1.0 };
+    return m;
+}
+fn suite_map_matrix(rows: float4[3]) -> Mat {
     var m = default<Mat>();
     m.c0 = float4 { rows[0].x, rows[1].x, rows[2].x, 0.0 };
     m.c1 = float4 { rows[0].y, rows[1].y, rows[2].y, 0.0 };
@@ -1422,7 +1501,7 @@ fn table_map_matrix(rows: float4[4]) -> Mat {
 // What the table's map is drawn for: the key, the top's radius, the table's mesh.
 fn table_map_key(g: Gpu&) -> float4[2] {
     let l = g.frame.light_dir;
-    return [float4 { l.x, l.y, l.z, mesh::TABLE_R }, float4 { g.table_vb.id, g.table_count, g.table_turn, 0.0 }];
+    return [float4 { l.x, l.y, l.z, mesh::TABLE_R }, float4 { g.table_vb.id, g.table_count, g.table_turn, g.suite_idx_start }];
 }
 
 // The table's map drawn where it is wanted and what it was drawn for changed. Recording
@@ -1433,7 +1512,15 @@ fn table_map<O>(o: O&, g: Gpu&) {
     guard g.table_map.id == 0 || !same4(key[0], g.table_map_for[0]) || !same4(key[1], g.table_map_for[1]) else { return; }
     g.table_map_for = key;
     g.table_map_place = table_map_rows(g);
-    o.table_map_pass(g, table_map_matrix(g.table_map_place));
+    let has_suite = suite_map_wanted(g);
+    if has_suite {
+        g.table_map_place[3].y = 1.0;
+        g.suite_map_place = suite_map_rows(g);
+    } else {
+        g.table_map_place[3].y = 0.0;
+        g.suite_map_place = [float4_0; 3];
+    }
+    o.table_map_pass(g, table_map_matrix(g.table_map_place), suite_map_matrix(g.suite_map_place), has_suite);
 }
 
 // The table's map to bind, or the key's where none is drawn (a depth texture either way,
@@ -1453,9 +1540,9 @@ let FLOOR_SHADE = 0;
 let FLOOR_LIT = 1;
 let FLOOR_TABLE = 2;
 let FLOOR_KINDS = 3;
-// The lines along the sun the floor is cut at (each window's sides, the table map's), the
+// The lines along the sun the floor is cut at (each window's sides, the table and suite maps'), the
 // pieces (three rows: before the sun's band, the band, after it), a piece's corners at most.
-let SUN_CUTS = 8;
+let SUN_CUTS = 10;
 let FLOOR_PIECES = 3 * (SUN_CUTS + 1);
 let PIECE_CORNERS = 8;
 // What a cut is widened by past the penumbra's reach (metres): rounding's room.
@@ -1498,14 +1585,15 @@ fn floor_pieces_on(g: Gpu&) -> bool {
     g.sun.pieces_vb.id != 0 && g.hdr && g.room_on && g.frame.room.y > 0.0 && table_map_shown(g)[3].x > 0.5
 }
 
-// What the sun-derived block is worked out from: the key, the room's turn, the table's map,
+// What the sun-derived block is worked out from: the key, the room's turn, the table and suite maps,
 // the penumbra and the room's mesh.
-let SUN_KEY = 4;
+let SUN_KEY = 5;
 fn sun_key(g: Gpu&) -> float4[SUN_KEY] {
     let f = g.room_frame;
     let m = table_map_shown(g);
+    let sm = suite_map_shown(g);
     return [g.frame.light_dir, float4 { f.along.x, f.along.y, f.into.x, f.into.y }, float4 { m[1].x, m[1].z, m[1].w, m[3].x },
-            float4 { g.room.shell_sun.x, g.frame.room.z, g.room_vb.id, 0.0 }];
+            float4 { sm[1].x, sm[1].z, sm[1].w, m[3].y }, float4 { g.room.shell_sun.x, g.frame.room.z, g.room_vb.id, 0.0 }];
 }
 
 // The sun-derived block worked out again where what it is made from changed. Recording only,
@@ -1747,24 +1835,18 @@ fn floor_pieces(g: Gpu&, b: SurfacesBlock) -> i64, i64 {
             n_spans++;
         }
     }
-    // The table's map across the sun, as a span of the same measure.
+    // The table's and sitting group's maps across the sun, as spans of the same measure.
     let d = normalize(float2 { l.x, l.z });
     let e = float2 { -d.y, d.x };
-    let m = b.table_map;
-    let r = 1.0 / length(float2 { m[1].x, m[1].z });
-    let ce = -m[1].w * r;
-    var table = float2_0;
-    for side in 2 {
-        let at = e * (ce + (if side == 0 { -0.995 } else { 0.995 }) * r);
-        let u = at.x * f.along.x + at.y * f.along.y;
-        let v = at.x * f.into.x + at.y * f.into.y;
-        let c = u + j * (v + face);
-        if side == 0 { table.x = c; } else { table.y = c; }
-    }
     let spare = SUN_CUT_SPARE * metre;
-    table = float2 { min(table.x, table.y) - spare, max(table.x, table.y) + spare };
+    let table = map_across_span(b.table_map[1], e, f, j, face, spare);
+    let has_suite = b.table_map[3].y > 0.5;
+    let suite = if has_suite { map_across_span(b.suite_map[1], e, f, j, face, spare) } else { float2 { 1e9, -1e9 } };
     for s in n_spans { cuts[n_cuts] = spans[s].x; cuts[n_cuts + 1] = spans[s].y; n_cuts += 2; }
-    if n_spans > 0 { cuts[n_cuts] = table.x; cuts[n_cuts + 1] = table.y; n_cuts += 2; }
+    if n_spans > 0 {
+        cuts[n_cuts] = table.x; cuts[n_cuts + 1] = table.y; n_cuts += 2;
+        if has_suite { cuts[n_cuts] = suite.x; cuts[n_cuts + 1] = suite.y; n_cuts += 2; }
+    }
     sort_cuts(cuts, n_cuts);
     // Each piece: a row by a column, cut from the floor's rectangle; its kind by the
     // column's middle.
@@ -1787,7 +1869,7 @@ fn floor_pieces(g: Gpu&, b: SurfacesBlock) -> i64, i64 {
             if row == 1 {
                 let mid = if col == 0 { right - 1.0 } else if col == n_cuts { left + 1.0 } else { 0.5 * (left + right) };
                 for s in n_spans { if mid > spans[s].x && mid < spans[s].y { kind = FLOOR_LIT; } }
-                if kind == FLOOR_LIT && mid > table.x && mid < table.y { kind = FLOOR_TABLE; }
+                if kind == FLOOR_LIT && ((mid > table.x && mid < table.y) || (has_suite && mid > suite.x && mid < suite.y)) { kind = FLOOR_TABLE; }
             }
             let corners = piece(g, lo, hi, rows[row], rows[row + 1], left, right, j, face, nv);
             guard corners >= 3 else { continue; }
@@ -1815,6 +1897,23 @@ fn floor_pieces(g: Gpu&, b: SurfacesBlock) -> i64, i64 {
         }
     }
     return nv, ni;
+}
+
+// One shadow tile's across-sun span in the floor's cut coordinate u + j (v + face).
+fn map_across_span(row1: float4, e: float2, f: RoomFrame, j: f32, face: f32, spare: f32) -> float2 {
+    let len = length(float2 { row1.x, row1.z });
+    if len < 1e-6 { return float2 { 1e9, -1e9 }; }
+    let r = 1.0 / len;
+    let ce = -row1.w * r;
+    var span = float2_0;
+    for side in 2 {
+        let at = e * (ce + (if side == 0 { -0.995 } else { 0.995 }) * r);
+        let u = at.x * f.along.x + at.y * f.along.y;
+        let v = at.x * f.into.x + at.y * f.into.y;
+        let c = u + j * (v + face);
+        if side == 0 { span.x = c; } else { span.y = c; }
+    }
+    return float2 { min(span.x, span.y) - spare, max(span.x, span.y) + spare };
 }
 
 // The cuts in increasing order (insertion: at most SUN_CUTS).
@@ -3377,6 +3476,7 @@ struct SurfacesBlock {
     env_pano:      float4[3],      // the light tuner's panoramas (env_pano)
     refl:          float4,         // the room's reflection: its probe (world), its levels (0 none)
     stove:         float4,         // x 1 the stove's glaze before 2026-12-05 (room_shell::stove_glaze_old)
+    suite_map:     float4[3],      // the sitting group's tile rows in table_map (table_map[3].y 1 when active)
 }
 fn surfaces_block(g: Gpu&) -> SurfacesBlock {
     var b = room_block(g);
@@ -3483,7 +3583,8 @@ fn room_block(g: Gpu&) -> SurfacesBlock {
                     table_map_shown(g),
                     books::COVER, books::LABEL, wood_rows(g, WOOD_OAK), wood_rows(g, WOOD_FLOOR),
                     room_shell::window_metal, env_pano, float4_0,
-                    float4 { if room_shell::stove_glaze_old { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0 } }
+                    float4 { if room_shell::stove_glaze_old { 1.0 } else { 0.0 }, if room_shell::stove_on { 1.0 } else { 0.0 }, 0.0, 0.0 },
+                    suite_map_shown(g) }
 }
 
 // The tree's map at TREE_LEVEL kept on the CPU for the shell's baked light, where it fits.

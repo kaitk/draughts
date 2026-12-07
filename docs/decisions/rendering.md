@@ -3266,6 +3266,22 @@ to be is in tasks 042, 059, 071, 081, and 086.
   `55.3%, 30.7%, 13.4%`); with these changes it reads `49.7%, 29.4%, 13.5%`, while wide room
   views (`room`, `table-window`) keep `board_weight = 0` and unchanged room lighting, and the
   non-physical renderer is pixel-identical.
+- **Two-tile furniture shadow atlas and analytic bookcase/stove direct-sun shadows**
+  (2026-12-07, task 141; `src/render3d/render3d.goose`, `render3d_gpu.goose`,
+  `src/ngfx/render3d_ngfx.goose`, `shaders/table.goose`, `shaders/room.goose`):
+  `table_map` is expanded from a single `2048 × 1024` tile to a 2-tile `2048 × 2048`
+  `DEPTH16` atlas (8 MB, +4 MB room-only), rendering games table + medallion chairs in the
+  top half and the sitting group in the bottom half in one depth pass (redrawn only on
+  sun/furniture change, 0 ms/frame at rest). `TABLE_MAP_REACH` is widened from 122 (~4 m)
+  to 215 (~7 m) so low-sun chair shadows do not clip, `SUN_CUTS` grows from 8 to 10 so
+  open sunlit floor outside both furniture strips stays on `FLOOR_NO_TABLE`, `open_case_shade`
+  adds stepped exterior box shadows via `glazed_chord`, and `stove_shade` adds an analytic
+  chamfered-prism shadow matching `room_light::meets_stove` (`case_shade` is skipped on
+  `FLOOR_SHADE` and `open_case_shade`/`stove_shade` on `ROOM_SILL`).
+  Rejected: stretching one shadow map across the whole 9 × 7 m room (would degrade texels
+  from 2–3 mm to 5–10 mm, hurt thin chair legs and self-shadowing, lose `FLOOR_NO_TABLE`
+  on open sunlit floor, and require splitting `g.room_vb` so the window wall and ceiling
+  don't shadow the room).
 - Open: at rest the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3 (task 042).
 

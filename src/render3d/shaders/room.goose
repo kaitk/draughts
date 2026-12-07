@@ -488,6 +488,7 @@ let ROOM_HEAD = """
         vec4 env_pano[3];
         vec4 refl;
         vec4 stove;
+        vec4 suite_map[3];
     };
     """;
 
@@ -1931,30 +1932,58 @@ let ROOM_FRAG = """
     // it and see the sun as before). The compartments' tops (metres over the
     // floor) and the base's and upper case's depths are bookcases.goose's; a centimetre's
     // penumbra, two over the books' ragged tops.
+    float glazed_chord(vec3 q, vec3 inv, vec3 lo, vec3 hi) {
+        vec3 t0 = (lo - q) * inv;
+        vec3 t1 = (hi - q) * inv;
+        vec3 tn = min(t0, t1);
+        vec3 tf = max(t0, t1);
+        return max(min(min(tf.x, tf.y), tf.z) - max(max(tn.x, tn.y), max(tn.z, 0.0)), 0.0);
+    }
     const float CASE_TOPS[7] = float[7](0.669, 1.165, 1.562, 1.859, 2.151, 2.438, 2.668);
     float open_case_shade(vec3 lp, vec3 l) {
+    #ifdef ROOM_SILL
+        return 1.0;
+    #else
+        if (book_cases.y <= 0.0) return 1.0;
         float m = shell.w;
         float up = (lp.y - shell.z) / m;
+        if (up > book_cases.z + 0.01) return 1.0;
         float out_of = (room_box.w - lp.z) / m;
-        float depth = up < 1.165 ? 0.45 : 0.30;
-        if (book_cases.y <= 0.0 || up > book_cases.z || out_of > depth) return 1.0;
-        float d = lp.x - room_doors.x;
-        float off = (d - sign(d) * book_cases.x) / m;
-        float half_w = book_cases.y / m;
-        if (abs(off) > half_w) return 1.0;
         vec2 lh = vec2(dot(l.xz, axes.xy), dot(l.xz, axes.zw));
-        if (lh.y > -1e-3) return 0.0;
-        float s = (depth - out_of) / -lh.y;
-        float x = off + lh.x * s;
-        float y = up + l.y * s;
-        int k = 6;
-        for (int i = 5; i >= 0; i--) if (up < CASE_TOPS[i]) k = i;
-        float top = CASE_TOPS[k];
-        float lit = smoothstep(0.0, 0.01, top - y) * smoothstep(0.0, 0.01, half_w - 0.06 - abs(x));
-        float books_back = 0.45 * depth;
-        if (out_of < books_back) lit *= smoothstep(-0.02, 0.0, up + l.y * (books_back - out_of) / -lh.y - (top - 0.06));
-        if (abs(off) > 0.011) lit *= smoothstep(-0.01, 0.0, x * sign(off) - 0.011);
-        return lit;
+        if (-lh.y > 0.0 && out_of > 0.46) return 1.0;
+        float d = lp.x - room_doors.x;
+        float side = d >= 0.0 ? 1.0 : -1.0;
+        float off = (d - side * book_cases.x) / m;
+        float half_w = book_cases.y / m;
+        float depth = up < 1.165 ? 0.45 : 0.30;
+        if (abs(off) <= half_w && out_of <= depth) {
+            if (lh.y > -1e-3) return 0.0;
+            float s = (depth - out_of) / -lh.y;
+            float x = off + lh.x * s;
+            float y = up + l.y * s;
+            int k = 6;
+            for (int i = 5; i >= 0; i--) if (up < CASE_TOPS[i]) k = i;
+            float top = CASE_TOPS[k];
+            float lit = smoothstep(0.0, 0.01, top - y) * smoothstep(0.0, 0.01, half_w - 0.06 - abs(x));
+            float books_back = 0.45 * depth;
+            if (out_of < books_back) lit *= smoothstep(-0.02, 0.0, up + l.y * (books_back - out_of) / -lh.y - (top - 0.06));
+            if (abs(off) > 0.011) lit *= smoothstep(-0.01, 0.0, x * sign(off) - 0.011);
+            return lit;
+        }
+        // Exterior shadow of the stepped folio base (0.45 m to 1.20 m) and upper case
+        // (0.30 m to 2.84 m) onto the hall wall wainscot and floor.
+        float qx = d / m;
+        float cx = book_cases.x / m;
+        vec3 rd = vec3(lh.x, -lh.y, l.y);
+        if ((rd.x >= 0.0 && qx > cx + half_w + 0.01) || (rd.x <= 0.0 && qx < -cx - half_w - 0.01)) return 1.0;
+        float cx_hit = qx > 0.0 ? (rd.x < 0.0 && qx < cx - half_w ? -cx : cx)
+                                : (rd.x > 0.0 && qx > -cx + half_w ? cx : -cx);
+        vec3 q = vec3(qx - cx_hit, out_of, up);
+        vec3 inv = vec3(abs(rd.x) < 1e-5 ? 1e5 : 1.0 / rd.x, abs(rd.y) < 1e-5 ? 1e5 : 1.0 / rd.y, abs(rd.z) < 1e-5 ? 1e5 : 1.0 / rd.z);
+        float c = glazed_chord(q, inv, vec3(-half_w, 0.0, 0.0), vec3(half_w, 0.45, 1.20))
+                + glazed_chord(q, inv, vec3(-half_w, 0.0, 1.20), vec3(half_w, 0.30, book_cases.z));
+        return 1.0 - smoothstep(0.0, 0.01, c);
+    #endif
     }
 
     // The glazed bookcase's shade on the sun (room_shell's glazed_case, with book_cases.w),
@@ -1978,13 +2007,6 @@ let ROOM_FRAG = """
     const vec4 GLAZED_IN = vec4(0.308, 0.292, 0.012, 0.678);
     const vec4 GLAZED_PANE = vec4(0.0534, 0.5953, 0.9897, 2.2958);
     const float GLAZED_TOPS[6] = float[6](0.968, 1.2415, 1.527, 1.8075, 2.083, 2.3475);
-    float glazed_chord(vec3 q, vec3 inv, vec3 lo, vec3 hi) {
-        vec3 t0 = (lo - q) * inv;
-        vec3 t1 = (hi - q) * inv;
-        vec3 tn = min(t0, t1);
-        vec3 tf = max(t0, t1);
-        return max(min(min(tf.x, tf.y), tf.z) - max(max(tn.x, tn.y), max(tn.z, 0.0)), 0.0);
-    }
     float glazed_shade(vec3 lp, vec3 l) {
         if (book_cases.w < 0.5) return 1.0;
         float m = shell.w;
@@ -2017,7 +2039,48 @@ let ROOM_FRAG = """
                 + glazed_chord(q, inv, vec3(gap, y0, GLAZED_UP.z), vec3(gap + GLAZED_DEEP.w, y1, GLAZED_UP.w));
         return 1.0 - smoothstep(0.0, 0.01, c);
     }
-    float case_shade(vec3 lp, vec3 l) { return open_case_shade(lp, l) * glazed_shade(lp, l); }
+    // The tiled stove's direct-sun shadow (room_light::meets_stove, stove.goose): in plan
+    // metres from the (0, 0) stove/hall corner, the union of two convex pieces up to
+    // STOVE_TOP (3.40 m) cut by the front diagonal (x + y) / sqrt(2) <= 1.209117: the square
+    // behind the returns (x, y <= 1.038823) and the diagonal band between the sides
+    // (|x - y| / sqrt(2) <= 0.48). 1 cm penumbra over the chord; gated by stove.y.
+    float stove_shade(vec3 lp, vec3 l) {
+    #ifdef ROOM_STOVE
+        return 1.0;
+    #else
+    #ifdef ROOM_SILL
+        return 1.0;
+    #else
+        if (stove.y < 0.5) return 1.0;
+        float m = shell.w;
+        vec3 q = vec3((room_box.y - lp.x) / m, (room_box.w - lp.z) / m, (lp.y - shell.z) / m);
+        vec3 d = vec3(-dot(l.xz, axes.xy), -dot(l.xz, axes.zw), l.y);
+        if (q.z > 3.41 || (d.y > 0.0 && q.y > 1.20) || (d.x > 0.0 && q.x > 1.20)) return 1.0;
+        vec3 inv = vec3(abs(d.x) < 1e-5 ? 1e5 : 1.0 / d.x, abs(d.y) < 1e-5 ? 1e5 : 1.0 / d.y, abs(d.z) < 1e-5 ? 1e5 : 1.0 / d.z);
+        float qu = (q.x + q.y) * 0.70710678;
+        float du = (d.x + d.y) * 0.70710678;
+        float t_in = 0.0;
+        float t_out = 1e5;
+        if (abs(du) < 1e-5) {
+            if (qu >= 1.209117) return 1.0;
+        } else {
+            float tu = (1.209117 - qu) / du;
+            if (du < 0.0) t_in = max(t_in, tu); else t_out = min(t_out, tu);
+        }
+        vec3 t0 = -q * inv;
+        vec3 t1 = (vec3(1.038823, 1.038823, 3.40) - q) * inv;
+        vec3 tn = min(t0, t1), tf = max(t0, t1);
+        float c1 = max(min(min(tf.x, tf.y), min(tf.z, t_out)) - max(max(tn.x, tn.y), max(tn.z, t_in)), 0.0);
+        float qv = (q.x - q.y) * 0.70710678;
+        float dv = (d.x - d.y) * 0.70710678;
+        float iv = abs(dv) < 1e-5 ? 1e5 : 1.0 / dv;
+        float tv0 = (-0.48 - qv) * iv, tv1 = (0.48 - qv) * iv;
+        float c2 = max(min(min(tf.z, t_out), max(tv0, tv1)) - max(max(tn.z, t_in), min(tv0, tv1)), 0.0);
+        return 1.0 - smoothstep(0.0, 0.01, c1 + c2);
+    #endif
+    #endif
+    }
+    float case_shade(vec3 lp, vec3 l) { return open_case_shade(lp, l) * glazed_shade(lp, l) * stove_shade(lp, l); }
 
     #ifdef ROOM_WALLS
     // The glazed case's French-polished mahogany (render3d::glazed_wood 2, task 139), as a
@@ -3527,15 +3590,16 @@ let ROOM_FRAG = """
         // that takes the highlight; the shade's floor (window_light's, 1 - room.y where the
         // sun doesn't reach) stands for light the room throws back, so it takes the
         // occlusion as the room's other indirect light does.
+    #ifdef FLOOR_SHADE
+        float kept = 0.0;
+        float open = 0.0;
+    #else
     #ifdef FLOOR_NO_TABLE
         float table_kept = 1.0;
     #else
         float table_kept = table_map[3].x > 0.5 ? table_map_at(p + ng * 0.06) : table_shade(p, l);
     #endif
         float kept = dot(ng, l) > 0.0 ? table_kept * case_shade(v_local, l) : 0.0;
-    #ifdef FLOOR_SHADE
-        float open = 0.0;
-    #else
         float open = kept > 0.0 ? window_open(p) : 0.0;
     #endif
     #ifndef NO_SSAO
