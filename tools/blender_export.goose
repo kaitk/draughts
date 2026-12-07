@@ -137,6 +137,8 @@ fn prop_part(kind: i64) -> i64 {
         5 => part_of("chair_wood", 5.0),
         6 => part_of("chair_seat", 6.0),
         7 => part_of("chair_trim", 7.0),
+        8 => part_of("chair_wood", 5.0),
+        9 => part_of("brass", 12.0),
         _ => part_of(str("prop_kind_", kind)[..], kind),
     };
 }
@@ -713,12 +715,15 @@ fn main() {
     // The chairs stand on the rug's top (render3d::CHAIR_RUG_LIFT, ROOM_FRAG's RUG_THICK).
     let rug_thick: f32 = 0.008;
     let table_count = pv.len;
-    if chairs { mesh::chairs(pv, pi, surfaces::FLOOR_Y + (if rug { rug_thick * M } else { 0.0 })); }
+    if chairs {
+        mesh::chairs(pv, pi, surfaces::FLOOR_Y + (if rug { rug_thick * M } else { 0.0 }));
+        mesh::sitting_group(pv, pi, surfaces::FLOOR_Y, float2 { axes.x, axes.y }, float2 { axes.z, axes.w }, table_at);
+    }
     // The chairs' wood reads the table's maps as the base did (TABLE_FRAG); their cloth keeps
     // its uv (world units, the tapestry's tile).
     for i in pv.len - table_count {
         let k = table_count + i;
-        if pv[k].mat < 5.5 { pv[k].uv = table_uv(pv[k]); }
+        if pv[k].mat < 5.5 || (pv[k].mat > 7.5 && pv[k].mat < 8.5) { pv[k].uv = table_uv(pv[k]); }
     }
     add(pv, pi, false, true);
     // The rug (ROOM_FRAG's RUG_HALF, RUG_IN): 3 by 2 m along the window wall, its middle

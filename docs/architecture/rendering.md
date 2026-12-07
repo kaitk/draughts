@@ -870,9 +870,9 @@ it) and a CPU tracer for points and probes (`tools/path_trace.goose`).
   (`LACE_FOLD_OCCLUSION` 0.45) on its room side. In the bake each band of a panel throws
   that share into the room and the rest toward its window, from the sky its panel sees
   through the niche's outline and the sun that falls on it; a line along the wall at a slant
-  crosses its folds more than once. The props read nine-harmonic probes, each probe's bands
-  narrowed just enough that its light goes below zero in no direction; the board reads the
-  props' probes.
+  crosses its folds more than once. The props read 6-axis ambient cube probes (Valve's basis:
+  exact clamped-cosine irradiance on the room's ±x, ±y, ±z faces, non-negative everywhere with
+  no spherical-harmonic ringing); the board reads the props' probes.
 - **The materials.** Varnish and wax are clear coats (Fresnel 0.04, the sun's lobe at the
   coat's roughness, the room's light along the reflection). The wallpaper's print is a matte
   ochre binder dusted with rough bronze powder (metallic 0.25, roughness 0.60) over a matt

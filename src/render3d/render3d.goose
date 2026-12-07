@@ -3779,7 +3779,7 @@ let CHAIR_SEAT_RADIUS: f32 = 0.21;
 var light_atlas: f32[room_light::FULL_FLOATS];
 var light_bytes: u8[FULL_BYTES];
 var light_rows = 0;
-// The props' atlas of nine harmonics (room_light::PROPS_FLOATS), with props_light.
+// The props' 6-axis ambient cube atlas (room_light::PROPS_FLOATS), with props_light.
 var light_props:   f32[room_light::PROPS_FLOATS];
 var props_bytes:   u8[PROPS_BYTES];
 var outside_bytes: u8[16 * outside_light::OUTSIDE_COLS * outside_light::OUTSIDE_ROWS];
@@ -3814,7 +3814,7 @@ var shade_fill: f32 = 0.2;
 // panes): the bake takes the sun before them, as its glazing has them.
 var sun_panes: f32 = 1.0;
 let FULL_BYTES = 274560;    // room_light::ATLAS_W × FULL_H × 8
-let PROPS_BYTES = 567840;   // room_light::ATLAS_W × PROPS_H × 8
+let PROPS_BYTES = 405600;   // room_light::ATLAS_W × PROPS_H × 8
 let TREE_LEVEL = 3;
 let TREE_SMALL = 98304;     // trees::SHELL_W × SHELL_H × 4 >> 2 × TREE_LEVEL
 var tree_small:   u8[TREE_SMALL];

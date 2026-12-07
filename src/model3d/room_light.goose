@@ -44,14 +44,13 @@ let ATLAS_FLOATS = 121680;    // ATLAS_W × ATLAS_H × 4
 // Each probe's light toward the room that is the lace's own on the wall (Gathered.lace, where
 // the probe settles to the window wall's face), one block laid out as the atlas's, rgb and 0.
 let LACE_WALL_FLOATS = 40560; // ATLAS_W × NZ × 4
-// The props' atlas (TABLE_FRAG's PROPS_LIGHT, the desktop's tiers): each probe's light as nine
-// harmonics, the first three bands of the same light the room's atlas holds before its
-// settle, their rgb one after another in PROPS_BLOCKS texels (27 floats in 28): the
-// constant, the direction's x, y and z, then the second band's five (props_band). Its
-// blocks as the room's atlas's colours, one over the other. Made only with nine_harmonics.
-let PROPS_BLOCKS = 7;
-let PROPS_H = 182;            // PROPS_BLOCKS × NZ
-let PROPS_FLOATS = 283920;    // ATLAS_W × PROPS_H × 4
+// The props' atlas (TABLE_FRAG's PROPS_LIGHT, the desktop's tiers): each probe's light as
+// Valve's 6-axis ambient cube (exact clamped-cosine irradiance on +x, -x, +y, -y, +z, -z in
+// the room's frame, before settle), their rgb one after another in PROPS_BLOCKS texels (18
+// floats in 20). Non-negative everywhere, with no SH ringing. Made only with nine_harmonics.
+let PROPS_BLOCKS = 5;
+let PROPS_H = 130;            // PROPS_BLOCKS × NZ
+let PROPS_FLOATS = 202800;    // ATLAS_W × PROPS_H × 4
 var nine_harmonics = false;
 
 // The sun's rays traced through each window's glazing: RAYS_X across, RAYS_Y up.
@@ -1149,8 +1148,8 @@ fn probe_place(wins: room_shell::Opening[3]&, p: float3) -> i64 {
 // lace: the share of ey that is the lace's own light on the window wall behind it
 // (lace_on_wall), which the wall reads and the lace's room side must not (lace_wall).
 struct Gathered { c: float3, dr: float3, dg: float3, db: float3, ex: float3, ey: float3, ez: float3,
-                  qxx: float3, qyy: float3, qxy: float3, qxz: float3, qyz: float3, lace: float3 }
-let GATHERED = 39;            // its floats in the half grid: c, dr, dg, db as the atlas's, ex, ey, ez, the q's, lace
+                  px: float3, nx: float3, py: float3, ny: float3, pz: float3, nz: float3, lace: float3 }
+let GATHERED = 42;            // its floats in the half grid: c, dr, dg, db as the atlas's, ex, ey, ez, the 6 cube faces, lace
 
 // How far before a plane the probes that its surface reads stand (0.15 m, and 0.25 m under
 // the ceiling and before the hall wall), and no others.
@@ -1188,66 +1187,22 @@ fn take(g: Gathered&, f: float3, w: float3, d: float3) {
     if f.y != 0.0 { g.ey = g.ey + w * max(d.y * f.y, 0.0); }
     if f.z != 0.0 { g.ez = g.ez + w * max(d.z * f.z, 0.0); }
     if nine_harmonics {
-        g.qxx = g.qxx + w * (dir.x * dir.x - 1.0 / 3.0);
-        g.qyy = g.qyy + w * (dir.y * dir.y - 1.0 / 3.0);
-        g.qxy = g.qxy + w * (dir.x * dir.y);
-        g.qxz = g.qxz + w * (dir.x * dir.z);
-        g.qyz = g.qyz + w * (dir.y * dir.z);
+        if dir.x > 0.0 { g.px = g.px + w * dir.x; } else { g.nx = g.nx + w * (-dir.x); }
+        if dir.y > 0.0 { g.py = g.py + w * dir.y; } else { g.ny = g.ny + w * (-dir.y); }
+        if dir.z > 0.0 { g.pz = g.pz + w * dir.z; } else { g.nz = g.nz + w * (-dir.z); }
     }
 }
 
-// The second band of the clamped cosine's light, as TABLE_FRAG's props_light adds it for a
-// normal n: k (nx² - nz²), (ny² - nz²), nx ny, nx nz, ny nz, each rgb (the gathered q's
-// times 15/32: a light's clamped cosine is 1/4 + cos/2 + 15/32 (cos² - 1/3) to this band).
-fn props_band(g: Gathered&) -> float3[5] {
-    let k: f32 = 15.0 / 32.0;
-    return [g.qxx * k, g.qyy * k, g.qxy * (2.0 * k), g.qxz * (2.0 * k), g.qyz * (2.0 * k)];
-}
-
-// Probe (iz, x: the atlas's column) of the props' atlas from g, before its settle.
+// Probe (iz, x: the atlas's column) of the props' atlas from g: the 6 axis-aligned
+// irradiance faces (+x, -x, +y, -y, +z, -z in the room's frame; Valve's ambient cube).
 fn put_props(props: f32[:], iz: i64, x: i64, g: Gathered&) {
-    let band = props_band(g);
-    var all: float3[9] = [g.c, float3 { g.dr.x, g.dg.x, g.db.x }, float3 { g.dr.y, g.dg.y, g.db.y },
-                          float3 { g.dr.z, g.dg.z, g.db.z }, band[0], band[1], band[2], band[3], band[4]];
-    narrow_ringing(all);
-    for k in 9 {
+    let all: float3[6] = [g.px, g.nx, g.py, g.ny, g.pz, g.nz];
+    for k in 6 {
         for ch in 3 {
             let f = 3 * k + ch;
             props[4 * ((f / 4 * NZ + iz) * ATLAS_W + x) + f % 4] = if ch == 0 { all[k].x } else if ch == 1 { all[k].y } else { all[k].z };
         }
     }
-}
-
-// Three bands ring: one light's clamped cosine through them is 0.04 of it below zero 122
-// degrees away, so a face turned from a bright window read that window's light below zero,
-// clamped per colour in the shader to a dark red band (the chairs' seat sides under the roll,
-// task 122, build/notes/chair-sides/). Each probe's first band is narrowed by 1 - s/2 and its
-// second by 1 - s with the least s that keeps its light at least zero toward each of
-// RING_DIRS directions; at s = 1 no light can go below zero. Probes that don't ring keep
-// their bands.
-let RING_DIRS = 64;
-fn narrow_ringing(all: float3[9]&) {
-    var s: f32 = 0.0;
-    for i in RING_DIRS {
-        // Spread evenly over the sphere (a Fibonacci spiral).
-        let y = 1.0 - (2 * i + 1) as f32 / RING_DIRS as f32;
-        let r = sqrt(max(1.0 - y * y, 0.0));
-        let a = i as f32 * 2.3999632;
-        let d = float3 { r * cos(a), y, r * sin(a) };
-        let first = all[1] * d.x + all[2] * d.y + all[3] * d.z;
-        let second = all[4] * (d.x * d.x - d.z * d.z) + all[5] * (d.y * d.y - d.z * d.z) + all[6] * (d.x * d.y) + all[7] * (d.x * d.z)
-                   + all[8] * (d.y * d.z);
-        // The light toward d is f - s (first / 2 + second), f the light as gathered.
-        let f = all[0] + first + second;
-        let drop = first * 0.5 + second;
-        if f.x < 0.0 && drop.x < 0.0 { s = max(s, f.x / drop.x); }
-        if f.y < 0.0 && drop.y < 0.0 { s = max(s, f.y / drop.y); }
-        if f.z < 0.0 && drop.z < 0.0 { s = max(s, f.z / drop.z); }
-    }
-    guard s > 0.0 else { return; }
-    s = min(s, 1.0);
-    for k in 1..4 { all[k] = all[k] * (1.0 - 0.5 * s); }
-    for k in 4..9 { all[k] = all[k] * (1.0 - s); }
 }
 
 // The direction turned along each near face's normal so that the constant and the
@@ -1408,7 +1363,7 @@ fn bake(sun: Sun, patches: Patch[BINS]&, count: i64, bounce: Bounce&, atlas: f32
                     float3 { hp[9], hp[10], hp[11] }, float3 { hp[12], hp[13], hp[14] }, float3 { hp[15], hp[16], hp[17] },
                     float3 { hp[18], hp[19], hp[20] }, float3 { hp[21], hp[22], hp[23] }, float3 { hp[24], hp[25], hp[26] },
                     float3 { hp[27], hp[28], hp[29] }, float3 { hp[30], hp[31], hp[32] }, float3 { hp[33], hp[34], hp[35] },
-                    float3 { hp[36], hp[37], hp[38] } } };
+                    float3 { hp[36], hp[37], hp[38] }, float3 { hp[39], hp[40], hp[41] } } };
                 // The light straight from the windows' sky and the sun's patches; with
                 // faces_at_wall each near face's own term from its face (face_point), the
                 // bounced light's already so from the half grid.
@@ -1419,7 +1374,7 @@ fn bake(sun: Sun, patches: Patch[BINS]&, count: i64, bounce: Bounce&, atlas: f32
                         let fa = axis_only(f, a);
                         guard fa.x + fa.y + fa.z != 0.0 && on_face(wins, face_point(p, fa)) else { continue; }
                         var at_face = Gathered { float3_0, float3_0, float3_0, float3_0, float3_0, float3_0, float3_0, float3_0, float3_0,
-                                                 float3_0, float3_0, float3_0, float3_0 };
+                                                 float3_0, float3_0, float3_0, float3_0, float3_0 };
                         direct_into(sun, patches, count, patch_niche, sky_at, sky_area, sky_window, sky_ij, sky_n, wins, face_point(p, fa), kp, fa,
                                     at_face);
                         if a == 0 { got.ex = cells_e[0] + at_face.ex; }
@@ -1565,7 +1520,7 @@ let LACE_SCATTER: f32 = 0.4;
 let HALF_X = 16;           // every other probe and the last, the stove's end's own row
 let HALF_Z = 13;
 let HALF_H = 7;
-let HALF_FLOATS = 56784;   // HALF_X × HALF_Z × HALF_H × GATHERED
+let HALF_FLOATS = 61152;   // HALF_X × HALF_Z × HALF_H × GATHERED
 
 // The whole grid's x index of the half grid's column ix.
 fn half_column(ix: i64) -> i64 { if ix == HALF_X - 1 { NX - 1 } else { 2 * ix } }
@@ -2367,9 +2322,9 @@ fn gather_half(sun: Sun, bounce: Bounce&) {
                 }
                 let at = GATHERED * ((ih * HALF_Z + iz) * HALF_X + ix);
                 let q: f32[GATHERED] = [g.c.x, g.dr.x, g.dr.y, g.dr.z, g.c.y, g.dg.x, g.dg.y, g.dg.z, g.c.z, g.db.x, g.db.y, g.db.z,
-                                        g.ex.x, g.ex.y, g.ex.z, g.ey.x, g.ey.y, g.ey.z, g.ez.x, g.ez.y, g.ez.z, g.qxx.x, g.qxx.y,
-                                        g.qxx.z, g.qyy.x, g.qyy.y, g.qyy.z, g.qxy.x, g.qxy.y, g.qxy.z, g.qxz.x, g.qxz.y, g.qxz.z,
-                                        g.qyz.x, g.qyz.y, g.qyz.z, g.lace.x, g.lace.y, g.lace.z];
+                                        g.ex.x, g.ex.y, g.ex.z, g.ey.x, g.ey.y, g.ey.z, g.ez.x, g.ez.y, g.ez.z, g.px.x, g.px.y,
+                                        g.px.z, g.nx.x, g.nx.y, g.nx.z, g.py.x, g.py.y, g.py.z, g.ny.x, g.ny.y, g.ny.z,
+                                        g.pz.x, g.pz.y, g.pz.z, g.nz.x, g.nz.y, g.nz.z, g.lace.x, g.lace.y, g.lace.z];
                 for i in GATHERED { bounce.half[at + i] = q[i]; }
             }
         }
@@ -2399,7 +2354,7 @@ fn gather_half(sun: Sun, bounce: Bounce&) {
 fn gather_cells(sun: Sun, bounce: Bounce&, wins: room_shell::Opening[3]&, p: float3, kp: i64, f: float3) -> Gathered {
     let near2: f32 = gather_near;
     var g = Gathered { float3_0, float3_0, float3_0, float3_0, float3_0, float3_0, float3_0, float3_0, float3_0, float3_0, float3_0, float3_0,
-                       float3_0 };
+                       float3_0, float3_0 };
     let face = wall_face();
     let behind_lace = niche_light && f.y < 0.0 && p.y < face - room_shell::LACE_OFF && p.y > face - NEAR_PLANE;
     for j in CELLS {

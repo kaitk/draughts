@@ -188,15 +188,20 @@ let PROPS_GRID_FN = """
     // One probe's texel of the props' atlas: block t, the height's slice k, at g (the grid's
     // x and along v), the slices k0 and k1 mixed by kf.
     vec4 grid_probe(float t, float k0, float k1, float kf, vec2 g) {
-        vec2 size = vec2(light_grid.x * light_grid.z, 7.0 * light_grid.y);
+        vec2 size = vec2(light_grid.x * light_grid.z, 5.0 * light_grid.y);
         vec2 at = vec2(g.x + 0.5, t * light_grid.y + g.y + 0.5);
         return mix(textureLod(props_probes, (at + vec2(k0 * light_grid.x, 0.0)) / size, 0.0),
                    textureLod(props_probes, (at + vec2(k1 * light_grid.x, 0.0)) / size, 0.0), kf);
     }
-    // The room's baked light at q toward d (both the world's), over pi, as ROOM_FRAG's
-    // baked_light but with the second band: q turned into the room's frame, the probes half a
-    // step out along d. The nine harmonics' rgb one after another in seven texels: the
-    // constant, the direction's x, y, z, then (nx² - nz²), (ny² - nz²), nx ny, nx nz, ny nz.
+    // The room's baked light at q toward d (both the world's), over pi: Valve's 6-axis ambient cube
+    // (exact clamped-cosine irradiance on ±x, ±y, ±z in the room's frame) packed into 5 strips.
+    // Strictly non-negative, zero ringing, and exact on every axis-aligned room face.
+    vec3 eval_cube(vec3 px, vec3 nx, vec3 py, vec3 ny, vec3 pz, vec3 nz, vec3 ld) {
+        vec3 ld2 = ld * ld;
+        return ld2.x * (ld.x >= 0.0 ? px : nx)
+             + ld2.y * (ld.y >= 0.0 ? py : ny)
+             + ld2.z * (ld.z >= 0.0 ? pz : nz);
+    }
     vec3 grid_light(vec3 q, vec3 d) {
         vec3 lq = vec3(dot(q.xz, axes.xy), q.y, dot(q.xz, axes.zw));
         vec3 ld = vec3(dot(d.xz, axes.xy), d.y, dot(d.xz, axes.zw));
@@ -205,28 +210,15 @@ let PROPS_GRID_FN = """
         float k0 = floor(g.y);
         float k1 = min(k0 + 1.0, hi.y);
         float kf = g.y - k0;
-        vec4 t = grid_probe(0.0, k0, k1, kf, g.xz);
-        vec3 e = t.xyz;
-        float c0 = t.w;
-        t = grid_probe(1.0, k0, k1, kf, g.xz);
-        e += vec3(c0, t.xy) * ld.x;
-        vec2 c1 = t.zw;
-        t = grid_probe(2.0, k0, k1, kf, g.xz);
-        e += vec3(c1, t.x) * ld.y + t.yzw * ld.z;
-        t = grid_probe(3.0, k0, k1, kf, g.xz);
-        e += t.xyz * (ld.x * ld.x - ld.z * ld.z);
-        c0 = t.w;
-        t = grid_probe(4.0, k0, k1, kf, g.xz);
-        e += vec3(c0, t.xy) * (ld.y * ld.y - ld.z * ld.z);
-        c1 = t.zw;
-        t = grid_probe(5.0, k0, k1, kf, g.xz);
-        e += vec3(c1, t.x) * (ld.x * ld.y) + t.yzw * (ld.x * ld.z);
-        t = grid_probe(6.0, k0, k1, kf, g.xz);
-        e += t.xyz * (ld.y * ld.z);
-        return max(e, vec3(0.0));
+        vec4 t0 = grid_probe(0.0, k0, k1, kf, g.xz);
+        vec4 t1 = grid_probe(1.0, k0, k1, kf, g.xz);
+        vec4 t2 = grid_probe(2.0, k0, k1, kf, g.xz);
+        vec4 t3 = grid_probe(3.0, k0, k1, kf, g.xz);
+        vec4 t4 = grid_probe(4.0, k0, k1, kf, g.xz);
+        return eval_cube(t0.xyz, vec3(t0.w, t1.xy), vec3(t1.zw, t2.x), t2.yzw, t3.xyz, vec3(t3.w, t4.xy), ld);
     }
-    // Evaluates the 9-harmonic probe grid at q for two directions (d1, d2) in one pass over
-    // the 7 strips, halving probe fetches when diffuse and specular share the point.
+    // Evaluates the 6-axis ambient cube probe grid at q for two directions (d1, d2) in one pass
+    // over the 5 strips.
     void grid_light_pair(vec3 q, vec3 d1, vec3 d2, out vec3 e1, out vec3 e2) {
         vec3 lq = vec3(dot(q.xz, axes.xy), q.y, dot(q.xz, axes.zw));
         vec3 ld1 = vec3(dot(d1.xz, axes.xy), d1.y, dot(d1.xz, axes.zw));
@@ -236,60 +228,33 @@ let PROPS_GRID_FN = """
         float k0 = floor(g.y);
         float k1 = min(k0 + 1.0, hi.y);
         float kf = g.y - k0;
-        vec4 t = grid_probe(0.0, k0, k1, kf, g.xz);
-        e1 = t.xyz;
-        e2 = t.xyz;
-        float c0 = t.w;
-        t = grid_probe(1.0, k0, k1, kf, g.xz);
-        vec3 vx = vec3(c0, t.xy);
-        e1 += vx * ld1.x;
-        e2 += vx * ld2.x;
-        vec2 c1 = t.zw;
-        t = grid_probe(2.0, k0, k1, kf, g.xz);
-        vec3 vy = vec3(c1, t.x);
-        e1 += vy * ld1.y + t.yzw * ld1.z;
-        e2 += vy * ld2.y + t.yzw * ld2.z;
-        t = grid_probe(3.0, k0, k1, kf, g.xz);
-        e1 += t.xyz * (ld1.x * ld1.x - ld1.z * ld1.z);
-        e2 += t.xyz * (ld2.x * ld2.x - ld2.z * ld2.z);
-        c0 = t.w;
-        t = grid_probe(4.0, k0, k1, kf, g.xz);
-        vec3 vyy = vec3(c0, t.xy);
-        e1 += vyy * (ld1.y * ld1.y - ld1.z * ld1.z);
-        e2 += vyy * (ld2.y * ld2.y - ld2.z * ld2.z);
-        c1 = t.zw;
-        t = grid_probe(5.0, k0, k1, kf, g.xz);
-        vec3 vxy = vec3(c1, t.x);
-        e1 += vxy * (ld1.x * ld1.y) + t.yzw * (ld1.x * ld1.z);
-        e2 += vxy * (ld2.x * ld2.y) + t.yzw * (ld2.x * ld2.z);
-        t = grid_probe(6.0, k0, k1, kf, g.xz);
-        e1 += t.xyz * (ld1.y * ld1.z);
-        e2 += t.xyz * (ld2.y * ld2.z);
-        e1 = max(e1, vec3(0.0));
-        e2 = max(e2, vec3(0.0));
+        vec4 t0 = grid_probe(0.0, k0, k1, kf, g.xz);
+        vec4 t1 = grid_probe(1.0, k0, k1, kf, g.xz);
+        vec4 t2 = grid_probe(2.0, k0, k1, kf, g.xz);
+        vec4 t3 = grid_probe(3.0, k0, k1, kf, g.xz);
+        vec4 t4 = grid_probe(4.0, k0, k1, kf, g.xz);
+        vec3 px = t0.xyz;
+        vec3 nx = vec3(t0.w, t1.xy);
+        vec3 py = vec3(t1.zw, t2.x);
+        vec3 ny = t2.yzw;
+        vec3 pz = t3.xyz;
+        vec3 nz = vec3(t3.w, t4.xy);
+        e1 = eval_cube(px, nx, py, ny, pz, nz, ld1);
+        e2 = eval_cube(px, nx, py, ny, pz, nz, ld2);
     }
-    // 9-harmonic probe light at room-frame wall hit lq with axis-aligned normal nl: the cross
-    // terms (strips 5 and 6) are identically zero on axis-aligned normals (5 fetches).
+    // Probe light at room-frame wall hit lq with axis-aligned normal nl (5 fetches).
     vec3 grid_light_wall(vec3 lq, vec3 nl) {
         vec3 hi = vec3(light_grid.x, light_grid.z, light_grid.y) - 1.0;
         vec3 g = clamp((lq + nl * (0.5 * light_box.w) - light_box.xyz) / light_box.w, vec3(0.0), hi);
         float k = floor(g.y + 0.5);
-        vec2 size = vec2(light_grid.x * light_grid.z, 7.0 * light_grid.y);
+        vec2 size = vec2(light_grid.x * light_grid.z, 5.0 * light_grid.y);
         vec2 base = vec2(g.x + 0.5 + k * light_grid.x, g.z + 0.5);
-        vec4 t = textureLod(props_probes, base / size, 0.0);
-        vec3 e = t.xyz;
-        float c0 = t.w;
-        t = textureLod(props_probes, (base + vec2(0.0, light_grid.y)) / size, 0.0);
-        e += vec3(c0, t.xy) * nl.x;
-        vec2 c1 = t.zw;
-        t = textureLod(props_probes, (base + vec2(0.0, 2.0 * light_grid.y)) / size, 0.0);
-        e += vec3(c1, t.x) * nl.y + t.yzw * nl.z;
-        t = textureLod(props_probes, (base + vec2(0.0, 3.0 * light_grid.y)) / size, 0.0);
-        e += t.xyz * (nl.x * nl.x - nl.z * nl.z);
-        c0 = t.w;
-        t = textureLod(props_probes, (base + vec2(0.0, 4.0 * light_grid.y)) / size, 0.0);
-        e += vec3(c0, t.xy) * (nl.y * nl.y - nl.z * nl.z);
-        return max(e, vec3(0.0));
+        vec4 t0 = textureLod(props_probes, base / size, 0.0);
+        vec4 t1 = textureLod(props_probes, (base + vec2(0.0, light_grid.y)) / size, 0.0);
+        vec4 t2 = textureLod(props_probes, (base + vec2(0.0, 2.0 * light_grid.y)) / size, 0.0);
+        vec4 t3 = textureLod(props_probes, (base + vec2(0.0, 3.0 * light_grid.y)) / size, 0.0);
+        vec4 t4 = textureLod(props_probes, (base + vec2(0.0, 4.0 * light_grid.y)) / size, 0.0);
+        return eval_cube(t0.xyz, vec3(t0.w, t1.xy), vec3(t1.zw, t2.x), t2.yzw, t3.xyz, vec3(t3.w, t4.xy), nl);
     }
     // What the polish at p sees along r: the shell's box met (ROOM_FRAG's room_seen without the
     // sun's patches and the bookcases), its face's surface lit by the probes' light there, and on

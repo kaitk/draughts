@@ -2892,16 +2892,21 @@ to be is in tasks 042, 059, 071, 081, and 086.
   low-end Android tier takes the props' light as a colour a vertex (task 120), so L2 costs
   it only at the bake. To revisit when optimizing: the props' 18 texel reads a pixel
   against L1's 6, and whether the walls need L2 after all. Rejected for now: L2 everywhere.
-- The props' probes narrowed where they ring (2026-11-29, task 122, `build/notes/chair-sides/`;
-  `room_light::narrow_ringing`): three bands of one light's clamped cosine go 0.04 of it below
-  zero 122° away, so a face turned from the windows read their light below zero, clamped per
-  colour to a dark red band under the chairs' seat rolls and a blot at a front corner. Each
-  probe's first band is scaled by 1 - s/2 and its second by 1 - s with the least s that keeps
-  its light at least zero toward 64 directions (half the probes need some, median s 0.15). The
-  seat's roll 0.52 → 0.88 and 0.85 → 0.99 of Cycles, its sides 0.57 → 0.71 and 0.97 → 1.32 in the
-  two chair views; the close, low and reference views' blocks move 1.000 at the median, 0.18
-  stops at most. Rejected: one window for every probe (it blurs the probes that don't ring),
-  and the bands left as gathered with the shader's clamp alone.
+- The props' probes use Valve's 6-axis ambient cube (2026-12-07), replacing the nine-harmonic
+  L2 probes (2026-11-26) and `room_light::narrow_ringing` (2026-11-29). L2's clamped-cosine
+  ringing trough (-0.04 at 122°) still wiped out the real room bounce on faces turned ~120–135°
+  from a bright window whenever room bounce was ~4% of the window lobe, because the sum stayed
+  barely above zero so `narrow_ringing` did not trigger: the right sitting-group armchair's
+  backrest (`ARM_L`) read dark red `(18.5, 2.1, 0.0)` while Cycles put it brighter than the
+  left armchair's (`(40.6, 16.7, 3.4)` vs `(34.0, 13.6, 2.2)`). Six axis-aligned clamped-cosine
+  irradiance faces in the room's frame (`±x, ±y, ±z`, 18 floats in 5 RGBA16F strips vs L2's 27
+  in 7) are strictly non-negative, exact on the room's axis-aligned walls, floor, ceiling and
+  windows, cut `props_probes` from 568 to 406 KB and 14 to 10 fetches per pixel in
+  `grid_light_pair`, and drop the 64-direction `narrow_ringing` pass (~30 ms faster bake).
+  `ARM_L` backrest moves to `(45.1, 25.4, 11.1)` and `ARM_R` to `(31.5, 15.2, 4.4)`, matching
+  Cycles' ordering and colour, while `room` and `table-window` stay within 0.5–0.9 mean levels.
+  Rejected: Geomerics non-linear L1 SH (flattened `ARM_R`'s sunlit-floor side bounce on its
+  backrest to `(21.6, 4.7, 0.0)` and leaked more sideways light onto upward-facing seats).
 - One camera under `--light physical`: AgX (a degree-8 fit to Blender's, within 1.5 levels
   of it on Cycles' pictures) at an exposure metered once at the bake, the room's surfaces'
   log-average to 0.18 (2026-11-26, task 122). Replaces the old toe and shoulder with their
