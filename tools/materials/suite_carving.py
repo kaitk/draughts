@@ -47,8 +47,8 @@ CELLS = {
 }
 
 # Crest mesh grids (half-crest from centreline x=0 out, y=0 up)
-SETTEE_GRID = (72, 36)     # 360 mm x 180 mm at 5 mm step
-ARMCHAIR_GRID = (44, 24)   # 176 mm x 96 mm at 4 mm step
+SETTEE_GRID = (52, 26)     # 280 mm x 135 mm at ~5.4 mm step (smooth full-res SDF)
+ARMCHAIR_GRID = (38, 22)   # 176 mm x 96 mm at ~4.6 mm step (smooth full-res SDF)
 
 
 def extract_glb(tmp_dir, zip_name, inner_glb, out_name):
@@ -280,38 +280,51 @@ def pack_cell(mask, height, nx, ny, nz, cavity_radius=7, cavity_gain=3.2, dilate
 
 
 def write_crest_bin(path, mask, height, cols, rows):
-    """Downsamples (mask, height) to (rows, cols) (bottom-up j=0..rows-1, left-to-right i=0..cols-1)
-    and writes 2 bytes/point: height_u8, sdf_u8 (128 on outline, +inside, 16px full scale).
+    """Computes a smooth full-resolution signed distance field from `mask`, then downsamples
+    (height, sdf) to (rows, cols) (bottom-up j=0..rows-1, left-to-right i=0..cols-1)
+    and writes 2 bytes/point: height_u8, sdf_u8 (128 on outline, +inside, 8 grid cells full scale).
     """
     h_src, w_src = mask.shape
-    # Sample at grid coordinates (row 0 = bottom of crest, row rows-1 = top)
-    m_grid = np.zeros((rows, cols), dtype=bool)
-    h_grid = np.zeros((rows, cols), dtype=np.float32)
+    # Ensure top and right outer borders are outside so marching-squares closes cleanly.
+    m_clean = mask.copy()
+    m_clean[0:3, :] = False
+    m_clean[:, w_src - 3:] = False
+
+    # Full-resolution Euclidean-approx SDF, gently smoothed to remove pixel stair-stepping.
+    sdf_full = signed_distance(m_clean)
+    sdf_full = box_blur(sdf_full, 4)
+    h_smooth = box_blur(dilate_edges(height, m_clean, iters=6), 2)
+
+    cell_px = 0.5 * (w_src / float(cols) + h_src / float(rows))
+    sdf_scale = 8.0 * cell_px  # +/- 8 grid cells map to +/- 127
+
+    buf = bytearray(rows * cols * 2)
+    inside_cnt = 0
     for j in range(rows):
         # j=0 is bottom (src row h_src-1), j=rows-1 is top (src row 0)
-        sy = int(round((1.0 - (j + 0.5) / rows) * (h_src - 1)))
-        sy = max(0, min(h_src - 1, sy))
+        fy = (1.0 - (j + 0.5) / rows) * (h_src - 1)
+        y0 = max(0, min(h_src - 2, int(math.floor(fy))))
+        ty = max(0.0, min(1.0, fy - y0))
         for i in range(cols):
-            sx = int(round(((i + 0.5) / cols) * (w_src - 1)))
-            sx = max(0, min(w_src - 1, sx))
-            m_grid[j, i] = mask[sy, sx]
-            h_grid[j, i] = height[sy, sx]
+            fx = ((i + 0.5) / cols) * (w_src - 1)
+            x0 = max(0, min(w_src - 2, int(math.floor(fx))))
+            tx = max(0.0, min(1.0, fx - x0))
 
-    # Ensure outer border rows/cols are outside so marching-squares closes cleanly
-    m_grid[rows - 1, :] = False
-    m_grid[:, cols - 1] = False
-    # Centreline (i=0) stays open where crest meets mirror plane; bottom (j=0) meets top rail
-    sdf = signed_distance(m_grid)
-    sdf_scale = 8.0  # cells at +/- 127
-    buf = bytearray(rows * cols * 2)
-    for j in range(rows):
-        for i in range(cols):
+            # Bilinear sample of smooth full-res height and SDF
+            hv = ((1.0 - ty) * ((1.0 - tx) * h_smooth[y0, x0] + tx * h_smooth[y0, x0 + 1]) +
+                  ty * ((1.0 - tx) * h_smooth[y0 + 1, x0] + tx * h_smooth[y0 + 1, x0 + 1]))
+            sv = ((1.0 - ty) * ((1.0 - tx) * sdf_full[y0, x0] + tx * sdf_full[y0, x0 + 1]) +
+                  ty * ((1.0 - tx) * sdf_full[y0 + 1, x0] + tx * sdf_full[y0 + 1, x0 + 1]))
+            if j == rows - 1 or i == cols - 1:
+                sv = min(sv, -cell_px)
+            if sv > 0.0:
+                inside_cnt += 1
             idx = (j * cols + i) * 2
-            buf[idx] = int(np.clip(h_grid[j, i] * 255.0, 0, 255))
-            buf[idx + 1] = int(np.clip(sdf[j, i] / sdf_scale * 127.0 + 128.0, 0, 255))
+            buf[idx] = int(np.clip(hv * 255.0, 0, 255))
+            buf[idx + 1] = int(np.clip(sv / sdf_scale * 127.0 + 128.0, 0, 255))
     with open(path, 'wb') as f:
         f.write(buf)
-    print(f'Wrote {path} ({cols}x{rows}, {len(buf)} bytes, {int(m_grid.sum())}/{cols*rows} inside)')
+    print(f'Wrote {path} ({cols}x{rows}, {len(buf)} bytes, {inside_cnt}/{cols*rows} inside)')
 
 
 def save_png_rgba(path, arr):
@@ -335,50 +348,35 @@ def main():
     atlas[:, :, 1] = 128
 
     with tempfile.TemporaryDirectory() as tmp_dir:
-        # 1. Settee crest (right half): golden-rococo-crest breaking-wave scrolls + floral-ornament central bouquet
-        print('Baking settee_crest...')
-        g_path = extract_glb(tmp_dir, 'golden-rococo-crest.zip', 'source/model.glb', 'golden_crest.glb')
-        bvh_gc, mn, mx = load_bvh(g_path)
+        # 1. Settee crest (right half): graceful floral flower-and-acanthus arch matching the
+        #    armchairs as one unified Rococo Revival suite (zero holes, clean arched base).
+        print('Baking settee_crest (floral suite crest)...')
+        e_path = extract_glb(tmp_dir, 'emerald-green-velvet-french-provincial-armchair.zip', 'source/01.glb', 'emerald.glb')
+        bvh_em, mn, mx = load_bvh(e_path)
         cx, cy, w, h = CELLS['settee_crest']
-        m_gc, h_gc, nx_gc, ny_gc, nz_gc = raycast_cell(
-            bvh_gc, w, h,
-            origin=(0.0, 0.0, -0.25),
+        m_sc0, h_sc, nx_sc, ny_sc, nz_sc = raycast_cell(
+            bvh_em, w, h,
+            origin=(0.0, 0.0, 1.01),
             u_axis=(1.0, 0.0, 0.0),
             v_axis=(0.0, 0.0, 1.0),
             ray_dir=(0.0, 1.0, 0.0),
-            u_range=(0.0, 1.04),
-            v_range=(-0.02, 0.54),
-            depth_range=(-0.15, 0.15),
+            u_range=(0.0, 0.25),
+            v_range=(-0.01, 0.20),
+            depth_range=(-0.55, 0.55),
         )
-        # Overlay floral-ornament central blossom at the top-centre (x near 0)
-        f_path = extract_glb(tmp_dir, 'floral-ornament.zip', 'source/model.glb', 'floral_ornament.glb')
-        bvh_fl, _, _ = load_bvh(f_path)
-        m_fb, h_fb, nx_fb, ny_fb, nz_fb = raycast_cell(
-            bvh_fl, w, h,
-            origin=(0.0, 0.0, 0.0),
-            u_axis=(1.0, 0.0, 0.0),
-            v_axis=(0.0, 0.0, 1.0),
-            ray_dir=(0.0, 1.0, 0.0),
-            u_range=(0.0, 2.2),
-            v_range=(-0.95, 0.55),
-            depth_range=(-0.15, 0.15),
-        )
-        # Restrict floral bouquet to central crown zone (u < 0.28 of half-width, v > 0.30)
         yy, xx = np.mgrid[0:h, 0:w]
         u_norm = xx / float(w)
         v_norm = 1.0 - yy / float(h)
-        crown_w = np.clip(1.0 - (u_norm / 0.24) ** 2, 0.0, 1.0) * np.clip((v_norm - 0.25) / 0.35, 0.0, 1.0)
-        use_fb = m_fb & (crown_w > 0.15) & ((~m_gc) | (h_fb * 1.15 > h_gc))
-        m_sc = m_gc | (m_fb & (crown_w > 0.15))
-        h_sc = np.where(use_fb, np.maximum(h_gc, h_fb * 1.05), h_gc)
-        nx_sc = np.where(use_fb, nx_fb, nx_gc)
-        ny_sc = np.where(use_fb, ny_fb, ny_gc)
-        nz_sc = np.where(use_fb, nz_fb, nz_gc)
+        # Clip cleanly along the inner arch so the crest seats flush on the settee's arched top rail.
+        rail_arch_sc = 0.44 - 0.36 * (u_norm ** 1.45)
+        m_sc = m_sc0 & (v_norm >= rail_arch_sc)
         atlas[cy:cy + h, cx:cx + w] = pack_cell(m_sc, h_sc, nx_sc, ny_sc, nz_sc)
         write_crest_bin(os.path.join(OUT_MAT, 'settee_crest.bin'), m_sc, h_sc, *SETTEE_GRID)
 
         # 2. Rosette cell (for sofa table corner blocks): centre of floral_ornament
         print('Baking rosette...')
+        f_path = extract_glb(tmp_dir, 'floral-ornament.zip', 'source/model.glb', 'floral_ornament.glb')
+        bvh_fl, _, _ = load_bvh(f_path)
         cx, cy, w, h = CELLS['rosette']
         m_r, h_r, nx_r, ny_r, nz_r = raycast_cell(
             bvh_fl, w, h,
