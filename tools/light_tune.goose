@@ -229,6 +229,7 @@ import board from "../src/board";
 import model3d from "../src/model3d";
 import render3d from "../src/render3d";
 import .wood_pictures;
+import .room_woods;
 
 // Asks SDL for the app's GPU driver before the window opens (src/native/display.c).
 extern fn draughts_choose_gpu();
@@ -285,52 +286,15 @@ let GLAZED_WOODS = ["today", "new", "mahogany"];
 // panel take them as the wainscot, the table and chairs, the floor.
 let WOOD_WAYS = ["today", "ours", "picks"];
 let WOOD_FLAG_ORDER: i64[3] = [render3d::WOOD_OAK, render3d::WOOD_TABLE, render3d::WOOD_FLOOR];
-// The docx's finishes (manor_wood_materials_cycles.docx; tools/blender/woods/ours.json), by wood:
-// the stain's three colours (sRGB), the base's roughness from x to y over its map's, the coat's
-// weight z and roughness w. The panelling stained oak under a satin varnish, the floor waxed oak,
-// the table and chairs French-polished mahogany. The floor's stain three quarters of the docx's in
-// linear light (task 122: the sun patches nearer the autumn reference's orange) and its wax matt,
-// half a coat at 0.5, as the concepts' floor (2026-11-27, task 130; a full coat at 0.08 before).
-let WOOD_STAINS: float3[9] = [float3 { 0x43, 0x27, 0x19 }, float3 { 0x69, 0x43, 0x2B }, float3 { 0x90, 0x60, 0x3D },
-                              float3 { 0x45, 0x2D, 0x1A }, float3 { 0x6A, 0x47, 0x2D }, float3 { 0x90, 0x65, 0x3C },
-                              float3 { 0x35, 0x1C, 0x13 }, float3 { 0x58, 0x30, 0x20 }, float3 { 0x87, 0x50, 0x34 }];
-let WOOD_FINISHES: float4[3] = [float4 { 0.4, 0.52, 0.35, 0.33 }, float4 { 0.36, 0.48, 0.5, 0.5 }, float4 { 0.28, 0.4, 0.78, 0.2 }];
-// Our maps' luminance at their 5th and 95th percentiles (linear), as scene.py's map_percentiles
-// reads blender_export's wall_albedo.png, floor_albedo.png (the floor as laid) and table_albedo.png.
-var OUR_RANGES: float2[3] = [float2 { 0.01811, 0.07711 }, float2 { 0.02882, 0.07343 }, float2 { 0.01716, 0.12983 }];
-
-// Our floor's joints (--floor-joint): x the planks' edges rounded over this many millimetres,
-// y the rounding's slope at the joint, z how dark the joint is (1 as before). 2 mm at 0.19, no dark
-// line: the user's, tuned in the tuner (2026-11-27, task 130); 0, 0, 1 the joints as before.
-var FLOOR_JOINT = float4 { 2.0, 0.19, 0.0, 0.0 };
-// The grain's share in our floor's wax film, the normal its reflection is seen along
-// (--floor-film-grain): none (the user, 2026-11-27, task 130; 0.25 before, and still without the
-// wood's finish).
-var FLOOR_FILM_GRAIN: f32 = 0.0;
-
-fn linear_of(c: f32) -> f32 {
-    let v = c / 255.0;
-    return if v <= 0.04045 { v / 12.92 } else { pow((v + 0.055) / 1.055, 2.4 as f32) };
-}
-
 // Wood k's finish the way `way` says (WOOD_WAYS), the picture's range where it is read.
 fn wood_of(k: i64, way: i64) -> render3d::Wood {
-    guard way > 0 else { return default<render3d::Wood>(); }
-    var range = OUR_RANGES[k];
+    var range = room_woods::OUR_RANGES[k];
     var tile: f32 = 0.0;
     if way == render3d::WOOD_PICTURE && wood_pictures::pictured[k].w > 0.0 {
         range = float2 { wood_pictures::pictured[k].x, wood_pictures::pictured[k].y };
         tile = wood_pictures::pictured[k].z;
     }
-    let a = WOOD_STAINS[3 * k];
-    let b = WOOD_STAINS[3 * k + 1];
-    let c = WOOD_STAINS[3 * k + 2];
-    return render3d::Wood { float4 { linear_of(a.x), linear_of(a.y), linear_of(a.z), range.x },
-                            float4 { linear_of(b.x), linear_of(b.y), linear_of(b.z), range.y },
-                            float4 { linear_of(c.x), linear_of(c.y), linear_of(c.z), way }, WOOD_FINISHES[k],
-                            if k == render3d::WOOD_FLOOR && way == render3d::WOOD_STAINED {
-                                float4 { FLOOR_FILM_GRAIN, FLOOR_JOINT.x * surfaces::METRE / 1000.0, FLOOR_JOINT.y, FLOOR_JOINT.z }
-                            } else { float4 { tile, 0.0, 0.0, 0.0 } } };
+    return room_woods::finish(k, way, range, tile);
 }
 
 // --woods: one way for all, or the wainscot's, the table's and the floor's.
@@ -1852,20 +1816,20 @@ fn tune<O>(r3d: O&) {
     render3d::paper_detail = if render3d::paper_metal { four(argv, "--paper-detail", PHYSICAL_PAPER_DETAIL) } else { float4_0 };
     // The woods' finishes (--woods), with the coat only; a picture read when first asked for.
     var wood_ways = if render3d::physical_coat { wood_ways_of(argv) } else { [0, 0, 0] };
-    // --floor-finish: the floor's finish in place of WOOD_FINISHES' (the base's roughness x to y,
+    // --floor-finish: the floor's finish in place of room_woods::WOOD_FINISHES' (the base's roughness x to y,
     // the coat's weight z and roughness w), for trying how glossy the wax is.
     let floor_finish = four(argv, "--floor-finish", float4 { 0.0, 0.0, -1.0, 0.0 });
     // --floor-range: the map's luminance the floor's stain takes from its darkest to its lightest
-    // (OUR_RANGES'); wider, the grain softer.
-    let floor_range = OUR_RANGES[render3d::WOOD_FLOOR];
+    // (room_woods::OUR_RANGES'); wider, the grain softer.
+    let floor_range = room_woods::OUR_RANGES[render3d::WOOD_FLOOR];
     let range4 = four(argv, "--floor-range", float4 { floor_range.x, floor_range.y, 0.0, 0.0 });
-    OUR_RANGES[render3d::WOOD_FLOOR] = float2 { range4.x, range4.y };
-    FLOOR_JOINT = four(argv, "--floor-joint", FLOOR_JOINT);
-    FLOOR_FILM_GRAIN = number(argv, "--floor-film-grain", FLOOR_FILM_GRAIN);
+    room_woods::OUR_RANGES[render3d::WOOD_FLOOR] = float2 { range4.x, range4.y };
+    room_woods::FLOOR_JOINT = four(argv, "--floor-joint", room_woods::FLOOR_JOINT);
+    room_woods::FLOOR_FILM_GRAIN = number(argv, "--floor-film-grain", room_woods::FLOOR_FILM_GRAIN);
     // --floor-shape CUP,TILT: the planks' cup (the slope at their edges) and tilt (each one's
     // slope at most), in place of surfaces::LOOK's 0.012 and 0.01; under --light physical no cup
     // and a tilt of 0.02 (the user, 2026-11-27, task 130; 0.03 and 0.03 before).
-    let shape4 = four(argv, "--floor-shape", if physical { float4 { 0.0, 0.02, 0.0, 0.0 } } else { float4 { -1.0, -1.0, 0.0, 0.0 } });
+    let shape4 = four(argv, "--floor-shape", if physical { float4 { room_woods::PHYSICAL_FLOOR_SHAPE.x, room_woods::PHYSICAL_FLOOR_SHAPE.y, 0.0, 0.0 } } else { float4 { -1.0, -1.0, 0.0, 0.0 } });
     render3d::floor_shape = float2 { shape4.x, shape4.y };
     // --floor-box CHEAP,WINDOWS: the matt floor's reflection without the mirror (render3d::floor_box),
     // the room's box blurred by the wax's lobe (0) or only its light and the windows (1).
@@ -2605,10 +2569,10 @@ fn tune<O>(r3d: O&) {
                     if wood_ways[render3d::WOOD_FLOOR] == render3d::WOOD_STAINED {
                         slider(c, "Floor: planks' cup", render3d::floor_shape.x, 0.0, 0.08);
                         slider(c, "  planks' tilt", render3d::floor_shape.y, 0.0, 0.05);
-                        slider(c, "  joints' rounding (mm)", FLOOR_JOINT.x, 0.0, 4.0);
-                        slider(c, "  rounding's slope", FLOOR_JOINT.y, 0.0, 1.0);
-                        slider(c, "  joints' darkness", FLOOR_JOINT.z, 0.0, 1.0);
-                        slider(c, "  grain in the wax", FLOOR_FILM_GRAIN, 0.0, 0.5);
+                        slider(c, "  joints' rounding (mm)", room_woods::FLOOR_JOINT.x, 0.0, 4.0);
+                        slider(c, "  rounding's slope", room_woods::FLOOR_JOINT.y, 0.0, 1.0);
+                        slider(c, "  joints' darkness", room_woods::FLOOR_JOINT.z, 0.0, 1.0);
+                        slider(c, "  grain in the wax", room_woods::FLOOR_FILM_GRAIN, 0.0, 0.5);
                         slider(c, "  only the windows sharp", render3d::floor_box.x, 0.0, 1.0);
                         slider(c, "  the windows' glow", render3d::floor_box.y, 0.0, 4.0);
                     }
@@ -3045,9 +3009,9 @@ fn tune<O>(r3d: O&) {
                 flag_four(line, "--table-coat", g.table_spec.coat);
                 format(line, " --woods ", WOOD_WAYS[wood_ways[render3d::WOOD_OAK]], ",", WOOD_WAYS[wood_ways[render3d::WOOD_TABLE]], ",",
                        WOOD_WAYS[wood_ways[render3d::WOOD_FLOOR]]);
-                flag_four(line, "--floor-joint", FLOOR_JOINT);
+                flag_four(line, "--floor-joint", room_woods::FLOOR_JOINT);
                 flag_pair(line, "--floor-shape", render3d::floor_shape);
-                flag_one(line, "--floor-film-grain", FLOOR_FILM_GRAIN);
+                flag_one(line, "--floor-film-grain", room_woods::FLOOR_FILM_GRAIN);
                 flag_pair(line, "--floor-box", render3d::floor_box);
             }
             format(line, " --room-sun ", render3d::room_sun.x);

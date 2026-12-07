@@ -3019,9 +3019,15 @@ let ROOM_FRAG = """
         }
     #ifdef SURFACE_OUT
         // The floor unlit, laid out in its uv, for Blender (tools/blender_export.goose): its
-        // albedo and roughness, or with SURFACE_NORMAL its normal along u, v and up.
+        // albedo and roughness, or with SURFACE_NORMAL its normal's and its wax film's slopes
+        // along u and v.
     #ifdef SURFACE_NORMAL
-        result = vec4(vec3(dot(n, u_dir), dot(n, v_dir), n.y) * 0.5 + 0.5, 1.0);
+    #if defined(PLANAR_FLOOR) || defined(PHYSICAL_COAT)
+        vec3 nf = n_film;
+    #else
+        vec3 nf = n;
+    #endif
+        result = vec4(dot(n, u_dir), dot(n, v_dir), dot(nf, u_dir), dot(nf, v_dir)) * 0.5 + 0.5;
     #else
         result = vec4(albedo, clamp(rough, 0.0, 1.0));
     #endif

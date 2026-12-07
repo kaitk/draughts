@@ -23,6 +23,7 @@ indirect without the albedo: the light the app's shading puts on a white surface
 --plan-at X,Y,Z --fov DEG`), `--out PATH`, `--size WxH`
 (960x540), `--samples N` (512, denoised), `--exposure EV` (0), `--textures on|off`,
 `--device gpu|cpu`, `--pano X,Y,H` (an equirectangular panorama from that plan point in place of a view, 1024 × 512, the window wall in the middle: the truth for the tuner's `--env-pano`), `--save-blend` (a `.blend` beside the render, to open in Blender),
+`--caustics on|off` (the glazed case's panes' caustics, on; see Materials),
 `--paper physical|look` (the wallpaper as the app's `--light physical` draws it, the default,
 with its engraved mask, `--paper-mask engraved|today`), `--wood ours|picks|SPEC.json` (the
 panelling, the table and chairs, and the floor as finished woods, as the tuner's `--woods`;
@@ -49,11 +50,18 @@ surfaces read (the defaults are the tuner's at its default placement, less-turne
   (`BAKE_FRAG`'s mode 5, 2048², a tile of `WALL_FIELD`), the roughness in alpha, its slopes
   along u and v in r and g.
 - `floor_albedo.png` and `floor_normal.png`: the floor drawn by `ROOM_FRAG` itself, unlit
-  (its `SURFACE_OUT` define), laid out in the floor's uv: the herringbone, each plank's
-  place in the oak's field, its tone, the patched ones, the joints, the wear round the table
-  and along the room, the darker wax along the walls, the scratches; the roughness in
-  alpha; the normal along u, v and up (the grain, the planks' tilt and cup, 8 bits). A
-  texel is `--floor-mm` millimetres (2: 4500 × 3500, about 50 MB).
+  (its `SURFACE_OUT` define), laid out in the floor's uv, as the tuner's `--light physical
+  --woods ours` draws it (`PHYSICAL_COAT`, `room_woods`' floor finish and plank shape): the
+  herringbone, each plank's place in the oak's field, its tone, the patched ones, the wear
+  round the table and along the room, the darker wax along the walls, the scratches, all
+  stained, the joints' edges rounded and not darkened; the base's roughness in alpha; the
+  normal's slopes along u and v in r and g (the grain, the planks' tilt, the rounded joints)
+  and the wax film's in b and a (8 bits). A texel is `--floor-mm` millimetres (2: 4500 ×
+  3500, about 35 MB).
+- `case_albedo.png` and `case_normal.png`: the glazed case's mahogany atlas as render3d
+  bakes it (`bake_case`, `BAKE_FRAG`'s mode 6): the figured leaves over the frame's ribbon
+  tile, sRGB with the roughness in alpha; the polish's slopes along the field's u and v, the
+  fibres' lean in b.
 
 ## The frame
 
@@ -64,8 +72,10 @@ frame is mirrored against the world's, so the export turns it instead.
 ## What is exported
 
 `room.obj` has an object for each part and material, named as its material: the shell's
-`floor`, `oak` (the wainscot and the cases), `paper`, `stone`, `plaster`, `ceiling`,
-`paint`, `books`, `stove_tile`, `brass`, `cord`; the window's `glass` and `lace`; the
+`floor`, `oak` (the wainscot and the open cases), `paper`, `stone`, `plaster`, `ceiling`,
+`paint`, `books`, `stove_tile`, `brass`, `cord`; the glazed case's `case_wood` (the oak's
+pieces in its bands, `GLAZED_OWN` and `GLAZED_VENEER`) and `case_glass`
+(`MAT_CASE_GLASS`, a face a pane); the window's `glass` and `lace`; the
 `table_top`, `table_base`, `chair_wood`, `chair_seat`, `chair_trim`, and the `rug`. Each
 vertex keeps its normal and its uv as the app makes them (world units on the shell and the
 chairs' cloth, the rug's 0 to 1), and a colour: r its occlusion, g its piece's own tone
@@ -123,13 +133,29 @@ it (`scene.json`'s `lace`, task 124): its mask (`design/materials/lace_f3.png`) 
 more at a slant, scattering its albedo diffusely, `through` of it on through the cloth and the
 rest back (`--lace sheet` the sheet letting `LACE_LETS` through before; `--lace-seen` shows the
 thread's own light). The room's surfaces from `--maps on`, as `ROOM_FRAG` reads them, its values in `scene.json`'s
-`surfaces`: the floor's pictures over its uv's rectangle (`floor_laid`), under the wax as a
-coat at the oak's roughness times the wax's share, following a quarter of the relief; the
+`surfaces`: the floor's pictures over its uv's rectangle (`floor_laid`), finished already, the
+oak matte under the wax as a coat of `floor_finish`'s weight and roughness along the film's
+normal (`--wood ours` keeps this floor; `picks` lays its own); the
 panelling's field a tile of `wall_field` on the uv, each piece's tone and the thresholds by
 the vertex colour's g, the grime and roughness by its r; the wallpaper's mask
 (`design/materials/wallpaper_mask.png`) a tile of `paper_tile`, mixed from its ground to its
 gold print in linear light, their roughness likewise. Without the maps these three keep
 their mean albedos.
+
+The glazed case (task 139) as `ROOM_FRAG`'s `mahogany` reads its atlas: the uv is the field's
+place, the vertex colour's g each piece's band (the frame's or the figured leaves') and tone
+(`case_bands`); the leaves mirrored about their seam every `leaf_period`, the frame's ribbon
+tile repeating (`case_atlas`, `case_gutter`, `case_leaf_top`, `case_ribbon`); the grime by the
+occlusion, under the French polish (`gloss.case_coat`) along the polish's relief. The fibres'
+lean and `mahogany_age`'s wear, wax, fade and dust are left out. Its panes are real glass:
+3.5 mm thick (a Solidify modifier on the one face a pane), IOR 1.52, smooth, 0.965 through
+square on as `CASE_GLASS` keeps it, each pane's waves and tilt as `CASE_GLASS` draws them by
+its own random (the vertex colour's g), a height on the bump. `--caustics on` (the default)
+makes them caustics casters and the floor, the books and `case_wood` receivers, the sun and
+the sky caustics lights (Cycles' shadow caustics, MNEE, flags on `.cycles` since Blender 3.2,
+set where they exist), and keeps Cycles' reflective and refractive caustics on; `off` leaves
+all of it off, as before. The first render after the flags change compiles Metal's kernels,
+two minutes or so.
 `--textures off` gives every surface its mean albedo, matte, for the light alone; with
 textures on, `-light.png` takes off the gloss passes, which are not denoised.
 

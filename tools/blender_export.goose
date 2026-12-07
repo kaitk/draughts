@@ -21,8 +21,9 @@
 //
 // --maps on also writes, from the app's own code on the GPU, the table's wood maps
 // (table_albedo.png, table_normal.png), the panelling oak's field (wall_albedo.png,
-// wall_normal.png) and the floor laid out in its uv (floor_albedo.png, floor_normal.png,
-// --floor-mm a texel, 2), so open no window: GOOSE_GFX_HEADLESS=1.
+// wall_normal.png), the floor laid out in its uv as --light physical --woods ours draws it
+// (floor_albedo.png, floor_normal.png, --floor-mm a texel, 2) and the glazed case's mahogany
+// atlas (case_albedo.png, case_normal.png), so open no window: GOOSE_GFX_HEADLESS=1.
 //
 // The defaults are the tuner's at its default placement (less-turned).
 import std;
@@ -34,6 +35,7 @@ import gfx;
 import model3d from "../src/model3d";
 import render3d from "../src/render3d";
 import .room_scene;
+import .room_woods;
 
 let M: f32 = 30.48;   // surfaces::METRE
 
@@ -111,9 +113,11 @@ fn part_of(name: const u8[:], kind: f32) -> i64 {
 }
 
 // The shell's material kinds (surfaces::MAT_*) by name; the plaster facing down is the ceiling,
-// the brass with a half's fraction (own) the windows' metal (room_shell::WINDOW_HARDWARE).
+// the brass with a half's fraction (own) the windows' metal (room_shell::WINDOW_HARDWARE), the oak
+// in the glazed case's bands (room_shell's GLAZED_OWN, GLAZED_VENEER) its mahogany, `case_wood`.
 fn shell_part(kind: i64, own: f32, n: float3) -> i64 {
     if kind == 12 && own > 0.25 { return part_of("window_metal", 12.5); }
+    if kind == 5 && own > 0.9005 && own < 0.925 { return part_of("case_wood", 5.9); }
     return match kind {
         4 => part_of("floor", 4.0),
         5 => part_of("oak", 5.0),
@@ -127,6 +131,7 @@ fn shell_part(kind: i64, own: f32, n: float3) -> i64 {
         13 => part_of("cord", 13.0),
         14 => part_of("books", 14.0),
         15 => part_of("stove_tile", 15.0),
+        16 => part_of("case_glass", room_shell::MAT_CASE_GLASS),
         _ => part_of(str("shell_kind_", kind)[..], kind),
     };
 }
@@ -277,8 +282,9 @@ let SURFACE_VERT = """
         gl_Position = vec4((a_uv - laid.xy) / laid.zw * 2.0 - 1.0, 0.0, 1.0);
     }
     """;
-let SURFACE_OUT = "#define SURFACE_OUT 1\n";
-let SURFACE_NORMAL = "#define SURFACE_OUT 1\n#define SURFACE_NORMAL 1\n";
+// The floor as --light physical lays it (PHYSICAL_COAT: --woods ours's stain, joints and finish).
+let SURFACE_OUT = "#define SURFACE_OUT 1\n#define PHYSICAL_COAT 1\n";
+let SURFACE_NORMAL = "#define SURFACE_OUT 1\n#define SURFACE_NORMAL 1\n#define PHYSICAL_COAT 1\n";
 struct Laid { laid: float4 }
 
 // The floor drawn by ROOM_FRAG unlit into a w by h picture over its uv's rectangle `laid`.
@@ -307,10 +313,15 @@ fn floor_pass(r3d: render3d::Own&, g: render3d::Gpu&, pipe: gfx::Pipeline, targe
 
 // The room's surfaces as the tuner draws them (rooms::AUTUMN, no rug): the panelling oak's
 // field as baked (BAKE_FRAG's mode 5: sRGB, roughness in alpha; its slopes along u and v in
-// r and g), and the floor laid out over `laid` (world units), a texel `mm` millimetres:
-// ROOM_FRAG's herringbone, tones, joints, wear and scratches, the albedo sRGB with the
-// roughness in alpha, the normal along u, v and up.
+// r and g); the floor laid out over `laid` (world units), a texel `mm` millimetres, as
+// --light physical --woods ours draws it: ROOM_FRAG's herringbone, tones, wear and scratches,
+// stained, its joints rounded, the albedo sRGB with the base's roughness in alpha, the normal's
+// and the wax film's slopes along u and v; and the glazed case's mahogany atlas (bake_case: sRGB,
+// roughness in alpha; the polish's slopes along the field's u and v, the fibres' lean in b).
 fn write_room_maps(r3d: render3d::Own&, g: render3d::Gpu&, out_dir: const u8[:], laid: float4, mm: f32) {
+    render3d::woods[render3d::WOOD_FLOOR] = room_woods::finish(render3d::WOOD_FLOOR, render3d::WOOD_STAINED,
+                                                               room_woods::OUR_RANGES[render3d::WOOD_FLOOR], 0.0);
+    render3d::floor_shape = room_woods::PHYSICAL_FLOOR_SHAPE;
     var room = rooms::AUTUMN;
     room.baked = float4 { 0.0, 0.0, room.baked.z, room.baked.w };  // the surfaces only, not the light
     g.room = room;
@@ -335,7 +346,10 @@ fn write_room_maps(r3d: render3d::Own&, g: render3d::Gpu&, out_dir: const u8[:],
           gfx::save_png(g.wall_normal, str(out_dir, "/wall_normal.png")[..]) &&
           gfx::save_png(a, str(out_dir, "/floor_albedo.png")[..]) &&
           gfx::save_png(n, str(out_dir, "/floor_normal.png")[..]) else { abort(str("could not save the room's maps: ", gfx::error())); }
-    print("wrote ", out_dir, "/wall_albedo.png, wall_normal.png, floor_albedo.png and floor_normal.png (", w, " x ", h, ")");
+    guard g.case_albedo.id != 0 && gfx::save_png(g.case_albedo, str(out_dir, "/case_albedo.png")[..]) &&
+          gfx::save_png(g.case_normal, str(out_dir, "/case_normal.png")[..]) else { abort(str("could not save the case's atlas: ", gfx::error())); }
+    print("wrote ", out_dir, "/wall_albedo.png, wall_normal.png, floor_albedo.png and floor_normal.png (", w, " x ", h,
+          "), case_albedo.png and case_normal.png");
 }
 
 // The table's maps baked as the tuner bakes them (its put_look at autumn, the flame
@@ -811,6 +825,8 @@ fn main() {
     format(j, ",\n    \"handle_relief\": [", room_shell::HANDLE_UV0, ", ", room_shell::HANDLE_HALF_X, ", ",
            room_shell::HANDLE_EXPORT_SPAN, ", ", room_shell::HANDLE_SLOPE, ", ", room_shell::HANDLE_RELIEF_H, ", ",
            room_shell::HANDLE_RUB, "]");
+    // The glazed case's French polish (render3d::case_coat): its weight and roughness.
+    format(j, ",\n    \"case_coat\": [", render3d::case_coat.x, ", ", render3d::case_coat.y, "]");
     format(j, ",\n    \"table_top_rough\": ", t.wood.w, ",\n    \"table_coat\": ");
     put4(j, t.coat);
     format(j, ",\n    \"table_polish\": ");
@@ -830,6 +846,17 @@ fn main() {
     // gold print (sRGB, a its roughness).
     format(j, "  \"surfaces\": {\n    \"metre\": ", M, ",\n    \"floor_laid\": ");
     put4(j, laid);
+    // The floor's wax under --woods ours (room_woods::WOOD_FINISHES): the coat's weight and roughness.
+    let ff = room_woods::WOOD_FINISHES[render3d::WOOD_FLOOR];
+    format(j, ",\n    \"floor_finish\": [", ff.z, ", ", ff.w, "]");
+    // The glazed case's mahogany atlas as ROOM_FRAG's mahogany reads it at the field's place (the
+    // uv, world units): its size (metres, render3d::CASE_TEXELS at CASE_TEXEL), the gutter, the
+    // frame's ribbon tile's foot and height, the figured leaves' period (room_shell::LEAF_PERIOD,
+    // world units); each piece's tone over its band of the vertex colour's g.
+    let ca = float2 { render3d::CASE_TEXELS.x as f32 * render3d::CASE_TEXEL, render3d::CASE_TEXELS.y as f32 * render3d::CASE_TEXEL };
+    format(j, ",\n    \"case_atlas\": [", ca.x, ", ", ca.y, "],\n    \"case_gutter\": 0.008,\n    \"case_leaf_top\": 0.40",
+           ",\n    \"case_ribbon\": 0.224,\n    \"leaf_period\": ", room_shell::LEAF_PERIOD,
+           ",\n    \"case_bands\": [", room_shell::GLAZED_OWN, ", ", room_shell::GLAZED_VENEER, ", ", room_shell::GLAZED_TONE, "]");
     format(j, ",\n    \"wall_field\": ", surfaces::WALL_FIELD, ",\n    \"oak_tone\": 0.16,\n    \"threshold\": [1.45, 1.38, 1.25],\n");
     format(j, "    \"oak_grime\": 0.55,\n    \"paper_tile\": ", surfaces::PAPER_TILE, ",\n    \"paper_ground\": ");
     put4(j, look.paper);

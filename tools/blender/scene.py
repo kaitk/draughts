@@ -21,6 +21,8 @@
 #       [--view-out pictures|emit (emit: the view out's pictures as their own light, white 1, for the light on
 #       them: outside_table.py's VIEW)]
 #       [--sun-seen on (with --sky: the camera sees the sky model's sun disc; off)]
+#       [--caustics on|off (the glazed case's panes' shadow caustics, MNEE, and Cycles' reflective and refractive
+#       caustics; on)]
 #       [--pano X,Y,H (an equirectangular panorama from that plan point, 2:1, in place of a view: the middle looks
 #       along the plan's +y, u 0.75 along +x)]
 #
@@ -48,7 +50,7 @@ def flags():
          "paper": "physical", "paper-mask": "engraved", "paper-ground": None, "paper-gold": None, "paper-metallic": None, "paper-detail": None,
          "eye": None, "at": None, "fov": None,
          "window-metal": None, "lace": "described", "lace-seen": "as-made", "pano": None,
-         "sky": None, "sun-seen": "off", "sun-take": "0.25", "view-out": "off", "leaf": "0.3", "tree-through": "0.35", "lawn": "0.08,0.10,0.035"}
+         "sky": None, "sun-seen": "off", "caustics": "on", "sun-take": "0.25", "view-out": "off", "leaf": "0.3", "tree-through": "0.35", "lawn": "0.08,0.10,0.035"}
     i = 0
     while i < len(argv):
         name = argv[i][2:]
@@ -448,11 +450,15 @@ class Nodes:
 
     def normal_map(self, r, g, flip_g, strength=1.0):
         # A tangent normal from slopes stored at 0.5 flat along the uv's u and v (g flipped
-        # where the picture's rows run against Blender's v); its height worked out.
+        # where the picture's rows run against Blender's v).
         tx = self.math("SUBTRACT", self.math("MULTIPLY", r, 2.0), 1.0)
         ty = self.math("SUBTRACT", self.math("MULTIPLY", g, 2.0), 1.0)
         if flip_g:
             ty = self.math("MULTIPLY", ty, -1.0)
+        return self.slopes_normal(tx, ty, strength)
+
+    def slopes_normal(self, tx, ty, strength=1.0):
+        # A tangent normal from its slopes along the uv's u and v, its height worked out.
         tz = self.math("SQRT", self.math("MAXIMUM", self.math("SUBTRACT", 1.0, self.math(
             "ADD", self.math("MULTIPLY", tx, tx), self.math("MULTIPLY", ty, ty))), 0.0))
         enc = self.nt.nodes.new("ShaderNodeCombineColor")
@@ -465,11 +471,11 @@ class Nodes:
 
 
 def floor_maps(name):
-    # The floor as ROOM_FRAG lays it (blender_export --maps on: floor_albedo.png, its
-    # roughness in alpha; floor_normal.png, its normal along u, v and up), over the uv's
-    # rectangle floor_laid, the picture's rows down v; under the wax (Room.planar), a coat
-    # of strength floor_wax at the oak's roughness times the wax's share, following a
-    # quarter of the grain's relief as the app's film does.
+    # The floor as --light physical --woods ours lays it (blender_export --maps on), over the uv's
+    # rectangle floor_laid: floor_albedo.png stained, its joints rounded, the base's roughness in
+    # alpha; floor_normal.png the normal's slopes along u and v in r and g, the wax film's (ROOM_FRAG's
+    # n_film) in b and a. The oak matte under the wax, a coat of floor_finish's weight and roughness
+    # (room_woods::WOOD_FINISHES) along the film.
     m, nt, b = diffuse(name, (0.5, 0.5, 0.5))
     k = Nodes(nt)
     lo_u, lo_v, su, sv = SF["floor_laid"]
@@ -477,16 +483,121 @@ def floor_maps(name):
     alb = k.picture(FLOOR_ALBEDO, scale, at, True)
     k.link(alb.outputs["Color"], b.inputs["Base Color"])
     k.link(alb.outputs["Alpha"], b.inputs["Roughness"])
-    coated(m, b, G["floor_wax"], 0.0)
-    k.link(k.math("MULTIPLY", alb.outputs["Alpha"], G["floor_wax_rough"] / G["floor_rough"]), b.inputs["Coat Roughness"])
+    coated(m, b, *SF["floor_finish"])
     nm = k.picture(FLOOR_NORMAL, scale, at, False)
-    n = nt.nodes.new("ShaderNodeNormalMap")
-    k.link(nm.outputs["Color"], n.inputs["Color"])
-    k.link(n.outputs[0], b.inputs["Normal"])
-    film = nt.nodes.new("ShaderNodeNormalMap")
-    film.inputs["Strength"].default_value = 0.25
-    k.link(nm.outputs["Color"], film.inputs["Color"])
-    k.link(film.outputs[0], b.inputs["Coat Normal"])
+    sep = nt.nodes.new("ShaderNodeSeparateColor")
+    k.link(nm.outputs["Color"], sep.inputs[0])
+    k.link(k.normal_map(sep.outputs[0], sep.outputs[1], False), b.inputs["Normal"])
+    k.link(k.normal_map(sep.outputs[2], nm.outputs["Alpha"], False), b.inputs["Coat Normal"])
+    return m
+
+
+def case_mahogany(name):
+    # The glazed case's French-polished mahogany as ROOM_FRAG's mahogany reads its atlas
+    # (blender_export --maps on: case_albedo.png, roughness in alpha; case_normal.png, the polish's
+    # slopes along the field's u and v): the field's place the uv (world units), each piece's band
+    # and tone the vertex colour's g (case_bands); the figured leaves mirrored about their seam
+    # every leaf_period, the frame's ribbon tile repeating. Each piece a shade redder or browner,
+    # grime where the occlusion falls, under the polish (gloss.case_coat) along the same relief.
+    # Left out: the fibres' lean (chatoyance) and mahogany_age's wear, wax, fade and dust.
+    m, nt, b = diffuse(name, (0.5, 0.5, 0.5))
+    k = Nodes(nt)
+    metre, (aw, ah) = SF["metre"], SF["case_atlas"]
+    gutter, leaf_top, ribbon, period = SF["case_gutter"], SF["case_leaf_top"], SF["case_ribbon"], SF["leaf_period"]
+    frame_band, veneer_band, tone_w = SF["case_bands"]
+    ao, own = k.vertex_colour()
+    uv = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    k.link(uv.outputs["UV"], sep.inputs[0])
+    fx, fy = sep.outputs["X"], sep.outputs["Y"]
+    mod = lambda x, y: k.math("FLOORED_MODULO", x, y)
+    figured = k.math("GREATER_THAN", own, veneer_band - 0.0005)
+    d = k.math("SUBTRACT", mod(k.math("ADD", fx, 0.5 * period), period), 0.5 * period)
+    flip = k.math("SUBTRACT", 1.0, k.math("MULTIPLY", k.math("LESS_THAN", d, 0.0), 2.0))
+    leaf_u = k.math("DIVIDE", k.math("ADD", gutter, k.math("DIVIDE", k.math("ABSOLUTE", d), metre)), aw)
+    leaf_v = k.math("DIVIDE", k.math("ADD", gutter, k.math("DIVIDE", mod(fy, period), metre)), ah)
+    frame_u = k.math("DIVIDE", fx, metre * aw)
+    frame_v = k.math("DIVIDE", k.math("ADD", leaf_top + gutter, mod(k.math("DIVIDE", fy, metre), ribbon)), ah)
+    at = nt.nodes.new("ShaderNodeCombineXYZ")
+    k.link(k.mix("FLOAT", figured, frame_u, leaf_u), at.inputs[0])
+    # The atlas's rows run down from its top; Blender's v up from its bottom.
+    k.link(k.math("SUBTRACT", 1.0, k.mix("FLOAT", figured, frame_v, leaf_v)), at.inputs[1])
+
+    def atlas(path, colour):
+        t = nt.nodes.new("ShaderNodeTexImage")
+        t.image = bpy.data.images.load(path, check_existing=True)
+        t.image.colorspace_settings.name = "sRGB" if colour else "Non-Color"
+        t.image.alpha_mode = "CHANNEL_PACKED"
+        t.interpolation = "Cubic"
+        k.link(at.outputs[0], t.inputs["Vector"])
+        return t
+    alb, nm = atlas(CASE_ALBEDO, True), atlas(CASE_NORMAL, False)
+    tone = k.math("MINIMUM", k.math("MAXIMUM", k.math("DIVIDE", k.math(
+        "SUBTRACT", own, k.mix("FLOAT", figured, frame_band, veneer_band)), tone_w), 0.0), 1.0)
+    t5 = k.math("SUBTRACT", tone, 0.5)
+    shade = nt.nodes.new("ShaderNodeCombineXYZ")
+    k.link(k.math("ADD", 1.0, k.math("MULTIPLY", t5, 0.08)), shade.inputs[0])
+    shade.inputs[1].default_value = 1.0
+    k.link(k.math("SUBTRACT", 1.0, k.math("MULTIPLY", t5, 0.08)), shade.inputs[2])
+    color = k.scale_rgb(alb.outputs["Color"], k.math("ADD", 1.0, k.math("MULTIPLY", t5, 0.16)))
+    tinted = nt.nodes.new("ShaderNodeVectorMath")
+    tinted.operation = "MULTIPLY"
+    k.link(color, tinted.inputs[0])
+    k.link(shade.outputs[0], tinted.inputs[1])
+    step = nt.nodes.new("ShaderNodeMapRange")
+    step.interpolation_type = "SMOOTHSTEP"
+    step.inputs["From Min"].default_value, step.inputs["From Max"].default_value = 0.5, 1.0
+    k.link(ao, step.inputs["Value"])
+    k.link(k.scale_rgb(tinted.outputs[0], k.math("ADD", 0.55, k.math("MULTIPLY", step.outputs[0], 0.45))), b.inputs["Base Color"])
+    k.link(k.math("ADD", alb.outputs["Alpha"], k.math("MULTIPLY", k.math("SUBTRACT", 1.0, ao), 0.15)), b.inputs["Roughness"])
+    ns = nt.nodes.new("ShaderNodeSeparateColor")
+    k.link(nm.outputs["Color"], ns.inputs[0])
+    tx = k.math("MULTIPLY", k.math("SUBTRACT", k.math("MULTIPLY", ns.outputs[0], 2.0), 1.0), flip)
+    ty = k.math("SUBTRACT", k.math("MULTIPLY", ns.outputs[1], 2.0), 1.0)
+    relief = k.slopes_normal(tx, ty)
+    k.link(relief, b.inputs["Normal"])
+    weight, rough = G["case_coat"]
+    coated(m, b, weight, min(max(rough, 0.05), 0.6))
+    k.link(relief, b.inputs["Coat Normal"])
+    return m
+
+
+def crown_glass(name):
+    # The glazed case's panes (case_glass) as real glass: crown glass 3.5 mm thick (the object's
+    # Solidify), refracting at 1.52, smooth, letting 0.965 through square on as ROOM_FRAG's
+    # CASE_GLASS keeps it (two crossings). Each pane a little wavy and tilted by its own random
+    # (the vertex colour's g) as CASE_GLASS draws it: two long waves across the pane, slopes 0.004
+    # and 0.0025, and a tilt of up to 0.003 each way, as a height in metres on the bump.
+    m, nt, out = node_material(name)
+    k = Nodes(nt)
+    b = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    through = math.sqrt(0.965)
+    b.inputs["Base Color"].default_value = (through, through, through, 1.0)
+    b.inputs["Transmission Weight"].default_value = 1.0
+    b.inputs["IOR"].default_value = 1.52
+    b.inputs["Roughness"].default_value = 0.0
+    k.link(b.outputs[0], out.inputs["Surface"])
+    _, own = k.vertex_colour()
+    ang = k.math("MULTIPLY", own, 2.0 * math.pi)
+    c1 = k.math("COSINE", k.math("MULTIPLY", ang, 0.3))
+    s1 = k.math("SINE", k.math("MULTIPLY", ang, 0.3))
+    # The pane's own place in metres: along the case (y) and up (z); the panes face along x.
+    pos = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    k.link(pos.outputs["Object"], sep.inputs[0])
+    qy, qz = sep.outputs["Y"], sep.outputs["Z"]
+    dot1 = k.math("ADD", k.math("MULTIPLY", qy, c1), k.math("MULTIPLY", qz, s1))
+    dot2 = k.math("ADD", k.math("MULTIPLY", qy, k.math("MULTIPLY", s1, -1.0)), k.math("MULTIPLY", qz, c1))
+    wave = lambda dq, freq, amp, phase: k.math("MULTIPLY", k.math("SINE", k.math("ADD", k.math("MULTIPLY", dq, freq),
+                                                                                    k.math("MULTIPLY", own, phase))), amp / freq)
+    tilt_y = k.math("MULTIPLY", k.math("SUBTRACT", k.math("FRACT", k.math("MULTIPLY", own, 7.31)), 0.5), 0.006)
+    tilt_z = k.math("MULTIPLY", k.math("SUBTRACT", k.math("FRACT", k.math("MULTIPLY", own, 3.17)), 0.5), 0.006)
+    h = k.math("ADD", k.math("ADD", wave(dot1, 23.0, 0.004, 9.0), wave(dot2, 37.0, 0.0025, 5.0)),
+               k.math("ADD", k.math("MULTIPLY", qy, tilt_y), k.math("MULTIPLY", qz, tilt_z)))
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Distance"].default_value, bump.inputs["Strength"].default_value = 1.0, 1.0
+    k.link(h, bump.inputs["Height"])
+    k.link(bump.outputs["Normal"], b.inputs["Normal"])
     return m
 
 
@@ -689,6 +800,7 @@ lum = 0.2126 * table[0] + 0.7152 * table[1] + 0.0722 * table[2]
 # TABLE_FRAG's chairs' wood: the base's albedo a quarter toward grey, times CHAIR_WOOD.
 chair_wood = [0.6 * (0.25 * lum + 0.75 * c) for c in table]
 BRAID = [0.38, 0.29, 0.15]
+MAHOGANY = [0.075, 0.024, 0.012]   # ROOM_FRAG's MAHOGANY: the case's atlas's mean, without the maps
 # The pictures' means in linear light (tapestry 0.8 × its mean, TABLE_FRAG's CHAIR_CLOTH).
 TAPESTRY_MEAN = [0.8 * c for c in (0.5159, 0.3405, 0.2105)]
 RUG_MEAN = [0.1573, 0.0754, 0.0495]
@@ -696,6 +808,8 @@ ALBEDO_MAP = os.path.join(scene_dir, "table_albedo.png")
 NORMAL_MAP = os.path.join(scene_dir, "table_normal.png")
 FLOOR_ALBEDO = os.path.join(scene_dir, "floor_albedo.png")
 FLOOR_NORMAL = os.path.join(scene_dir, "floor_normal.png")
+CASE_ALBEDO = os.path.join(scene_dir, "case_albedo.png")
+CASE_NORMAL = os.path.join(scene_dir, "case_normal.png")
 WALL_ALBEDO = os.path.join(scene_dir, "wall_albedo.png")
 WALL_NORMAL = os.path.join(scene_dir, "wall_normal.png")
 PAPER_MASK = os.path.join(REPO, "design/materials/wallpaper_mask.png")
@@ -705,9 +819,11 @@ textures = F["textures"] == "on"
 maps = textures and os.path.exists(ALBEDO_MAP) and os.path.exists(NORMAL_MAP)
 if textures and not maps:
     print("no table maps in", scene_dir, "(blender_export --maps on): the table flat")
-room_maps = textures and SF and all(os.path.exists(p) for p in (FLOOR_ALBEDO, FLOOR_NORMAL, WALL_ALBEDO, WALL_NORMAL))
+room_maps = (textures and "floor_finish" in SF
+             and all(os.path.exists(p) for p in (FLOOR_ALBEDO, FLOOR_NORMAL, WALL_ALBEDO, WALL_NORMAL)))
 if textures and not room_maps:
     print("no room maps in", scene_dir, "(blender_export --maps on): the floor, oak and paper flat")
+case_maps = room_maps and "case_atlas" in SF and os.path.exists(CASE_ALBEDO) and os.path.exists(CASE_NORMAL)
 
 
 def wood(name, color, part):
@@ -924,6 +1040,9 @@ mats = {
     "window_metal": diffuse("window_metal", srgb_to_linear(G["window_metal"][:3]), metallic=1.0, rough=G["window_metal"][3])[0],
     "cord": diffuse("cord", (0.30, 0.16, 0.07))[0],
     "glass": glass("glass", 0.92),
+    "case_glass": crown_glass("case_glass") if textures else glass("case_glass", 0.965),
+    # MAHOGANY, ROOM_FRAG's atlas's mean, under the polish, without the maps.
+    "case_wood": case_mahogany("case_wood") if case_maps else gloss("case_wood", MAHOGANY, G.get("case_coat", [1.0, 0.08])[1]),
     "lace": (lace_described("lace", S["lace"]) if F["lace"] == "described" and "lace" in S
              else lace("lace", 1.0, 0.0) if F["lace"] == "off"
              else lace("lace", S["lace_lets"], 0.4)),
@@ -963,7 +1082,8 @@ if F["wood"]:
     lo_u, lo_v, su, sv = SF["floor_laid"]
     if "oak" in WOOD:
         mats["oak"] = finished_wood("oak", WOOD["oak"], WALL_ALBEDO, ((1.0 / f, -1.0 / f), (0.0, 0.0)))
-    if "floor" in WOOD:
+    # Our floor (its tex "ours") is the export's as the app finishes it (floor_maps), stained already.
+    if "floor" in WOOD and not (WOOD["floor"]["tex"] == "ours" and room_maps):
         mats["floor"] = finished_wood("floor", WOOD["floor"], FLOOR_ALBEDO, ((1.0 / su, 1.0 / sv), (-lo_u / su, -lo_v / sv)))
     if "table" in WOOD:
         for part in ("table_top", "table_base", "chair_wood"):
@@ -1023,6 +1143,39 @@ for ob in scene.objects:
     # The lace sheets hang in thin layers; let the panes and lace through for shadows.
     if name in ("glass", "lace"):
         ob.visible_shadow = True
+    if name == "case_glass" and textures:
+        # The panes as made are one face each: real glass needs its thickness. Flat, without
+        # the OBJ's normals, or the rim's corners bend each pane's normals into a lens.
+        if ob.data.has_custom_normals:
+            with bpy.context.temp_override(object=ob, active_object=ob):
+                bpy.ops.mesh.customdata_custom_splitnormals_clear()
+        ob.data.shade_flat()
+        solid = ob.modifiers.new("thickness", "SOLIDIFY")
+        solid.thickness = 0.0035
+        solid.offset = 0.0
+        solid.use_even_offset = True
+
+
+def caustics_flag(holder, name):
+    # Shadow caustics' (MNEE's) flags, where this Blender has them (3.2 on, on .cycles).
+    settings = getattr(holder, "cycles", None)
+    if settings is not None and hasattr(settings, name):
+        setattr(settings, name, True)
+    else:
+        print("no", name, "on", holder.name, "in Blender", bpy.app.version_string)
+
+
+# --caustics on (the default): the case's panes cast shadow caustics (MNEE) onto the floor, the
+# books and the case's own wood, from the sun and the sky (caustics_flag below), and Cycles keeps
+# its reflective and refractive caustics on (the render's settings).
+CAUSTICS = F["caustics"] == "on" and textures
+if CAUSTICS:
+    for ob in scene.objects:
+        name = ob.name.split(".")[0]
+        if name == "case_glass":
+            caustics_flag(ob, "is_caustics_caster")
+        elif name in ("floor", "books", "case_wood"):
+            caustics_flag(ob, "is_caustics_receiver")
 
 
 # ---- the box: the shell is made for rasterising and has gaps the sun and sky would leak
@@ -1089,6 +1242,9 @@ sky = [c * S["sky_gain"] for c in S["sky_radiance"]]
 bg.inputs["Color"].default_value = (*sky, 1.0)
 bg.inputs["Strength"].default_value = 1.0
 scene.world = world
+if CAUSTICS:
+    caustics_flag(sun, "is_caustics_light")
+    caustics_flag(world, "is_caustics_light")
 
 # --sky FILE: sky_model.py's sun and sky for one air (its haze, aerosol), in place of the export's
 # sun and plain sky. The units: the model's clear sun (aerosol 1) is put at the app's clear sun,
@@ -1278,8 +1434,8 @@ c.transmission_bounces = 12
 c.transparent_max_bounces = 32
 if "tree_leaves" in mats:
     c.transparent_max_bounces = 128   # a ray crosses many leaves' cards, most of each card cut away
-c.caustics_reflective = False
-c.caustics_refractive = False
+c.caustics_reflective = CAUSTICS
+c.caustics_refractive = CAUSTICS
 c.sample_clamp_indirect = 0.0
 if F["device"] == "gpu":
     prefs = bpy.context.preferences.addons["cycles"].preferences
