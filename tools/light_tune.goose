@@ -2272,6 +2272,10 @@ fn tune<O>(r3d: O&) {
                 }
             }
             if g.props_baked { print("the props' occlusion baked in ", g.props_ms, " ms, ", g.table_count / 3, " triangles"); }
+            if g.refl_ms > 0.0 {
+                print("the room's reflection baked in ", g.refl_ms, " ms, ", render3d::REFL_FACE, " a view's side, ", render3d::REFL_SIZE,
+                      " the map's, ", render3d::refl_bytes(), " bytes");
+            }
             if walk_test > 0 {
                 print("walked to ", walk.eye.x, ",", walk.eye.y, ",", walk.eye.z, " yaw ", walk.yaw, " pitch ", walk.pitch,
                       "; walking ", walk.on, ", seated ", walk.seated, ", the mouse relative ", gfx::mouse_relative(),

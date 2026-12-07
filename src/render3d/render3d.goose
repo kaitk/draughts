@@ -547,6 +547,7 @@ struct Gpu {
     refl_depth:  Texture,
     refl_src:    Texture,
     refl_map:    Texture,
+    refl_ms:     f64,               // its last bake's time, the GPU waited for (measuring)
     // The outside's radiance by direction through the glazing, for the floor's view out in its
     // wax (ROOM_FRAG's floor_view): room_light::sky_along at each cell of outside_light's grid,
     // RGBA16F, made with the bake.
@@ -1901,7 +1902,18 @@ fn refl_map<O>(o: O&, g: Gpu&) {
     for k in REFL_KEY { same = same && same4(key[k], g.refl_for[k]); }
     guard !same else { return; }
     g.refl_for = key;
+    o.gpu_flush();
+    let t0 = clock();
     o.refl_pass(g);
+    o.gpu_flush();
+    g.refl_ms = (clock() - t0) * 1000.0;
+}
+// Its textures' bytes: refl_src and refl_map RGBA16F with REFL_LEVELS levels, the view's
+// colour RGBA16F and its depth 16 bits.
+fn refl_bytes() -> i64 {
+    var map = 0;
+    for level in REFL_LEVELS { map += (REFL_SIZE >> level) * (REFL_SIZE >> level) * 8; }
+    return 2 * map + REFL_FACE * REFL_FACE * (8 + 2);
 }
 // The frame of the probe's view `face` (+x, -x, +y, -y, +z, -z), 90° square.
 fn refl_frame(g: Gpu&, face: i64) -> Frame {
