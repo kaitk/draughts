@@ -284,6 +284,12 @@ struct Gpu {
     table_map_for:   float4[2],
     table_map_place: float4[4],
     suite_map_place: float4[3],
+    // The static interior shadow map (shell_map): a 4096 × 4096 DEPTH16 map of interior walls,
+    // doors, architraves, handles, bookcases, and stove, baked only on sun or shell change.
+    shell_map:       Texture,
+    shell_shadow:    Pipeline,
+    shell_map_for:   float4[2],
+    shell_map_place: float4[4],
     photo:           Texture,
     shadow_map:      Texture,
     aa:              i32,           // AA_OFF.. (set_aa), the renderer's ways
@@ -376,40 +382,42 @@ struct Gpu {
     mesh_ms:       f64,             // the mesh's making (measuring)
     // The shell's corners' shade (model3d::corner_map), baked with its mesh: the atlas, R8,
     // the room's corners it was baked for, and the bake's time (measuring).
-    corner_map:      Texture,
-    corner_for:      float4,
-    corner_ms:       f64,
-    plaster_tone:    Texture,       // the plaster's tone, R8 as the wallpaper's
-    lace_mask:       Texture,       // the curtains' lace, R8 with its mips (surfaces::LACE_TEXELS)
-    lace_way:        i64,           // which lace (the light tuner's LACE_WAYS), and the one on the GPU
-    lace_put:        i64,
-    window_vb:       Buffer,         // the shell's glass and lace, drawn blended after the rest
-    window_ib:       Buffer,
-    window_count:    i64,
-    lace_first:      i64,
-    case_first:      i64,            // the glazed bookcase's glass, after the windows' (GROUP_CASE_GLASS)
-    lace_back:       i64,            // the lace's columns the other way along its grids, after window_count
-    lace_grids:      LaceGrid[LACE_GRIDS],
-    lace_grid_count: i64,
-    room_glass:      Pipeline,
-    room_case_glass: Pipeline,
-    room_lace:       Pipeline,
-    room_vb:         Buffer,
-    room_ib:         Buffer,
-    room_count:      i64,
-    room_from:       i64[ROOM_GROUPS], // where each material group's indices start (by_group)
-    room_zone_first: i64[ROOM_GROUP_ZONES],
-    room_zone_count: i64[ROOM_GROUP_ZONES],
-    room_zone_lo:    float3[ROOM_GROUP_ZONES],
-    room_zone_hi:    float3[ROOM_GROUP_ZONES],
-    glass_lo:        float3,
-    glass_hi:        float3,
-    lace_lo:         float3,
-    lace_hi:         float3,
-    case_lo:         float3,
-    case_hi:         float3,
-    cheap_from:      i64,              // the cheap mirror world's indices, after the groups' (mirror_cheap)
-    cheap_count:     i64,
+    corner_map:         Texture,
+    corner_for:         float4,
+    corner_ms:          f64,
+    plaster_tone:       Texture,    // the plaster's tone, R8 as the wallpaper's
+    lace_mask:          Texture,    // the curtains' lace, R8 with its mips (surfaces::LACE_TEXELS)
+    lace_way:           i64,        // which lace (the light tuner's LACE_WAYS), and the one on the GPU
+    lace_put:           i64,
+    window_vb:          Buffer,      // the shell's glass and lace, drawn blended after the rest
+    window_ib:          Buffer,
+    window_count:       i64,
+    lace_first:         i64,
+    case_first:         i64,         // the glazed bookcase's glass, after the windows' (GROUP_CASE_GLASS)
+    lace_back:          i64,         // the lace's columns the other way along its grids, after window_count
+    lace_grids:         LaceGrid[LACE_GRIDS],
+    lace_grid_count:    i64,
+    room_glass:         Pipeline,
+    room_case_glass:    Pipeline,
+    room_lace:          Pipeline,
+    room_vb:            Buffer,
+    room_ib:            Buffer,
+    room_count:         i64,
+    room_from:          i64[ROOM_GROUPS], // where each material group's indices start (by_group)
+    room_zone_first:    i64[ROOM_GROUP_ZONES],
+    room_zone_count:    i64[ROOM_GROUP_ZONES],
+    room_zone_lo:       float3[ROOM_GROUP_ZONES],
+    room_zone_hi:       float3[ROOM_GROUP_ZONES],
+    glass_lo:           float3,
+    glass_hi:           float3,
+    lace_lo:            float3,
+    lace_hi:            float3,
+    case_lo:            float3,
+    case_hi:            float3,
+    cheap_from:         i64,              // the cheap mirror world's indices, after the groups' (mirror_cheap)
+    cheap_count:        i64,
+    shell_shadow_first: i64,              // static interior shadow casters in room_ib (shell_map)
+    shell_shadow_count: i64,
     // The floor's four corners as the room's mesh has them (by_group), which its pieces
     // (sun_derived) take their attributes from; and the sun-derived block.
     floor_corners: corner_map::RoomVertex[4],
@@ -1527,6 +1535,96 @@ fn table_map<O>(o: O&, g: Gpu&) {
 // for the compare sampler): the shaders read it only when their block says it is drawn.
 fn table_map_or_stand_in(g: Gpu&) -> Texture { if g.table_map.id != 0 { g.table_map } else { g.shadow_map } }
 
+// Prebaked static interior shadow map (shaders::ROOM_FRAG's shell_map_at): a 4096 × 4096
+// DEPTH16 map (~2.2–2.7 mm/texel across the 9 × 7 m room) of interior walls, wainscot,
+// doors, architraves, handles, open/glazed bookcases, and tiled stove, excluding the window
+// wall and ceiling. Desktop tier only (g.room_ssao); redrawn only on sun or shell change.
+let SHELL_MAP_SIZE = 4096;
+
+fn shell_map_wanted(g: Gpu&) -> bool {
+    room_shown(g) && g.room_ssao && g.shell_shadow_count > 0 && length(g.room_frame.along) > 0.5
+}
+
+fn shell_map_shown(g: Gpu&) -> float4[4] {
+    if g.shell_map.id != 0 && shell_map_wanted(g) { return g.shell_map_place; }
+    return [float4_0; 4];
+}
+
+// Orthonormal light-space projection fitted tightly to the interior caster box (plan metres:
+// x 0..9, y 0..6.80, z 0..3.70) so trim, mouldings, and door handles get ~2–2.7 mm texels.
+fn shell_map_rows(g: Gpu&) -> float4[4] {
+    let l = normalize(float3 { g.frame.light_dir.x, g.frame.light_dir.y, g.frame.light_dir.z });
+    let horiz = float3 { -l.z, 0.0, l.x };
+    let u = if length(horiz) > 1e-4 { normalize(horiz) } else { float3 { 1.0, 0.0, 0.0 } };
+    let v = cross(l, u);
+    let s = room_shell::LIBRARY;
+    let metre = surfaces::METRE;
+    let along = g.room_frame.along;
+    let into = g.room_frame.into;
+    let fy = surfaces::FLOOR_Y;
+    let xs: f32[2] = [-0.05, 9.05];
+    let ys: f32[2] = [-0.05, 6.80];
+    let zs: f32[2] = [-0.02, 3.70];
+    var u0: f32 = 1e9;
+    var u1: f32 = -1e9;
+    var v0: f32 = 1e9;
+    var v1: f32 = -1e9;
+    var w0: f32 = 1e9;
+    var w1: f32 = -1e9;
+    for ix in 2 {
+        for iy in 2 {
+            for iz in 2 {
+                let rx = (s.table.x - xs[ix]) * metre;
+                let rz = (s.table.y - ys[iy]) * metre;
+                let p = float3 { along.x * rx + into.x * rz, fy + zs[iz] * metre, along.y * rx + into.y * rz };
+                let pu = dot(p, u);
+                let pv = dot(p, v);
+                let pw = dot(p, l);
+                u0 = min(u0, pu);
+                u1 = max(u1, pu);
+                v0 = min(v0, pv);
+                v1 = max(v1, pv);
+                w0 = min(w0, pw);
+                w1 = max(w1, pw);
+            }
+        }
+    }
+    let margin = 0.05 * metre;
+    u0 -= margin;
+    u1 += margin;
+    v0 -= margin;
+    v1 += margin;
+    w0 -= margin;
+    w1 += margin;
+    let um = 0.5 * (u0 + u1);
+    let uh = max(0.5 * (u1 - u0), 1.0);
+    let vm = 0.5 * (v0 + v1);
+    let vh = max(0.5 * (v1 - v0), 1.0);
+    let inv_w = 1.0 / max(w1 - w0, 1.0);
+    return [
+        float4 { u.x / uh, u.y / uh, u.z / uh, -um / uh },
+        float4 { v.x / vh, v.y / vh, v.z / vh, -vm / vh },
+        float4 { -l.x * inv_w, -l.y * inv_w, -l.z * inv_w, w1 * inv_w },
+        float4 { 1.0, 0.0, 0.0, 0.0 },
+    ];
+}
+
+fn shell_map_key(g: Gpu&) -> float4[2] {
+    let l = g.frame.light_dir;
+    return [float4 { l.x, l.y, l.z, g.room_frame.along.x }, float4 { g.room_vb.id, g.shell_shadow_count, g.room_frame.along.y, 0.0 }];
+}
+
+fn shell_map<O>(o: O&, g: Gpu&) {
+    guard shell_map_wanted(g) else { return; }
+    let key = shell_map_key(g);
+    guard g.shell_map.id == 0 || !same4(key[0], g.shell_map_for[0]) || !same4(key[1], g.shell_map_for[1]) else { return; }
+    g.shell_map_for = key;
+    g.shell_map_place = shell_map_rows(g);
+    o.shell_map_pass(g, table_map_matrix(g.shell_map_place));
+}
+
+fn shell_map_or_stand_in(g: Gpu&) -> Texture { if g.shell_map.id != 0 { g.shell_map } else { g.shadow_map } }
+
 // The sun-derived block (docs/decisions/rendering.md, "Sun-derived at the bake"): what
 // depends only on the sun and the room, worked out when either changes (sun_derived) and
 // only read by both renderers' passes; a new saving of the kind adds a field here and its
@@ -2363,7 +2461,7 @@ fn room_textures(g: Gpu&, group: i64, ssao: bool, planar: bool, mirror: bool = f
     if glass_group(group) { add_texture(t, if g.glass_tile.id != 0 { g.glass_tile } else { g.crown_map }, g.aniso); }
     if ssao {
         add_texture(t, ssao_or_stand_in(g), g.linear);
-        if !window_group(group) { add_texture(t, pre_place_or_stand_in(g), g.linear); }
+        if !window_group(group) { add_texture(t, shell_map_or_stand_in(g), g.compare); }
         if group == GROUP_METALS { add_texture(t, if g.brass_tile.id != 0 { g.brass_tile } else { g.crown_map }, g.aniso); }
         if group == GROUP_STOVE && !planar && !mirror && box_map_on && window_map_on && g.box_map.id != 0 {
             add_texture(t, g.box_map, g.linear);
@@ -2628,6 +2726,28 @@ fn room_surfaces<O>(o: O&, g: Gpu&) {
         }
     }
     g.cheap_count = room_indices.len - g.cheap_from;
+    // Static interior shadow casters (shell_map): interior walls, wainscot, doors, architraves,
+    // brass handles, open/glazed bookcases, and tiled stove; excludes floor, window sills,
+    // window wall (py >= 6.80 m), and ceiling/cornice (pz >= 3.72 m).
+    g.shell_shadow_first = room_indices.len;
+    let s_sh = room_shell::LIBRARY;
+    let metre_sh = surfaces::METRE;
+    var si = g.room_from[GROUP_WALLS];
+    while si < g.cheap_from {
+        let i0 = room_indices[si] as i64;
+        if room_group(room[i0].mat) != GROUP_SILL {
+            let i1 = room_indices[si + 1] as i64;
+            let i2 = room_indices[si + 2] as i64;
+            let mid = (room[i0].pos + room[i1].pos + room[i2].pos) * (1.0 / 3.0);
+            let py = s_sh.table.y - mid.z / metre_sh;
+            let pz = (mid.y - surfaces::FLOOR_Y) / metre_sh;
+            if py < 6.80 && pz < 3.72 {
+                for j in 0..3 { room_indices.push(room_indices[si + j]); }
+            }
+        }
+        si += 3;
+    }
+    g.shell_shadow_count = room_indices.len - g.shell_shadow_first;
     g.floor_corners = floor_corners_of(room);
     var glass_room: corner_map::RoomVertex[>..] = [];
     for v in glass {
@@ -3477,6 +3597,7 @@ struct SurfacesBlock {
     refl:          float4,         // the room's reflection: its probe (world), its levels (0 none)
     stove:         float4,         // x 1 the stove's glaze before 2026-12-05 (room_shell::stove_glaze_old)
     suite_map:     float4[3],      // the sitting group's tile rows in table_map (table_map[3].y 1 when active)
+    shell_map:     float4[4],      // the prebaked static interior shadow map's rows (shell_map[3].x 1 when active)
 }
 fn surfaces_block(g: Gpu&) -> SurfacesBlock {
     var b = room_block(g);
@@ -3584,7 +3705,7 @@ fn room_block(g: Gpu&) -> SurfacesBlock {
                     books::COVER, books::LABEL, wood_rows(g, WOOD_OAK), wood_rows(g, WOOD_FLOOR),
                     room_shell::window_metal, env_pano, float4_0,
                     float4 { if room_shell::stove_glaze_old { 1.0 } else { 0.0 }, if room_shell::stove_on { 1.0 } else { 0.0 }, 0.0, 0.0 },
-                    suite_map_shown(g) }
+                    suite_map_shown(g), shell_map_shown(g) }
 }
 
 // The tree's map at TREE_LEVEL kept on the CPU for the shell's baked light, where it fits.
@@ -5404,6 +5525,7 @@ fn draw<O>(o: O&, g: Gpu&, view_proj: Mat, eye: float3, out: Texture, screen: in
     if grove_wanted(g) { o.make_grove(g); }
     if grove_wanted(g) && park_ground { o.make_park_sun(g); }
     table_map(o, g);
+    shell_map(o, g);
     sun_derived(o, g);
     window_map(o, g);
     box_map(o, g);

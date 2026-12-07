@@ -132,6 +132,34 @@ fn table_map_pass(own: Own&, g: render3d::Gpu&, place: render3d::Mat, suite: ren
     gfx::end_pass();
 }
 
+// The static interior shadow casters (doors, architraves, wainscot, handles, bookcases,
+// tiled stove) into the 4096 × 4096 DEPTH16 map (render3d::shell_map), redrawn only on sun
+// or shell change.
+fn shell_map_pass(own: Own&, g: render3d::Gpu&, place: render3d::Mat) {
+    if g.shell_shadow.id == 0 {
+        let room_vert = embed_shader("vert", shaders::VS_SET, shaders::FRAME, shaders::ROOM_VERT);
+        g.shell_shadow = gfx::pipeline(room_vert, embed_shader("frag", shaders::EMPTY_FRAG),
+                                       gfx::PipelineDesc { cull: gfx::CULL_NONE, depth_test: true, depth_write: true,
+                                                           depth_bias: 1.0, depth_bias_slope: 1.5 });
+    }
+    if g.shell_map.id == 0 {
+        g.shell_map = gfx::texture2d(render3d::SHELL_MAP_SIZE, render3d::SHELL_MAP_SIZE, gfx::DEPTH16,
+                                     gfx::DEPTH_TARGET | gfx::SAMPLED);
+    }
+    var f = g.frame;
+    f.view_proj = place;
+    gfx::begin_pass(gfx::PassDesc { depth: g.shell_map });
+    gfx::bind(g.shell_shadow);
+    gfx::uniforms(gfx::VERTEX, 0, f);
+    gfx::bind_vertex_buffer(g.room_vb);
+    gfx::bind_index_buffer(g.room_ib, 4);
+    let s = render3d::SHELL_MAP_SIZE;
+    gfx::viewport(0.0, 0.0, s, s);
+    gfx::scissor(0, 0, s, s);
+    gfx::draw_indexed(g.shell_shadow_count, 1, g.shell_shadow_first, 0, 0);
+    gfx::end_pass();
+}
+
 // draw()'s one pass into `target` of `size`, with the `backdrop` or clear, multisampled
 // and resolved into it, or SMAA after it.
 fn board_pass(own: Own&, g: render3d::Gpu&, target: Texture, size: int2, backdrop: bool, outside: bool, table_covers: bool) {
@@ -3054,7 +3082,7 @@ fn release(own: Own&, g: render3d::Gpu&) {
                     g.depth, g.image, g.kept_backdrop, g.kept_depth, g.small, g.across, g.warm_color, g.warm_depth,
                     own.warm_kept, g.edges, g.weights, g.area, g.search, g.floor_albedo, g.floor_normal, g.floor_noise, g.scratch_tile, g.wall_albedo,
                     g.wall_normal, g.case_albedo, g.case_normal, g.paper_mask, g.plaster_tone, g.lace_mask, g.outside_band, g.outside_oak, g.light_volume, g.props_probes, g.outside_map, g.floor_view, g.bloom_a, g.bloom_b, g.book_atlas, g.rug_map, g.tapestry_map, g.carving_map, g.stove_relief, g.corner_map,
-                    g.table_map, g.pre_place, g.pre_facing, g.pre_depth, g.ssao_raw, g.ssao_map, g.planar_color,
+                    g.table_map, g.shell_map, g.pre_place, g.pre_facing, g.pre_depth, g.ssao_raw, g.ssao_map, g.planar_color,
                     g.planar_depth, g.planar_map, g.scene_image];
     for t in textures { if t.id != 0 { gfx::release(t); } }
     let buffers = [g.board_vb, g.board_ib, g.piece_vb, g.piece_ib, g.table_vb, g.table_ib, g.instances, g.squares, g.marks,
@@ -3068,7 +3096,7 @@ fn release(own: Own&, g: render3d::Gpu&) {
                      g.planar_resolve, g.planar_show, g.planar_mip, g.upscale, g.upscale_cubic];
     for p in pipelines { if p.id != 0 { gfx::release(p); } }
     release_hdr(own, g);
-    for p in [g.depth_room, g.depth_table, g.depth_lace, g.depth_show, g.lit_shell, g.fading_shell, g.window_map_bake] { if p.id != 0 { gfx::release(p); } }
+    for p in [g.depth_room, g.depth_table, g.depth_lace, g.depth_show, g.lit_shell, g.fading_shell, g.window_map_bake, g.shell_shadow] { if p.id != 0 { gfx::release(p); } }
     if g.window_map.id != 0 { gfx::release(g.window_map); }
     for t in [g.hdr_image, g.scene_depth, g.park_grass, g.park_leaf, g.park_nrm, g.park_grounding, g.park_sun.refl,
               g.tree.leaf_shape, g.tree.leaf_marks, g.tree.oak_leaf_shape, g.tree.oak_leaf_marks] { if t.id != 0 { gfx::release(t); } }

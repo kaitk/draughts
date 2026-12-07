@@ -123,6 +123,36 @@ fn table_map_pass(own: Own&, g: Gpu&, place: Mat, suite: Mat, has_suite: bool) {
     barrier_between_passes();
 }
 
+// The static interior shadow casters (doors, architraves, wainscot, handles, bookcases,
+// tiled stove) into the 4096 × 4096 DEPTH16 map (render3d::shell_map), redrawn only on sun
+// or shell change.
+fn shell_map_pass(own: Own&, g: Gpu&, place: Mat) {
+    if g.shell_shadow.id == 0 {
+        g.shell_shadow = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_depth_room.blob"),
+                                      ngfx::PipelineDesc { depth_test: true, depth_write: true, depth_bias: 1.0,
+                                                           depth_bias_slope: 1.5 });
+    }
+    if g.shell_map.id == 0 {
+        g.shell_map = nx::texture2d(render3d::SHELL_MAP_SIZE, render3d::SHELL_MAP_SIZE, ngfx::DEPTH16,
+                                    ngfx::DEPTH_TARGET | ngfx::SAMPLED);
+    }
+    let kept = g.frame.view_proj;
+    g.frame.view_proj = place;
+    let f_shell = frame_addr(own, g);
+    g.frame.view_proj = kept;
+    nx::begin_pass(nx::PassDesc { depth: g.shell_map });
+    nx::bind(g.shell_shadow);
+    var r = no_root();
+    r.frame = f_shell;
+    r.verts = nx::address(g.room_vb);
+    let s = render3d::SHELL_MAP_SIZE;
+    ngfx::viewport(0.0, 0.0, s, s);
+    ngfx::scissor(0, 0, s, s);
+    nx::draw_indexed(ngfx::root(r), g.room_ib, 4, g.shell_shadow_count, g.shell_shadow_first);
+    ngfx::end_pass();
+    barrier_between_passes();
+}
+
 // draw()'s one pass, at the scale antialiasing draws it at, then antialiased into
 // `target` of `size`.
 fn board_pass(own: Own&, g: Gpu&, target: Texture, size: int2, backdrop: bool, outside: bool, table_covers: bool) {
@@ -1947,7 +1977,7 @@ fn release(own: Own&, g: Gpu&) {
                     g.crown_map, g.tree_map, g.color, g.depth, g.image, g.kept_backdrop, g.kept_depth, g.small, g.across,
                     g.warm_color, g.warm_depth, own.warm_kept, g.edges, g.weights, g.area, g.search, g.floor_albedo,
                     g.floor_normal, g.floor_noise, g.scratch_tile, g.wall_albedo, g.wall_normal, g.case_albedo, g.case_normal, g.paper_mask, g.plaster_tone, g.lace_mask,
-                    g.outside_band, g.outside_oak, g.light_volume, g.props_probes, g.outside_map, g.bloom_a, g.bloom_b, g.book_atlas, g.rug_map, g.tapestry_map, g.carving_map, g.stove_relief, g.corner_map, g.table_map,
+                    g.outside_band, g.outside_oak, g.light_volume, g.props_probes, g.outside_map, g.bloom_a, g.bloom_b, g.book_atlas, g.rug_map, g.tapestry_map, g.carving_map, g.stove_relief, g.corner_map, g.table_map, g.shell_map,
                     g.pre_place, g.pre_facing, g.pre_depth, g.ssao_raw, g.ssao_map, g.planar_color, g.planar_depth,
                     g.planar_map, g.scene_image];
     for t in textures { if t.id != 0 { nx::release(t); } }
@@ -1964,7 +1994,7 @@ fn release(own: Own&, g: Gpu&) {
                      g.upscale, g.upscale_cubic];
     for p in pipelines { if p.id != 0 { nx::release(p); } }
     release_hdr(own, g);
-    for p in [g.depth_room, g.depth_table, g.depth_lace, g.depth_show, g.lit_shell, g.fading_shell] { if p.id != 0 { nx::release(p); } }
+    for p in [g.depth_room, g.depth_table, g.depth_lace, g.depth_show, g.lit_shell, g.fading_shell, g.shell_shadow] { if p.id != 0 { nx::release(p); } }
     for t in [g.hdr_image, g.scene_depth, g.tree.bark_height, g.tree.bark_cavity, g.tree.bark_detail, g.tree.leaf_shape, g.tree.leaf_marks, g.tree.oak_leaf_shape, g.tree.oak_leaf_marks, g.tree.card] { if t.id != 0 { nx::release(t); } }
     for t in g.glow_levels { if t.id != 0 { nx::release(t); } }
     for t in g.adapt_levels { if t.id != 0 { nx::release(t); } }

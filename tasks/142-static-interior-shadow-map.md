@@ -1,6 +1,6 @@
 # 142: Prebaked static interior shadow map replacing `contact_lit` and `case_shade`
 
-Status: todo
+Status: done
 
 Follow-up to task 141. Replace screen-space `contact_lit` and analytic `case_shade`
 (`open_case_shade`, `glazed_shade`, `stove_shade`) with a prebaked static interior shadow
@@ -73,14 +73,36 @@ shadow artifacts while recovering `ROOM_FRAG` register pressure and frame time.
 
 ## Acceptance criteria
 
-- [ ] Door architraves, panel mouldings, and brass door handles cast crisp, noise-free
+- [x] Door architraves, panel mouldings, and brass door handles cast crisp, noise-free
       direct-sun shadows with no half-res stairs, stipple, or holes.
-- [ ] Open bookcases, glazed bookcase (interior + exterior), and tiled stove (including
+- [x] Open bookcases, glazed bookcase (interior + exterior), and tiled stove (including
       returns and proud lower body) cast accurate direct-sun shadows from the prebaked map.
-- [ ] Window wall and ceiling do not falsely shadow the room; `window_open` / `window_map`
+- [x] Window wall and ceiling do not falsely shadow the room; `window_open` / `window_map`
       continues to carry casement, lace, and tree shadows.
-- [ ] Shadow map only redraws on sun/shell change (0 ms/frame bake cost at rest).
-- [ ] Steady-state frame cost on Mac (`mac_room_bench.py --full`) is measured and recorded
+- [x] Shadow map only redraws on sun/shell change (0 ms/frame bake cost at rest).
+- [x] Steady-state frame cost on Mac (`mac_room_bench.py --full`) is measured and recorded
       here, showing improvement over task 141 (`corner` 20.60 ms at 3840 × 2160).
-- [ ] Both `gfx` and `ngfx` renderers build and match; `scripts/test.sh ui` passes;
+- [x] Both `gfx` and `ngfx` renderers build and match; `scripts/test.sh ui` passes;
       `docs/architecture/rendering.md` and `docs/decisions/rendering.md` are updated.
+
+## Measurements (2026-12-07, Mac, `mac_room_bench.py --full`, 2 rounds)
+
+| Size | View | Before (task 141) | After (task 142) | Change |
+|---|---|---:|---:|---:|
+| 3840 × 2160 | `down` | 14.50 ms (±0.10) | 14.20 ms (±0.10) | −0.30 ms (−2.1%) |
+| 3840 × 2160 | `corner` | 20.80 ms (±1.00) | 18.80 ms (±0.10) | −2.00 ms (−9.6%) |
+| 3840 × 2160 | `room` | 19.00 ms (±0.50) | 16.85 ms (±0.45) | −2.15 ms (−11.3%) |
+| 3840 × 2160 | `menu` | 18.15 ms (±0.45) | 16.35 ms (±0.35) | −1.80 ms (−9.9%) |
+| 5120 × 2880 | `down` | 46.65 ms (±1.05) | 43.45 ms (±0.55) | −3.20 ms (−6.9%) |
+| 5120 × 2880 | `corner` | 47.80 ms (±4.50) | 45.50 ms (±2.50) | −2.30 ms (−4.8%) |
+| 5120 × 2880 | `room` | 45.50 ms (±1.90) | 41.45 ms (±0.75) | −4.05 ms (−8.9%) |
+| 5120 × 2880 | `menu` | 46.15 ms (±2.15) | 45.90 ms (±2.90) | −0.25 ms (−0.5%) |
+
+- Map layout: single 4096 × 4096 `DEPTH16` (32 MB, desktop tier only via `g.room_ssao`;
+  phone tier allocates 0 MB and keeps analytic `case_shade`), tightly fitted in orthonormal
+  sun space (`~2.0–2.7 mm/texel`), redrawn only when `shell_map_key` changes (0 ms/frame
+  at rest).
+- Binding reuse: `shell_depth` (`sampler2DShadow`) takes `pre_place`'s slot in `ROOM_HEAD`
+  and `room_textures` (0 extra texture bindings; `pre_place` remains for SSAO and haze).
+- Results page with before/after close-ups and 100%/300% crops:
+  `build/notes/static-interior-shadow-map/index.html`.

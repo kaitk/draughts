@@ -233,7 +233,7 @@ let ROOM_HEAD = """
     #endif
     #ifndef NO_SSAO
     layout(set = 2, binding = 10) uniform sampler2D ssao_map;
-    layout(set = 2, binding = 11) uniform sampler2D pre_place;
+    layout(set = 2, binding = 11) uniform sampler2DShadow shell_depth;
     #endif
     #if defined(PHYSICAL_COAT) && defined(SHARP_BOX) && !defined(NO_SSAO) && !defined(PLANAR_FLOOR)
     // The room's reflection (render3d::refl_pass, task 131): the room from its probe in an
@@ -265,7 +265,7 @@ let ROOM_HEAD = """
     layout(set = 2, binding = 8) uniform sampler2D plaster_tone;
     #ifndef NO_SSAO
     layout(set = 2, binding = 9) uniform sampler2D ssao_map;
-    layout(set = 2, binding = 10) uniform sampler2D pre_place;
+    layout(set = 2, binding = 10) uniform sampler2DShadow shell_depth;
     #ifdef PHYSICAL_COAT
     // The room's reflection (render3d::refl_pass), as the floor's: what the wallpaper's print
     // and the panelling's coat see, the lit lace and the sunlit floor in it.
@@ -296,7 +296,7 @@ let ROOM_HEAD = """
     layout(set = 2, binding = 5) uniform sampler2D paint_tile;
     #ifndef NO_SSAO
     layout(set = 2, binding = 6) uniform sampler2D ssao_map;
-    layout(set = 2, binding = 7) uniform sampler2D pre_place;
+    layout(set = 2, binding = 7) uniform sampler2DShadow shell_depth;
     #endif
     #endif
     #ifdef ROOM_SILL
@@ -305,7 +305,7 @@ let ROOM_HEAD = """
     layout(set = 2, binding = 5) uniform sampler2D stone_tile;
     #ifndef NO_SSAO
     layout(set = 2, binding = 6) uniform sampler2D ssao_map;
-    layout(set = 2, binding = 7) uniform sampler2D pre_place;
+    layout(set = 2, binding = 7) uniform sampler2DShadow shell_depth;
     #endif
     #endif
     #ifdef ROOM_METALS
@@ -318,7 +318,7 @@ let ROOM_HEAD = """
     #endif
     #ifndef NO_SSAO
     layout(set = 2, binding = 7) uniform sampler2D ssao_map;
-    layout(set = 2, binding = 8) uniform sampler2D pre_place;
+    layout(set = 2, binding = 8) uniform sampler2DShadow shell_depth;
     // The window hardware's antique brass (room_shell::brass_tile): the rank, the pits; not on
     // the phone's tier, which takes its mean.
     layout(set = 2, binding = 9) uniform sampler2D brass_tile;
@@ -337,7 +337,7 @@ let ROOM_HEAD = """
     #endif
     #ifndef NO_SSAO
     layout(set = 2, binding = 6) uniform sampler2D ssao_map;
-    layout(set = 2, binding = 7) uniform sampler2D pre_place;
+    layout(set = 2, binding = 7) uniform sampler2DShadow shell_depth;
     #ifdef BOX_MAP
     layout(set = 2, binding = 8) uniform sampler2D box_map;
     #endif
@@ -489,6 +489,7 @@ let ROOM_HEAD = """
         vec4 refl;
         vec4 stove;
         vec4 suite_map[3];
+        vec4 shell_map[4];
     };
     """;
 
@@ -1924,6 +1925,8 @@ let ROOM_FRAG = """
     }
     #endif
 
+    const vec4 GLAZED_AT = vec4(0.095, 5.83, 0.75, 0.05);
+    #ifdef NO_SSAO
     // The bookcases' own shade on the sun (model3d's bookcases.goose): a point inside a
     // case (lp, the room's frame) sees the sun only where the ray to it leaves by the open
     // front, between the case's ends and either side of its middle upright, under the
@@ -2001,7 +2004,6 @@ let ROOM_FRAG = """
     // shelves' front, the back, the inside's half width; GLAZED_PANE: the panes' window,
     // from the middle in and out, low and high; GLAZED_TOPS: the inside's floor and the five
     // compartments' tops.
-    const vec4 GLAZED_AT = vec4(0.095, 5.83, 0.75, 0.05);
     const vec4 GLAZED_DEEP = vec4(0.4, 0.42, 0.32, 0.3679);
     const vec4 GLAZED_UP = vec4(0.845, 0.9, 2.434, 2.5);
     const vec4 GLAZED_IN = vec4(0.308, 0.292, 0.012, 0.678);
@@ -2088,6 +2090,7 @@ let ROOM_FRAG = """
     #endif
     }
     float case_shade(vec3 lp, vec3 ng, vec3 l) { return open_case_shade(lp, l) * glazed_shade(lp, l) * stove_shade(lp, ng, l); }
+    #endif
 
     #ifdef ROOM_WALLS
     // The glazed case's French-polished mahogany (render3d::glazed_wood 2, task 139), as a
@@ -2211,34 +2214,33 @@ let ROOM_FRAG = """
 
     #ifndef NO_SSAO
     #ifndef ROOM_WINDOW
-    // The sun's contact shadow at p (the world's; ng its face's normal, l toward the sun):
-    // a short ray toward the sun marched over the half-size map of where the screen's
-    // surfaces are (pre_place); a step behind what is drawn there, by more than a bias and
-    // less than contact.w, is in shade: a moulding's or a frame's thin shadow, which the
-    // window's pattern can't cast. Counted by a uniform (contact.z), so it isn't unrolled.
-    // slope: how fast the distance from the eye changes over a pixel here (fwidth), which a
-    // half-size texel doubles: a floor seen at a slant needs that much more bias.
-    float contact_lit(vec3 p, vec3 ng, vec3 l, float slope) {
-        vec2 size = vec2(textureSize(pre_place, 0));
-        int steps = int(contact.z);
-        // contact.z's fraction over 0.25: the map read bilinear, its stairs smoothed.
-        bool contact_smooth = fract(contact.z) > 0.25;
-        float dt = contact.y / contact.z;
-        float j = fract(dot(floor(gl_FragCoord.xy), vec2(0.375, 0.6875)));
-        vec3 o = p + ng * 0.03;
-        for (int i = 0; i < steps; i++) {
-            vec3 q = o + l * (dt * (float(i) + 0.5 + 0.5 * j));
-            vec4 c = view_proj * vec4(q, 1.0);
-            if (c.w <= 0.0) break;
-            vec2 uv = vec2(0.5, -0.5) * c.xy / c.w + 0.5;
-            if (uv.x < 0.0 || uv.y < 0.0 || uv.x >= 1.0 || uv.y >= 1.0) break;
-            vec4 s = contact_smooth ? textureLod(pre_place, uv, 0.0) : texelFetch(pre_place, ivec2(uv * size), 0);
-            if (s.w <= 0.0) continue;
-            float dq = length(q - eye.xyz);
-            float behind = dq - length(s.xyz);
-            if (behind > max(max(0.002 * dq, 0.03), 3.0 * slope) && behind < contact.w) return 1.0 - contact.x * s.w;
+    // Prebaked static interior shadow map (render3d::shell_map): doors, architraves,
+    // wainscot panelling, brass handles, open/glazed bookcases, and tiled stove. A 5 × 5
+    // texel box in 9 hardware PCF taps, clamped 0.5 texels inside the map edges.
+    float shell_map_at(vec3 q) {
+        if (shell_map[3].x < 0.5) return 1.0;
+        vec4 h = vec4(q, 1.0);
+        vec3 s = vec3(dot(shell_map[0], h), dot(shell_map[1], h), dot(shell_map[2], h));
+        if (abs(s.x) > 0.995 || abs(s.y) > 0.995 || s.z <= 0.0 || s.z >= 1.0) return 1.0;
+        vec2 size = vec2(textureSize(shell_depth, 0));
+        vec2 uv = vec2(s.x * 0.5 + 0.5, 0.5 - s.y * 0.5) * size;
+        float z = min(s.z, 0.9999);
+        vec2 base = floor(uv + 0.5);
+        vec2 f = uv + 0.5 - base;
+        base = (base - 0.5) / size;
+        vec3 w0 = vec3(4.0 - 3.0 * f.x, 7.0, 1.0 + 3.0 * f.x);
+        vec3 u = vec3((3.0 - 2.0 * f.x) / w0.x - 2.0, (3.0 + f.x) / 7.0, f.x / w0.z + 2.0) / size.x;
+        vec3 w1 = vec3(4.0 - 3.0 * f.y, 7.0, 1.0 + 3.0 * f.y);
+        vec3 v = vec3((3.0 - 2.0 * f.y) / w1.x - 2.0, (3.0 + f.y) / 7.0, f.y / w1.z + 2.0) / size.y;
+        vec3 ux = clamp(vec3(base.x) + u, vec3(0.5 / size.x), vec3((size.x - 0.5) / size.x));
+        vec3 vy = clamp(vec3(base.y) + v, vec3(0.5 / size.y), vec3((size.y - 0.5) / size.y));
+        float sum = 0.0;
+        for (int j = 0; j < 3; j++) {
+            for (int i = 0; i < 3; i++) {
+                sum += w0[i] * w1[j] * texture(shell_depth, vec3(ux[i], vy[j], z));
+            }
         }
-        return 1.0;
+        return sum * (1.0 / 144.0);
     }
     #endif
     #endif
@@ -2565,9 +2567,6 @@ let ROOM_FRAG = """
         float fine = 1.0;
     #ifndef ROOM_FLOOR
         float screen_ao = ssao_at(p);
-    #endif
-    #ifndef NO_SSAO
-        float eye_slope = fwidth(length(p - eye.xyz));
     #endif
     #ifdef PLANAR_FLOOR
         // The floor's mirror on this board: its own wax, none in the joints.
@@ -3606,13 +3605,18 @@ let ROOM_FRAG = """
     #else
         float table_kept = table_map[3].x > 0.5 ? table_map_at(p + ng * 0.06) : table_shade(p, l);
     #endif
-        float kept = dot(ng, l) > 0.0 ? table_kept * case_shade(v_local, ng, l) : 0.0;
-        float open = kept > 0.0 ? window_open(p) : 0.0;
+        float kept = dot(ng, l) > 0.0 ? table_kept : 0.0;
+    #ifdef NO_SSAO
+        if (kept > 0.0) kept *= case_shade(v_local, ng, l);
     #endif
+        float open = kept > 0.0 ? window_open(p) : 0.0;
     #ifndef NO_SSAO
-    #ifndef ROOM_FLOOR
-        // Not on the floor, where it showed nothing and cost the most.
-        if (contact.x > 0.0 && open * kept > 0.0 && nol > 0.0) open *= contact_lit(p, ng, l, eye_slope);
+    #ifndef ROOM_SILL
+        if (open * kept > 0.0) {
+            float shell_bias = 0.06 + 0.08 * (1.0 - clamp(dot(ng, l), 0.0, 1.0));
+            kept *= shell_map_at(p + ng * shell_bias);
+        }
+    #endif
     #endif
     #endif
     #ifdef ROOM_FLOOR

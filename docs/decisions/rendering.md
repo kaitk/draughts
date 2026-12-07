@@ -3282,6 +3282,24 @@ to be is in tasks 042, 059, 071, 081, and 086.
   from 2–3 mm to 5–10 mm, hurt thin chair legs and self-shadowing, lose `FLOOR_NO_TABLE`
   on open sunlit floor, and require splitting `g.room_vb` so the window wall and ceiling
   don't shadow the room).
+- **Prebaked static interior shadow map replacing `contact_lit` and desktop `case_shade`**
+  (2026-12-07, task 142; `src/render3d/render3d.goose`, `render3d_gpu.goose`,
+  `src/ngfx/render3d_ngfx.goose`, `shaders/room.goose`): replaces screen-space
+  `contact_lit` and desktop analytic `case_shade` (`open_case_shade`, `glazed_shade`,
+  `stove_shade` from task 141) with a dedicated 4096 × 4096 `DEPTH16` static interior
+  shadow map (`render3d::shell_map`, 32 MB, desktop tier only via `g.room_ssao`, redrawn
+  only on sun/shell change, 0 ms/frame at rest). A static caster index range appended to
+  `g.room_ib` (`shell_shadow_first`, `shell_shadow_count`) renders interior walls,
+  wainscot, doors, architraves, panel mouldings, brass handles, open/glazed bookcases, and
+  tiled stove while excluding the floor, window sills, window wall (`py >= 6.80 m`), and
+  ceiling/cornice (`pz >= 3.72 m`). Bound as `shell_depth` in `pre_place`'s former slot
+  (0 extra bindings) and sampled only where `open * kept > 0` (skipped on `ROOM_SILL` and
+  `FLOOR_SHADE`), it eliminates half-res `contact_lit` stair-stepping, moulding stipple,
+  and handle shadow holes while recovering `ROOM_FRAG` register pressure (−2.00 ms in 4K
+  `corner`, −2.15 ms in 4K `room`, −4.05 ms in 5K `room`). Phone tier (`NO_SSAO`) and
+  mirror passes keep analytic `case_shade` at 0 MB extra memory. Updates the 2026-12-07
+  task 141 entry for desktop interior casters while keeping `table_map` unchanged for
+  furniture.
 - Open: at rest the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3 (task 042).
 

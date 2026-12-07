@@ -642,10 +642,20 @@ board's light:
   heights on its axis after each bake, in its block (`render3d::probes_on_table`), its base
   at the room's exposure, its top at the board's, through the board's tonemap toe (off the
   least channel), as in the game. In the game it keeps the look's harmonics.
-- **Contact shadows** (`ROOM_FRAG`'s `contact_lit`, `render3d::contact_look`), in the
-  standard and high tiers where the SSAO's map is drawn: a 12-step ray 10 cm toward the
-  sun over that map of positions stops 0.8 of the sun behind what stands nearer, so the
-  architraves, the caps and the mouldings cast their thin shadows. The floor has none.
+- **Static interior shadow map** (`render3d::shell_map`, `ROOM_FRAG`'s `shell_map_at`), on
+  the desktop tier (`g.room_ssao`): a prebaked 4096 × 4096 `DEPTH16` shadow map (32 MB,
+  ~2.0–2.7 mm/texel across the 9 × 7 m room) fitted tightly in orthonormal sun space and
+  redrawn only when the sun or shell changes (0 ms/frame at rest). It renders a dedicated
+  interior caster index range appended to `g.room_ib` (`shell_shadow_first`,
+  `shell_shadow_count`) containing interior walls, wainscot panelling, hall and salon doors,
+  architraves, panel mouldings, brass handles, open bookcases, glazed bookcase (whose glass
+  panes sit in `g.window_ib`), and tiled stove, excluding the floor, window sills, window
+  wall (`py >= 6.80 m`), and ceiling/cornice (`pz >= 3.72 m`). Bound as `shell_depth` in
+  `pre_place`'s former slot (`pre_place` remains for SSAO and haze), `shell_map_at` runs a
+  9-tap edge-clamped 5 × 5 tent PCF with normal-offset bias (`0.06 + 0.08 * (1 - N·L)`)
+  only where `open * kept > 0` (skipped on `ROOM_SILL` and `FLOOR_SHADE`). On the phone
+  tier (`NO_SSAO`) and in mirror/reflection passes, the 32 MB map is not allocated and
+  analytic `case_shade` (`open_case_shade`, `glazed_shade`, `stove_shade`) stays active.
 - **The floor's wear** (`ROOM_FRAG`'s floor): its slow noises, the paths' patchiness and
   the wax's thinner patches, from a 1024² RG8 texture a world unit a texel
   (`surfaces::floor_noise`), and its scratches from a 1.57 m repeating tile, 2048² R8 with its
@@ -1021,12 +1031,11 @@ the crest's plane, and the glaze shades them by the drawing's whole normal, from
 crest cells it reads by the fronts' uv, 0 to 1 out from the middle.
 The room's baked light sees the stove as its pale albedo on the two walls behind it
 (`room_light::STOVE_ALBEDO`), its crest's up to its outline's top, and under the physical
-light it stops the sun's rays, its crest as a slab (`room_light::meets_stove`). In
-`ROOM_FRAG`, `case_shade` also casts analytic direct-sun shadows for the stove
-(`stove_shade`, matching `meets_stove`'s chamfered square + diagonal band with a 1 cm
-penumbra and tight corner early-out, skipped on `ROOM_STOVE`, `ROOM_SILL`, and
-`FLOOR_SHADE`) and for the hall-wall open bookcases' stepped folio base and upper case
-(`open_case_shade` via `glazed_chord`, keeping their interior shelf/book shading intact).
+light it stops the sun's rays, its crest as a slab (`room_light::meets_stove`). On the
+desktop tier, direct-sun shadows for the stove, open bookcases, and glazed bookcase come
+from the prebaked static interior shadow map (`render3d::shell_map`); on the phone tier
+(`NO_SSAO`) and in mirror/reflection passes, `ROOM_FRAG`'s analytic `case_shade`
+(`stove_shade`, `open_case_shade`, `glazed_shade`) casts them.
 The bake reads the strips beside the stove with the same mix,
 up to its top (`room_light::strip_albedo`). The light tuner's `--stove off` leaves the stove out,
 `--stove-door on` adds the door, `--stove-crest off` leaves the crest off its bar, and
@@ -1072,10 +1081,12 @@ blended before the windows' glass with a `CASE_GLASS` pipeline per tier. They re
 room, not the outdoors: box-projected from the reflection map under the physical light,
 otherwise the room box's surface the ray meets lit by the room's light. A reflected ray that
 reaches a window sees the view out through its bars. Each pane is tilted a little and
-waves a little, so the reflection breaks pane by pane. The sun's shade on and in the case is
-analytic (`case_shade`), its numbers checked against the model by
-`test/model3d/glazed.goose`, and the corners' map shades the floor and the walls round it. The
-light tuner's `--glazed-case off` leaves it out.
+waves a little, so the reflection breaks pane by pane. On the desktop tier, direct-sun
+shadows on and inside the case come from `render3d::shell_map` (the glass panes live in
+`g.window_ib`, so sun enters through them and is shadowed by the real mullions, stiles, and
+shelves); on the phone tier (`NO_SSAO`), analytic `case_shade` (`glazed_shade`, checked
+against the model by `test/model3d/glazed.goose`) shades it, and the corners' map shades
+the floor and the walls round it. The light tuner's `--glazed-case off` leaves it out.
 
 ### The chairs at the games table
 
