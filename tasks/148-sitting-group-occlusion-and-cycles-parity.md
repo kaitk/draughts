@@ -40,9 +40,9 @@ Compare the app with Cycles at `--fov 60` (`--plan-eye` defaults to 55 degrees).
 
 ## Acceptance criteria
 
-- [ ] The suite's contact AO in `corner_map`, bake time and shots before and after, no
+- [x] The suite's contact AO in `corner_map`, bake time and shots before and after, no
   seams or over-darkening.
-- [ ] The suite's reflection blockers, kept or set aside on measured frame time (4K room
+- [x] The suite's reflection blockers, kept or set aside on measured frame time (4K room
   and corner) and ngfx.
 - [ ] Cycles' defaults and the bookcases' materials decided on measured render cost;
   `tools/blender/README.md` updated.
@@ -50,3 +50,50 @@ Compare the app with Cycles at `--fov 60` (`--plan-eye` defaults to 55 degrees).
   `build/notes/`.
 - [ ] `goose format`, `scripts/check_roots.py`, `scripts/test.sh ui` (with NGFX) pass;
   `docs/decisions/rendering.md` and `docs/architecture/rendering.md` updated.
+
+## Results: steps 1 and 2 (2026-12-08)
+
+Mac, headless, `--light physical --season autumn --woods ours`, 1920 × 1080; shots in
+`build/shots/148/{before,after}/` of the worktree (`sofa`, `side`, `room`, `hall`, and two
+grazing views: `graze`, `--plan-eye 5.6,0.9,0.9 --plan-at 9.0,0.0,0.6 --fov 60`, along the
+hall wall past the settee's left end to the far corner; `graze2`, `--plan-eye 6.6,0.95,1.1
+--plan-at 9.0,2.2,0.6 --fov 60`, the far wall beside `ARM_R`), `ngfx-before`/`ngfx-after` the
+same from `light_tune_ngfx`.
+
+- **The boxes, shared.** `mesh::suite_boxes()` (`sitting_group.goose`) holds the suite as
+  boxes in each piece's own frame, placed from `SUITE_*_PLAN` and the turns: each seat with
+  its arms (armchair 0.67 × 0.62 m, 0.22 to 0.63 m up; settee 1.42 × 0.62 m), each backrest
+  (armchair 0.60 × 0.18 m, 0.37 to 1.03 m; settee 1.36 × 0.185 m to 1.01 m), the table's top
+  (0.98 × 0.68 m, 0.60 to 0.69 m) and, for the corners' map alone, its X-stretcher as a slab
+  0.76 × 0.48 m, 0.12 to 0.22 m up, weighed 0.3 as it is mostly open. `room_light::add_suite`
+  takes the solid ones, the same numbers as before: the light's bake is unchanged (its log
+  lines identical).
+- **Step 1, contact AO.** `corner_map` shades a texel within the reach (0.4 m) of the suite's
+  bounds by each box's six faces in its own frame: square to the surface as `plane_hides`,
+  facing it as a facing plane's share within the reach (1 − (d / reach)²), each by the share
+  of the face seen (`span_seen`), fading out with the distance to the box as `box_hides`.
+  Only with the sitting group (`g.chairs`, in the room mesh's key). The panelling behind the
+  settee and beside `ARM_R` and the parquet under and round the suite darken softly (at
+  most 30 levels); no seams, no over-darkening in the shots.
+  - Bake: 414–419 ms before (six runs), 442–446 ms after (twelve runs): about +27 ms (+6.5%).
+  - Pixels over 8 levels (of 2.07 M), before → step 1: sofa 47, side 24,251, room 0, hall
+    11,378, graze 8,901, graze2 19.
+- **Step 2, reflection blockers.** `suite_between` in `ROOM_FRAG` (beside `glazed_between`,
+  gated on the chairs, `shell_ends.w`): one `box_chord` of the bounds round the group, then
+  the settee's seat and backrest as plan boxes and each armchair's two boxes with the line
+  turned into its frame, six chords, the larger of its and the glazed case's share kept. The
+  panels' and mouldings' gleam of the window behind `ARM_R` (sofa view) and past the settee's
+  left end and the far wall's mouldings (graze) go dark where the line meets the suite.
+  - Pixels over 8 levels, step 1 → step 2: sofa 1,318, side 1,020, room 1, hall 467, graze
+    1,844, graze2 703.
+  - Frame time, 4K, `mac_room_bench.py` (step 1's build against step 2's, two rounds): room
+    26.05 → 25.52 ms (±0.25), corner 29.90 → 29.75 ms (±0.05): no measurable cost. Kept.
+  - `test/model3d/suite.goose` checks the shader's `SUITE_*`/`SETTEE_*` constants against
+    `mesh::suite_boxes()` and that the bounds hold every box.
+- **All told, before → after** (pixels over 8 levels): sofa 1,857, side 28,148, room 1, hall
+  12,812, graze 11,221, graze2 742.
+- **ngfx:** the same bake change (before → after over 8 levels: side 24,220, hall 9,198,
+  graze 6,299, room 0, against gfx's step 1 24,251, 11,378, 8,901, 0); bake 419–425 →
+  447–450 ms. No reflection map there yet (task 131's step 5), so `suite_between` waits for
+  it in the shared shader, which ngfx's translation builds.
+- `goose format`, `scripts/check_roots.py`, `scripts/test.sh ui` (with NGFX) pass.

@@ -675,8 +675,12 @@ board's light:
   stands out of a wall and ends (the bookcases, the architraves and plinth blocks, the
   sills' noses, the piers beside a niche) is a box whose faces' shade falls off past their
   edges, and the doors' and windows' openings are holes in their walls, so no shade runs on
-  past an outside corner. Every tier; the sun is never darkened by it. Baked on the CPU
-  into an R8 atlas (4096 × 1013, 4.1 MB, about 300 ms on an M1 Pro) when the shell's mesh
+  past an outside corner. Where the chairs stand, the sitting group's boxes
+  (`mesh::suite_boxes`, the bake's too) shade the walls and the floor round it the same way,
+  each face in its box's own frame, a face that faces the surface as a facing plane within
+  the reach. Every tier; the sun is never darkened by it. Baked on the CPU
+  into an R8 atlas (4096 × 1013, 4.1 MB, about 300 ms on an M1 Pro,
+  about 444 ms with the glazed case and the sitting group, 2026-12-08) when the shell's mesh
   is made or the corners change: the mesh cut into planar charts, each laid flat at 2.5 mm
   to 2 cm a texel; `ROOM_FRAG` reads it with one tap held inside the vertex's chart.
 - **Ambient occlusion from the screen** (`render3d::ssao_pass`, `rooms::Room.ssao`), in
@@ -912,7 +916,9 @@ it) and a CPU tracer for points and probes (`tools/path_trace.goose`).
   window wall, the ray's run through its base, upper case and cornice hands that share of
   the lobe to the map at the case's face, which only ever darkens it (`glazed_between`); the
   paper's print and the panelling's coat beside the case no longer show the window through
-  it. On the walls each window, its glass and its lace count by the share
+  it. The sitting group does the same where the chairs stand (`suite_between`): one box round
+  the group first, then the settee's seat and backrest and each armchair's, turned into its
+  frame. On the walls each window, its glass and its lace count by the share
   of the lobe's footprint they cover (the lobe's width at that distance, stretched along the
   wall at a slant), the glass's share narrowed by the reveals, its view the outside's by
   direction through both panes at the ray's incidence. The niche's lining is lit by the shares of its view the glass, the
