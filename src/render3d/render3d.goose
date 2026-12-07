@@ -271,8 +271,9 @@ struct Gpu {
     chairs_rug_made: bool,
     suite_frame:     float4,
     // The props' baked occlusion (props_light): one float4 a vertex of the table's mesh, its
-    // open direction and open part (model3d::prop_occlusion), TABLE_VERT's storage buffer
-    // with shaders::PROPS_LIGHT; whether it holds the mesh as made, and the bake's time.
+    // open direction times its open part and the windows' open share (model3d::prop_occlusion),
+    // TABLE_VERT's storage buffer with shaders::PROPS_LIGHT; whether it holds the mesh as made,
+    // and the bake's time.
     props_open:  Buffer,
     props_baked: bool,
     props_ms:    f64,
@@ -1048,19 +1049,20 @@ fn table_maps<O>(o: O&, g: Gpu&) {
 }
 
 // The table's mesh, its top and its base, made again when its edge, its turn or its chairs
-// aren't the ones it was made with.
+// aren't the ones it was made with, or the room's frame and the table's place in the plan
+// (sf): where the sitting group stands and, for the props' bake, where the windows lie.
 fn table_mesh<O>(o: O&, g: Gpu&) {
     let e = g.table_spec.edge;
     let was = g.table_edge;
     let r = mesh::TABLE_R;
     let s_tbl = room_shell::LIBRARY.table;
-    let sf = if g.chairs && length(g.room_frame.along) > 0.5 {
+    let sf = if (g.chairs || props_light) && length(g.room_frame.along) > 0.5 {
         float4 { g.room_frame.along.x, g.room_frame.along.y, s_tbl.x, s_tbl.y }
     } else { float4_0 };
     let sf_same = sf.x == g.suite_frame.x && sf.y == g.suite_frame.y && sf.z == g.suite_frame.z && sf.w == g.suite_frame.w;
     guard g.table_vb.id == 0 || e.x != was.x || e.y != was.y || e.z != was.z || e.w != was.w
           || g.table_turn != g.table_made_turn || g.chairs != g.chairs_made || (g.chairs && chairs_on_rug(g) != g.chairs_rug_made)
-          || (g.chairs && !sf_same)
+          || ((g.chairs || props_light) && !sf_same)
           || (props_light && !g.props_baked)
     else { return; }
     var verts:   mesh::Vertex[>..] = [];
@@ -1193,9 +1195,42 @@ var props_profile_ao = true;
 var props_wrap: f32 = 0.2;
 let PROPS_RAYS = 32;
 let PROPS_REACH: f32 = 0.5;
+// The windows' glass in the props' bake (prop_occlusion's panes): each window's glazing, as
+// room_light's sky samples cover it, in PANES_X × PANES_Y cells, those over its head left out.
+let PANES_X = 3;
+let PANES_Y = 6;
+let PANES = 54;                // 3 windows × PANES_X × PANES_Y
 
-// The props' occlusion baked over the table's mesh as made into g.props_open: a second or
-// so on the main thread, when the mesh is made with props_light on. The games table and
+// The panes in the world: the plan's x falls along the room's -u, its y along -v (plan_of).
+fn window_panes(g: Gpu&) -> prop_occlusion::Pane[..PANES] {
+    var out: prop_occlusion::Pane[..PANES] = [];
+    let metre = surfaces::METRE;
+    let t = room_shell::LIBRARY.table;
+    let along = g.room_frame.along;
+    let into = g.room_frame.into;
+    let gy = room_light::glass_y();
+    for o in room_light::windows() {
+        let low = o.sill + room_light::GLAZED_LOW;
+        let high = o.sill + o.height + o.rise - room_light::GLAZED_HIGH;
+        let dx = 2.0 * room_light::GLAZED_HALF / PANES_X;
+        let dh = (high - low) / PANES_Y;
+        for j in PANES_Y {
+            for i in PANES_X {
+                let x = o.mid - room_light::GLAZED_HALF + (i + 0.5) * dx;
+                let h = low + (j + 0.5) * dh;
+                guard h < room_shell::head_at(o, x - o.mid) else { continue; }
+                let u = (t.x - x) * metre;
+                let v = (t.y - gy) * metre;
+                let at = float3 { u * along.x + v * into.x, surfaces::FLOOR_Y + h * metre, u * along.y + v * into.y };
+                out.push(prop_occlusion::Pane { at, float3 { -along.x, 0.0, -along.y } * (0.5 * dx * metre), float3 { 0.0, 0.5 * dh * metre, 0.0 } });
+            }
+        }
+    }
+    return out;
+}
+
+// The props' occlusion baked over the table's mesh as made into g.props_open: three seconds
+// or so on the main thread, when the mesh is made with props_light on. The games table and
 // the sitting group stand several metres apart (far past PROPS_REACH), so each is baked in
 // its own compact grid.
 fn bake_props_open<O>(o: O&, g: Gpu&, verts: const mesh::Vertex[:], indices: const u32[:],
@@ -1208,23 +1243,27 @@ fn bake_props_open<O>(o: O&, g: Gpu&, verts: const mesh::Vertex[:], indices: con
     for v in verts {
         pos.push(v.pos);
         normal.push(v.normal);
-        open.push(prop_occlusion::Open { float3_0, 0.0 });
+        open.push(prop_occlusion::Open { float3_0, 0.0, 0.0 });
     }
     let reach = PROPS_REACH * surfaces::METRE;
+    let panes = window_panes(g);
+    let facing = float3 { g.room_frame.into.x, 0.0, g.room_frame.into.y };
     if suite_vert_start > 0 && suite_vert_start < n && suite_idx_start > 0 && suite_idx_start < indices.len {
-        prop_occlusion::bake(pos[0..suite_vert_start], normal[0..suite_vert_start],
-                             indices[0..suite_idx_start], PROPS_RAYS, reach, open[0..suite_vert_start]);
+        prop_occlusion::bake(pos[0..suite_vert_start], normal[0..suite_vert_start], indices[0..suite_idx_start], PROPS_RAYS,
+                             reach, panes[..], facing, open[0..suite_vert_start]);
         let sn = indices.len - suite_idx_start;
         var s_idx: u32[..] = [..sn];
         let off = suite_vert_start as u32;
         for k in suite_idx_start..indices.len { s_idx.push(indices[k] - off); }
-        prop_occlusion::bake(pos[suite_vert_start..n], normal[suite_vert_start..n],
-                             s_idx[..], PROPS_RAYS, reach, open[suite_vert_start..n]);
+        prop_occlusion::bake(pos[suite_vert_start..n], normal[suite_vert_start..n], s_idx[..], PROPS_RAYS, reach, panes[..],
+                             facing, open[suite_vert_start..n]);
     } else {
-        prop_occlusion::bake(pos[..], normal[..], indices, PROPS_RAYS, reach, open[..]);
+        prop_occlusion::bake(pos[..], normal[..], indices, PROPS_RAYS, reach, panes[..], facing, open[..]);
     }
+    // One a vertex, as TABLE_VERT reads it: the open direction times the open part, and the
+    // windows' open share.
     var packed: float4[..] = [..n];
-    for a in open { packed.push(float4 { a.dir.x, a.dir.y, a.dir.z, a.open }); }
+    for a in open { packed.push(float4 { a.dir.x * a.open, a.dir.y * a.open, a.dir.z * a.open, a.windows }); }
     if g.props_open.id != 0 { o.gpu_release_storage(g.props_open); }
     g.props_open = o.gpu_storage(bytes_of(packed));
     g.props_baked = true;
@@ -1269,8 +1308,11 @@ let CHAIR_PLAN = float3 { 7.925, 7.925, -9.754 };   // 260, 260, -320 mm
 let CHAIR_TALL: f32 = 29.26;                         // 960 mm
 
 // The rug's thickness (ROOM_FRAG's RUG_THICK, metres): the chairs' feet stand on its top.
+// The rug lies wherever the room's surfaces are made (room_surfaces, which puts its map), so
+// the chairs stand on it from their mesh's first making; its map came a frame later, and the
+// mesh and the props' bake were made twice.
 let CHAIR_RUG_LIFT: f32 = 0.008;
-fn chairs_on_rug(g: Gpu&) -> bool { !g.rug_off && g.rug_map.id != 0 }
+fn chairs_on_rug(g: Gpu&) -> bool { !g.rug_off && g.room_on && g.look >= 0 }
 
 // The table's wood baked into its maps (rows y0 to y1, -1 all; the mips with the last),
 // as a look's light squares: tables::Table in their slots.
@@ -3812,7 +3854,7 @@ var shade_fill: f32 = 0.2;
 // panes): the bake takes the sun before them, as its glazing has them.
 var sun_panes: f32 = 1.0;
 let FULL_BYTES = 274560;    // room_light::ATLAS_W × FULL_H × 8
-let PROPS_BYTES = 405600;   // room_light::ATLAS_W × PROPS_H × 8
+let PROPS_BYTES = 648960;   // room_light::ATLAS_W × PROPS_H × 8
 let TREE_LEVEL = 3;
 let TREE_SMALL = 98304;     // trees::SHELL_W × SHELL_H × 4 >> 2 × TREE_LEVEL
 var tree_small:   u8[TREE_SMALL];
@@ -5513,8 +5555,8 @@ fn draw<O>(o: O&, g: Gpu&, view_proj: Mat, eye: float3, out: Texture, screen: in
     g.frame.toe = tone_toe;
     keep_backdrop(o, g, size);
     // The props' occlusion baked when the light tuner turns their light on, and the sitting
-    // group placed once room_frame is ready.
-    if g.table && g.table_vb.id != 0 && ((props_light && !g.props_baked) || (g.chairs && length(g.room_frame.along) > 0.5)) { table_mesh(o, g); }
+    // group placed and the props' windows found once room_frame is ready.
+    if g.table && g.table_vb.id != 0 && ((props_light && !g.props_baked) || ((g.chairs || props_light) && length(g.room_frame.along) > 0.5)) { table_mesh(o, g); }
     bake_tree(o, g);
     if dust.count > 0 { o.make_motes(g); }
     room_surfaces(o, g);

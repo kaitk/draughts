@@ -2908,6 +2908,49 @@ to be is in tasks 042, 059, 071, 081, and 086.
   Cycles' ordering and colour, while `room` and `table-window` stay within 0.5–0.9 mean levels.
   Rejected: Geomerics non-linear L1 SH (flattened `ARM_R`'s sunlit-floor side bounce on its
   backrest to `(21.6, 4.7, 0.0)` and leaked more sideways light onto upward-facing seats).
+- The props' probes keep the windows' sky apart from the room's bounce, and the props' bake
+  gives each vertex how much of the windows it sees (2026-12-07, task 145;
+  `src/model3d/prop_occlusion.goose`, `room_light.goose`, `render3d.goose`,
+  `shaders/table.goose`). Replaces, for the props' sky, task 120's open part times the cube
+  toward the bent normal, and the 2026-12-07 cube's 5 strips (above). `room_light` sums the
+  sky through the windows into faces of its own (`Gathered.sky_*`); the windows all lie on
+  one wall, so the sky reaches `+x`, `-x`, `+y` and the window wall's `-z` only, and its `-y`
+  (glass below a probe, 2% of the `-y` face in the rows the props read) goes into the
+  bounce's `-y`. `props_probes` is 8 strips, the bounce's six faces in 5 and the sky's four
+  in 3, 16 fetches a pixel against 18 for an exact nine or 20 for ten (649 KB). Each vertex
+  traces, after its 32 hemisphere rays (reach 0.5 m, as before), one ray to each of 54
+  cells of the three windows' glazing (3 × 6 a window, a point jittered per vertex in each),
+  with no reach, weighed by the cell's solid angle and the vertex's cosine; the seen share
+  is `windows`, 0 to 1, the open part where no window is in front of it. `props_open` packs
+  `(bent × open, windows)`, so the vertex stream stays one `float4`. `TABLE_FRAG` lights the
+  diffuse as `(room toward the bent normal) × open + (sky at the normal) × windows`, the
+  reflection as before; `LIT_FRAG` reads room plus sky at full view. The bake stays
+  geometry only, never redone for the sun or the season. Reason: 70% of a seat's light
+  without the chairs comes from the windows, low past the back, which the chairs' backs and
+  arms hide; an open part from a half-metre hemisphere keeps 0.84 of it at a seat's middle,
+  Cycles 0.01 to 0.03. The bake's `windows` at the armchairs' seats, 0.01 to 0.04 at the
+  middle and 0 by the back, matches what Cycles' panoramas keep of the windows (0.00 to
+  0.03). The armchairs' seats move to Cycles' colour, darker than it: left
+  `(26.1, 9.8, 0.9)` against `(40.9, 27.3, 16.1)` before and Cycles' `(40.8, 16.8, 2.8)`,
+  right `(38.4, 21.0, 8.3)` against `(56.1, 36.2, 20.9)` and `(46.6, 22.4, 7.8)`; the
+  backs stay within 2 levels. What is left is the probes' bounce at the seats, a third to
+  a half of Cycles' light from the rest of the room, and the tapestry's own warm bounce,
+  which the bake counts as black. Bake 3.5 s once, against 1.9 s baked twice before; a frame
+  at 3840 × 2160 on the Mac 26.4 → 26.9 ms in the `table` view (in the noise) and 32.1 →
+  33.9 ms (+5.5%) in the `corner` view, from the 6 fetches more a pixel. The
+  screen's occlusion keeps the relative form (`min(1, kept / (open × terms))`): the plain
+  `min` of the two drew a near-black line where the armchairs' backs, arms and seats meet
+  (`L_crease` 5.2 against Cycles' 23.5, 9.4 relative). 54 cells: 3 × 6 errs 0.006 on
+  average against 8 × 16, 2 × 3 0.013 for 1 s less, 4 × 8 0.004 for 1 s more.
+  Rejected: the bake's open share toward each of the cube's six faces, weighed by the
+  axis squared (branch `props-vis-6axis`): the seats came out brighter and the backs darker,
+  both away from Cycles; panoramas from the seats put 77-82% of an up-facing seat's light
+  below 30°, where `ld.y²` weighs little, so any per-face weight leaves a seat 0.5-0.9 kept
+  where Cycles keeps 0.1-0.27.
+- The light tuner bakes the props once at startup (2026-12-07, task 145): the chairs' lift
+  onto the rug followed whether the rug's map existed, which the room's first frame makes
+  after the table's mesh, so the next frame rebuilt the mesh and baked again.
+  `chairs_on_rug` now follows the room and the look, the map never being released.
 - One camera under `--light physical`: AgX (a degree-8 fit to Blender's, within 1.5 levels
   of it on Cycles' pictures) at an exposure metered once at the bake, the room's surfaces'
   log-average to 0.18 (2026-11-26, task 122). Replaces the old toe and shoulder with their
