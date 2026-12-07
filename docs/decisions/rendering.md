@@ -2990,16 +2990,17 @@ to be is in tasks 042, 059, 071, 081, and 086.
   grade stays (white 1.1, 1, 0.85, power 0.9). Replaces aerosol 40 alone (2026-11-27, above).
   Rejected (`build/notes/autumn-air/`): 40 with ozone 3 and a desaturating grade (the room
   white and grey, "ACES-like"), haze 15 with air 3 (overdone), and the steps between.
-- Autumn's air is haze (aerosol) 2, air density 2.5 and ozone 3 (2026-12-07;
+- Autumn's air is haze (aerosol) 1.5, air density 3 and ozone 3 (2026-12-07;
   `tools/blender/seasons_air.json`, `src/model3d/outside_light.goose`,
-  `src/render3d/shaders/outside.goose`, `tools/light_tune.goose`): the sun 0.95 of the clear
-  sun (R/G 1.85, B/G 0.30), sky/sun 0.26 (B/R 2.05), and a compact aureole (0.44 at 11° + 0.68
-  at 23°). `outside_table.py`'s painted sky is synced to `OUTSIDE_FRAG`'s deeper `ZENITH`/
-  `HOR_COOL`/`HOR_WARM`, horizon warmth hugs low elevations (`ang / 28`, `exp(-el / 14)`),
-  `SUN_VEIL` is skipped when the physical aureole is active, and `PHYSICAL_OUTSIDE_SCALE` is
-  rebalanced to `0.105` for the stronger clear-air sun. Replaces aerosol 25, air 2, ozone 3
-  (2026-11-29, above), whose heavy haze cut the sun to 0.28, clipped the middle window sky to
-  white, and washed the room in a flat yellow-brown fill.
+  `src/render3d/shaders/outside.goose`, `tools/light_tune.goose`): the sun 0.97 of the clear
+  sun (R/G 2.05, B/G 0.22), sky/sun 0.31 (B/R 1.86), and a compact aureole (0.58 at 19.5° +
+  0.09 at 44.5°, brightest cell 0.62). `outside_table.py`'s painted sky is synced to
+  `OUTSIDE_FRAG`'s deeper `ZENITH`/`HOR_COOL`/`HOR_WARM`, horizon warmth hugs low elevations
+  (`ang / 28`, `exp(-el / 14)`), `SUN_VEIL` is skipped when the physical aureole is active,
+  and `PHYSICAL_OUTSIDE_SCALE` is rebalanced to `0.105` for the stronger clear-air sun.
+  Replaces aerosol 25, air 2, ozone 3 (2026-11-29, above), whose heavy haze cut the sun to
+  0.28, clipped the middle window sky to white, and washed the room in a flat yellow-brown
+  fill.
 - The camera's adaptation starts at 4 stops over grey, and the glow is picked from the light
   before it (2026-11-29, task 122; `LocalAdapt.knee`, `.glow`; `build/notes/sun-glow/`):
   the panes, the lace in the sun, the sun's warm halo and the bloom on the sills read as they
