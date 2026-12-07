@@ -1,6 +1,6 @@
 # 145: The props' window sky apart, with each vertex's view of the windows
 
-Status: done (on `props-vis`, 2026-12-07); the seats' bounce stays open (below)
+Status: done (merged into room-light 2026-12-08); the seats' bounce goes on in task 147
 
 Follow-up to tasks 120 and 143. The props' bake (`model3d::prop_occlusion`) gave each vertex
 a scalar open part and a bent normal within 0.5 m, and `TABLE_FRAG` read the probes' 6-axis
@@ -32,7 +32,8 @@ below).
 - [x] Why the tuner baked the props twice; fixed.
 - [x] Before, after and Cycles on the boxes; bake and frame time; gfx and ngfx;
   `goose format`, `scripts/check_roots.py`, `scripts/test.sh ui` pass.
-- [ ] The seats within Cycles' light: closer in colour, now darker than Cycles (below).
+- [ ] The seats within Cycles' light: closer in colour, now darker than Cycles (moved to
+  task 147).
 
 ## The views and the boxes
 
@@ -148,13 +149,8 @@ Boxes on the 1200 × 700 `suite` shot, `x0, y0, x1, y1`, means of the 8-bit sRGB
 
 ## Open
 
-- The probes' bounce at the seats is a third to a half of Cycles' light from the rest of
-  the room; that, not the bake, now keeps the seats dark.
-- The tapestry's own bounce (the hidden rays) is black in the bake; a per-vertex colour
-  for it would warm the seats and creases.
-- If the settee's lowest part matters: the probes skip the suite's seat discs and leg
-  rings in `direct_into`'s sky test, as `probe_pieces` skips its boxes, keeping them for
-  the cells.
+Moved to task 147: the probes' bounce at the seats, the fabric's own bounce on the
+hidden rays, and the suite's discs and rings in the probes' sky test.
 
 ## Appendix: six faces' visibility, rejected
 
