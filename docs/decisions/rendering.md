@@ -999,7 +999,8 @@ to be is in tasks 042, 059, 071, 081, and 086.
   0.84 (B/G 0.78) as rendered, its coat's warm reflection added, against -03's 0.92 (0.82).
   It reads grey-green in shade, pale on the sunlit tiles. The room's light is unchanged. A darker 0.698, 0.789,
   0.714 read olive in the crown's shade and was set aside. The crest is in the bake too.
-  `meets_stove` stops the sun at a slab its width and depth up to its highest, and the
+  `meets_stove` (the stove's blocker in `make_blockers` since task 143) stops the sun at a
+  slab its width and depth up to its highest, and the
   walls' albedo behind it is the stove's up to its outline's top (`room_shell::crest_top`),
   its middle at the corner and its ends at the stove's reach. The sun can't reach it: the
   windows' heads are 3.55 m and the crest stands 3.43 to 3.60 m some 6 m from them, so no
@@ -3291,8 +3292,10 @@ to be is in tasks 042, 059, 071, 081, and 086.
   sun/furniture change, 0 ms/frame at rest). `TABLE_MAP_REACH` is widened from 122 (~4 m)
   to 215 (~7 m) so low-sun chair shadows do not clip, `SUN_CUTS` grows from 8 to 10 so
   open sunlit floor outside both furniture strips stays on `FLOOR_NO_TABLE`, `open_case_shade`
-  adds stepped exterior box shadows via `glazed_chord`, and `stove_shade` adds an analytic
-  chamfered-prism shadow matching `room_light::meets_stove` (`case_shade` is skipped on
+  adds stepped exterior box shadows via `glazed_chord` (`box_chord` since task 143), and
+  `stove_shade` adds an analytic
+  chamfered-prism shadow matching `room_light::meets_stove` (now the stove's blocker in
+  `make_blockers`) (`case_shade` is skipped on
   `FLOOR_SHADE` and `open_case_shade`/`stove_shade` on `ROOM_SILL`).
   Rejected: stretching one shadow map across the whole 9 × 7 m room (would degrade texels
   from 2–3 mm to 5–10 mm, hurt thin chair legs and self-shadowing, lose `FLOOR_NO_TABLE`
@@ -3316,6 +3319,42 @@ to be is in tasks 042, 059, 071, 081, and 086.
   mirror passes keep analytic `case_shade` at 0 MB extra memory. Updates the 2026-12-07
   task 141 entry for desktop interior casters while keeping `table_map` unchanged for
   furniture.
+- **Furniture in the room's bake as one static blocker list, and the glazed case in the
+  walls' reflections** (2026-12-07, task 143; `src/model3d/room_light.goose`,
+  `src/render3d/render3d.goose`, `shaders/room.goose`, `tools/light_tune.goose`): under the
+  physical light, `room_light::make_blockers` builds once per bake, from `room_shell`'s and
+  the furniture's own constants, a fixed list of convex blockers (at most 20 plane sets in 8
+  pieces): the stove (replacing `meets_stove`), the glazed case's base, upper case and
+  cornice, the two open bookcases on the hall wall, and the sitting group's seats, backs and
+  table. They hide the window's sky from the probes, the cells' bounce from each other and
+  the probes, and the sun's rays. Each test first masks the pieces by which sides of their
+  boxes its two ends lie on (7 bits a piece, cached for every probe, cell and patch), so
+  most rays test no piece at all. The bake goes from about 545 ms to 580–610 ms on the Mac
+  (`--light physical --season autumn --woods ours`). A probe inside the glazed case moves
+  1 cm past its nearest face, so the wall behind reads the 9.5 cm gap's light, not the case's
+  inside; the stove's and the open bookcases' blocks let a point inside see out (their tiles
+  and books are lit as before). The sitting group shades the cells and the sun but not the
+  probes, as its pieces already take their own occlusion baked per vertex; with it in the
+  probes the armchairs' seats went dark twice over. The camera's meter leaves out the cells
+  the furniture hides from the room's middle: about ten of them near black (under the case,
+  behind the settee) took the log-average down 24% and brightened every view. In
+  `ROOM_FRAG`'s desktop physical tier (`REFL_MAP`), a reflection toward the window wall that
+  runs through the glazed case's three boxes (`glazed_between`, gated on the case being in
+  and a range check) hands that share of the lobe, soft over the lobe's width, to the map at
+  the case's face, never brighter than what it replaces; the gold print's gleam beside the
+  case is gone. Frame time at 4K: case view 27.90 → 27.95 ms, corner 30.0 → 30.7 ms and 30.8
+  → 31.65 in the undisturbed rounds (the Mac was busy: other rounds ran 37 to 85 ms or gave
+  no figure), and the bake alone without the shader test times the same as both (32.4
+  against 32.2, 30.85 against 30.7), so the test costs nothing measurable; room 28.5 → 27.65
+  (noise). The phone tier and `room_fixed` are unchanged; ngfx takes the bake as gfx does
+  and the reflection test with its reflection map (task 131's step 5). The sun's analytic
+  `glazed_chord` and the new test share one `box_chord`. `--furniture-shade off` leaves the
+  furniture out of the bake. Rejected: a `meets_<piece>` function per piece (the list grows
+  with the room); per-probe visibility baked into a texture for the reflections (memory and
+  a bake pass for one case's shade, where three box tests run only in the case's range);
+  testing every blocker on every ray without the side masks (+225 ms a bake); and the open
+  bookcases and the sitting group in the reflection test (their shelves are open and the
+  suite stands low, away from the walls' grazing view of the windows).
 - Open: at rest the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3 (task 042).
 

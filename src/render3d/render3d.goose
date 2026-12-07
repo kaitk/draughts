@@ -1446,10 +1446,8 @@ fn suite_map_rows(g: Gpu&) -> float4[3] {
     let c = float3 { along.x * crx + into.x * crz, fy, along.y * crx + into.y * crz };
     let cd = c.x * d.x + c.z * d.y;
     let ce = c.x * e.x + c.z * e.y;
-    let deg_l: f32 = -52.0;
-    let a_l = radians(deg_l);
-    let deg_r: f32 = -107.0;
-    let a_r = radians(deg_r);
+    let a_l = radians(mesh::SUITE_ARM_L_TURN);
+    let a_r = radians(mesh::SUITE_ARM_R_TURN);
     let centers: float2[4] = [mesh::SUITE_SETTEE_PLAN, mesh::SUITE_TABLE_PLAN, mesh::SUITE_ARM_L_PLAN, mesh::SUITE_ARM_R_PLAN];
     let fwds:    float2[4] = [float2 { 0.0, 1.0 }, float2 { 0.0, 1.0 }, float2 { cos(a_l), sin(a_l) }, float2 { cos(a_r), sin(a_r) }];
     // Half-width, half-depth, and height (metres) of each piece, with a small safety margin.
@@ -3883,6 +3881,7 @@ fn bake_room_light<O>(o: O&, g: Gpu&) {
         room_light::chair_seats[2 + k] = if room_light::chairs_in_bake && g.chairs { d } else { float3_0 };
     }
     room_light::nine_harmonics = props_light;
+    room_light::make_blockers(room_light::chairs_in_bake && g.chairs);
     tree_through(g, l);
     var at = clock();
     let n = room_light::sun_patches(sun, light_tree[..], light_patches, light_bounce);
@@ -6078,6 +6077,9 @@ fn meter_of(b: room_light::Bounce&, gain: f32) -> f32 {
         // Not the casements' members or the sills' noses (niche_light), which the meter took
         // without.
         guard a > 0.0 && (c < room_light::CASE_C0 || c >= room_light::TABLE_C) else { continue; }
+        // Nor what the furniture hides from the room (furniture_in_bake): no view shows it, and
+        // its near black took the mean down.
+        guard !room_light::furniture_hides(b.cells[c].at) else { continue; }
         let l = b.seen[c] + b.sun[c] * (gain / (PI * a));
         sum += a * log2(max(0.2126 * l.x + 0.7152 * l.y + 0.0722 * l.z, 1e-8));
         area += a;

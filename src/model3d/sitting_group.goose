@@ -32,6 +32,9 @@ let SUITE_SETTEE_PLAN = float2 { 7.76, 0.445 };     // back 0.10 m off hall wall
 let SUITE_TABLE_PLAN = float2 { 7.76, 1.43 };       // 0.30 m off settee front (balanced spacing)
 let SUITE_ARM_L_PLAN = float2 { 6.96, 2.04 };       // left of table, facing -52° toward table/settee
 let SUITE_ARM_R_PLAN = float2 { 8.38, 2.26 };       // right front, facing -107° (17° in toward settee)
+// The armchairs' facing in the plan (degrees from its x).
+let SUITE_ARM_L_TURN: f32 = -52.0;
+let SUITE_ARM_R_TURN: f32 = -107.0;
 
 // Builds the whole sitting group into `verts` and `indices` at `floor_y` (bare parquet),
 // placed in the board's world frame from library plan coordinates via `along` and `into`
@@ -43,13 +46,11 @@ fn sitting_group(verts: Vertex[>..]&, indices: u32[>..]&, floor_y: f32,
     build_settee(verts, indices, settee_at, floor_y);
 
     // Two armchairs facing the table and settee: left chair swung out to the left, right chair angled in.
-    let deg_l: f32 = -52.0;
-    let a_l = radians(deg_l);
+    let a_l = radians(SUITE_ARM_L_TURN);
     let arm_l_at = suite_place(SUITE_ARM_L_PLAN, float2 { cos(a_l), sin(a_l) }, along, into, table_plan);
     build_armchair(verts, indices, arm_l_at, floor_y, 0);
 
-    let deg_r: f32 = -107.0;
-    let a_r = radians(deg_r);
+    let a_r = radians(SUITE_ARM_R_TURN);
     let arm_r_at = suite_place(SUITE_ARM_R_PLAN, float2 { cos(a_r), sin(a_r) }, along, into, table_plan);
     build_armchair(verts, indices, arm_r_at, floor_y, 1);
 
