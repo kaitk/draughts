@@ -839,7 +839,11 @@ board's light:
 The light tuner's `--light physical` lights the library from physical inputs. It is
 planned as the app's light and not yet shipped. Every term is measured against a path-traced reference: Blender Cycles
 for pictures (`tools/blender_export.goose` writes the room, `tools/blender/scene.py` renders
-it) and a CPU tracer for points and probes (`tools/path_trace.goose`).
+it) and a CPU tracer for points and probes (`tools/path_trace.goose`). The export bakes the
+surfaces' maps with the app's own shaders (the floor, the panelling's oak, the glazed case's
+mahogany, the table), and Cycles reads them as `ROOM_FRAG` and `TABLE_FRAG` do, the woods
+finished as the tuner's `--woods ours` and the books' spines from their atlas, so only the
+light differs (`tools/blender/README.md`).
 
 - **The season's air.** The sun and the light from outside come from one input per season,
   Blender's sky model at an aerosol, air and ozone density. Autumn's (haze 25, air 2, ozone
