@@ -89,10 +89,11 @@ fn glaze(code: i64) -> f32 { surfaces::MAT_TILE + (code + 0.5) / 16.0 }
 // its niche reached from the hall, the room's front all tiles.
 var stove_on = true;
 var stove_door_on = false;
-// stove_glaze_old true gives the glaze as it was before 2026-12-05 (the tuner's --stove-glaze
-// old): option A's colour and its bake albedo, roughness 0.08, no cushion, a 10 mm roll, the
-// sharp reflection's least spread 0.01, no crazing (render3d's SurfacesBlock.stove).
-var stove_glaze_old = false;
+// stove_glaze_old true, the default, gives the glaze as it was before 2026-12-05: option A's
+// white colour and its bake albedo, roughness 0.08, no cushion, a 10 mm roll, the sharp
+// reflection's least spread 0.01, no crazing (render3d's SurfacesBlock.stove). False gives the
+// crazed celadon (the tuner's --stove-glaze new or K); it fit the room less well (2026-12-07).
+var stove_glaze_old = true;
 
 // A point of the outline: where it is in the plan, its normal there, and its u.
 struct StovePoint { at: float2, normal: float2, u: f32 }

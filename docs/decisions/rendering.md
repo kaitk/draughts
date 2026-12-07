@@ -1008,7 +1008,10 @@ to be is in tasks 042, 059, 071, 081, and 086.
   user, who may use it or go back to it): #cdd5be and its bake albedo 0.53, 0.58, 0.45,
   roughness 0.08 on the tiles and the relief, no cushion, the 10 mm roll, the least spread
   0.01, and no crazing; the crest stays in the bake. It is one uniform (`SurfacesBlock`'s
-  `stove`) and a constant in the bake, not a second shader. The new glaze is the default.
+  `stove`) and a constant in the bake, not a second shader. The old white glaze is the default
+  again (2026-12-07, the user: the celadon may be more accurate, but the white fits the room
+  better); the celadon stays behind the tuner's `--stove-glaze new` (or a number under
+  `--light physical`).
 - The glaze's crazing is a tiling cell of the ornament atlas, read once a pixel, and fades
   out from 1 to 1.5 m off as well as past 1.6 mm a pixel (2026-12-05, task 107's measuring,
   `build/notes/stove-10/`; replaces the entry above's crazing, worked out in the shader).

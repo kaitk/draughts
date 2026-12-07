@@ -982,10 +982,10 @@ Within 1 to 1.5 m the glaze is crazed. A cell of the ornament atlas holds a peri
 bent cracks and a finer net inside it, as signed distances, with each piece's own value.
 Each tile reads it turned, scaled (cracks 12 to 28 mm apart) and moved by its own, in one
 tap. The cracks are fine lines stained a little darker, and each piece between them is
-turned its own way, so the windows' images jog at the cracks. The glaze before this, a
-cream #cdd5be with roughness 0.08, softer images and no crazing, is kept behind
-`room_shell::stove_glaze_old` (the light tuner's `--stove-glaze old`), one uniform and the
-bake's albedo.
+turned its own way, so the windows' images jog at the cracks. This crazed celadon is not
+the default: the stove shows the glaze before it, a white #cdd5be with roughness 0.08,
+softer images and no crazing (`room_shell::stove_glaze_old`, true by default; the light
+tuner's `--stove-glaze new` gives the celadon), one uniform and the bake's albedo.
 The bands in relief are the same profiles, their segments coded per band: the small and
 large egg-and-darts, the small eggs under the frieze, the frieze (a wave stem with a
 rosette in each 0.32 m repeat, an acanthus spray on the sides) and the waist's running
