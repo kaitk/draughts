@@ -528,10 +528,11 @@ fn band_outer(o: Opening, x: f32) -> f32 {
 // outer edge with it.
 let ARCH_SEGMENTS = 12;
 let PAPER_UNDER: f32 = 0.01;   // the wallpaper behind the band's arch (metres)
-// The strip beside the stove: plaster painted flat a tone lighter than the paper, as Padise's
-// Green room has its band: the paper's ground mixed with the room's limewash, strip_tone of
-// the limewash (the tuner's --strip-tone). ROOM_FRAG reads the mix from own, 0.6 to 0.99.
-var strip_tone: f32 = 0.7;
+// The strip beside the stove: plaster painted flat in the paper's own hue, a step lighter
+// than its ground, as Padise's Green room has its band: the paper's ground mixed with the
+// room's limewash, strip_tone of the limewash (the tuner's --strip-tone). ROOM_FRAG reads
+// the mix from own, 0.6 to 0.99.
+var strip_tone: f32 = 0.25;
 fn strip_paint() -> f32 { surfaces::MAT_PLASTER + 0.6 + 0.39 * clamp(strip_tone, 0.0, 1.0) }
 
 // The sill (window's): a painted solid timber window board SILL_BOARD (38 mm) thick,

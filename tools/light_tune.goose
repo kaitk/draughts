@@ -130,7 +130,7 @@
 //       and on every surface, rooms::Room's panes.w; on)] [--stove on|off]
 //       [--stove-door on|off (the stove's warming-niche door; off, the stove fired from the hall; off)]
 //       [--stove-crest on|off (the crest on the stove's ledge; off, its bar bare; on)]
-//       [--strip-tone K (the painted strips beside the stove: the share of limewash mixed into the paper's ground; 0.7)]
+//       [--strip-tone K (the painted strips beside the stove: the share of limewash mixed into the paper's ground; 0.25)]
 //       [--glazed-case on|off (task 138)] [--glazed-wood today|new|mahogany (its wood: task 139's first walnut, the finer one with
 //       its figure kept at a distance, or French-polished mahogany from its atlas, render3d::glazed_wood; mahogany)]
 //       [--case-wood LEAF,FRAME,PORES,LIGHT (the mahogany atlas's figure's contrast on the leaves and the frame, the filled

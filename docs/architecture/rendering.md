@@ -964,7 +964,8 @@ walls (1.11 m from the corner). The strips from the corner to there, beside and 
 stove, are painted plaster from the floor to the stove's top (3.40 m), so no sliver of
 paper shows beside the stove; above it the paper runs whole over the stove to the room's
 cornice. The paint is the paper's ground mixed with the room's limewash,
-0.7 of the limewash (`shell_mesh::strip_tone`). ROOM_FRAG reads the mix from the
+0.25 of the limewash (`shell_mesh::strip_tone`), a step lighter than the paper's
+ground. ROOM_FRAG reads the mix from the
 plaster's fraction.
 
 The tiles are not geometry. Each face carries uv in metres along it and up, scaled to its

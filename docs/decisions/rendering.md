@@ -828,16 +828,19 @@ to be is in tasks 042, 059, 071, 081, and 086.
   1.11 m from the corner on both walls. Only the strips from the corner to the
   wainscot's ends, beside and behind the stove, carry no paper. There they are plaster
   painted flat, from the floor to the cornice's foot. The paint is the paper's ground mixed
-  with the room's limewash, 0.7 of the limewash (`shell_mesh::strip_tone`, the tuner's
-  `--strip-tone`; `room_light::strip_albedo`). That is clearly lighter than the paper, a warm
-  grey-beige a step darker than the stove's cream. The cue is Padise manor's Green room,
+  with the room's limewash, 0.25 of the limewash (`shell_mesh::strip_tone`, the tuner's
+  `--strip-tone`; `room_light::strip_albedo`): a warm brown in the paper's hue, a step
+  lighter than its ground, so the strip reads as painted to sit with the paper. It replaces
+  0.7, a grey-beige near the stove's cream, which the user found too white beside the paper
+  (2026-12-07): Padise's band is the paper's own colour, not a light one. The cue is Padise manor's Green room,
   where a plain painted band runs behind the corner stove (`agents/design.md`). The sources on the page agree that the wall behind a stove
   was a plastered masonry fire wall, but differ on whether paper then covered it.
   Rejected: paper up to the stove, as style-01 draws it, because the user found the
   slivers of paper beside the stove odd. Also rejected: a limewashed plaster field 1.30 m
   out, running on to the salon door's architrave, because the user wanted the wainscot
   and the paper kept as they were. Also rejected: the strips in the paper's own ground,
-  which read as a dark gap, and 0.3 and 0.5 of the limewash, which were too quiet.
+  which read as a dark gap, and at first 0.3 and 0.5 of the limewash as too quiet, until
+  the darker strip was asked for (above).
   The strips' height is replaced by the entry after next: they stop at the stove's top.
 - The stove's bands in relief come from an atlas baked in Python and built into the
   program (2026-12-05, task 107 stage 2, `build/notes/stove-4/`), replacing the atlas made
