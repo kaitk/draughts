@@ -856,10 +856,21 @@ it) and a CPU tracer for points and probes (`tools/path_trace.goose`).
   coloured as at 8°.
 - **The bake.** The probes, the cells and the windows' probe volumes take the sky by
   direction through the glass (`room_light::sky_along`), the sun's patches, and the light
-  thrown on at the surfaces' albedos with no gain or caps. The stove stops the sun's rays;
-  the table's sides stop them and throw them back as patches. The table's top and the chairs'
-  seats (as discs) hide what lies past them from the probes under them; the legs under them
-  hide part of it, each ring of legs letting half through. The casements'
+  thrown on at the surfaces' albedos with no gain or caps. Under the physical light the
+  room's furniture stands in the bake as a short list of convex blockers made once from the
+  shell's and the furniture's numbers (`room_light::make_blockers`): the stove, the glazed
+  bookcase's base, upper case and cornice, the hall wall's two open bookcases and the
+  sitting group's seats, backs and table. They hide the sky through the windows from the
+  probes, the cells' bounce from each other and from the probes, and the sun's rays. Each
+  ray tests only the pieces whose boxes it can cross, picked by which side of each box its
+  two ends lie on. A probe inside the glazed case moves just past its nearest face; one
+  inside the stove's or an open bookcase's block keeps its place and sees out, as its books
+  and tiles do. The sitting group hides light from the cells and the sun but not the
+  probes, whose light its own pieces take through their occlusion baked per vertex. The
+  light tuner's `--furniture-shade off` leaves the furniture out of the bake. The games
+  table's sides stop the sun's rays and throw them back as patches. The table's top and the
+  chairs' seats (as discs) hide what lies past them from the probes under them; the legs
+  under them hide part of it, each ring of legs letting half through. The casements'
   members are cells by the way their faces look, lit by the sky through the panes, the sun
   they catch and each other, and seen from the room past each other's depth. A probe before a
   wall, the floor or
@@ -889,7 +900,11 @@ it) and a CPU tracer for points and probes (`tools/path_trace.goose`).
   map holds no view out: where a ray from the surface reaches a window's glass through its
   niche, the view's light is added there, and on the walls a ray into a niche that misses
   the glass meets its reveal, sill or head, and a ray past a lace panel sees the cloth and
-  what it lets through. On the walls each window, its glass and its lace count by the share
+  what it lets through. Where the glazed bookcase stands between a wall's point and the
+  window wall, the ray's run through its base, upper case and cornice hands that share of
+  the lobe to the map at the case's face, which only ever darkens it (`glazed_between`); the
+  paper's print and the panelling's coat beside the case no longer show the window through
+  it. On the walls each window, its glass and its lace count by the share
   of the lobe's footprint they cover (the lobe's width at that distance, stretched along the
   wall at a slant), the glass's share narrowed by the reveals, its view the outside's by
   direction through both panes at the ray's incidence. The niche's lining is lit by the shares of its view the glass, the
@@ -909,8 +924,10 @@ it) and a CPU tracer for points and probes (`tools/path_trace.goose`).
   were never used there, but compiled in, they spilled the floor's registers and doubled
   its time.
 - **The camera.** AgX at an exposure metered once at the bake (the room's surfaces'
-  log-average to 0.18), or on the board where the board fills the frame. A season's grade
-  follows as a light touch: autumn's white balance 1.1, 1, 0.85 and power 0.9 on AgX's
+  log-average to 0.18), or on the board where the board fills the frame. The meter leaves
+  out the cells the furniture hides from the room's middle (under the glazed case, behind
+  the settee), which no view shows and whose near black took the average down. A season's
+  grade follows as a light touch: autumn's white balance 1.1, 1, 0.85 and power 0.9 on AgX's
   curve. The camera adapts locally, as an eye does (`render3d::local_adapt`): a base of the
   picture's stops over grey, capped at 9 and averaged to a 32nd of the picture in four
   passes (`ADAPT_FRAG`), read edge-aware in the tone pass, takes 0.75 of the stops over 4
@@ -1031,8 +1048,9 @@ the crest's plane, and the glaze shades them by the drawing's whole normal, from
 crest cells it reads by the fronts' uv, 0 to 1 out from the middle.
 The room's baked light sees the stove as its pale albedo on the two walls behind it
 (`room_light::STOVE_ALBEDO`), its crest's up to its outline's top, and under the physical
-light it stops the sun's rays, its crest as a slab (`room_light::meets_stove`). On the
-desktop tier, direct-sun shadows for the stove, open bookcases, and glazed bookcase come
+light it stops the sun's rays, its crest as a slab, and the sky and the bounce
+(`room_light::make_blockers`). On the desktop tier, direct-sun shadows for the stove, open
+bookcases, and glazed bookcase come
 from the prebaked static interior shadow map (`render3d::shell_map`); on the phone tier
 (`NO_SSAO`) and in mirror/reflection passes, `ROOM_FRAG`'s analytic `case_shade`
 (`stove_shade`, `open_case_shade`, `glazed_shade`) casts them.
@@ -1086,7 +1104,10 @@ shadows on and inside the case come from `render3d::shell_map` (the glass panes 
 `g.window_ib`, so sun enters through them and is shadowed by the real mullions, stiles, and
 shelves); on the phone tier (`NO_SSAO`), analytic `case_shade` (`glazed_shade`, checked
 against the model by `test/model3d/glazed.goose`) shades it, and the corners' map shades
-the floor and the walls round it. The light tuner's `--glazed-case off` leaves it out.
+the floor and the walls round it. Under the physical light the bake takes the case as a
+blocker, so the paper and the panelling on its hall side get a soft shade from the window's
+sky, and the reflections on them meet the case instead of the window past it. The light
+tuner's `--glazed-case off` leaves it out.
 
 ### The chairs at the games table
 

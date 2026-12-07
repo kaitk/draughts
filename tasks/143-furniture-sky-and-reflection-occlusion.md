@@ -1,6 +1,6 @@
 # 143: Holistic sky, bounce, and grazing-reflection occlusion for room furniture
 
-Status: todo
+Status: in-progress (done on branch `furniture-occlusion`, awaiting the user's look)
 
 Follow-up to tasks 141 and 142. Give the glazed bookcase — and other room furniture — soft
 directional sky/bounce shadows on adjacent walls and floor, and stop grazing wall
@@ -58,3 +58,37 @@ behind and beside the case has no visible sky shadow:
    - Measure bake time (`room_light` ms) and steady-state frame time
      (`mac_room_bench.py`), run `scripts/test.sh ui`, and update
      `docs/architecture/rendering.md` and `docs/decisions/rendering.md`.
+
+## Results (2026-12-07)
+
+Under `--light physical --season autumn --woods ours`, Mac, 1920 × 1080 shots in
+`build/shots/{before,after2}/` (views `grazing`, `grazing_low`, `case`, `case_end`,
+`open_case`, `suite`, `corner`, `room`; `build/shots.sh` in the worktree).
+
+- **Audit.** Visible gaps: the glazed case (sky and reflections on the stove wall's paper
+  and panelling on its hall side, the floor under it), the open bookcases (a little sky on
+  the hall wall between them), the sitting group (the hall wall behind the settee). The
+  games table and chairs already shade the probes (discs and legs) and stay as they were.
+- **Bake.** One static list, `room_light::make_blockers` (stove, glazed case, two open
+  bookcases, sitting group), tested on the probes' sky, the patches' and the cells' bounce
+  and the sun; pieces masked by box sides first. The case's front shows no bleed; the
+  stove wall's paper and panelling on the case's hall side take a soft directional shade,
+  no banding along the probes' rows. Probes inside the case move 1 cm past its nearest face.
+  The sitting group stays out of the probes (its own baked occlusion; in them the armchairs
+  darkened twice). The meter leaves out the cells the furniture hides (meter 0.001424 before,
+  0.001085 with them, 0.001431 without).
+- **Reflections.** `glazed_between` in `refl_look`: the gold print's gleam beside the case
+  is gone; the panelling's cap streak past the case's front (`grazing_low`) is the part that
+  really sees past the case and is darker than before (mean 77 → 49 levels in its box).
+- **Bake time:** about 545 ms → 580–610 ms (eight runs 583 to 592 ms, one outlier 752 ms).
+- **Frame time (4K, `mac_room_bench.py`):** case 27.90 → 27.95 ms; corner 30.0 → 30.7 ms and
+  30.8 → 31.65 in the undisturbed rounds (the Mac was busy: other rounds ran 37 to 85 ms or
+  gave no figure), and the bake alone without the shader test times the same as both (32.4
+  against 32.2, 30.85 against 30.7), so the test costs nothing measurable; room 28.5 → 27.65
+  (noise).
+- **Pixels changed (over 8 levels, of 2.07 M):** grazing 206K, grazing_low 300K, case
+  213K, case_end 151K, open_case 78K, suite 2K, corner 43K, room 40K.
+- **ngfx:** the same bake change (grazing 221K pixels, case 223K, room 42K over 8 levels,
+  against gfx's 206K, 213K, 40K); no reflection map there yet (task 131's step 5), so the
+  reflection test waits for it in the shared shader.
+- `scripts/test.sh ui` passes. The phone tier's shader is unchanged (pixel-identical).
