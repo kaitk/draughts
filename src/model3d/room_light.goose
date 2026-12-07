@@ -46,11 +46,17 @@ let ATLAS_FLOATS = 121680;    // ATLAS_W × ATLAS_H × 4
 let LACE_WALL_FLOATS = 40560; // ATLAS_W × NZ × 4
 // The props' atlas (TABLE_FRAG's PROPS_LIGHT, the desktop's tiers): each probe's light as
 // Valve's 6-axis ambient cube (exact clamped-cosine irradiance on +x, -x, +y, -y, +z, -z in
-// the room's frame, before settle), their rgb one after another in PROPS_BLOCKS texels (18
-// floats in 20). Non-negative everywhere, with no SH ringing. Made only with nine_harmonics.
-let PROPS_BLOCKS = 5;
-let PROPS_H = 130;            // PROPS_BLOCKS × NZ
-let PROPS_FLOATS = 202800;    // ATLAS_W × PROPS_H × 4
+// the room's frame, before settle), their rgb one after another in PROPS_BLOCKS texels: the
+// room's bounce and the sun's patches in the first 5 (18 floats in 20), the windows' sky
+// straight through the glass in the last 3 (task 145), apart, as the props see the windows
+// through their own share (prop_occlusion). The windows all lie toward the room's -z, so the
+// sky lights only its +x, -x, +y and -z faces (12 floats); what of it comes from under a
+// probe (the glass's foot seen from the rows over 0.83 m: 2% of the -y face in the rows the
+// props read) stays in the bounce's -y. Non-negative everywhere, with no SH ringing. Made
+// only with nine_harmonics.
+let PROPS_BLOCKS = 8;
+let PROPS_H = 208;            // PROPS_BLOCKS × NZ
+let PROPS_FLOATS = 324480;    // ATLAS_W × PROPS_H × 4
 var nine_harmonics = false;
 
 // The sun's rays traced through each window's glazing: RAYS_X across, RAYS_Y up.
@@ -1422,8 +1428,15 @@ fn probe_place(wins: room_shell::Opening[3]&, p: float3) -> i64 {
 //
 // lace: the share of ey that is the lace's own light on the window wall behind it
 // (lace_on_wall), which the wall reads and the lace's room side must not (lace_wall).
+//
+// sky_*: the windows' sky straight through the glass (direct_into's), kept out of the cube's
+// faces px .. nz for the props' atlas, which the props see through their windows' share
+// (prop_occlusion). The windows all lie on the window wall, toward the room's -z, so the sky
+// reaches no +z face.
 struct Gathered { c: float3, dr: float3, dg: float3, db: float3, ex: float3, ey: float3, ez: float3,
-                  px: float3, nx: float3, py: float3, ny: float3, pz: float3, nz: float3, lace: float3 }
+                  px:     float3, nx: float3, py: float3, ny: float3, pz: float3, nz: float3, lace: float3,
+                  sky_px: float3 = float3_0, sky_nx: float3 = float3_0, sky_py: float3 = float3_0, sky_ny: float3 = float3_0,
+                  sky_nz: float3 = float3_0 }
 let GATHERED = 42;            // its floats in the half grid: c, dr, dg, db as the atlas's, ex, ey, ez, the 6 cube faces, lace
 
 // How far before a plane the probes that its surface reads stand (0.15 m, and 0.25 m under
@@ -1452,7 +1465,7 @@ fn near_faces(p: float3) -> float3 {
 
 // A light w (per colour) from direction d (the plan's, from the probe toward it, as long as
 // the direction it is taken in) into g; f: near_faces.
-fn take(g: Gathered&, f: float3, w: float3, d: float3) {
+fn take(g: Gathered&, f: float3, w: float3, d: float3, sky: bool = false) {
     let dir = to_room(d);
     g.c = g.c + w * 0.25;
     g.dr = g.dr + dir * (0.5 * w.x);
@@ -1461,7 +1474,11 @@ fn take(g: Gathered&, f: float3, w: float3, d: float3) {
     if f.x != 0.0 { g.ex = g.ex + w * max(d.x * f.x, 0.0); }
     if f.y != 0.0 { g.ey = g.ey + w * max(d.y * f.y, 0.0); }
     if f.z != 0.0 { g.ez = g.ez + w * max(d.z * f.z, 0.0); }
-    if nine_harmonics {
+    if nine_harmonics && sky {
+        if dir.x > 0.0 { g.sky_px = g.sky_px + w * dir.x; } else { g.sky_nx = g.sky_nx + w * (-dir.x); }
+        if dir.y > 0.0 { g.sky_py = g.sky_py + w * dir.y; } else { g.sky_ny = g.sky_ny + w * (-dir.y); }
+        g.sky_nz = g.sky_nz + w * max(-dir.z, 0.0);
+    } else if nine_harmonics {
         if dir.x > 0.0 { g.px = g.px + w * dir.x; } else { g.nx = g.nx + w * (-dir.x); }
         if dir.y > 0.0 { g.py = g.py + w * dir.y; } else { g.ny = g.ny + w * (-dir.y); }
         if dir.z > 0.0 { g.pz = g.pz + w * dir.z; } else { g.nz = g.nz + w * (-dir.z); }
@@ -1469,12 +1486,13 @@ fn take(g: Gathered&, f: float3, w: float3, d: float3) {
 }
 
 // Probe (iz, x: the atlas's column) of the props' atlas from g: the 6 axis-aligned
-// irradiance faces (+x, -x, +y, -y, +z, -z in the room's frame; Valve's ambient cube).
+// irradiance faces (+x, -x, +y, -y, +z, -z in the room's frame; Valve's ambient cube) of the
+// bounce, then from the 21st float the sky's +x, -x, +y and -z.
 fn put_props(props: f32[:], iz: i64, x: i64, g: Gathered&) {
-    let all: float3[6] = [g.px, g.nx, g.py, g.ny, g.pz, g.nz];
-    for k in 6 {
+    let all: float3[10] = [g.px, g.nx, g.py, g.ny + g.sky_ny, g.pz, g.nz, g.sky_px, g.sky_nx, g.sky_py, g.sky_nz];
+    for k in 10 {
         for ch in 3 {
-            let f = 3 * k + ch;
+            let f = if k < 6 { 3 * k + ch } else { 20 + 3 * (k - 6) + ch };
             props[4 * ((f / 4 * NZ + iz) * ATLAS_W + x) + f % 4] = if ch == 0 { all[k].x } else if ch == 1 { all[k].y } else { all[k].z };
         }
     }
@@ -1535,7 +1553,7 @@ fn direct_into(sun: Sun, patches: Patch[BINS]&, count: i64, patch_niche: i64[BIN
         lets = lets * legs_let(sun.table, p, s) * sky_through(sky_ij[si] % SKY_X, sky_ij[si] / SKY_X, v);
         let r2 = max(dot(v, v), near2);
         let r = sqrt(r2);
-        take(g, f, sky_along(sun, v) * (sky_scale * lets * sky_area[si] * (v.y / r) / r2), v / r);
+        take(g, f, sky_along(sun, v) * (sky_scale * lets * sky_area[si] * (v.y / r) / r2), v / r, true);
     }
     for pi in count {
         let pt .= patches[pi];

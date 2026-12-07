@@ -186,15 +186,16 @@ let TABLE_MAP_FN = """
 // and the box's from TABLE_SHELL's or LIT_PROPS's PropsLight and Shell blocks.
 let PROPS_GRID_FN = """
     // One probe's texel of the props' atlas: block t, the height's slice k, at g (the grid's
-    // x and along v), the slices k0 and k1 mixed by kf.
+    // x and along v), the slices k0 and k1 mixed by kf. The atlas holds 8 blocks
+    // (room_light::PROPS_BLOCKS).
     vec4 grid_probe(float t, float k0, float k1, float kf, vec2 g) {
-        vec2 size = vec2(light_grid.x * light_grid.z, 5.0 * light_grid.y);
+        vec2 size = vec2(light_grid.x * light_grid.z, 8.0 * light_grid.y);
         vec2 at = vec2(g.x + 0.5, t * light_grid.y + g.y + 0.5);
         return mix(textureLod(props_probes, (at + vec2(k0 * light_grid.x, 0.0)) / size, 0.0),
                    textureLod(props_probes, (at + vec2(k1 * light_grid.x, 0.0)) / size, 0.0), kf);
     }
-    // The room's baked light at q toward d (both the world's), over pi: Valve's 6-axis ambient cube
-    // (exact clamped-cosine irradiance on ±x, ±y, ±z in the room's frame) packed into 5 strips.
+    // The room's bounce at a probe toward ld (the room's frame), over pi: Valve's 6-axis ambient
+    // cube (exact clamped-cosine irradiance on ±x, ±y, ±z in the room's frame), the first 5 strips.
     // Strictly non-negative, zero ringing, and exact on every axis-aligned room face.
     vec3 eval_cube(vec3 px, vec3 nx, vec3 py, vec3 ny, vec3 pz, vec3 nz, vec3 ld) {
         vec3 ld2 = ld * ld;
@@ -202,9 +203,21 @@ let PROPS_GRID_FN = """
              + ld2.y * (ld.y >= 0.0 ? py : ny)
              + ld2.z * (ld.z >= 0.0 ? pz : nz);
     }
-    vec3 grid_light(vec3 q, vec3 d) {
+    // The windows' sky through the glass, the last 3 strips: the cube's +x, -x, +y and -z faces
+    // alone, as the windows lie toward the room's -z; what comes from under the probe is in
+    // the bounce's -y face.
+    vec3 eval_sky(vec3 px, vec3 nx, vec3 py, vec3 nz, vec3 ld) {
+        float up = max(ld.y, 0.0);
+        float toward = min(ld.z, 0.0);
+        return ld.x * ld.x * (ld.x >= 0.0 ? px : nx) + up * up * py + toward * toward * nz;
+    }
+    // The room's baked light at q (world), its probes half a cell along d: the bounce toward d
+    // (room_d), the windows' sky toward n (sky_n), and both toward r (all_r).
+    void grid_light_split(vec3 q, vec3 d, vec3 n, vec3 r, out vec3 room_d, out vec3 sky_n, out vec3 all_r) {
         vec3 lq = vec3(dot(q.xz, axes.xy), q.y, dot(q.xz, axes.zw));
         vec3 ld = vec3(dot(d.xz, axes.xy), d.y, dot(d.xz, axes.zw));
+        vec3 ln = vec3(dot(n.xz, axes.xy), n.y, dot(n.xz, axes.zw));
+        vec3 lr = vec3(dot(r.xz, axes.xy), r.y, dot(r.xz, axes.zw));
         vec3 hi = vec3(light_grid.x, light_grid.z, light_grid.y) - 1.0;
         vec3 g = clamp((lq + ld * (0.5 * light_box.w) - light_box.xyz) / light_box.w, vec3(0.0), hi);
         float k0 = floor(g.y);
@@ -215,46 +228,55 @@ let PROPS_GRID_FN = """
         vec4 t2 = grid_probe(2.0, k0, k1, kf, g.xz);
         vec4 t3 = grid_probe(3.0, k0, k1, kf, g.xz);
         vec4 t4 = grid_probe(4.0, k0, k1, kf, g.xz);
-        return eval_cube(t0.xyz, vec3(t0.w, t1.xy), vec3(t1.zw, t2.x), t2.yzw, t3.xyz, vec3(t3.w, t4.xy), ld);
-    }
-    // Evaluates the 6-axis ambient cube probe grid at q for two directions (d1, d2) in one pass
-    // over the 5 strips.
-    void grid_light_pair(vec3 q, vec3 d1, vec3 d2, out vec3 e1, out vec3 e2) {
-        vec3 lq = vec3(dot(q.xz, axes.xy), q.y, dot(q.xz, axes.zw));
-        vec3 ld1 = vec3(dot(d1.xz, axes.xy), d1.y, dot(d1.xz, axes.zw));
-        vec3 ld2 = vec3(dot(d2.xz, axes.xy), d2.y, dot(d2.xz, axes.zw));
-        vec3 hi = vec3(light_grid.x, light_grid.z, light_grid.y) - 1.0;
-        vec3 g = clamp((lq + ld1 * (0.5 * light_box.w) - light_box.xyz) / light_box.w, vec3(0.0), hi);
-        float k0 = floor(g.y);
-        float k1 = min(k0 + 1.0, hi.y);
-        float kf = g.y - k0;
-        vec4 t0 = grid_probe(0.0, k0, k1, kf, g.xz);
-        vec4 t1 = grid_probe(1.0, k0, k1, kf, g.xz);
-        vec4 t2 = grid_probe(2.0, k0, k1, kf, g.xz);
-        vec4 t3 = grid_probe(3.0, k0, k1, kf, g.xz);
-        vec4 t4 = grid_probe(4.0, k0, k1, kf, g.xz);
+        vec4 t5 = grid_probe(5.0, k0, k1, kf, g.xz);
+        vec4 t6 = grid_probe(6.0, k0, k1, kf, g.xz);
+        vec4 t7 = grid_probe(7.0, k0, k1, kf, g.xz);
         vec3 px = t0.xyz;
         vec3 nx = vec3(t0.w, t1.xy);
         vec3 py = vec3(t1.zw, t2.x);
         vec3 ny = t2.yzw;
         vec3 pz = t3.xyz;
         vec3 nz = vec3(t3.w, t4.xy);
-        e1 = eval_cube(px, nx, py, ny, pz, nz, ld1);
-        e2 = eval_cube(px, nx, py, ny, pz, nz, ld2);
+        vec3 sky_px = t5.xyz;
+        vec3 sky_nx = vec3(t5.w, t6.xy);
+        vec3 sky_py = vec3(t6.zw, t7.x);
+        vec3 sky_nz = t7.yzw;
+        room_d = eval_cube(px, nx, py, ny, pz, nz, ld);
+        sky_n = eval_sky(sky_px, sky_nx, sky_py, sky_nz, ln);
+        all_r = eval_cube(px, nx, py, ny, pz, nz, lr) + eval_sky(sky_px, sky_nx, sky_py, sky_nz, lr);
     }
-    // Probe light at room-frame wall hit lq with axis-aligned normal nl (5 fetches).
+    // The room's whole light at q toward d1 and d2 (the board's, which sees every window).
+    void grid_light_pair(vec3 q, vec3 d1, vec3 d2, out vec3 e1, out vec3 e2) {
+        vec3 sky1;
+        grid_light_split(q, d1, d1, d2, e1, sky1, e2);
+        e1 += sky1;
+    }
+    vec3 grid_light(vec3 q, vec3 d) {
+        vec3 e1, e2;
+        grid_light_pair(q, d, d, e1, e2);
+        return e1;
+    }
+    // Probe block t's texel at base (the atlas's texels) for grid_light_wall.
+    vec4 wall_probe(vec2 base, float t) {
+        vec2 size = vec2(light_grid.x * light_grid.z, 8.0 * light_grid.y);
+        return textureLod(props_probes, (base + vec2(0.0, t * light_grid.y)) / size, 0.0);
+    }
+    // Probe light at room-frame wall hit lq with axis-aligned normal nl (8 fetches).
     vec3 grid_light_wall(vec3 lq, vec3 nl) {
         vec3 hi = vec3(light_grid.x, light_grid.z, light_grid.y) - 1.0;
         vec3 g = clamp((lq + nl * (0.5 * light_box.w) - light_box.xyz) / light_box.w, vec3(0.0), hi);
         float k = floor(g.y + 0.5);
-        vec2 size = vec2(light_grid.x * light_grid.z, 5.0 * light_grid.y);
         vec2 base = vec2(g.x + 0.5 + k * light_grid.x, g.z + 0.5);
-        vec4 t0 = textureLod(props_probes, base / size, 0.0);
-        vec4 t1 = textureLod(props_probes, (base + vec2(0.0, light_grid.y)) / size, 0.0);
-        vec4 t2 = textureLod(props_probes, (base + vec2(0.0, 2.0 * light_grid.y)) / size, 0.0);
-        vec4 t3 = textureLod(props_probes, (base + vec2(0.0, 3.0 * light_grid.y)) / size, 0.0);
-        vec4 t4 = textureLod(props_probes, (base + vec2(0.0, 4.0 * light_grid.y)) / size, 0.0);
-        return eval_cube(t0.xyz, vec3(t0.w, t1.xy), vec3(t1.zw, t2.x), t2.yzw, t3.xyz, vec3(t3.w, t4.xy), nl);
+        vec4 t0 = wall_probe(base, 0.0);
+        vec4 t1 = wall_probe(base, 1.0);
+        vec4 t2 = wall_probe(base, 2.0);
+        vec4 t3 = wall_probe(base, 3.0);
+        vec4 t4 = wall_probe(base, 4.0);
+        vec4 t5 = wall_probe(base, 5.0);
+        vec4 t6 = wall_probe(base, 6.0);
+        vec4 t7 = wall_probe(base, 7.0);
+        return eval_cube(t0.xyz, vec3(t0.w, t1.xy), vec3(t1.zw, t2.x), t2.yzw, t3.xyz, vec3(t3.w, t4.xy), nl)
+             + eval_sky(t5.xyz, vec3(t5.w, t6.xy), vec3(t6.zw, t7.x), t7.yzw, nl);
     }
     // What the polish at p sees along r: the shell's box met (ROOM_FRAG's room_seen without the
     // sun's patches and the bookcases), its face's surface lit by the probes' light there, and on
@@ -634,10 +656,11 @@ let TABLE_FRAG = """
         }
         float ao = clamp(v_ao, 0.0, 1.0);
     #ifdef PROPS_LIGHT
-        // The bake's open part: the chairs' in place of their own shade (mesh::chairs'), the
-        // table's beside its profile's, or in place of it with props_look.z.
-        float open_part = clamp(v_open.w, 0.0, 1.0);
-        ao = chair || props_look.z > 0.5 ? open_part : ao * open_part;
+        // The bake's open part (length(v_open.xyz)) takes the room's bounce and the windows'
+        // share (v_open.w) their sky; ao keeps the other terms: the chairs' in place of their
+        // own shade (mesh::chairs'), the table's profile's beside the bake, or none with
+        // props_look.z.
+        if (chair || props_look.z > 0.5) ao = 1.0;
     #endif
     #ifdef TABLE_ROOM
         // The chairs' wood is the base's, darker and less red: the top beside it, under its
@@ -814,28 +837,42 @@ let TABLE_FRAG = """
         vec3 env = sh_eval(r) * params.z * mix(1.0, lit, 0.5);
     #ifdef TABLE_ROOM
     #ifdef PROPS_LIGHT
-        // The grid where the pixel is, seen through the bake's open direction, turned as far
-        // as the pixel's normal turns from the mesh's (the top's map); shared with the wide
-        // reflection along r in one pass over the 7 strips.
+        // The grid where the pixel is: its bounce through the bake's open direction, turned as
+        // far as the pixel's normal turns from the mesh's (the top's map), times the open part;
+        // the windows' sky toward the normal times the windows' share; the wide reflection
+        // along r, all in one pass over the 8 strips.
         vec3 vn0 = normalize(v_normal);
-        float bent_len = length(v_open.xyz);
-        vec3 bent = bent_len > 1e-4 ? v_open.xyz / bent_len : vn0;
+        float open_part = length(v_open.xyz);
+        vec3 bent = open_part > 1e-4 ? v_open.xyz / open_part : vn0;
         vec3 open_dir = normalize(bent + n - vn0);
-        vec3 g_diff, g_refl;
-        grid_light_pair(p, open_dir, r, g_diff, g_refl);
+        float windows_seen = clamp(v_open.w, 0.0, 1.0);
+        vec3 g_room, g_sky, g_refl;
+        grid_light_split(p, open_dir, n, r, g_room, g_sky, g_refl);
         float over_s = chair ? 0.0 : smoothstep(TABLE_TOP - 0.5, TABLE_TOP, p.y);
         float room_k = mix(room_mix.z, 1.0, over_s);
-        irr = (g_diff + sh_eval(open_dir) * (params.z * room_mix.y) + room_shade.rgb) * room_k;
+        irr = ((g_room + sh_eval(open_dir) * (params.z * room_mix.y) + room_shade.rgb) * open_part + g_sky * windows_seen) * room_k;
         env = (g_refl + sh_eval(r) * (params.z * room_mix.y) + room_shade.rgb) * room_k;
+        // The room's screen occlusion only past what the open part and the other terms (the
+        // board's foot, the top over the base) already hold: the open part takes the creases'
+        // too, and a plain min with them drew the creases near black. The polish's occlusion
+        // takes the open part too.
+        float screen_ao = ssao_at(p);
+        float kept = ssao_kept(screen_ao);
+        irr *= ao * min(1.0, kept / max(open_part * ao, 1e-4));
+        ao = min(ao * open_part, kept);
     #else
         irr = room_light_at(p.y, n, sh_eval(n) * params.z, chair);
-    #endif
         // The room's screen occlusion where it finds more than the table's own terms (the
         // board's foot, the top over the base) know.
         float screen_ao = ssao_at(p);
         ao = min(ao, ssao_kept(screen_ao));
     #endif
+    #endif
+    #ifdef PROPS_LIGHT
+        vec3 wood = albedo * (diff / PI * light * vis + irr);
+    #else
         vec3 wood = albedo * (diff / PI * light * vis + irr * ao);
+    #endif
 
         float nov = max(dot(nc, v), 1e-4);
         float nl = clamp(dot(nc, l), 0.0, 1.0);

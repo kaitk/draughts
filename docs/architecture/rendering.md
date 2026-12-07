@@ -689,7 +689,9 @@ board's light:
   shader read it back by the distance from the eye (`SSAO_FN`) and darken their indirect
   light by the lesser of it and what the mesh and the corners already know, so no plane
   is darkened twice: the books between them and under the shelves, the table's base and
-  the floor round it, the curtains' folds, the shutters, the window's frames. Not on the
+  the floor round it, the curtains' folds, the shutters, the window's frames. The props'
+  diffuse, whose bake already darkens the bounce and the sky apart, takes only what the
+  screen hides past the bake (the ratio of the two, at most 1), or their creases go black. Not on the
   doors' panels and architraves within a few cm of a recess, whose mm steps it can't
   resolve: their rings' own occlusion and the paint's dirt shade them. Not on the shutters'
   faces toward the room either (the panelled face and the front edges, flagged in the
@@ -883,7 +885,13 @@ it) and a CPU tracer for points and probes (`tools/path_trace.goose`).
   through the niche's outline and the sun that falls on it; a line along the wall at a slant
   crosses its folds more than once. The props read 6-axis ambient cube probes (Valve's basis:
   exact clamped-cosine irradiance on the room's ±x, ±y, ±z faces, non-negative everywhere with
-  no spherical-harmonic ringing); the board reads the props' probes.
+  no spherical-harmonic ringing), with the sky through the windows held apart from the
+  room's bounce: the bounce's six faces and the sky's `+x`, `-x`, `+y` and window-wall
+  faces, 8 strips, 16 fetches a pixel. Each vertex of the props bakes, besides its open
+  part and bent normal within 0.5 m, the share of the three windows' glazing it sees, by
+  rays to 54 cells of it with no reach; the props take the bounce toward the bent normal
+  times the open part and the sky at the normal times that share. The board reads the
+  props' probes with the windows in full view.
 - **The materials.** Varnish and wax are clear coats (Fresnel 0.04, the sun's lobe at the
   coat's roughness, the room's light along the reflection). The wallpaper's print is a matte
   ochre binder dusted with rough bronze powder (metallic 0.25, roughness 0.60) over a matt

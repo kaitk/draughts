@@ -1,10 +1,12 @@
 // The light the props hide from one another and from themselves, baked once per mesh
-// (task 120): for each vertex of the games table and its chairs, rays over the hemisphere
-// round its normal, cosine-weighted, against the props' own triangles within a reach;
-// what is open of the hemisphere, and the mean open direction. The room's probe grid
-// (room_light) holds the walls, the floor and everything farther than the reach, so the
-// shell is no part of this: a vertex's light is the grid's toward its open direction,
-// times how much is open. No graphics.
+// (task 120): for each vertex of the games table, its chairs and the sitting group, rays
+// over the hemisphere round its normal, cosine-weighted, against the props' own triangles
+// within a reach; what is open of the hemisphere, and the mean open direction. The room's
+// probe grid (room_light) holds the walls, the floor and everything farther than the reach,
+// so the shell is no part of this: a vertex's light from the room is the grid's toward its
+// open direction, times how much is open. The windows' sky, which the grid keeps apart, it
+// takes times how much of the windows it sees: rays toward cells of their glass, with no
+// reach, each weighed as the light it would bring (task 145). No graphics.
 namespace prop_occlusion;
 import std;
 import vec;
@@ -48,9 +50,13 @@ fn hash01(i: u32) -> f32 {
     return (x & 0xFFFFFF) / 16777216.0;
 }
 
-// What the bake gives each vertex: the mean open direction (unit, world) and the open
-// part of the hemisphere, 0 to 1, cosine-weighted.
-struct Open { dir: float3, open: f32 }
+// What the bake gives each vertex: the mean open direction (unit, world), the open part of
+// the hemisphere, 0 to 1, cosine-weighted, and the open share of the windows it faces (the
+// open part where it faces none).
+struct Open { dir: float3, open: f32, windows: f32 }
+
+// A cell of a window's glass: its middle, and half its sides across and up (world units).
+struct Pane { at: float3, across: float3, up: float3 }
 
 // The bake's counts, for the timing tool.
 struct Stats { triangles: i64, cells: i64, listed: i64, rays: i64, tests: i64 }
@@ -58,9 +64,13 @@ struct Stats { triangles: i64, cells: i64, listed: i64, rays: i64, tests: i64 }
 // Bakes `out[i]` for each of `pos`/`normal`'s vertices from `rays` rays each, against the
 // triangles of `indices`, hits farther than `reach` (world units) not counted and nearer
 // ones counted less the farther they are, 1 - (t / reach)², so the bake fades into the
-// probes' light at the reach rather than ending there.
-fn bake(pos: const float3[:], normal: const float3[:], indices: const u32[:], rays: i64, reach: f32, out: Open[:],
-        cell: f32 = CELL_SIDE) -> Stats {
+// probes' light at the reach rather than ending there. And one ray to each of `panes`, the
+// windows' glass facing the room along `facing` (unit), to a point the vertex's hash picks
+// in the cell, any hit counted: the windows' open share is the seen rays' weight over all
+// of theirs, each weighed by its cosine at the vertex and at the glass, times the cell's
+// area, over the distance squared (the light it brings from a sky the same everywhere).
+fn bake(pos: const float3[:], normal: const float3[:], indices: const u32[:], rays: i64, reach: f32, panes: const Pane[:],
+        facing: float3, out: Open[:], cell: f32 = CELL_SIDE) -> Stats {
     var st = Stats { 0, 0, 0, 0, 0 };
     let tris = indices.len / 3;
     st.triangles = tris;
@@ -155,19 +165,38 @@ fn bake(pos: const float3[:], normal: const float3[:], indices: const u32[:], ra
             dir = dir + d * (1.0 - hidden);
         }
         st.rays += rays;
+        let ju = 2.0 * hash01(i as u32 + 0x68E31DA4) - 1.0;
+        let jv = 2.0 * hash01(i as u32 + 0x1B56C4E9) - 1.0;
+        var seen_w: f32 = 0.0;
+        var all_w:  f32 = 0.0;
+        for &pn in panes {
+            let v = pn.at + pn.across * ju + pn.up * jv - o;
+            let far = length(v);
+            let d = v / far;
+            let cos_here = dot(n, d);
+            let cos_there = -dot(facing, d);
+            guard cos_here > 0.0 && cos_there > 0.0 else { continue; }
+            let w = cos_here * cos_there * length(pn.across) * length(pn.up) / (far * far);
+            all_w += w;
+            ray_id += 1;
+            st.rays += 1;
+            if march(shape, first, list, tested, ray_id, lo, cell, nx, ny, nz, o, d, far, st, true) >= far { seen_w += w; }
+        }
         let len = length(dir);
-        out[i] = Open { if len > 1e-4 { dir / len } else { n }, open / n_rays };
+        out[i] = Open { if len > 1e-4 { dir / len } else { n }, open / n_rays, if all_w > 0.0 { seen_w / all_w } else { open / n_rays } };
     }
     smooth(out, normal, indices);
     return st;
 }
 
-// Each vertex's open part and direction averaged with those of the vertices it shares a
-// triangle with, once: in a tight crease nearly every ray is hidden, and the few open
-// ones differ from vertex to vertex, so a row along it read as a dashed line.
+// Each vertex's open part, direction and windows' share averaged with those of the vertices
+// it shares a triangle with, once: in a tight crease nearly every ray is hidden, and the
+// few open ones differ from vertex to vertex, so a row along it read as a dashed line.
 fn smooth(out: Open[:], normal: const float3[:], indices: const u32[:]) {
     var sum: float4[..] = [..out.len];
     for o in out { sum.push(float4 { o.dir.x * o.open, o.dir.y * o.open, o.dir.z * o.open, o.open }); }
+    var windows: f32[..] = [..out.len];
+    for o in out { windows.push(o.windows); }
     var weight: f32[..] = [..out.len];
     for o in out { weight.push(1.0); }
     for k in indices.len / 3 {
@@ -178,6 +207,8 @@ fn smooth(out: Open[:], normal: const float3[:], indices: const u32[:]) {
             let ob = out[b];
             sum[a] = sum[a] + float4 { ob.dir.x * ob.open, ob.dir.y * ob.open, ob.dir.z * ob.open, ob.open };
             sum[b] = sum[b] + float4 { oa.dir.x * oa.open, oa.dir.y * oa.open, oa.dir.z * oa.open, oa.open };
+            windows[a] += ob.windows;
+            windows[b] += oa.windows;
             weight[a] += 1.0;
             weight[b] += 1.0;
         }
@@ -186,14 +217,15 @@ fn smooth(out: Open[:], normal: const float3[:], indices: const u32[:]) {
         let s = sum[i];
         let d = float3 { s.x, s.y, s.z };
         let len = length(d);
-        out[i] = Open { if len > 1e-4 { d / len } else { normal[i] }, s.w / weight[i] };
+        out[i] = Open { if len > 1e-4 { d / len } else { normal[i] }, s.w / weight[i], windows[i] / weight[i] };
     }
 }
 
 // The nearest hit along o + d·t under `far`, walking the grid's cells in the ray's order
-// (Amanatides and Woo) and stopping in the first cell whose nearest hit lies inside it.
+// (Amanatides and Woo) and stopping in the first cell whose nearest hit lies inside it; with
+// `any_hit` at the first hit found, wherever it lies.
 fn march(shape: Triangle[..]&, first: u32[..]&, list: u32[..]&, tested: u32[..]&, ray_id: u32, lo: float3, cell: f32, nx: i64, ny: i64,
-         nz: i64, o: float3, d: float3, far: f32, st: Stats&) -> f32 {
+         nz: i64, o: float3, d: float3, far: f32, st: Stats&, any_hit: bool = false) -> f32 {
     let g = (o - lo) / cell;
     var x = clamp(floor(g.x) as i64, 0, nx - 1);
     var y = clamp(floor(g.y) as i64, 0, ny - 1);
@@ -222,7 +254,7 @@ fn march(shape: Triangle[..]&, first: u32[..]&, list: u32[..]&, tested: u32[..]&
             best = hit(shape[k], o, d, best);
         }
         let exit = min(tx, min(ty, tz));
-        guard best > exit && exit < far else { break; }
+        guard best > exit && exit < far && !(any_hit && best < far) else { break; }
         if tx <= ty && tx <= tz {
             x += sx;
             tx += dx;
