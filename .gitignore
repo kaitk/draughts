@@ -27,3 +27,6 @@ design/manor/**/*.png
 design/props/*/*.png
 design/props/*/*.jpg
 design/props/*/*.mp4
+# Local 3D reference scans and models; design/manor/scans/README.md catalogs them
+design/manor/scans/*
+!design/manor/scans/README.md

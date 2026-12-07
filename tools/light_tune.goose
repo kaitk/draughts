@@ -493,7 +493,7 @@ let PHYSICAL_STOVE_GLAZE: f32 = 1.0;
 // far end; table-window from a chair behind the games table into the middle window, the
 // low sun in its upper left pane (library-home-01's framing, mirrored: the sun stays where
 // it is, the eye moved).
-let VIEWS = ["board", "room", "window", "hall", "stove", "table-window"];
+let VIEWS = ["board", "room", "window", "hall", "stove", "table-window", "sitting-group"];
 let OFF_ON = ["off", "on"];
 let WOOD_TIERS = ["high", "standard", "phone"];
 let TABLE_WINDOW = 5;
@@ -542,10 +542,10 @@ let SCENE_SCALES: f32[5] = [0.0, 1.0, 0.85, 0.75, 0.67];
 let UPSCALES = ["cubic", "bilinear"];
 let AA_NAMES = ["off", "smaa", "msaa"];
 let AA_WAYS: i32[3] = [render3d::AA_OFF, render3d::AA_SMAA, render3d::AA_MSAA];
-let VIEW_EYES: float3[6] = [float3_0, float3 { 8.4, 0.6, 1.7 }, float3 { 4.5, 1.0, 1.6 }, float3 { 4.5, 6.3, 1.6 },
-                            float3 { 8.3, 3.5, 1.6 }, float3 { 3.75, 4.5, 1.15 }];
-let VIEW_ATS: float3[6] = [float3_0, float3 { 2.6, 5.8, 1.3 }, float3 { 4.5, 7.0, 1.8 }, float3 { 4.5, 0.0, 1.3 },
-                           float3 { 0.0, 3.0, 1.4 }, float3 { 4.0, 7.4, 1.42 }];
+let VIEW_EYES: float3[7] = [float3_0, float3 { 8.0, 3.0, 1.7 }, float3 { 4.5, 1.0, 1.6 }, float3 { 4.5, 6.3, 1.6 },
+                            float3 { 8.3, 3.5, 1.6 }, float3 { 3.75, 4.5, 1.15 }, float3 { 6.05, 3.25, 1.38 }];
+let VIEW_ATS: float3[7] = [float3_0, float3 { 2.6, 5.8, 1.3 }, float3 { 4.5, 7.0, 1.8 }, float3 { 4.5, 0.0, 1.3 },
+                           float3 { 0.0, 3.0, 1.4 }, float3 { 4.0, 7.4, 1.42 }, float3 { 7.72, 1.15, 0.68 }];
 
 // The games table's middle in the plan as made (room_shell::LIBRARY's), and a view's point
 // moved with the table where --table-at moves it: the table-window view keeps its chair.
@@ -1686,7 +1686,7 @@ fn tune<O>(r3d: O&) {
         if parts.len > 2 { let v, ok = parse_flt(parts[2]); if ok { render3d::oak_splat_leaf = v as f32; } }
         if parts.len > 3 { let v, ok = parse_flt(parts[3]); if ok { render3d::oak_splat_yaw = v as f32; } }
     }
-    // The hero maple from the local Espoo QSM scan (tools/qsm_maple.py): --maple qsm[,HEIGHT_M[,YAW_DEG[,DX_M[,DZ_M]]]] or --maple habit.
+    // The hero maple from the local Espoo QSM scan (tools/qsm_maple.py): --maple qsm[,HEIGHT_M[,YAW_DEG[,DX_M[,DZ_M]]]] (the default) or --maple habit.
     let maple_flag = flag_value(argv, "--maple");
     if maple_flag > 0 {
         let parts = split(argv[maple_flag], ',');
@@ -2978,6 +2978,8 @@ fn tune<O>(r3d: O&) {
                 if render3d::maple_qsm_on {
                     format(line, " --maple qsm,", render3d::maple_qsm_height, ",", render3d::maple_qsm_yaw, ",",
                            render3d::maple_qsm_dx, ",", render3d::maple_qsm_dz);
+                } else {
+                    format(line, " --maple habit");
                 }
                 if abs(view_out::park_dist_scale - 1.0) > 1e-3 { format(line, " --park-depth ", view_out::park_dist_scale); }
             }

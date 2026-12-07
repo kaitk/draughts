@@ -96,6 +96,16 @@ static const unsigned char stove_ornament[] = {
 static const unsigned char stove_ornament[] = { 0 };
 #endif
 
+// The sitting group's carving relief atlas (tools/materials/suite_carving.py), 1024² RGBA:
+// tangent-space normal xy, height, and cavity.
+#if __has_embed("../../design/materials/suite_carving.png")
+static const unsigned char suite_carving[] = {
+#embed "../../design/materials/suite_carving.png"
+    , 0 };
+#else
+static const unsigned char suite_carving[] = { 0 };
+#endif
+
 typedef struct { uint8_t *data; int64_t len; } bytes;
 
 static bool decode_gray(const unsigned char *png, size_t len, bytes out, int64_t w, int64_t h) {
@@ -168,4 +178,10 @@ bool draughts_tapestry(bytes out, int64_t w, int64_t h) {
 // in or isn't that size.
 bool draughts_stove_ornament(bytes out, int64_t w, int64_t h) {
     return decode_rgba(stove_ornament, sizeof stove_ornament, out, w, h);
+}
+
+// The sitting group's carving atlas into `out`, w × h RGBA8 as stored, or false when it
+// isn't built in or isn't that size.
+bool draughts_suite_carving(bytes out, int64_t w, int64_t h) {
+    return decode_rgba(suite_carving, sizeof suite_carving, out, w, h);
 }

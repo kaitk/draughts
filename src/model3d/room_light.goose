@@ -559,7 +559,7 @@ var table_off = float2_0;
 // a radius of 0 none. Their seats' top is CHAIR_SEAT_UP over the floor, and the light under
 // them (the rug's by their feet) is what they hide from it.
 var chairs_in_bake = false;
-var chair_seats: float3[2] = [float3_0; 2];
+var chair_seats: float3[7] = [float3_0; 7];
 let CHAIR_SEAT_UP: f32 = 0.44;
 fn under_chairs(a: float3, b: float3) -> bool {
     guard (a.z - CHAIR_SEAT_UP) * (b.z - CHAIR_SEAT_UP) < 0.0 else { return false; }

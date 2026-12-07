@@ -162,12 +162,15 @@ fn board_pass(own: Own&, g: Gpu&, target: Texture, size: int2, backdrop: bool, o
         slot(t, 5, render3d::tree_or_stand_in(g), g.linear);
         slot(t, 6, g.shadow_map, g.compare);
         slot(t, 7, render3d::table_map_or_stand_in(g), g.compare);
-        if room_table { slot(t, 8, render3d::tapestry_or_stand_in(g), g.aniso); }
-        if room_table && (g.hdr || g.room_ssao) { slot(t, 9, render3d::ssao_or_stand_in(g), g.linear); }
-        if room_table { slot(t, if g.hdr || g.room_ssao { 10 } else { 9 }, render3d::lace_or_stand_in(g), g.linear); }
+        if room_table {
+            slot(t, 8, render3d::tapestry_or_stand_in(g), g.aniso);
+            slot(t, 9, render3d::carving_or_stand_in(g), g.aniso);
+        }
+        if room_table && (g.hdr || g.room_ssao) { slot(t, 10, render3d::ssao_or_stand_in(g), g.linear); }
+        if room_table { slot(t, if g.hdr || g.room_ssao { 11 } else { 10 }, render3d::lace_or_stand_in(g), g.linear); }
         if props {
             t.buf0 = nx::address(g.props_open);
-            slot(t, 11, render3d::props_probes_or_stand_in(g), g.linear);
+            slot(t, 12, render3d::props_probes_or_stand_in(g), g.linear);
         }
         nx::draw_indexed(ngfx::root(t), g.table_ib, 4, g.table_count);
     }
@@ -480,10 +483,11 @@ fn planar_pass(own: Own&, g: Gpu&, size: int2, clip: render3d::Frame, plain: ren
         slot(t, 6, g.shadow_map, g.compare);
         slot(t, 7, render3d::table_map_or_stand_in(g), g.compare);
         slot(t, 8, render3d::tapestry_or_stand_in(g), g.aniso);
-        slot(t, 9, render3d::lace_or_stand_in(g), g.linear);
+        slot(t, 9, render3d::carving_or_stand_in(g), g.aniso);
+        slot(t, 10, render3d::lace_or_stand_in(g), g.linear);
         if g.room_props {
             t.buf0 = nx::address(g.props_open);
-            slot(t, 10, render3d::props_probes_or_stand_in(g), g.linear);
+            slot(t, 11, render3d::props_probes_or_stand_in(g), g.linear);
         }
         nx::draw_indexed(ngfx::root(t), g.table_ib, 4, g.table_count);
     }
@@ -1927,7 +1931,7 @@ fn release(own: Own&, g: Gpu&) {
                     g.crown_map, g.tree_map, g.color, g.depth, g.image, g.kept_backdrop, g.kept_depth, g.small, g.across,
                     g.warm_color, g.warm_depth, own.warm_kept, g.edges, g.weights, g.area, g.search, g.floor_albedo,
                     g.floor_normal, g.floor_noise, g.scratch_tile, g.wall_albedo, g.wall_normal, g.case_albedo, g.case_normal, g.paper_mask, g.plaster_tone, g.lace_mask,
-                    g.outside_band, g.outside_oak, g.light_volume, g.props_probes, g.outside_map, g.bloom_a, g.bloom_b, g.book_atlas, g.rug_map, g.tapestry_map, g.stove_relief, g.corner_map, g.table_map,
+                    g.outside_band, g.outside_oak, g.light_volume, g.props_probes, g.outside_map, g.bloom_a, g.bloom_b, g.book_atlas, g.rug_map, g.tapestry_map, g.carving_map, g.stove_relief, g.corner_map, g.table_map,
                     g.pre_place, g.pre_facing, g.pre_depth, g.ssao_raw, g.ssao_map, g.planar_color, g.planar_depth,
                     g.planar_map, g.scene_image];
     for t in textures { if t.id != 0 { nx::release(t); } }

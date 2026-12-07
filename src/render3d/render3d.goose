@@ -268,6 +268,7 @@ struct Gpu {
     chairs:          bool,
     chairs_made:     bool,
     chairs_rug_made: bool,
+    suite_frame:     float4,
     // The props' baked occlusion (props_light): one float4 a vertex of the table's mesh, its
     // open direction and open part (model3d::prop_occlusion), TABLE_VERT's storage buffer
     // with shaders::PROPS_LIGHT; whether it holds the mesh as made, and the bake's time.
@@ -559,6 +560,8 @@ struct Gpu {
     rug_off: bool,
     // The chairs' tapestry (put_tapestry), put with the room's masks.
     tapestry_map: Texture,
+    // The sitting group's carving relief atlas (put_carving), put with the room's masks.
+    carving_map: Texture,
     // The stove's and the doors' handle's relief atlas (room_shell::stove_relief), RGBA8 with its mips, put with the
     // room's masks.
     stove_relief: Texture,
@@ -843,9 +846,10 @@ var oak_splat_leaves: i64 = 38000;
 var oak_splat_leaf:   f32 = 0.26; // blade unit in metres; sprig quad is 1.706× (~0.44 m across)
 var oak_splat_yaw:    f32 = 90.0; // degrees about the trunk: the splat's front toward the house
 
-// The hero maple grown from a local QSM scan (trees::grow_qsm_maple, tools/qsm_maple.py),
-// when requested (--maple qsm[,HEIGHT_M[,YAW_DEG[,DX_M[,DZ_M]]]]); falls back to grow_whole if absent.
-var maple_qsm_on = false;
+// The hero maple grown from the local QSM scan (trees::grow_qsm_maple, tools/qsm_maple.py),
+// where its file is present (--maple qsm[,HEIGHT_M[,YAW_DEG[,DX_M[,DZ_M]]]] or --maple habit);
+// falls back to grow_whole if absent.
+var maple_qsm_on = true;
 var maple_qsm_height: f32 = 21.28; // metres (0 uses the scan's measured height)
 var maple_qsm_yaw:    f32 = 257.1; // degrees about Y
 var maple_qsm_dx:     f32 = -2.46; // metres along window wall (tree frame +X)
@@ -1039,8 +1043,14 @@ fn table_mesh<O>(o: O&, g: Gpu&) {
     let e = g.table_spec.edge;
     let was = g.table_edge;
     let r = mesh::TABLE_R;
+    let s_tbl = room_shell::LIBRARY.table;
+    let sf = if g.chairs && length(g.room_frame.along) > 0.5 {
+        float4 { g.room_frame.along.x, g.room_frame.along.y, s_tbl.x, s_tbl.y }
+    } else { float4_0 };
+    let sf_same = sf.x == g.suite_frame.x && sf.y == g.suite_frame.y && sf.z == g.suite_frame.z && sf.w == g.suite_frame.w;
     guard g.table_vb.id == 0 || e.x != was.x || e.y != was.y || e.z != was.z || e.w != was.w
           || g.table_turn != g.table_made_turn || g.chairs != g.chairs_made || (g.chairs && chairs_on_rug(g) != g.chairs_rug_made)
+          || (g.chairs && !sf_same)
           || (props_light && !g.props_baked)
     else { return; }
     var verts:   mesh::Vertex[>..] = [];
@@ -1060,19 +1070,28 @@ fn table_mesh<O>(o: O&, g: Gpu&) {
             v.normal.z = sn * nx + c * v.normal.z;
         }
     }
-    // The chairs stand on the board's axis whatever the table's turn, on the rug's top.
+    // The chairs stand on the board's axis whatever the table's turn, on the rug's top;
+    // the sitting group stands on the bare parquet floor in the library's plan frame.
+    var suite_vert_start = verts.len;
+    var suite_idx_start = indices.len;
     if g.chairs {
         let lift: f32 = if chairs_on_rug(g) { CHAIR_RUG_LIFT * surfaces::METRE } else { 0.0 };
         mesh::chairs(verts, indices, surfaces::FLOOR_Y + lift);
+        suite_vert_start = verts.len;
+        suite_idx_start = indices.len;
+        if length(g.room_frame.along) > 0.5 {
+            mesh::sitting_group(verts, indices, surfaces::FLOOR_Y, g.room_frame.along, g.room_frame.into, s_tbl);
+        }
     }
     if g.table_vb.id != 0 { o.gpu_release_mesh(g.table_vb, g.table_ib); }
     g.table_vb, g.table_ib = o.gpu_mesh(bytes_of(verts), bytes_of(indices));
     g.table_count = indices.len;
     g.table_top_count = top_count;
     g.props_baked = false;
-    if props_light { bake_props_open(o, g, verts[..], indices[..]); }
+    if props_light { bake_props_open(o, g, verts[..], indices[..], suite_vert_start, suite_idx_start); }
     g.chairs_made = g.chairs;
     g.chairs_rug_made = chairs_on_rug(g);
+    g.suite_frame = sf;
     g.table_edge = e;
     g.table_made_turn = g.table_turn;
 }
@@ -1165,8 +1184,11 @@ let PROPS_RAYS = 32;
 let PROPS_REACH: f32 = 0.5;
 
 // The props' occlusion baked over the table's mesh as made into g.props_open: a second or
-// so on the main thread, when the mesh is made with props_light on.
-fn bake_props_open<O>(o: O&, g: Gpu&, verts: const mesh::Vertex[:], indices: const u32[:]) {
+// so on the main thread, when the mesh is made with props_light on. The games table and
+// the sitting group stand several metres apart (far past PROPS_REACH), so each is baked in
+// its own compact grid.
+fn bake_props_open<O>(o: O&, g: Gpu&, verts: const mesh::Vertex[:], indices: const u32[:],
+                      suite_vert_start: i64, suite_idx_start: i64) {
     let t0 = clock();
     let n = verts.len;
     var pos:    float3[..]               = [..n];
@@ -1177,7 +1199,19 @@ fn bake_props_open<O>(o: O&, g: Gpu&, verts: const mesh::Vertex[:], indices: con
         normal.push(v.normal);
         open.push(prop_occlusion::Open { float3_0, 0.0 });
     }
-    prop_occlusion::bake(pos[..], normal[..], indices, PROPS_RAYS, PROPS_REACH * surfaces::METRE, open[..]);
+    let reach = PROPS_REACH * surfaces::METRE;
+    if suite_vert_start > 0 && suite_vert_start < n && suite_idx_start > 0 && suite_idx_start < indices.len {
+        prop_occlusion::bake(pos[0..suite_vert_start], normal[0..suite_vert_start],
+                             indices[0..suite_idx_start], PROPS_RAYS, reach, open[0..suite_vert_start]);
+        let sn = indices.len - suite_idx_start;
+        var s_idx: u32[..] = [..sn];
+        let off = suite_vert_start as u32;
+        for k in suite_idx_start..indices.len { s_idx.push(indices[k] - off); }
+        prop_occlusion::bake(pos[suite_vert_start..n], normal[suite_vert_start..n],
+                             s_idx[..], PROPS_RAYS, reach, open[suite_vert_start..n]);
+    } else {
+        prop_occlusion::bake(pos[..], normal[..], indices, PROPS_RAYS, reach, open[..]);
+    }
     var packed: float4[..] = [..n];
     for a in open { packed.push(float4 { a.dir.x, a.dir.y, a.dir.z, a.open }); }
     if g.props_open.id != 0 { o.gpu_release_storage(g.props_open); }
@@ -2583,6 +2617,7 @@ fn put_paper<O>(o: O&, g: Gpu&) {
     g.book_atlas = put_books(o);
     g.rug_map = put_rug(o);
     g.tapestry_map = put_tapestry(o);
+    g.carving_map = put_carving(o);
     var relief: u8[>..] = [];
     room_shell::stove_relief(relief);
     g.stove_relief = put_rgba(o, relief, room_shell::STOVE_RELIEF_SIDE, room_shell::RELIEF_ROWS, room_shell::STOVE_RELIEF_MIPS);
@@ -2975,6 +3010,23 @@ fn put_tapestry<O>(o: O&) -> Texture {
 // only on the chairs).
 fn tapestry_or_stand_in(g: Gpu&) -> Texture { if g.tapestry_map.id != 0 { g.tapestry_map } else { g.crown_map } }
 
+// The sitting group's carving relief atlas (design/materials/suite_carving.png,
+// tools/materials/suite_carving.py) on the GPU, 1024² RGBA8 (nx, ny, height, cavity) with
+// mips; flat neutral where it isn't built in.
+let CARVING_SIDE = 1024;
+let CARVING_MIPS = 8;
+extern fn draughts_suite_carving(out: u8[:], w: i64, h: i64) -> bool;
+fn put_carving<O>(o: O&) -> Texture {
+    var px: u8[>..] = [];
+    px.resize(rgba_bytes(CARVING_SIDE, CARVING_SIDE, CARVING_MIPS), 0);
+    if !draughts_suite_carving(px[0..4 * CARVING_SIDE * CARVING_SIDE], CARVING_SIDE, CARVING_SIDE) {
+        for i in CARVING_SIDE * CARVING_SIDE { px[4 * i] = 128; px[4 * i + 1] = 128; }
+    }
+    return put_rgba(o, px, CARVING_SIDE, CARVING_SIDE, CARVING_MIPS);
+}
+
+fn carving_or_stand_in(g: Gpu&) -> Texture { if g.carving_map.id != 0 { g.carving_map } else { g.crown_map } }
+
 // The bytes of a w0 × h0 RGBA8 picture with `mips` levels.
 fn rgba_bytes(w0: i64, h0: i64, mips: i64) -> i64 {
     var total = 0;
@@ -3257,8 +3309,9 @@ fn room_bytes(g: Gpu&) -> i64 {
     let scratches = if g.scratch_tile.id != 0 { texels_with_mips(surfaces::SCRATCH_SIDE) } else { 0 };
     let rug = if g.rug_map.id != 0 { rgba_bytes(RUG_W, RUG_H, RUG_MIPS) } else { 0 };
     let tapestry = if g.tapestry_map.id != 0 { rgba_bytes(TAPESTRY_SIDE, TAPESTRY_SIDE, TAPESTRY_MIPS) } else { 0 };
+    let carving = if g.carving_map.id != 0 { rgba_bytes(CARVING_SIDE, CARVING_SIDE, CARVING_MIPS) } else { 0 };
     let stove = if g.stove_relief.id != 0 { room_shell::stove_relief_bytes() } else { 0 };
-    return 4 * 4 * texels_with_mips(g.room_side) + paper + outside + relief + stone + glass + brass + floor + scratches + rug + tapestry + stove
+    return 4 * 4 * texels_with_mips(g.room_side) + paper + outside + relief + stone + glass + brass + floor + scratches + rug + tapestry + carving + stove
          + case_bytes(g);
 }
 
@@ -3595,6 +3648,17 @@ fn bake_room_light<O>(o: O&, g: Gpu&) {
         let w = float2 { c.x, c.y } * (1.0 / surfaces::METRE);
         let at = float2 { s.table.x - (w.x * fr.along.x + w.y * fr.along.y), s.table.y - (w.x * fr.into.x + w.y * fr.into.y) };
         room_light::chair_seats[k] = if room_light::chairs_in_bake && g.chairs { float3 { at.x, at.y, CHAIR_SEAT_RADIUS } } else { float3_0 };
+    }
+    // The sitting group's footprints in the bake (settee two discs, two armchairs, sofa table).
+    let suite_discs: float3[5] = [
+        float3 { mesh::SUITE_SETTEE_PLAN.x - 0.36, mesh::SUITE_SETTEE_PLAN.y, 0.34 },
+        float3 { mesh::SUITE_SETTEE_PLAN.x + 0.36, mesh::SUITE_SETTEE_PLAN.y, 0.34 },
+        float3 { mesh::SUITE_ARM_L_PLAN.x, mesh::SUITE_ARM_L_PLAN.y, 0.30 },
+        float3 { mesh::SUITE_ARM_R_PLAN.x, mesh::SUITE_ARM_R_PLAN.y, 0.30 },
+        float3 { mesh::SUITE_TABLE_PLAN.x, mesh::SUITE_TABLE_PLAN.y, 0.40 },
+    ];
+    for d, k in suite_discs {
+        room_light::chair_seats[2 + k] = if room_light::chairs_in_bake && g.chairs { d } else { float3_0 };
     }
     room_light::nine_harmonics = props_light;
     tree_through(g, l);
@@ -5227,8 +5291,9 @@ fn draw<O>(o: O&, g: Gpu&, view_proj: Mat, eye: float3, out: Texture, screen: in
     g.frame.screen = float4 { size.x, size.y, g.frame.screen.z, 0.0 };
     g.frame.toe = tone_toe;
     keep_backdrop(o, g, size);
-    // The props' occlusion baked when the light tuner turns their light on.
-    if props_light && g.table && g.table_vb.id != 0 && !g.props_baked { table_mesh(o, g); }
+    // The props' occlusion baked when the light tuner turns their light on, and the sitting
+    // group placed once room_frame is ready.
+    if g.table && g.table_vb.id != 0 && ((props_light && !g.props_baked) || (g.chairs && length(g.room_frame.along) > 0.5)) { table_mesh(o, g); }
     bake_tree(o, g);
     if dust.count > 0 { o.make_motes(g); }
     room_surfaces(o, g);

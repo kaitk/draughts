@@ -46,6 +46,7 @@ import .stove_relief;
 import .stove_crest;
 import .door_handle;
 import .chairs;
+import .sitting_group;
 import .prop_occlusion;
 
 // The baked surfaces' targets: the plan (the field and the frame's top seen from above),

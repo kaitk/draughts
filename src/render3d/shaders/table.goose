@@ -16,9 +16,9 @@ let TABLE_BASE_ONLY = "#define TABLE_BASE_ONLY 1\n";
 
 let TABLE_SHELL = """
     #ifdef NO_SSAO
-    layout(set = 2, binding = 9) uniform sampler2D lace_mask;
-    #else
     layout(set = 2, binding = 10) uniform sampler2D lace_mask;
+    #else
+    layout(set = 2, binding = 11) uniform sampler2D lace_mask;
     #endif
     layout(set = 3, binding = 2) uniform Shell { vec4 axes; vec4 tile; vec4 shell; vec4 shell_mids; vec4 shell_niche;
                                                  vec4 shell_glass; vec4 shell_sun; vec4 window_view;
@@ -27,9 +27,9 @@ let TABLE_SHELL = """
     // The room's baked light (model3d::room_light) for the props: its probes' light as nine
     // harmonics, in room_light::PROPS_BLOCKS blocks laid out as ROOM_FRAG's atlas's colours.
     #ifdef NO_SSAO
-    layout(set = 2, binding = 10) uniform sampler2D props_probes;
-    #else
     layout(set = 2, binding = 11) uniform sampler2D props_probes;
+    #else
+    layout(set = 2, binding = 12) uniform sampler2D props_probes;
     #endif
     // render3d::PropsLightBlock: the probes' grid as ROOM_HEAD's light_box and light_grid;
     // props_look x 1 where the table keeps its own shade terms beside the bake, y how far
@@ -109,9 +109,12 @@ let TABLE_HEAD = """
     // The chairs' tapestry (render3d::put_tapestry, tools/materials/tapestry.py): its tile's
     // albedo at a 2.2 gamma.
     layout(set = 2, binding = 8) uniform sampler2D tapestry_map;
+    // The sitting group's carving relief atlas (render3d::put_carving,
+    // tools/materials/suite_carving.py): tangent-space normal xy, height, cavity.
+    layout(set = 2, binding = 9) uniform sampler2D carving_map;
     #ifndef NO_SSAO
     // The room's ambient occlusion at half size (SSAO_FN).
-    layout(set = 2, binding = 9) uniform sampler2D ssao_map;
+    layout(set = 2, binding = 10) uniform sampler2D ssao_map;
     #endif
     #endif
     // tables::Table's. pool: x the light's reach round the board (world units), y how dim
@@ -566,6 +569,8 @@ let TABLE_FRAG = """
     #ifdef TABLE_TOP_ONLY
         bool base = false;
         bool chair = false;
+        bool tack = false;
+        bool carved = false;
         bool seat = false;
         bool at_top = p.y > TABLE_TOP - 0.01;
         bool top = v_normal.y > 0.999 && at_top;
@@ -573,15 +578,20 @@ let TABLE_FRAG = """
     #ifdef TABLE_BASE_ONLY
         bool base = true;
         bool chair = v_mat > 4.5;
-        bool seat = v_mat > 5.5;
+        bool tack = v_mat > 8.5;
+        bool carved = v_mat > 7.5 && !tack;
+        bool seat = v_mat > 5.5 && !carved && !tack;
         bool at_top = false;
         bool top = false;
     #else
         bool base = v_mat > 3.5;
-        // The chairs (mesh::MAT_CHAIR, MAT_SEAT, MAT_TRIM): their wood as the base's, their
-        // seats and backs tapestry, a braid where it meets the wood.
+        // The chairs (mesh::MAT_CHAIR, MAT_SEAT, MAT_TRIM, MAT_CARVED, MAT_TACK): their wood
+        // as the base's, their seats and backs tapestry, a braid where it meets the wood,
+        // carved wood reading the sitting group's relief atlas, and antique-brass upholstery tacks.
         bool chair = v_mat > 4.5;
-        bool seat = v_mat > 5.5;
+        bool tack = v_mat > 8.5;
+        bool carved = v_mat > 7.5 && !tack;
+        bool seat = v_mat > 5.5 && !carved && !tack;
         // On the top's height: the board's foot and shadow there. Not the chairs, whose
         // backs rise past it.
         bool at_top = p.y > TABLE_TOP - 0.01 && !chair;
@@ -595,7 +605,8 @@ let TABLE_FRAG = """
     #ifdef TABLE_ROOM
         if (top) uv = vec2(shape.w * out_dir.x + shape.z * out_dir.y, shape.w * out_dir.y - shape.z * out_dir.x) / (2.0 * TABLE_MAP_R) + 0.5;
     #endif
-        if (base) uv = vec2(0.2, 0.15) + v_uv / (2.0 * TABLE_MAP_R);
+        if (base) uv = carved ? vec2(0.2, 0.15) + vec2(p.x + p.z, p.y) / (2.0 * TABLE_MAP_R)
+                              : vec2(0.2, 0.15) + v_uv / (2.0 * TABLE_MAP_R);
         // The base's own wood (render3d::base_wood x 1): a turned column and bent legs are
         // cut from straight blanks, so the grain runs along the column's axis and along each
         // leg, the map's figure drawn out along it base_wood.w times, with no rings round the
@@ -661,6 +672,29 @@ let TABLE_FRAG = """
         vec2 tq = v_uv / TAPESTRY_TILE;
         vec2 tgx = dFdx(tq);
         vec2 tgy = dFdy(tq);
+        vec2 cgx = dFdx(v_uv);
+        vec2 cgy = dFdy(v_uv);
+        vec3 cdp1 = dFdx(p);
+        vec3 cdp2 = dFdy(p);
+        float carve_var = 0.0;
+        if (carved) {
+            vec4 cv = textureGrad(carving_map, v_uv, cgx, cgy);
+            vec4 cv_coarse = textureGrad(carving_map, v_uv, cgx * 2.5, cgy * 2.5);
+            vec2 cn = (cv.rg * 255.0 - 128.0) / 127.0;
+            float cnz = sqrt(max(1.0 - dot(cn, cn), 0.04));
+            vec2 cn_c = (cv_coarse.rg * 255.0 - 128.0) / 127.0;
+            float cn_len = length(vec3(cn_c, sqrt(max(1.0 - dot(cn_c, cn_c), 0.04))));
+            float n_diff = dot(cn - cn_c, cn - cn_c);
+            carve_var = clamp(n_diff * 0.8 + max(1.0 - cn_len, 0.0), 0.0, 0.35);
+            vec3 dp2perp = cross(cdp2, n);
+            vec3 dp1perp = cross(n, cdp1);
+            vec3 ct = dp2perp * cgx.x + dp1perp * cgy.x;
+            vec3 cb = dp2perp * cgx.y + dp1perp * cgy.y;
+            float invmax = inversesqrt(max(dot(ct, ct), dot(cb, cb)) + 1e-10);
+            n = normalize(ct * (invmax * cn.x) - cb * (invmax * cn.y) + n * cnz);
+            ao *= 1.0 - 0.55 * cv.a;
+            albedo *= 1.0 - 0.22 * cv.a;
+        }
         if (seat) {
             albedo = CHAIR_CLOTH * pow(textureGrad(tapestry_map, tq, tgx, tgy).rgb, vec3(2.2));
             rough = 0.9;
@@ -669,6 +703,10 @@ let TABLE_FRAG = """
                 albedo = BRAID * (0.7 + 0.3 * twist);
                 rough = 0.8;
             }
+        }
+        if (tack) {
+            albedo = vec3(0.14, 0.09, 0.025);
+            rough = 0.34;
         }
     #endif
 
@@ -705,6 +743,9 @@ let TABLE_FRAG = """
         // (spec_ao, the board's side in it too) dim at the foot.
         ao *= mix(1.0, mix(0.35, 1.0, smoothstep(0.0, 0.12, foot)), on_table);
         float top_var = 0.0;
+    #ifdef TABLE_ROOM
+        top_var = carve_var;
+    #endif
         // The top takes the baked normal; the edge and what is under keep the mesh's.
         if (top) {
             vec2 t = tn.xy * 2.0 - 1.0;
@@ -740,7 +781,7 @@ let TABLE_FRAG = """
         // The polish lies over the wood's figure as far as coat.z says (sanded), and over
         // the dents and scratches in it as far as polish.w: they catch the light.
         vec3 vn = normalize(v_normal);
-        vec3 nc = top ? normalize(mix(vn, n, coat.z) + polish.w * vec3(bump.x, 0.0, bump.y)) : vn;
+        vec3 nc = top ? normalize(mix(vn, n, coat.z) + polish.w * vec3(bump.x, 0.0, bump.y)) : (carved ? n : vn);
         float nol = dot(n, l);
     #ifdef PROPS_LIGHT
         float wrap = props_look.y;
@@ -839,16 +880,23 @@ let TABLE_FRAG = """
         // The wood's own finish: the polish the docx's coat, at its weight and roughness, worn
         // as the polish is, the wood matt under it (scene.py's finished_wood, the base's
         // specular 0).
-        finished = finished && !seat;
+        finished = finished && !seat && !tack;
         float worn_rough = rough - a.a;
         if (finished) {
             cr = (top ? wood_finish[3].w + worn_rough + 0.3 * polish.w * scratch : wood_finish[3].w + 0.25 * polish.w * rim) * (1.0 + 2.0 * polish.x * blot);
             strength = wood_finish[3].z * clamp(1.0 - 2.0 * polish.y * blot, 0.0, 2.0) * (1.0 - 0.6 * polish.w * rim);
         }
+        vec3 f0 = vec3(0.04);
+    #ifdef TABLE_ROOM
+        if (tack) {
+            cr = 0.34;
+            strength = 1.0;
+            f0 = vec3(0.76, 0.56, 0.22);
+        }
+    #endif
         float ar = cr * cr;
         ar = sqrt(clamp(ar * ar + min(2.0 * variance + 0.3 * top_var, 0.3), 0.0, 1.0));
         ar = max(ar, 0.0079);
-        vec3 f0 = vec3(0.04);
     #ifdef PROPS_LIGHT
         // The sun's disc, 0.53 degrees across, widens the polish's lobe by half its angular
         // radius (Karis's widening for a disc light).
