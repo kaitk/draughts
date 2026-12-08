@@ -182,6 +182,71 @@ Closed (the user, 2026-12-08): the reflection stays at the physical value (`--ca
 lace cover is dropped (the left pane as `angled-l-r2view.png`), and the 3D oak and maple stay out
 of `outside_pano`. Goal 1 is done; Pass 2 (goals 2 to 4) is next.
 
+## Pass 1 follow-up: antialiased reflections (2026-12-08)
+
+On branch `case-refl-aa`, from `room-light` at 5ffbad3d. The lace before the black window
+holes and the casements' bars in the case's glass showed as bead chains and diamond steps.
+The octahedral map lays the room's upright edges near the horizon along its diagonals, the
+pack took one tap a texel from the views, and the glass magnified the map with one bilinear
+tap. Shots, crops and the page at the top of `build/notes/case-reflections/index.html`; the
+worktree's `build/aa/` holds the tuners (`before-light_tune`, `final-light_tune`),
+`shots.sh EXE TAG [NAMES]` (headless 1920 × 1200: front, angled and group as above, and
+close, corner, side, room, low, down, downl), `batch1.sh`, `batch2.sh`, `cmp.sh`, `page.py`.
+
+What changed (each switchable at the start):
+
+- The bake: each map texel takes the views at four places on a rotated grid, each from the
+  view whose cube face holds its direction, a quarter each, added across the six views
+  (`REFL_PACK4_FRAG`; `--refl-taps 1` the old tap). The panorama packs the same way.
+- The sizes: views 1024 and map 1024 (`--refl-face`, `--refl-size`, decoupled; were 256
+  and 512); the panorama's views 512 into its 512 map (`--pano-face`, `--pano-size`; were
+  256 and 512). The map keeps six levels, so the roughness on each level and every
+  lookup's level stay; `refl_src` takes a seventh (16 × 16) for the filter's two roughest
+  levels.
+- The glass: its two sharp lookups (the room's box, the lace panel) read level 0 by a cubic
+  B-spline in four bilinear taps and level 1 bilinear at the old lod 0.3
+  (`case_refl_sharp`; `--case-sharp 0` the old tap). A Catmull-Rom clamped at 0 (nine taps)
+  kept the beads and rang dark beside the lace (`angled-l` crops); removed.
+
+`--refl-face 256 --refl-size 512 --pano-face 256 --pano-size 512 --refl-taps 1 --case-sharp
+0` reproduces 5ffbad3d: front and group byte for byte with `--motes 0`, the angled view but
+along the room's corner line (x 1547 to 1621), where two runs of 5ffbad3d differ by up to 21
+levels in about 330 pixels too.
+
+Each fix alone (crops on the page): the 1024 map alone resolves the sitting group's chair but
+keeps the lace's beads; the bake alone or the cubic alone smooths the beads but leaves the
+chair blurred; all three give a straight lace band and the chair's cover's pattern.
+
+The map's outer edge: a scratch build marked the pixels whose B-spline footprint crosses it.
+None in front, angled, group, close, corner, side, room or low; 6 in `down` (2.7 m up looking
+down, the floor straight below the probe along the world's axes), where the clamped edge
+shows nothing. Left clamped.
+
+Numbers (the Mac, under load: other sessions rendering, load average 5 to 15):
+
+| | before | after |
+|---|---|---|
+| the room's reflection's bake, median of 6 interleaved angled shots | 13.0 ms (12.8–15.6) | 25.3 ms (24.5–37.3) |
+| the panorama's draw, the same runs | 1.76 ms (1.41–2.19) | 1.94 ms (1.90–1.98) |
+| reflection textures (refl_map and refl_src RGBA16F, the views' colour and depth) | 6,246,400 B | 32,851,968 B |
+| the panorama (its views 0.66 MB before, 2.6 MB after, released after the draw) | 2,097,152 B | 2,097,152 B |
+| case view, 3840 × 2160, `mac_room_bench` 3 rounds | 29.40 ms (±0.25) | 29.80 ms (±0.15) |
+| the same, after with `--case-sharp 0` against after | 29.67 ms (±0.45) | 29.60 ms (±0.75) |
+
+The frame's +0.40 ms is near the bench's noise under load; the cubic itself costs nothing
+measurable. Outside the case the new map moves the rough surfaces by at most 20–21 levels in
+3–81 pixels a view, the runs' own noise. On the case's own wood up to 44 levels in 450–730
+pixels a view: the satin coat (0.17) reads the first levels, and the window's streak on the
+doors' stiles is narrower than the old map's texels drew it.
+
+The probe exists only under the physical light on the desktop tier (`refl_shown` needs the
+coat and SSAO, which the phone tier turns off) and not on ngfx: the phone tier is unchanged.
+
+Open: the views' 10.5 MB stay between bakes, as before; releasing them after the bake would
+leave 22 MB. No quiet-machine timings.
+
+`scripts/test.sh ui` with NGFX set: passed (100 tests, both apps checked and their shaders compiled).
+
 ## Pass 2: pilasters and upper lock (2026-12-08)
 
 Goals 3 and 4, on branch `case-pass2`; shots, crops and the page in `build/notes/case-pass2/`
