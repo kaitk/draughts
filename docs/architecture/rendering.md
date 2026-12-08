@@ -649,11 +649,15 @@ board's light:
   interior caster index range appended to `g.room_ib` (`shell_shadow_first`,
   `shell_shadow_count`) containing interior walls, wainscot panelling, hall and salon doors,
   architraves, panel mouldings, brass handles, open bookcases, glazed bookcase (whose glass
-  panes sit in `g.window_ib`), and tiled stove, excluding the floor, window sills, window
-  wall (`py >= 6.80 m`), and ceiling/cornice (`pz >= 3.72 m`). Bound as `shell_depth` in
+  panes sit in `g.window_ib`), tiled stove, and the windows' shutters in their niches (the
+  triangles `room_shell::shutter_triangles` records, every pair, folded or ajar; the map's
+  depth range reaches to plan y 7.40 m for them, its extent across the sun unchanged),
+  excluding the floor, window sills, the rest of the window wall (`py >= 6.80 m`), and
+  ceiling/cornice (`pz >= 3.72 m`). Bound as `shell_depth` in
   `pre_place`'s former slot (`pre_place` remains for SSAO and haze), `shell_map_at` runs a
   9-tap edge-clamped 5 × 5 tent PCF with normal-offset bias (`0.06 + 0.08 * (1 - N·L)`)
-  only where `open * kept > 0` (skipped on `ROOM_SILL` and `FLOOR_SHADE`). On the phone
+  only where `open * kept > 0` (skipped on `FLOOR_SHADE`; the sills take it, for the
+  shutters' shadows on them). On the phone
   tier (`NO_SSAO`) and in mirror/reflection passes, the 32 MB map is not allocated and
   analytic `case_shade` (`open_case_shade`, `glazed_shade`, `stove_shade`) stays active.
 - **The floor's wear** (`ROOM_FRAG`'s floor): its slow noises, the paths' patchiness and
@@ -675,8 +679,14 @@ board's light:
   stands out of a wall and ends (the bookcases, the architraves and plinth blocks, the
   sills' noses, the piers beside a niche) is a box whose faces' shade falls off past their
   edges, and the doors' and windows' openings are holes in their walls, so no shade runs on
-  past an outside corner. Every tier; the sun is never darkened by it. Baked on the CPU
-  into an R8 atlas (4096 × 1013, 4.1 MB, about 300 ms on an M1 Pro) when the shell's mesh
+  past an outside corner. The windows' shutters are a box a pair (`room_shell::shutter_boxes`,
+  the stack turned as the mesh turns it), whose faces over a point's plane hide what
+  their form factor says (`corner_map::shutters_leave`, the edges' contour sum, clipped to
+  the plane), weighed as a square plane at that distance: the sill at their feet, the
+  reveal in the wedge behind the pair ajar, the linings beside them. Every tier; the sun
+  is never darkened by it. Baked on the CPU
+  into an R8 atlas (4096 × 1110, 4.5 MB, about 550 ms on an M1 Pro, 130 ms of it the
+  shutters') when the shell's mesh
   is made or the corners change: the mesh cut into planar charts, each laid flat at 2.5 mm
   to 2 cm a texel; `ROOM_FRAG` reads it with one tap held inside the vertex's chart.
 - **Ambient occlusion from the screen** (`render3d::ssao_pass`, `rooms::Room.ssao`), in

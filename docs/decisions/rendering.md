@@ -3362,6 +3362,30 @@ to be is in tasks 042, 059, 071, 081, and 086.
   mirror passes keep analytic `case_shade` at 0 MB extra memory. Updates the 2026-12-07
   task 141 entry for desktop interior casters while keeping `table_map` unchanged for
   furniture.
+- **The windows' shutters in the corners' map and the static interior shadow map**
+  (2026-12-08, task 149; `model3d::corner_map`, `shell_mesh`, `render3d::shell_map`,
+  `shaders/room.goose`; `build/notes/niche-shadows/`): measured first against Cycles at the
+  ajar pair's close-up, both stacks, the middle niche, the room, the corner and the menu
+  view, at the default sun and with it ±35° across the wall at 25°. Missing, and now there:
+  the shutters' contact shade on the sill and in the wedge behind the pair ajar (a box a
+  pair in the corners' map, its faces' form factor, baked once with the mesh: +130 ms on
+  the Mac's 420 ms bake, 0 ms a frame, no memory), and their sun shadows (every pair's
+  triangles among the shell map's casters, the map's depth range to plan y 7.40 m, the
+  sills sampling the map: with the sun turned 35° the reveal behind the ajar leaf and the
+  2 cm strip in front of the folded stack, sunlit before, are shaded as Cycles shades
+  them). The phone tier keeps no map and gains nothing but the corners' shade; the 4K
+  `menu`, `corner` and `room` frames are unchanged. Left as they were, since they already
+  match: the casements' and the mouldings' sun shadows (`casement()`'s analytic rails step
+  as Cycles' do; the map adds nothing at the moulding's scale), the sills' sun patches and
+  task 142's wainscot. The ajar leaf moves a sun patch's side edge on the floor by a pixel
+  at 1200 × 800, inside Cycles' softer penumbra. Replaces task 142's leaving the whole
+  window wall out of the casters, and the shutters entry's (2026-11-21) "the sun's shader
+  test (`shell_open`) still sees the whole niche" for the desktop tier. Rejected: the
+  screen's occlusion back on the shutters' faces (it crawled, 2026-11-24), the ajar pair
+  alone as casters (loses the folded stack's strip at −35°), and a separate niche map
+  (memory on a tier that has the shell map already). Not fixed here: the niche's casements
+  and linings read about half Cycles' indirect light, and the panels' shaded faces turn
+  cyan under a raking sun (both on the page, for their own tasks).
 - **Furniture in the room's bake as one static blocker list, and the glazed case in the
   walls' reflections** (2026-12-07, task 143; `src/model3d/room_light.goose`,
   `src/render3d/render3d.goose`, `shaders/room.goose`, `tools/light_tune.goose`): under the
