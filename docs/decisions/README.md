@@ -39,6 +39,14 @@ One file per area, as the architecture has:
   gfx's C from the submodule; the Goose side is the release's. Upstream's reused upload
   buffer came with it (the 3D board's CPU a frame 0.27 to 0.03 ms on the RTX 4090). SDL
   keeps its patches in `patches/SDL/`.
+- goose_gfx's Goose side from the submodule too (2026-12-08, task 114), replacing
+  2026-11-12's "the Goose side is the release's": goose reads a blessed package's Goose
+  from its own `pkg/`, so every build goes through a copy of the release holding the
+  submodule's `gfx.goose` (`native.release_copy`). The fork's C reads structs the release
+  lacks (`PipelineDesc.alpha_to_coverage`, one byte past the release's struct), and from
+  v2026.6 the release's `gfx.goose` names functions the fork's C doesn't have yet
+  (readbacks, buffer and texture copies, indirect draws). main pins the fork at
+  `d02b2b40` with Goose v2026.6.
 - SDL built by `scripts/linux.py` on Linux (2026-11-12, task 076), Wayland and X11 both,
   in place of the release's X11-only `libSDL3.a`: on Wayland the window is sharp at a
   fractional scale and gets 9 to 19% more frames uncapped than through XWayland, for

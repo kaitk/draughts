@@ -837,3 +837,12 @@ blit.
   next stayed dim on the Pixel 7a.
 - A running clock has its own wake timer (2026-11-08): without it the tablet drew the
   clock 6 ms later each second and skipped a second every two and a half minutes.
+- goose_gfx `d02b2b40` (2026-12-08, task 114), from `6fbd1c1f`: a drawn frame that got
+  no image is tried again at each wakeup of the idle wait, not dropped; the idle wait
+  happens only with `WAIT_WHEN_IDLE`, and `delta_time()` leaves out just the wait's own
+  time; window events count only for gfx's own window; the window is raised as it opens
+  (SDL on macOS 14+ opened it unfocused); Android's poll sentinel is turned off after
+  video starts, as `close()` resets it. `PipelineDesc.alpha_to_coverage` and
+  `samples_supported` are there, unused. The gamepad's idle wait, `frame()` ending on a
+  lost device, `WINDOW_ONLY`, and the MSAA resolve without storing samples were in
+  `6fbd1c1f` already.
