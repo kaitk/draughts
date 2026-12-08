@@ -1239,12 +1239,16 @@ to be is in tasks 042, 059, 071, 081, and 086.
     3.6 ms, drawn again only when the view out, its light or the park's parts change),
     without the 3D oak and maple. The faces reflect their full Fresnel. The glass is drawn
     plate glass: the windows' rolls at 0.04, their tilt and bow at 0.25, the dust at 0.2.
-    The lace's cover is taken from the map's light over its mean nearby. In the angled view
+    The lace lets through the same 0.59 as before. In the angled view
     the window's patch measures 0.0332, 7.7% of the window's sky seen straight (round 1
     36%), the two faces' Fresnel at 34°. The walls and the floor keep `outside_map`, which
     the bake's own light is. `--case-look ROLLS,SEAT,DUST,VIEW` and `--case-refl
-    SHARE,MOST,LACE` (a uniform block of the case's glass alone) give round 1 at
-    `0.25,0.25,0.3,0` and `0.8,0.4,0`.
+    SHARE,MOST` (a uniform block of the case's glass alone) give round 1 at
+    `0.25,0.25,0.3,0` and `0.8,0.4`. The reflection stays at the physical value, not the
+    10-15% first asked for, and the 3D oak and maple stay out of the panorama: the grove
+    and the tree cards are enough (the user, 2026-12-08). A cover for the lace from the
+    map's light over its mean nearby was tried and dropped: it drew the folds' edges as
+    dark zigzags.
 - The games table's chairs are oval medallion side chairs of the 1860s (2026-11-25, task
   107, `build/notes/chairs-2/` and `-build/`, the user's choice of its six
   recommendations; `mesh::chairs`), as `library-autumn-02` has them, measured from ChatGPT's

@@ -1120,8 +1120,7 @@ reaches a window sees the view out through its bars; under the physical light th
 the park's own pictures along the ray through both casements' glass (`outside_pano`: the view
 out drawn from the room's probe into a 512 × 512 octahedral map in the room's units by
 `pano_pass`, 2.1 MB, drawn again only when the view out or its light changes), and the lace
-panels before the window show their cloth from the map and let the view through by the
-cloth's cover there. Each pane is tilted a little and waves a little, so the reflection
+panels before the window show their cloth from the map and let 0.59 of the view through. Each pane is tilted a little and waves a little, so the reflection
 breaks pane by pane; under the physical light it is near-flat plate glass (the windows' seating
 tilt and bow at a quarter, their rolls at 0.04), keeps a little dust along its putty and in its
 corners, and reflects its two faces' Fresnel, at most 0.4. The reflection map is baked from

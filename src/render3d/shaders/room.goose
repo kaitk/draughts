@@ -2536,10 +2536,9 @@ let ROOM_FRAG = """
     #ifdef CASE_VIEW_OUT
         // The lace before the windows, shell_glass.z out of the wall: where the line meets a
         // panel (lace_edges, each window's two) the cloth as the map holds it there (the probe
-        // sees it too, over black: its light times its cover) and what it lets through of what
-        // is behind: its cover there the map's light over its mean nearby (a level 2.5 down),
-        // the mean CASE_LACE_OPEN's rest, so the folds and the pattern show in both; or
-        // (case_refl.z 0, round 1) CASE_LACE_OPEN everywhere.
+        // sees it too, over black: its light times its cover) and CASE_LACE_OPEN of what is
+        // behind. A cover from the map's light over its mean drew the folds' edges as dark
+        // zigzags (task 146, round 2), so the lace lets the same share through everywhere.
         float t_lace = (shell.y - shell_glass.z - out_p) / toward;
         if (t_lace > 0.0) {
             vec3 hl = p + r * t_lace;
@@ -2554,14 +2553,7 @@ let ROOM_FRAG = """
             on = min(on, 1.0) * step(0.05, yl) * step(yl, 3.7);
             if (on > 0.001) {
                 vec2 uv = glass_octa_uv(hl - refl.xyz);
-                if (case_refl.z > 0.5) {
-                    vec3 cloth = textureLod(refl_map, uv, 0.0).rgb;
-                    vec3 lum = vec3(0.2126, 0.7152, 0.0722);
-                    float cover = clamp((1.0 - CASE_LACE_OPEN) * dot(cloth, lum) / max(dot(textureLod(refl_map, uv, 2.5).rgb, lum), 1e-6), 0.0, 1.0);
-                    c = mix(c, cloth + c * (1.0 - cover), on);
-                } else {
-                    c = mix(c, textureLod(refl_map, uv, 0.3).rgb + c * CASE_LACE_OPEN, on);
-                }
+                c = mix(c, textureLod(refl_map, uv, 0.3).rgb + c * CASE_LACE_OPEN, on);
             }
         }
     #endif

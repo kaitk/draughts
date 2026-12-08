@@ -142,8 +142,8 @@
 //       the windows in its reflection, its waves, dust and Fresnel; render3d::case_glass; 1,1)]
 //       [--case-look ROLLS,SEAT,DUST,VIEW (its glass's look: the windows' cylinder rolls' share, their seating tilt's and
 //       bow's, the inner panes' dust's, 1 the view out from the park's pictures, 0 from the outside's grid;
-//       render3d::case_look; 0.04,0.25,0.2,1, round 1 0.25,0.25,0.3,0)] [--case-refl SHARE,MOST,LACE (its reflection's
-//       share of the two faces' Fresnel and most, 1 the lace by its pattern; render3d::case_refl; 1,0.4,1, round 1 0.8,0.4,0)]
+//       render3d::case_look; 0.04,0.25,0.2,1, round 1 0.25,0.25,0.3,0)] [--case-refl SHARE,MOST (its reflection's
+//       share of the two faces' Fresnel and most; render3d::case_refl; 1,0.4, round 1 0.8,0.4)]
 //       [--pano-face N (the view out's panorama's view side for the case's glass, its map twice it; render3d::pano_face;
 //       256)]
 //       [--refl-face N (the room's reflection's view side, its map twice it; render3d::refl_face; 256, before task 146 128)]

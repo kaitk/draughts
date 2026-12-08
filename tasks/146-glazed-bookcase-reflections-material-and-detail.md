@@ -59,7 +59,7 @@ heavily aliasing, plain side pilasters.
 
 ## Acceptance criteria
 
-- [ ] Bookcase glass reflections show the curtains/drapes, room furniture, and outside
+- [x] Bookcase glass reflections show the curtains/drapes, room furniture, and outside
       gradient/trees rather than flat white rectangles, with calm c. 1900 cylinder-glass
       waviness and restrained shininess.
 - [ ] Lower doors and drawers no longer show identical mathematically mirrored Rorschach
@@ -145,7 +145,7 @@ was 0.0617 (0.8 of the two faces' Schlick at about 34°; the 0.4 cap didn't act)
 `case_glass_seen` returned 2.41, 5.6 times the window's sky.
 
 What changed (each switchable at run time, `--case-look ROLLS,SEAT,DUST,VIEW` and `--case-refl
-SHARE,MOST,LACE`; `--case-look 0.25,0.25,0.3,0 --case-refl 0.8,0.4,0` is round 1, its probe
+SHARE,MOST`; `--case-look 0.25,0.25,0.3,0 --case-refl 0.8,0.4` is round 1, its probe
 patch the same 0.1548):
 
 - The view out in the reflection comes from the park's own pictures: `pano_pass` draws the view
@@ -155,8 +155,9 @@ patch the same 0.1548):
   faces reflect their full Fresnel (round 1's 0.8 had held back the too-bright view).
 - Drawn plate glass: `glass_wave_normal` takes the tilt-and-bow and the rolls' shares apart; the
   case's rolls 0.04, tilt and bow 0.25, its inner panes' dust 0.2 (was 0.3).
-- The lace by its pattern: its cover where the ray meets it is the map's light there over its
-  mean nearby, times the mean cover 0.41, so threads keep the view back and gaps let it through.
+- The lace by its pattern (its cover the map's light over its mean nearby) was tried and
+  dropped: it drew the folds' edges in the left pane as dark zigzags. The lace lets 0.59
+  through, as in round 1.
 
 Numbers (the Mac):
 
@@ -176,3 +177,7 @@ they are the lace's folds as the map holds them. A 1024 panorama (`--pano-face 5
 showed little more in the window's patch.
 
 `scripts/test.sh ui` with NGFX set: passed (99 tests, both apps checked and their shaders compiled).
+
+Closed (the user, 2026-12-08): the reflection stays at the physical value (`--case-refl 1`), the
+lace cover is dropped (the left pane as `angled-l-r2view.png`), and the 3D oak and maple stay out
+of `outside_pano`. Goal 1 is done; Pass 2 (goals 2 to 4) is next.
