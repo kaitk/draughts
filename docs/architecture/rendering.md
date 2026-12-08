@@ -795,7 +795,9 @@ the flat board's draw lists (`board::build_frame_pieces`), so both views follow 
   (`render3d::bake_kind`). The table's and the slab's pipelines are made the first time
   a look wants them. The lit shader comes in one per pieces' material (classic, turned
   wood, winter's stones, a mineral: `render3d::PIECES_..`) for each shadow filter, and
-  the board's scattering only in the desktop's (`SHADOW_16`). A theme whose pieces take
+  the board's scattering only in the desktop's (`SHADOW_16`). On Android's filters (4 and
+  9) the turned wood leaves out its fibres, streaks, and pores, and the black marble its
+  finer veins, about a pixel or finer at playing size. A theme whose pieces take
   another material makes the lit pipelines again and warms them (`set_pieces`). On the
   Pixel 7a the board gets ready in about 1.9 s, and with the table in about 2.8 s.
 

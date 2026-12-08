@@ -833,6 +833,16 @@ to be is in tasks 042, 059, 071, 081, and 086.
   median over eight alternating runs). Phones and tablets keep it off until timed.
   Rejected: scattering along the frame's cracks (they are thin painted lines), and
   tying it to the 16-tap shadow filter (it would turn on for iOS).
+- Android's phones and tablets leave out the pieces' finest figure (2026-12-08, task 114):
+  the turned wood's fibres, streaks, and pores (four of its ten noise lookups) and the black
+  marble's finer veins (a second cell search), in the lit shader's variants without
+  `SHADOW_MANY`; desktops and iOS keep them. The turned wood had taken the Galaxy Tab A11+'s
+  3D board from about 9.5 to 17.7 ms a frame; without them it draws in 14.4 ms
+  (landscape, `--bench`), winter's stones 12.3 → 11.7. The rings, the broad figure, the
+  end grain, and the varnish stay; at playing size the tablet's screenshots differ by at
+  most 14 of 255, and zoomed in the maple and walnut faces lose a fine streaky texture.
+  Rejected for now: baking each piece's figure at prepare (no look cost, more memory and
+  a longer prepare), Classic pieces by default on slow devices.
 - Open: at rest the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3 (task 042).
 
