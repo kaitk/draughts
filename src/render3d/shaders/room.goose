@@ -2530,6 +2530,32 @@ let ROOM_FRAG = """
     const float CASE_BARS = 0.815;
     // The share of the lace open square on (refl_lace's LACE_OPEN).
     const float CASE_LACE_OPEN = 0.59;
+    #ifdef CASE_SHARP
+    // The room's reflection at uv as textureLod takes it at lod (0 to 1), its first level by a
+    // cubic B-spline over 4 x 4 texels in four bilinear taps (Sigg and Hadwiger) in place of the
+    // bilinear tap, which steps where the map is magnified (render3d::case_sharp). A
+    // Catmull-Rom kept the steps and rang dark beside the lace. The map's outer edge clamps:
+    // only a view from high above crosses it, the floor's reflection there (task 146).
+    vec3 case_refl_sharp(vec2 uv, float lod) {
+        vec2 size = vec2(textureSize(refl_map, 0));
+        vec2 st = uv * size - 0.5;
+        vec2 i = floor(st);
+        vec2 f = st - i;
+        vec2 f2 = f * f;
+        vec2 f3 = f2 * f;
+        vec2 w0 = (1.0 - 3.0 * f + 3.0 * f2 - f3) / 6.0;
+        vec2 w1 = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0;
+        vec2 w3 = f3 / 6.0;
+        vec2 w2 = 1.0 - w0 - w1 - w3;
+        vec2 g0 = w0 + w1;
+        vec2 g1 = w2 + w3;
+        vec2 t0 = (i - 0.5 + w1 / g0) / size;
+        vec2 t1 = (i + 1.5 + w3 / g1) / size;
+        vec3 sharp = g0.y * (g0.x * textureLod(refl_map, vec2(t0.x, t0.y), 0.0).rgb + g1.x * textureLod(refl_map, vec2(t1.x, t0.y), 0.0).rgb)
+                   + g1.y * (g0.x * textureLod(refl_map, vec2(t0.x, t1.y), 0.0).rgb + g1.x * textureLod(refl_map, vec2(t1.x, t1.y), 0.0).rgb);
+        return mix(sharp, textureLod(refl_map, uv, 1.0).rgb, lod);
+    }
+    #endif
     vec3 case_glass_seen(vec3 p, vec3 r) {
         vec3 lp = vec3(dot(p.xz, axes.xy), p.y, dot(p.xz, axes.zw));
         vec3 lr = vec3(dot(r.xz, axes.xy), r.y, dot(r.xz, axes.zw));
@@ -2538,7 +2564,9 @@ let ROOM_FRAG = """
         float tz = abs(lr.z) < 1e-4 ? big : ((lr.z > 0.0 ? room_box.w : room_box.z) - lp.z) / lr.z;
         float ty = abs(lr.y) < 1e-4 ? big : ((lr.y > 0.0 ? room_heights.x : shell.z) - lp.y) / lr.y;
         float t = max(min(tx, min(ty, tz)), 0.0);
-    #ifdef GLASS_PHYSICAL
+    #if defined(CASE_SHARP)
+        vec3 c = case_refl_sharp(glass_octa_uv((p + r * t) - refl.xyz), 0.3);
+    #elif defined(GLASS_PHYSICAL)
         vec3 c = textureLod(refl_map, glass_octa_uv((p + r * t) - refl.xyz), 0.3).rgb;
     #else
         // No map: the surface the ray meets, lit by the room's light on it (facing back along
@@ -2618,7 +2646,11 @@ let ROOM_FRAG = """
             on = min(on, 1.0) * step(0.05, yl) * step(yl, 3.7);
             if (on > 0.001) {
                 vec2 uv = glass_octa_uv(hl - refl.xyz);
+    #ifdef CASE_SHARP
+                c = mix(c, case_refl_sharp(uv, 0.3) + c * CASE_LACE_OPEN, on);
+    #else
                 c = mix(c, textureLod(refl_map, uv, 0.3).rgb + c * CASE_LACE_OPEN, on);
+    #endif
             }
         }
     #endif
@@ -4459,6 +4491,8 @@ let CASE_GLASS = "#define CASE_GLASS 1\n";
 // light over the casements' glass; its own plain waves and both faces' Fresnel in full.
 let CASE_FLAT_WINDOWS = "#define CASE_FLAT_WINDOWS 1\n";
 let CASE_PLAIN_GLASS = "#define CASE_PLAIN_GLASS 1\n";
+// Its glass's sharp lookups in the room's reflection by a cubic B-spline (render3d::case_sharp).
+let CASE_SHARP = "#define CASE_SHARP 1\n";
 let ROOM_LACE = "#define ROOM_WINDOW 1\n#define ROOM_LACE 1\n";
 // The lace as model3d's room_light describes it, its HDR pipeline's under the light tuner's
 // --light physical (room_light::lace_described, task 124).

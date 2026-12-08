@@ -550,7 +550,7 @@ struct Gpu {
     refl_ms:     f64,               // its last bake's time, the GPU waited for (measuring)
     // The view out by direction as the windows show it, for the glazed case's glass (pano_pass,
     // task 146): the view out's sky, park and cards drawn from the probe in its six views as the
-    // floor's mirror draws them, packed octahedral at pano_size() in the room's units, RGBA16F;
+    // floor's mirror draws them, packed octahedral at pano_size in the room's units, RGBA16F;
     // its views drawn into pano_view and pano_depth where pano_face isn't refl_face (else
     // refl_face's), released after.
     outside_pano: Texture,
@@ -1178,6 +1178,10 @@ var glazed_wood: i64 = 2;
 // waves at a gentler swell, dust along the pane's edges and its reflection held lower at a
 // slant, 0 its own waves and both faces' Fresnel in full.
 var case_glass = float2 { 1.0, 1.0 };
+// Its glass's sharp lookups in the room's reflection (shaders::CASE_SHARP, the light tuner's
+// --case-sharp, at the start, with case_glass 1,1): 1 a cubic B-spline, 0 one bilinear tap as
+// before.
+var case_sharp = 1;
 // Its glass's look under the physical light (ROOM_FRAG's CaseLook, task 146's second round; the
 // light tuner's --case-look and --case-refl): case_look x the windows' cylinder rolls' share
 // (round 1 0.25), y their seating tilt's and bow's (0.25), z the inner panes' dust's share of the
@@ -1895,12 +1899,22 @@ fn box_map_key(g: Gpu&) -> float4[BOX_MAP_KEY] {
 }
 // The room's reflection (refl_pass, task 131), under the physical light on the desktop's
 // tier: baked again when the room's light, its surfaces or the woods change. refl_face a
-// view's side (the light tuner's --refl-face, at the start; 128 before task 146), refl_size
-// the octahedral map's, REFL_LEVELS its levels, roughness 0 to 1 evenly.
+// view's side, refl_size the octahedral map's (the light tuner's --refl-face and --refl-size,
+// at the start; 128 and 256 before task 146, 256 and 512 before its antialiased pass),
+// REFL_LEVELS its levels, roughness 0 to 1 evenly. refl_taps: the places in a map's texel
+// the pack reads the views at, 4 (a rotated grid) or 1 (its middle, as before; --refl-taps).
 var refl_on = true;
-var refl_face = 256;
-fn refl_size() -> i64 { 2 * refl_face }
+var refl_face = 1024;
+var refl_size = 1024;
+var refl_taps = 4;
 let REFL_LEVELS = 6;
+// refl_src's levels: down to 16 texels, so the filter finds a mip as wide as its taps' share of
+// the roughest lobe at any refl_size; at least REFL_LEVELS.
+fn refl_src_levels() -> i64 {
+    var levels = 0;
+    while (refl_size >> levels) > 16 { levels++; }
+    return max(levels + 1, REFL_LEVELS);
+}
 let REFL_SAMPLES: f32 = 256.0;
 let REFL_HEIGHT:  f32 = 1.0;    // the probe's height over the floor, metres
 fn refl_shown(g: Gpu&) -> bool {
@@ -1957,9 +1971,10 @@ fn refl_map<O>(o: O&, g: Gpu&) {
 // The view out's panorama (outside_pano), under the physical light where the glazed case's glass
 // takes it (case_look.w): drawn again when the view out, its light or its exposure change, or the
 // park's parts arrive (its pictures, the grove's cards, the park's sun map).
-// pano_face: a view's side (the light tuner's --pano-face, at the start), its map twice it.
-var pano_face = 256;
-fn pano_size() -> i64 { 2 * pano_face }
+// pano_face: a view's side, pano_size its map's (the light tuner's --pano-face and --pano-size,
+// at the start; 256 and 512 before the antialiased pass); packed as refl_taps says.
+var pano_face = 512;
+var pano_size = 512;
 fn pano_shown(g: Gpu&) -> bool { refl_shown(g) && outside_shown(g) && case_look.w > 0.5 && case_glass.x > 0.5 }
 let PANO_KEY = 5;
 fn pano_key(g: Gpu&) -> float4[PANO_KEY] {
@@ -1982,13 +1997,16 @@ fn outside_pano<O>(o: O&, g: Gpu&) {
     o.gpu_flush();
     g.pano_ms = (clock() - t0) * 1000.0;
 }
-fn pano_bytes() -> i64 { pano_size() * pano_size() * 8 }
-// Its textures' bytes: refl_src and refl_map RGBA16F with REFL_LEVELS levels, the view's
-// colour RGBA16F and its depth 16 bits.
+fn pano_bytes() -> i64 { pano_size * pano_size * 8 }
+// Its textures' bytes: refl_map RGBA16F with REFL_LEVELS levels, refl_src with
+// refl_src_levels(), the view's colour RGBA16F and its depth 16 bits.
 fn refl_bytes() -> i64 {
     var map = 0;
-    for level in REFL_LEVELS { map += (refl_size() >> level) * (refl_size() >> level) * 8; }
-    return 2 * map + refl_face * refl_face * (8 + 2);
+    for level in refl_src_levels() {
+        let side = refl_size >> level;
+        map += side * side * 8 * (if level < REFL_LEVELS { 2 } else { 1 });
+    }
+    return map + refl_face * refl_face * (8 + 2);
 }
 // The frame of the probe's view `face` (+x, -x, +y, -y, +z, -z), 90° square.
 fn refl_frame(g: Gpu&, face: i64) -> Frame {
@@ -2002,13 +2020,14 @@ fn refl_frame(g: Gpu&, face: i64) -> Frame {
     f.screen = float4 { refl_face as f32, refl_face as f32, 0.0, 0.0 };
     return f;
 }
-// The pack's block for view `face`.
+// The pack's block for view `face` (f its frame): size x and y the map's side, z the view's
+// number (refl_frame's).
 struct ReflPack { face: float4[4], at: float4, size: float4 }
-fn refl_pack_of(g: Gpu&, f: Frame) -> ReflPack {
+fn refl_pack_of(g: Gpu&, f: Frame, face: i64) -> ReflPack {
     let at = refl_probe(g);
     let exposure = max(g.frame.params.x * g.room.room_exposure, 1e-3);
     ReflPack { [f.view_proj.c0, f.view_proj.c1, f.view_proj.c2, f.view_proj.c3], float4 { at.x, at.y, at.z, 1.0 / exposure },
-               float4 { refl_size() as f32, refl_size() as f32, 0.0, 0.0 } }
+               float4 { refl_size as f32, refl_size as f32, face as f32, 0.0 } }
 }
 
 fn box_map<O>(o: O&, g: Gpu&) {

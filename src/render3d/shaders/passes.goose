@@ -877,6 +877,44 @@ let REFL_PACK_FRAG = """
     }
     """;
 
+// REFL_PACK_FRAG at four places in the texel (a rotated grid), each from the view whose cube
+// face holds its direction (its largest axis; refl_size.z the view's number, render3d's
+// refl_frame), a quarter each, added (BLEND_ADD): a texel across two views' edge takes its
+// share from each. The views drawn twice as dense as the map, the four places meet four of
+// their texels.
+let REFL_PACK4_FRAG = """
+    layout(location = 0) in vec2 v_uv;
+    layout(location = 0) out vec4 result;
+    layout(set = 2, binding = 0) uniform sampler2D face;
+    layout(set = 3, binding = 0) uniform ReflPack { vec4 refl_face[4]; vec4 refl_at; vec4 refl_size; };
+    // The view holding d: 0 +x, 1 -x, 2 +y, 3 -y, 4 +z, 5 -z.
+    float view_of(vec3 d) {
+        vec3 a = abs(d);
+        if (a.x >= a.y && a.x >= a.z) return d.x >= 0.0 ? 0.0 : 1.0;
+        if (a.y >= a.z) return d.y >= 0.0 ? 2.0 : 3.0;
+        return d.z >= 0.0 ? 4.0 : 5.0;
+    }
+    void main() {
+        mat4 m = mat4(refl_face[0], refl_face[1], refl_face[2], refl_face[3]);
+        vec2 grid[4] = vec2[4](vec2(0.125, 0.375), vec2(0.375, -0.125), vec2(-0.125, -0.375), vec2(-0.375, 0.125));
+        vec3 sum = vec3(0.0);
+        float taken = 0.0;
+        for (int i = 0; i < 4; i++) {
+            vec3 d = octa_dir((gl_FragCoord.xy + grid[i]) / refl_size.xy);
+            if (view_of(d) != refl_size.z) continue;
+            vec4 c = m * vec4(refl_at.xyz + d, 1.0);
+            vec2 uv = clamp(vec2(0.5, -0.5) * c.xy / c.w + 0.5, vec2(0.0), vec2(1.0));
+            vec3 l = textureLod(face, uv, 0.0).rgb;
+            float y = dot(l, vec3(0.2126, 0.7152, 0.0722));
+            if (!(y >= 0.0 && y <= 1e4)) l = vec3(0.0);
+            sum += clamp(l, vec3(0.0), vec3(1e4));
+            taken += 1.0;
+        }
+        if (taken < 0.5) discard;
+        result = vec4(sum * (0.25 * refl_at.w), 1.0);
+    }
+    """;
+
 // A level of the room's reflection for one roughness: the GGX lobe (α refl_level.y, the
 // normal and the eye along the texel's direction, as Karis's split sum takes them) over the
 // map's mips, each sample from the mip whose texel is as wide as its share of the lobe

@@ -1143,13 +1143,22 @@ room, not the outdoors: box-projected from the reflection map under the physical
 otherwise the room box's surface the ray meets lit by the room's light. A reflected ray that
 reaches a window sees the view out through its bars; under the physical light that view is
 the park's own pictures along the ray through both casements' glass (`outside_pano`: the view
-out drawn from the room's probe into a 512 × 512 octahedral map in the room's units by
-`pano_pass`, 2.1 MB, drawn again only when the view out or its light changes), and the lace
+out drawn from the room's probe in 512 × 512 views into a 512 × 512 octahedral map in the room's
+units by `pano_pass`, 2.1 MB, drawn again only when the view out or its light changes), and the lace
 panels before the window show their cloth from the map and let 0.59 of the view through. Each pane is tilted a little and waves a little, so the reflection
 breaks pane by pane; under the physical light it is near-flat plate glass (the windows' seating
 tilt and bow at a quarter, their rolls at 0.04), keeps a little dust along its putty and in its
 corners, and reflects its two faces' Fresnel, at most 0.4. The reflection map is baked from
-256 × 256 views into a 512 × 512 octahedral map with six levels (6.2 MB). On the desktop tier, direct-sun
+1024 × 1024 views into a 1024 × 1024 octahedral map with six levels (33 MB with the views and the
+filter's source, about 25 ms to bake on the Mac). The views are drawn about twice as dense as
+the map, and each map texel takes the views at four places inside it (a rotated grid,
+`REFL_PACK4_FRAG`), each from the view whose cube face holds its direction, so the room's edges
+come into the map filtered rather than stepped; the panorama is packed the same way. The
+case's glass reads the map's sharp level by a cubic B-spline (four bilinear taps,
+`case_refl_sharp`), so the lace's and the casements' upright edges stay smooth where the map is
+magnified; the other surfaces read it bilinearly. The
+reflection exists only on the desktop tier under the physical light (the light tuner's), and not
+on ngfx; the phone tier has none. On the desktop tier, direct-sun
 shadows on and inside the case come from `render3d::shell_map` (the glass panes live in
 `g.window_ib`, so sun enters through them and is shadowed by the real mullions, stiles, and
 shelves); on the phone tier (`NO_SSAO`), analytic `case_shade` (`glazed_shade`, checked
