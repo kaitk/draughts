@@ -49,7 +49,7 @@ SINU MÄNGUD
 • Iga ülesande eest kuni kolm tähte, iga eksimus võtab ühe vähemaks; lahendatud ülesannet saab kolme tähe nimel uuesti mängida.
 
 MÄNGIJAD
-• Kuni neli mängijat ühes seadmes, igaühel oma loomapilt ja soovi korral nimi.
+• Kuni kaheksa mängijat ühes seadmes, igaühel oma loomapilt ja soovi korral nimi.
 • Igal mängijal säilivad oma kujundus, käiguvihjed, tähed, arvuti tase ja pooleliolev partii.
 • Mängija vahetamine käib avalehel kahe puudutusega.
 
