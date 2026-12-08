@@ -108,6 +108,25 @@ autumn --woods ours`, the Mac loaded by other sessions): table view 27.5 → 28.
   transoms: both apart from this task.
 - The board's `sharp_coat` (above).
 
+## The doors
+
+The painted doors saw only the probes' wide light, which holds no window (0.005-0.019
+along the bevels' reflection, against 0.05-0.37 from the walls' path). Cycles' paint had
+no gloss at all (`painted_wood`'s specular 0). Now the physical light's paint pipeline
+(`paint_physical`) reads the reflection map and `outside_map` as the walls do, the view out
+takes the maple's cover (`outside_past_maple`), and Cycles' paint has specular 0.5. ngfx has
+no reflection map, so its paint keeps the probes' light.
+
+Glossy, app over Cycles, before and after: hall door flats 0.05 and 1.31, its bevels 0.07
+and 0.52; the room's door bevels 0.67 and 0.72, its flats 0.41 and 0.66. At 3840 × 2160,
+one noisy run under load: room 30.9 and 32.9 ms, hall 34.1 and 34.9, corner 38.3 and 39.7.
+No new shimmer on a 12-frame walk; ngfx at parity.
+
+Open: the hall door by height runs 2.2 to 0.06 of Cycles from top to bottom (the map, made
+at the room's middle, holds the sunlit floor weakly); the paint's broad roughness mottling
+breaks up the sharp reflection; bevels facing up and down get 0.07-0.17 of Cycles' (the
+next panel's sun patch, too near for the map).
+
 ## Acceptance criteria
 
 - [x] The cause measured: the widening's fade, the window's blur, the rim's wear, the light seen.
@@ -115,4 +134,4 @@ autumn --woods ours`, the Mac loaded by other sessions): table view 27.5 → 28.
 - [x] No new shimmer on a short walk; ngfx at parity.
 - [x] `goose format`, `scripts/check_roots.py`, `scripts/test.sh ui` pass.
 - [ ] The rims' highlights within about 25% of Cycles' (the window's light by direction, above).
-- [ ] The doors' part (the parallel agent's).
+- [x] The doors reflect the windows (above); the hall door's height balance is open.
