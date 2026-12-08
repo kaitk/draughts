@@ -1,9 +1,9 @@
-# 115: More players and badges
+# 115: More badges
 
 Status: todo (the animals from the user first)
 
-Up to four players with six badges is tight for a larger family or a classroom. Raise the
-limit and add animals, so each player still has a badge of their own.
+New animals for the players' badges, so task 116 can raise the number of players and each
+still has a badge of their own.
 
 ## Where things stand (2026-12-08)
 
@@ -32,22 +32,8 @@ Each sheet is cut into one PNG per animal, traced with
 `tools/assets/badge_trace.py <animal> <png>` (ImageMagick and potrace; on the PC neither
 is on PATH yet), and blessed (`test/run_tests.py --bless badges`).
 
-## Plan
-
-1. The animals in `assets/badges/`, each checked small on a piece in both renderers,
-   flat and 3D, before it goes in.
-2. A prototype first (`prototypes/profiles.html`): the sheet's pictures for twelve or so
-   animals (more rows, or a strip that scrolls) at every size `test/shell/sizes` covers,
-   and who's playing with more faces (three rows in portrait; a landscape phone).
-3. The limit chosen with the user from the prototype (6 or 8); `MAX_PLAYERS`, the badge
-   tables, the widget ids (`test/gui/ids`), and the badges' baked field sized for it; the
-   decision in `docs/decisions/README.md` ("Players") replaced, and
-   `docs/architecture/` to match.
-
 ## Acceptance criteria
 
-- [ ] The new animals traced into `assets/badges/`, the badges' test blessed
-- [ ] The prototype's takes chosen with the user, folded into `profiles.html`
-- [ ] The new limit built, every layout fitting (`test/shell/sizes`), every tap 88 dp
-- [ ] An install with four players comes up unchanged
-- [ ] Checked on the Mac, the tablet, and a phone
+- [ ] The new animals traced into `assets/badges/`, each checked small on a piece in both
+      renderers, flat and 3D
+- [ ] The badges' test blessed
