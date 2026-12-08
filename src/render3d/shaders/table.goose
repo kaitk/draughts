@@ -850,15 +850,18 @@ let TABLE_FRAG = """
             hidden = vis;
             vis = mix(1.0, vis, room.x);
         }
-        // Diffuse and the polish share the same ray through the windows and tree.
-        float open = window_open(p);
+        // Diffuse and the polish share the same ray through the windows and tree, traced only
+        // where either can take the sun: the wood's wrapped light (n) or the polish's (nc, the
+        // top's or the carving's n, else vn); elsewhere both are 0 whatever it says.
+        bool sunward = top || dot(vn, l) > 0.0 || nol > -max(wrap, 0.0);
+        float open = sunward ? window_open(p) : 0.0;
         float pattern = room.y <= 0.0 ? 1.0 : mix(1.0 - room.y, 1.0, open);
         float sun_in = pattern;
         if (table_map[3].x > 0.5) {
             // In the room the table's own map shades all but the top: the base and the
             // frieze under the top, the legs one another; the highlight takes the sun only
             // where it comes through the window (window_open), as the room's does.
-            float own = top ? 1.0 : table_map_at(p + vn * (0.03 + 0.1 * (1.0 - clamp(dot(vn, l), 0.0, 1.0))));
+            float own = top || !sunward ? 1.0 : table_map_at(p + vn * (0.03 + 0.1 * (1.0 - clamp(dot(vn, l), 0.0, 1.0))));
             pattern *= own;
             sun_in = open * own;
         #ifdef TABLE_ROOM
@@ -997,7 +1000,8 @@ let TABLE_FRAG = """
         // hides r's windows (under_top): the box doesn't know it, and the frieze's foot showed a
         // dotted line of them.
         float by_direction = top || carved ? 0.0 : (chair || p.y > TABLE_TOP - 0.01 ? 1.0 : under_top(p, r));
-        env = props_reflection_with(p, r, env, coat_a, rx, ry, nov, chair, by_direction);
+        // The tapestry has no polish (strength 0): its reflection would be thrown away.
+        if (!seat) env = props_reflection_with(p, r, env, coat_a, rx, ry, nov, chair, by_direction);
     #else
         // In the room the polish sees the room's surfaces: the light on them toward r by
         // their mean albedo (0.2), as ROOM_FRAG's rough reflections take it.
