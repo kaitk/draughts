@@ -1202,6 +1202,53 @@ to be is in tasks 042, 059, 071, 081, and 086.
     `--case-polish`), for the close-up's spread. The close-up's view's lower door
     measures 0.495 as the luminance's spread over its mean, against the close-up's
     0.501 and the table's top's 0.495; the new walnut measured 0.27.
+- The glazed case's glass under the physical light sees the view out and the lace in the
+  windows it reflects, and takes the windows' cylinder glass and dust (2026-12-08, task
+  146's first pass, `build/notes/case-reflections/`), replacing for that light the
+  glass of the 2026-12-04 entry above: its flat light over the casements' glass, its own
+  waves, no glass tile, and both faces' Fresnel in full. The user had seen the windows
+  in it as flat rectangles that wiped out the lace and showed no sky.
+  - Where the reflected ray passes a window's face and meets its glass, `case_glass_seen`
+    adds the view out along the ray (`render3d::outside_map`, the lower sash's or the
+    upper lights', as the walls' `refl_wall` takes it), through both panes at the ray's
+    incidence, between the casements' members that the map holds over black. The lace
+    panels before the window (`lace_edges`) show the cloth as the map holds it and let
+    through 0.59 of what is behind, as `refl_lace` does. In the shots' angled view the
+    windows' reflection measures 5.4 times the flat light's (linear 0.158 against
+    0.029).
+  - Each pane waves with the windows' `glass_wave_normal` at a quarter of their swell
+    (half showed the window as broad S-curves), in its own metres from `GLAZED_PANE`'s
+    window, which moved out of the phone tier's block for it. The windows' inner panes'
+    dust (`glass_dust_factors` at 0.3 of the outer panes') lies along the putty and in
+    the corners, lit by the room. The faces reflect 0.8 of their Fresnel and at most 0.4.
+  - The room's reflection's views are 256 texels a side and its map 512 (from 128 and
+    256): 6.2 MB in place of 1.6 MB, the sitting group and the lace sharper in it. Its
+    contents stay as they were: the probe already drew the lace, the props and the
+    sitting group, and the view out stays out of the map, as the walls' entry of
+    2026-11-29 has it, so the glass adds it where it looks.
+  - The light tuner's `--case-glass WINDOWS,GLASS` (0 as before, at the start) and
+    `--refl-face 128` show each change alone. The phone's and the old light's case glass
+    and ngfx's are unchanged.
+  - Round 2 (2026-12-08) replaces the view out's source, the waves, the Fresnel share and the
+    lace's open share above. The user saw the windows milky, the bars bent into S-curves
+    and the lace washed out. Measured along the same rays, `outside_map` (the bake's light
+    from outside) read 4.5 to 14 times the window seen straight, whose pictures the
+    physical light shows at `PHYSICAL_OUTSIDE_SCALE` 0.105. So the view out in the case's
+    glass now comes from the park's own pictures: `pano_pass` draws the view out from the
+    room's probe into an octahedral map in the room's units (`outside_pano`, 512, 2.1 MB,
+    3.6 ms, drawn again only when the view out, its light or the park's parts change),
+    without the 3D oak and maple. The faces reflect their full Fresnel. The glass is drawn
+    plate glass: the windows' rolls at 0.04, their tilt and bow at 0.25, the dust at 0.2.
+    The lace lets through the same 0.59 as before. In the angled view
+    the window's patch measures 0.0332, 7.7% of the window's sky seen straight (round 1
+    36%), the two faces' Fresnel at 34°. The walls and the floor keep `outside_map`, which
+    the bake's own light is. `--case-look ROLLS,SEAT,DUST,VIEW` and `--case-refl
+    SHARE,MOST` (a uniform block of the case's glass alone) give round 1 at
+    `0.25,0.25,0.3,0` and `0.8,0.4`. The reflection stays at the physical value, not the
+    10-15% first asked for, and the 3D oak and maple stay out of the panorama: the grove
+    and the tree cards are enough (the user, 2026-12-08). A cover for the lace from the
+    map's light over its mean nearby was tried and dropped: it drew the folds' edges as
+    dark zigzags.
 - The games table's chairs are oval medallion side chairs of the 1860s (2026-11-25, task
   107, `build/notes/chairs-2/` and `-build/`, the user's choice of its six
   recommendations; `mesh::chairs`), as `library-autumn-02` has them, measured from ChatGPT's
@@ -2994,6 +3041,17 @@ to be is in tasks 042, 059, 071, 081, and 086.
   compared through the tuner's own camera (`tools/blender/app_camera.py`), so only the light
   differs. The grade stays a light camera touch, not where the colour comes from. Replaces
   fitting the grade to a repaint, which had to carry the colour the light lacked.
+- Cycles renders the room with its real maps and finished woods by default (2026-12-08, task
+  148): `blender_export` bakes the surfaces' maps unless `--maps off`, and `scene.py` takes
+  `--wood ours` unless `--wood off`, so the reference shows the floor, the panelling and open
+  bookcases, the wallpaper, the glazed case's mahogany, the books' spines and the table as the
+  tuner's `--light physical --woods ours` does. The cost is modest against a reference render
+  (taken as: the export's once, and a render at most about a quarter slower): the export 21 s
+  against 0.9 s, once per export; at 1920 × 1080 and 512 samples on an M1 Pro a render 9 to 26%
+  slower than the flat one (15 to 30 s on 102 to 185 s), most of it the books' atlas and the
+  woods' normals (the maps and stains alone cost 2% at 960 × 540). Replaces the flat default, which put mean albedos on these surfaces and made a reference
+  whose wood and paper looked unlike the app's. Rejected: reusing cached maps by default (they
+  go stale when a surface changes; `--maps off` still reuses what is there).
 - The season's air (2026-11-27, task 122): the sun and the light from outside come from one
   input, Blender's sky model (multiple scattering) at an aerosol density per season. Autumn
   takes 40: the sun 0.13 of the clear sun at about 3000 K, a bright warm sky round it. The
@@ -3433,6 +3491,28 @@ to be is in tasks 042, 059, 071, 081, and 086.
   testing every blocker on every ray without the side masks (+225 ms a bake); and the open
   bookcases and the sitting group in the reflection test (their shelves are open and the
   suite stands low, away from the walls' grazing view of the windows).
+- **The sitting group in the corners' map and in the walls' reflection test** (2026-12-08,
+  task 148; `src/model3d/sitting_group.goose`, `corner_map.goose`, `room_light.goose`,
+  `src/render3d/render3d.goose`, `shaders/room.goose`): the suite's boxes live in one table,
+  `mesh::suite_boxes()` (each piece's seat with its arms and its backrest, the sofa table's top
+  and, for the corners' map alone, its X-stretcher weighed 0.3), placed from its plan places
+  and turns; the light's bake takes the solid ones as before (unchanged). Where the chairs
+  stand, `corner_map` shades the shell's texels within its 0.4 m reach of the suite by each
+  box's faces in the box's own frame, a face square to the surface as `plane_hides`, one
+  facing it as a facing plane's share within the reach, both by the share of the face seen:
+  the panelling behind the settee and beside the right armchair and the parquet round the
+  suite take the contact shade Cycles shows, the probes still leaving the suite out. The map
+  bakes in about 444 ms instead of 416 on the Mac. In `ROOM_FRAG`'s physical desktop tier
+  `suite_between` tests a reflection toward the window wall against one box round the group,
+  then the settee's two boxes and each armchair's two turned into its frame, as
+  `glazed_between` does the glazed case's; the window's gleam behind the right armchair and
+  past the settee's ends goes. Frame time at 4K: room 26.05 → 25.52 ms, corner 29.90 → 29.75
+  (noise). This replaces the 2026-12-07 entry's rejection of the sitting group in the
+  reflection test: from beside the suite the wainscot's grazing view of the windows does pass
+  through it. The shader's numbers are checked against the table by
+  `test/model3d/suite.goose`. Rejected: the sofa table's top in the reflection test (it stands
+  in the room's middle, away from the walls) and its legs as boxes (thin; the stretcher's slab
+  stands for them).
 - Open: at rest the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3 (task 042).
 

@@ -352,6 +352,19 @@ let ROOM_HEAD = """
     #ifdef GLASS_PHYSICAL
     // The room's reflection (render3d::refl_pass), warped by the antique glass's waviness.
     layout(set = 2, binding = 4) uniform sampler2D refl_map;
+    #ifdef CASE_GLASS
+    // The outside's radiance by direction through the glazing (render3d::outside_map), as the
+    // walls': the view out the glazed case's glass sees past the windows' (case_glass_seen).
+    layout(set = 2, binding = 5) uniform sampler2D outside_map;
+    // The view out by direction as the windows show it, the park's own pictures and sky from the
+    // probe in the room's units (render3d::outside_pano), and the glass's look
+    // (render3d::case_look_block): case_look x the windows' cylinder rolls' share, y their seating
+    // tilt's and bow's, z the inner panes' dust's share of the outer panes', w 1 the view out from
+    // outside_pano, 0 from outside_map; case_refl x the two faces' reflection's share of their
+    // Fresnel, y its most, z 1 the lace before the windows by its pattern, 0 one open share.
+    layout(set = 2, binding = 6) uniform sampler2D outside_pano;
+    layout(set = 3, binding = 2) uniform CaseLook { vec4 case_look; vec4 case_refl; };
+    #endif
     #endif
     #endif
     #endif
@@ -1108,10 +1121,13 @@ let ROOM_FRAG = """
     // room_shell's, checked by test/model3d/glazed.goose. GLAZED_AT: its back off the wall, its
     // middle along it, its half width, the upper case's inset each side; GLAZED_DEEP: the
     // base's doors' face, the ledge's lip, the upper doors' face, the cornice's front;
-    // GLAZED_UP: the ledge's foot, the base's top, the cornice's foot, the top.
+    // GLAZED_UP: the ledge's foot, the base's top, the cornice's foot, the top; GLAZED_PANE: its
+    // upper doors' panes' window, from the middle in and out, low and high (the sun's shade on
+    // the phone's tier, the glass's dust).
     const vec4 GLAZED_AT = vec4(0.095, 5.83, 0.75, 0.05);
     const vec4 GLAZED_DEEP = vec4(0.4, 0.42, 0.32, 0.3679);
     const vec4 GLAZED_UP = vec4(0.845, 0.9, 2.434, 2.5);
+    const vec4 GLAZED_PANE = vec4(0.0534, 0.5953, 0.9897, 2.2958);
     // How far the line from q (t 0 on, up to far; inv 1 over its direction, per axis) runs
     // inside the box lo to hi, and t where it enters: the sun's shade and the reflections'
     // test on the cases' boxes.
@@ -1288,6 +1304,53 @@ let ROOM_FRAG = """
         float len = length(d);
         return vec2(smoothstep(0.0, 0.01 + alpha * enter * len, inside * len), enter);
     }
+    // The sitting group (mesh::suite_boxes, checked by test/model3d/suite.goose), in plan metres
+    // as GLAZED_*: SUITE_LO to SUITE_HI the bounds round it; SETTEE_SEAT and SETTEE_BACK the
+    // settee's seat with its arms and its backrest in the plan (x0, y0, x1, y1), SETTEE_UP their
+    // feet and tops (seat, back); SUITE_ARMS the armchairs' places (left xy, right zw),
+    // SUITE_TURNS their facings (cos, sin), SUITE_SEAT and SUITE_BACK an armchair's seat and
+    // backrest in its own frame (across and along its facing: lo, hi), SUITE_UP as SETTEE_UP.
+    const vec3 SUITE_LO = vec3(6.49, 0.09, 0.22);
+    const vec3 SUITE_HI = vec3(8.8, 2.7, 1.03);
+    const vec4 SETTEE_SEAT = vec4(7.05, 0.165, 8.47, 0.785);
+    const vec4 SETTEE_BACK = vec4(7.08, 0.1, 8.44, 0.285);
+    const vec4 SETTEE_UP = vec4(0.22, 0.63, 0.37, 1.01);
+    const vec4 SUITE_ARMS = vec4(6.96, 2.04, 8.38, 2.26);
+    const vec4 SUITE_TURNS = vec4(0.615661, -0.788011, -0.292372, -0.956305);
+    const vec4 SUITE_SEAT = vec4(-0.335, -0.3, 0.335, 0.32);
+    const vec4 SUITE_BACK = vec4(-0.3, -0.36, 0.3, -0.18);
+    const vec4 SUITE_UP = vec4(0.22, 0.63, 0.37, 1.03);
+    // As glazed_between, for the sitting group where it stands: the settee's and the armchairs'
+    // seats and backrests (task 148). The panelling and the paper behind the settee and beside
+    // the armchairs otherwise showed the window through them at a slant.
+    vec2 suite_between(vec3 p, vec3 e, float alpha) {
+        if (shell_ends.w < 1.5) return vec2(0.0);
+        float m = shell.w;
+        vec3 a = vec3(room_box.y - dot(p.xz, axes.xy), room_box.w - dot(p.xz, axes.zw), p.y - shell.z) / m;
+        vec3 b = vec3(room_box.y - dot(e.xz, axes.xy), room_box.w - dot(e.xz, axes.zw), e.y - shell.z) / m;
+        vec3 d = b - a;
+        vec3 inv = vec3(abs(d.x) < 1e-5 ? 1e5 : 1.0 / d.x, abs(d.y) < 1e-5 ? 1e5 : 1.0 / d.y, abs(d.z) < 1e-5 ? 1e5 : 1.0 / d.z);
+        if (box_chord(a, inv, SUITE_LO, SUITE_HI, 1.0).x <= 0.0) return vec2(0.0);
+        vec2 c0 = box_chord(a, inv, vec3(SETTEE_SEAT.xy, SETTEE_UP.x), vec3(SETTEE_SEAT.zw, SETTEE_UP.y), 1.0);
+        vec2 c1 = box_chord(a, inv, vec3(SETTEE_BACK.xy, SETTEE_UP.z), vec3(SETTEE_BACK.zw, SETTEE_UP.w), 1.0);
+        float inside = c0.x + c1.x;
+        float enter = min(c0.x > 0.0 ? c0.y : 1.0, c1.x > 0.0 ? c1.y : 1.0);
+        for (int i = 0; i < 2; i++) {
+            vec2 f = i == 0 ? SUITE_TURNS.xy : SUITE_TURNS.zw;
+            vec2 across = vec2(f.y, -f.x);
+            vec2 rel = a.xy - (i == 0 ? SUITE_ARMS.xy : SUITE_ARMS.zw);
+            vec3 q = vec3(dot(across, rel), dot(f, rel), a.z);
+            vec2 dl = vec2(dot(across, d.xy), dot(f, d.xy));
+            vec3 il = vec3(abs(dl.x) < 1e-5 ? 1e5 : 1.0 / dl.x, abs(dl.y) < 1e-5 ? 1e5 : 1.0 / dl.y, inv.z);
+            vec2 s0 = box_chord(q, il, vec3(SUITE_SEAT.xy, SUITE_UP.x), vec3(SUITE_SEAT.zw, SUITE_UP.y), 1.0);
+            vec2 s1 = box_chord(q, il, vec3(SUITE_BACK.xy, SUITE_UP.z), vec3(SUITE_BACK.zw, SUITE_UP.w), 1.0);
+            inside += s0.x + s1.x;
+            enter = min(enter, min(s0.x > 0.0 ? s0.y : 1.0, s1.x > 0.0 ? s1.y : 1.0));
+        }
+        if (inside <= 0.0) return vec2(0.0);
+        float len = length(d);
+        return vec2(smoothstep(0.0, 0.01 + alpha * enter * len, inside * len), enter);
+    }
     // What r from p sees where its lobe meets the window wall, `base` the map where r meets the
     // room's box: the niche goes on behind the face, so the share of the lobe's footprint inside
     // a niche's outline reaches the glass (the map there and the view out) or first meets a
@@ -1444,10 +1507,12 @@ let ROOM_FRAG = """
         // the ceiling.
         if (window_wall && lr.z < 0.0 && shell.x > 0.5) {
             vec3 seen = refl_lace(p, r, alpha, refl_wall(p, r, refl_at(p, p + r * t, alpha), alpha));
-            // Where the glazed case stands before the wall, the lobe meets the case there, as the
-            // map shows it, and not the window or the lace past it. The map's probe sees the
-            // case from elsewhere, so the case only ever darkens what r sees.
+            // Where the glazed case or the sitting group stands before the wall, the lobe meets it
+            // there, as the map shows it, and not the window or the lace past it. The map's probe
+            // sees the furniture from elsewhere, so it only ever darkens what r sees.
             vec2 kept = glazed_between(p, p + r * t, alpha);
+            vec2 by_suite = suite_between(p, p + r * t, alpha);
+            if (by_suite.x > kept.x) kept = by_suite;
             return kept.x > 0.0 ? mix(seen, min(seen, refl_at(p, p + r * (t * kept.y), alpha)), kept.x) : seen;
         }
     #endif
@@ -2043,12 +2108,10 @@ let ROOM_FRAG = """
     // point inside the upper case (its shelves, books, sides and back) lit only where the ray
     // leaves by a pane (the glass's window either side of the meeting stiles), under the
     // shelf over it at the shelves' front. The numbers are room_shell's (glazed_case.goose),
-    // checked by test/model3d/glazed.goose; GLAZED_AT, GLAZED_DEEP and GLAZED_UP above.
-    // GLAZED_IN: the glass, the shelves' front, the back, the inside's half width; GLAZED_PANE:
-    // the panes' window, from the middle in and out, low and high; GLAZED_TOPS: the inside's
-    // floor and the five compartments' tops.
+    // checked by test/model3d/glazed.goose; GLAZED_AT, GLAZED_DEEP, GLAZED_UP and GLAZED_PANE
+    // above. GLAZED_IN: the glass, the shelves' front, the back, the inside's half width;
+    // GLAZED_TOPS: the inside's floor and the five compartments' tops.
     const vec4 GLAZED_IN = vec4(0.308, 0.292, 0.012, 0.678);
-    const vec4 GLAZED_PANE = vec4(0.0534, 0.5953, 0.9897, 2.2958);
     const float GLAZED_TOPS[6] = float[6](0.968, 1.2415, 1.527, 1.8075, 2.083, 2.3475);
     float glazed_shade(vec3 lp, vec3 l) {
         if (book_cases.w < 0.5) return 1.0;
@@ -2392,6 +2455,16 @@ let ROOM_FRAG = """
     // harmonics, and the windows' view out where the line passes a niche's opening at the
     // wall's face and meets the glazing at the glass, the casement's bars and frame left as
     // the room. The windows are the bright streaks such glass shows across a dim library.
+    // Under the physical light (but CASE_FLAT_WINDOWS, as before task 146) the glazing shows
+    // the view out that way and the lace hangs before it, as refl_wall and refl_lace take them.
+    #if defined(GLASS_PHYSICAL) && !defined(CASE_FLAT_WINDOWS)
+    #define CASE_VIEW_OUT 1
+    #endif
+    // The casements' members' share open square on, which outside_map averages in: room_light's
+    // PHYSICAL_GLAZING over its two panes' 0.92.
+    const float CASE_BARS = 0.815;
+    // The share of the lace open square on (refl_lace's LACE_OPEN).
+    const float CASE_LACE_OPEN = 0.59;
     vec3 case_glass_seen(vec3 p, vec3 r) {
         vec3 lp = vec3(dot(p.xz, axes.xy), p.y, dot(p.xz, axes.zw));
         vec3 lr = vec3(dot(r.xz, axes.xy), r.y, dot(r.xz, axes.zw));
@@ -2422,15 +2495,68 @@ let ROOM_FRAG = """
         float ag = dot(hg.xz, axes.xy);
         float yf = (hf.y - shell.z) / metre;
         float yg = (hg.y - shell.z) / metre;
+    #ifdef CASE_VIEW_OUT
+        // The view out through the glass, added between the members, which the map holds over
+        // black: the park's own pictures and sky that way, as the windows show them
+        // (outside_pano), past both casements' glass, each keeping back its reflection at r's
+        // incidence as the windows' glass does (refl_a); or (case_look.w 0, round 1) the
+        // outside's grid (outside_map, the lower sash's or the upper lights' over the transom)
+        // past both panes, each pane's two faces taking Schlick's Fresnel over straight on.
+        // outside_map holds the bake's light from outside, which the view's pictures show at
+        // the light tuner's PHYSICAL_OUTSIDE_SCALE (0.105): through the case's glass it read 5
+        // to 14 times the window seen straight that way (task 146's second round).
+        float fresnel = 0.04 + 0.96 * pow(1.0 - toward, 5.0);
+        vec3 view;
+        if (case_look.w > 0.5) {
+            float lets = 1.0 - min(0.65 * fresnel, 0.54);
+            view = textureLod(outside_pano, glass_octa_uv(r), 0.0).rgb * (lets * lets);
+        } else {
+            float az = (degrees(atan(-dot(r.xz, axes.xy), toward)) + 85.0) / 170.0;
+            float el = clamp((degrees(asin(clamp(r.y, -1.0, 1.0))) + 30.0) / 120.0, 0.5 / 24.0, 23.5 / 24.0);
+            float upper = step(shell_niche.y + shell_niche.z * 2.0 / 3.0, yg);
+            float pane = (1.0 - fresnel) * (1.0 - fresnel) / (0.96 * 0.96);
+            view = mix(texture(outside_map, vec2(az, el * 0.5)).rgb, texture(outside_map, vec2(az, (el + 1.0) * 0.5)).rgb, upper)
+                 * (pane * pane / CASE_BARS);
+        }
+    #else
         vec3 view = lace_light.rgb / max(params.x * shade.w, 1e-3);
+    #endif
         for (int i = 0; i < 3; i++) {
             if (float(i) >= shell.x) break;
             float mid = shell_mids[i];
             float in_face = step(abs(af - mid) / metre, shell_niche.x) * step(shell_niche.y, yf)
                           * step(yf, shell_niche.y + shell_niche.z + shell_niche.w);
             if (in_face < 0.5) continue;
+    #ifdef CASE_VIEW_OUT
+            c += view * casement(vec2((ag - mid) / metre, yg), 0.012, vec2(0.0));
+    #else
             c = mix(c, view, casement(vec2((ag - mid) / metre, yg), 0.012, vec2(0.0)));
+    #endif
         }
+    #ifdef CASE_VIEW_OUT
+        // The lace before the windows, shell_glass.z out of the wall: where the line meets a
+        // panel (lace_edges, each window's two) the cloth as the map holds it there (the probe
+        // sees it too, over black: its light times its cover) and CASE_LACE_OPEN of what is
+        // behind. A cover from the map's light over its mean drew the folds' edges as dark
+        // zigzags (task 146, round 2), so the lace lets the same share through everywhere.
+        float t_lace = (shell.y - shell_glass.z - out_p) / toward;
+        if (t_lace > 0.0) {
+            vec3 hl = p + r * t_lace;
+            float yl = (hl.y - shell.z) / metre;
+            vec2 e = lace_edges(yl);
+            float on = 0.0;
+            for (int i = 0; i < 3; i++) {
+                if (float(i) >= shell.x) break;
+                float x = abs(dot(hl.xz, axes.xy) - shell_mids[i]) / metre;
+                on += smoothstep(e.x - 0.01, e.x + 0.01, x) * (1.0 - smoothstep(e.y - 0.01, e.y + 0.01, x));
+            }
+            on = min(on, 1.0) * step(0.05, yl) * step(yl, 3.7);
+            if (on > 0.001) {
+                vec2 uv = glass_octa_uv(hl - refl.xyz);
+                c = mix(c, textureLod(refl_map, uv, 0.3).rgb + c * CASE_LACE_OPEN, on);
+            }
+        }
+    #endif
         return c;
     }
     #endif
@@ -2440,7 +2566,8 @@ let ROOM_FRAG = """
     // low-frequency swells (dominated by the primary cylinder roll, ~0.2–0.9° surface slope)
     // plus a gentle per-pane seating tilt and broad bow, attenuated when wavelengths approach
     // the pixel footprint so motion and room-distance views stay calm.
-    vec3 glass_wave_normal(vec2 pm, vec2 psize, vec3 nf, vec3 u_axis, vec3 seeds, float fp_m) {
+    // k: x the seating tilt's and the bow's share, y the rolls' (1 each the windows').
+    vec3 glass_wave_normal(vec2 pm, vec2 psize, vec3 nf, vec3 u_axis, vec3 seeds, float fp_m, vec2 k) {
         // Gentle per-pane seating tilt (±0.34°), so neighboring panes catch slightly different
         // grazing reflections as in hand-glazed antique windows.
         vec2 tilt = (seeds.xy - 0.5) * 0.012;
@@ -2468,7 +2595,7 @@ let ROOM_FRAG = """
         float p3 = dot(pm, d3) * k3 + seeds.x * 2.0 * PI;
         float w3 = smoothstep(0.032, 0.008, fp_m);
         vec2 g3 = d3 * (0.003 * cos(p3) * w3);
-        vec2 slope = tilt + bow + g1 + g2 + g3;
+        vec2 slope = (tilt + bow) * k.x + (g1 + g2 + g3) * k.y;
         return normalize(nf + u_axis * slope.x + vec3(0.0, 1.0, 0.0) * slope.y);
     }
 
@@ -2638,8 +2765,9 @@ let ROOM_FRAG = """
             // its own random (own), so the windows' streaks waver from pane to pane; the waves
             // fade where a pixel spans them.
             float metre = shell.w;
-            vec2 q = v_uv / metre;
             float fp = length(fwidth(v_local)) / metre;
+    #if !defined(GLASS_PHYSICAL) || defined(CASE_PLAIN_GLASS)
+            vec2 q = v_uv / metre;
             vec3 t_dir = normalize(cross(vec3(0.0, 1.0, 0.0), nf));
             float ang = 6.2832 * own;
             vec2 d1 = vec2(cos(0.3 * ang), sin(0.3 * ang));
@@ -2658,6 +2786,32 @@ let ROOM_FRAG = """
             // little.
             vec3 film = 0.004 * sh_eval(nf) * params.z;
             c = (case_glass_seen(p, r) * refl_r + film) / a;
+    #else
+            // Under the physical light (task 146): drawn plate glass, near flat: the windows'
+            // cylinder glass (glass_wave_normal) with its seating tilt and bow at case_look.y and
+            // its rolls at case_look.x, in the pane's own metres from its corner by the meeting
+            // stile (GLAZED_PANE's window); the dust the windows' wiped inner panes keep along the
+            // putty and in the corners (glass_dust_factors, case_look.z of the outer panes'), in
+            // the room's light; the two faces' reflection at case_refl.x of their Fresnel, no
+            // more than case_refl.y.
+            float along = (room_box.w - dot(p.xz, axes.zw)) / metre - GLAZED_AT.y;
+            float up = (p.y - shell.z) / metre;
+            vec2 psize = GLAZED_PANE.yw - GLAZED_PANE.xz;
+            vec2 pm = vec2(abs(along) - GLAZED_PANE.x, up - GLAZED_PANE.z);
+            vec3 seeds = vec3(own, fract(own * 7.31), fract(own * 3.17));
+            vec4 tl = texture(glass_tile, vec2(along, up) / GLASS_TILE_M + seeds.xy);
+            vec3 n = glass_wave_normal(pm, psize, nf, vec3(axes.z, 0.0, axes.w), seeds, fp, case_look.yx);
+            vec3 r = reflect(-v, n);
+            float f = 0.04 + 0.96 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0);
+            float refl_r = min(case_refl.x * 2.0 * f / (1.0 + f), case_refl.y);
+            vec3 dust = glass_dust_factors(pm, psize, true, tl);
+            float dust_a = clamp((0.055 * dust.x + 0.050 * dust.y) * window_view.z * case_look.z, 0.0, 0.11);
+            vec3 dust_col = vec3(0.86, 0.80, 0.70) * sh_eval(nf) * params.z;
+            float through = (1.0 - refl_r) * (1.0 - dust_a) * 0.965;
+            a = 1.0 - through;
+            vec3 film = 0.004 * sh_eval(nf) * params.z;
+            c = (case_glass_seen(p, r) * refl_r + dust_col * dust_a * (1.0 - refl_r) + film) / a;
+    #endif
         }
     #else
         float metre = shell.w;
@@ -2681,7 +2835,7 @@ let ROOM_FRAG = """
         float fp_m = length(fwidth(v_local)) / max(metre, 1e-4);
         // Gentle per-pane hand-blown waviness perturbing the reflection normal and Fresnel.
         vec3 u_axis = vec3(axes.x, 0.0, axes.y);
-        vec3 n_wave = glass_wave_normal(pm, psize, nf, u_axis, pane_seeds, fp_m);
+        vec3 n_wave = glass_wave_normal(pm, psize, nf, u_axis, pane_seeds, fp_m, vec2(1.0));
         float fres = 0.04 + 0.96 * pow(1.0 - clamp(dot(n_wave, v), 0.0, 1.0), 5.0);
         vec3 refl_dir = reflect(-v, n_wave);
     #ifdef GLASS_PHYSICAL
@@ -4236,6 +4390,10 @@ let STOVE_PHYSICAL = "#define STOVE_PHYSICAL 1\n";
 let ROOM_GLASS = "#define ROOM_WINDOW 1\n#define ROOM_GLASS 1\n";
 // The glazed bookcase's glass in ROOM_GLASS's place (room_shell's glazed_case, task 138).
 let CASE_GLASS = "#define CASE_GLASS 1\n";
+// Its glass as before task 146 (render3d::case_glass 0): the windows in its reflection a flat
+// light over the casements' glass; its own plain waves and both faces' Fresnel in full.
+let CASE_FLAT_WINDOWS = "#define CASE_FLAT_WINDOWS 1\n";
+let CASE_PLAIN_GLASS = "#define CASE_PLAIN_GLASS 1\n";
 let ROOM_LACE = "#define ROOM_WINDOW 1\n#define ROOM_LACE 1\n";
 // The lace as model3d's room_light describes it, its HDR pipeline's under the light tuner's
 // --light physical (room_light::lace_described, task 124).

@@ -679,7 +679,10 @@ board's light:
   stands out of a wall and ends (the bookcases, the architraves and plinth blocks, the
   sills' noses, the piers beside a niche) is a box whose faces' shade falls off past their
   edges, and the doors' and windows' openings are holes in their walls, so no shade runs on
-  past an outside corner. The windows' shutters are a box a pair (`room_shell::shutter_boxes`,
+  past an outside corner. Where the chairs stand, the sitting group's boxes
+  (`mesh::suite_boxes`, the bake's too) shade the walls and the floor round it the same way,
+  each face in its box's own frame, a face that faces the surface as a facing plane within
+  the reach. The windows' shutters are a box a pair (`room_shell::shutter_boxes`,
   the stack turned as the mesh turns it), whose faces over a point's plane hide what
   their form factor says (`corner_map::shutters_leave`, the edges' contour sum, clipped to
   the plane), weighed as a square plane at that distance: the sill at their feet, the
@@ -689,8 +692,8 @@ board's light:
   The window wall's brass, in no chart, takes the same shade in its vertices' occlusion at
   the mesh's build (`render3d::room_surfaces`, its mean over the six axes' ways). Every
   tier; the sun is never darkened by it. Baked on the CPU
-  into an R8 atlas (4096 × 1186, 4.9 MB, about 650 ms on an M1 Pro, 230 ms of it the
-  shutters') when the shell's mesh
+  into an R8 atlas (4096 × 1186, 4.9 MB, about 650 ms on an M1 Pro with the shutters,
+  about 420 ms without; 2026-12-08) when the shell's mesh
   is made or the corners change: the mesh cut into planar charts, each laid flat at 2.5 mm
   to 2 cm a texel; `ROOM_FRAG` reads it with one tap held inside the vertex's chart.
 - **Ambient occlusion from the screen** (`render3d::ssao_pass`, `rooms::Room.ssao`), in
@@ -853,7 +856,11 @@ board's light:
 The light tuner's `--light physical` lights the library from physical inputs. It is
 planned as the app's light and not yet shipped. Every term is measured against a path-traced reference: Blender Cycles
 for pictures (`tools/blender_export.goose` writes the room, `tools/blender/scene.py` renders
-it) and a CPU tracer for points and probes (`tools/path_trace.goose`).
+it) and a CPU tracer for points and probes (`tools/path_trace.goose`). The export bakes the
+surfaces' maps with the app's own shaders (the floor, the panelling's oak, the glazed case's
+mahogany, the table), and Cycles reads them as `ROOM_FRAG` and `TABLE_FRAG` do, the woods
+finished as the tuner's `--woods ours` and the books' spines from their atlas, so only the
+light differs (`tools/blender/README.md`).
 
 - **The season's air.** The sun and the light from outside come from one input per season,
   Blender's sky model at an aerosol, air and ozone density. Autumn's (haze 25, air 2, ozone
@@ -926,7 +933,9 @@ it) and a CPU tracer for points and probes (`tools/path_trace.goose`).
   window wall, the ray's run through its base, upper case and cornice hands that share of
   the lobe to the map at the case's face, which only ever darkens it (`glazed_between`); the
   paper's print and the panelling's coat beside the case no longer show the window through
-  it. On the walls each window, its glass and its lace count by the share
+  it. The sitting group does the same where the chairs stand (`suite_between`): one box round
+  the group first, then the settee's seat and backrest and each armchair's, turned into its
+  frame. On the walls each window, its glass and its lace count by the share
   of the lobe's footprint they cover (the lobe's width at that distance, stretched along the
   wall at a slant), the glass's share narrowed by the reveals, its view the outside's by
   direction through both panes at the ray's incidence. The niche's lining is lit by the shares of its view the glass, the
@@ -1120,8 +1129,15 @@ The panes are a material group of their own (`GROUP_CASE_GLASS`) in the window m
 blended before the windows' glass with a `CASE_GLASS` pipeline per tier. They reflect the
 room, not the outdoors: box-projected from the reflection map under the physical light,
 otherwise the room box's surface the ray meets lit by the room's light. A reflected ray that
-reaches a window sees the view out through its bars. Each pane is tilted a little and
-waves a little, so the reflection breaks pane by pane. On the desktop tier, direct-sun
+reaches a window sees the view out through its bars; under the physical light that view is
+the park's own pictures along the ray through both casements' glass (`outside_pano`: the view
+out drawn from the room's probe into a 512 × 512 octahedral map in the room's units by
+`pano_pass`, 2.1 MB, drawn again only when the view out or its light changes), and the lace
+panels before the window show their cloth from the map and let 0.59 of the view through. Each pane is tilted a little and waves a little, so the reflection
+breaks pane by pane; under the physical light it is near-flat plate glass (the windows' seating
+tilt and bow at a quarter, their rolls at 0.04), keeps a little dust along its putty and in its
+corners, and reflects its two faces' Fresnel, at most 0.4. The reflection map is baked from
+256 × 256 views into a 512 × 512 octahedral map with six levels (6.2 MB). On the desktop tier, direct-sun
 shadows on and inside the case come from `render3d::shell_map` (the glass panes live in
 `g.window_ib`, so sun enters through them and is shadowed by the real mullions, stiles, and
 shelves); on the phone tier (`NO_SSAO`), analytic `case_shade` (`glazed_shade`, checked

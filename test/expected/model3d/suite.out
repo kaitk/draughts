@@ -1,0 +1,18 @@
+the shader read: true
+box 0: at 6.96, 2.04, facing 0.616, -0.788, solid 1.0
+box 1: at 6.96, 2.04, facing 0.616, -0.788, solid 1.0
+box 2: at 8.38, 2.26, facing -0.292, -0.956, solid 1.0
+box 3: at 8.38, 2.26, facing -0.292, -0.956, solid 1.0
+box 4: at 7.76, 0.445, facing 0.0, 1.0, solid 1.0
+box 5: at 7.76, 0.445, facing 0.0, 1.0, solid 1.0
+box 6: at 7.76, 1.43, facing 0.0, 1.0, solid 1.0
+box 7: at 7.76, 1.43, facing 0.0, 1.0, solid 0.3
+  SETTEE_SEAT matches the model
+  SETTEE_BACK matches the model
+  SETTEE_UP matches the model
+  SUITE_ARMS matches the model
+  SUITE_TURNS matches the model
+  SUITE_SEAT matches the model
+  SUITE_BACK matches the model
+  SUITE_UP matches the model
+  SUITE_LO and SUITE_HI hold the boxes

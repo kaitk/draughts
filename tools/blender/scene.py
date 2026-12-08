@@ -4,7 +4,8 @@
 #
 #   Blender -b --python-exit-code 1 --python tools/blender/scene.py -- [--scene build/blender]
 #       [--view close] [--out build/blender/close] [--size 960x540] [--samples 512]
-#       [--exposure 0] [--textures on|off] [--save-blend] [--wood ours|picks|SPEC.json]
+#       [--exposure 0] [--textures on|off] [--save-blend] [--wood ours|picks|SPEC.json|off (ours: needs the
+#       export's maps, as the room's surfaces; off the maps unfinished)]
 #       [--paper physical|look] [--paper-mask engraved|today] [--paper-ground R,G,B,ROUGH]
 #       [--paper-gold R,G,B,ROUGH] [--paper-metallic K] [--paper-detail L,P,G,R] [--eye X,Y,Z --at X,Y,Z --fov DEG]
 #       [--oak-pieces on|off (with --wood: the panelling's pieces' own tone, thresholds and grime kept after
@@ -46,7 +47,7 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 def flags():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     f = {"scene": "build/blender", "view": "close", "out": None, "size": "960x540", "samples": "512",
-         "exposure": "0", "textures": "on", "save-blend": None, "device": "gpu", "wood": None, "vertex-colour": "written", "oak-pieces": "on",
+         "exposure": "0", "textures": "on", "save-blend": None, "device": "gpu", "wood": "ours", "vertex-colour": "written", "oak-pieces": "on",
          "paper": "physical", "paper-mask": "engraved", "paper-ground": None, "paper-gold": None, "paper-metallic": None, "paper-detail": None,
          "eye": None, "at": None, "fov": None,
          "window-metal": None, "lace": "described", "lace-seen": "as-made", "pano": None,
@@ -325,8 +326,8 @@ def table_wood(name, part):
     coated(m, b, coat[1], coat[0])       # tables::Table.coat: x the edge's roughness, y strength
     if part != "top":
         return m
-    # The top's faces (facing straight up) take the baked normal and the map's roughness
-    # (BAKE_FRAG's polish, alpha); the edge keeps the mesh's normal and coat.x.
+    # The top's faces (facing straight up) take the map's roughness (BAKE_FRAG's polish, alpha)
+    # and its normal; the edge keeps coat.x and the mesh's normal.
     geo = nt.nodes.new("ShaderNodeNewGeometry")
     sep_n = nt.nodes.new("ShaderNodeSeparateXYZ")
     L.new(geo.outputs["True Normal"], sep_n.inputs[0])
@@ -337,37 +338,30 @@ def table_wood(name, part):
     rough.inputs["A"].default_value = coat[0]
     L.new(alb.outputs["Alpha"], rough.inputs["B"])
     L.new(rough.outputs["Result"], b.inputs["Coat Roughness"])
-    # The normal map: r and g the normal's x and z over the top seen from above (0.5 flat),
-    # along the uv's u and the app's v (the export flips v, so g flips back); its height
-    # worked out, as TABLE_FRAG's sqrt(1 - t.t). b holds the wear's patches, not a normal.
+    table_top_normal(nt, b, coat[2])
+    return m
+
+
+def table_top_normal(nt, b, coat_follow):
+    # The top's faces (facing straight up) take the baked normal, the polish following coat_follow
+    # of it; the edge keeps the mesh's. The normal map: r and g the normal's x and z over the top
+    # seen from above (0.5 flat), along the uv's u and the app's v (the export flips v, so g flips
+    # back); its height worked out, as TABLE_FRAG's sqrt(1 - t.t). b holds the wear's patches.
+    k = Nodes(nt)
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    sep_n = nt.nodes.new("ShaderNodeSeparateXYZ")
+    k.link(geo.outputs["True Normal"], sep_n.inputs[0])
+    on_top = k.math("GREATER_THAN", sep_n.outputs["Z"], 0.999)
     nm = nt.nodes.new("ShaderNodeTexImage")
     nm.image = bpy.data.images.load(NORMAL_MAP, check_existing=True)
     nm.image.colorspace_settings.name = "Non-Color"
     nm.image.alpha_mode = "CHANNEL_PACKED"
     nm.interpolation = "Cubic"
     sep = nt.nodes.new("ShaderNodeSeparateColor")
-    L.new(nm.outputs["Color"], sep.inputs[0])
-    tx = math("SUBTRACT", math("MULTIPLY", sep.outputs[0], 2.0), 1.0)
-    ty = math("SUBTRACT", 1.0, math("MULTIPLY", sep.outputs[1], 2.0))
-    tz = math("SQRT", math("MAXIMUM", math("SUBTRACT", 1.0, math("ADD", math("MULTIPLY", tx, tx), math("MULTIPLY", ty, ty))), 0.0))
-    enc = nt.nodes.new("ShaderNodeCombineColor")
-    for i, t in enumerate((tx, ty, tz)):
-        L.new(math("ADD", math("MULTIPLY", t, 0.5), 0.5), enc.inputs[i])
-
-    def normal(strength):
-        n = nt.nodes.new("ShaderNodeNormalMap")
-        n.inputs["Strength"].default_value = strength
-        L.new(enc.outputs[0], n.inputs["Color"])
-        pick = nt.nodes.new("ShaderNodeMix")
-        pick.data_type = "VECTOR"
-        L.new(on_top, pick.inputs["Factor"])
-        L.new(geo.outputs["Normal"], pick.inputs["A"])
-        L.new(n.outputs[0], pick.inputs["B"])
-        return pick.outputs["Result"]
-
-    L.new(normal(1.0), b.inputs["Normal"])
-    L.new(normal(coat[2]), b.inputs["Coat Normal"])   # the polish follows the relief coat.z
-    return m
+    k.link(nm.outputs["Color"], sep.inputs[0])
+    for strength, socket in ((1.0, "Normal"), (coat_follow, "Coat Normal")):
+        n = k.normal_map(sep.outputs[0], sep.outputs[1], True, strength)
+        k.link(k.mix("VECTOR", on_top, geo.outputs["Normal"], n), b.inputs[socket])
 
 
 class Nodes:
@@ -397,6 +391,8 @@ class Nodes:
         self.link(c, n.inputs[0])
         if isinstance(k, (list, tuple)):
             n.inputs[1].default_value = k
+        elif isinstance(k, (int, float)):
+            n.inputs[1].default_value = (k, k, k)
         else:
             comb = self.nt.nodes.new("ShaderNodeCombineXYZ")
             for i in range(3):
@@ -598,6 +594,102 @@ def crown_glass(name):
     bump.inputs["Distance"].default_value, bump.inputs["Strength"].default_value = 1.0, 1.0
     k.link(h, bump.inputs["Height"])
     k.link(bump.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
+def table_image(name, rows):
+    # A row of colours (sRGB, as given) as a picture one texel high, read at its texels' middles.
+    img = bpy.data.images.new(name, len(rows), 1, alpha=False, float_buffer=True)
+    img.colorspace_settings.name = "Non-Color"
+    img.pixels.foreach_set(np.array([[*c, 1.0] for c in rows], np.float32).ravel())
+    img.pack()
+    return img
+
+
+def book_spines(name):
+    # The books as ROOM_FRAG colours them (model3d::books): each book's code in the vertex colour's
+    # g (its material's fraction, book_fade.z steps): the cover (32), the label (4), ink rather than
+    # gilt, the fade. On the spine (uv's u from 0) the atlas (books_atlas.png: r the tone, g the gilt
+    # or ink, b the label, a the wear) mixes the label over the cover, the tone, the wear rubbed
+    # lighter, the gilt or ink over all, in sRGB; the boards' sides (v -1) the cover at 0.8; the page
+    # edges (v -2, -3 sprinkled) the label table's last two. Faded toward a dull brown, the gilt less.
+    m, nt, b = diffuse(name, (0.5, 0.5, 0.5))
+    k = Nodes(nt)
+    fade_show, fade_step, codes = SF["book_fade"]
+    _, own = k.vertex_colour()
+    code = k.math("FLOOR", k.math("MULTIPLY", own, codes))   # books::material: (code + 0.5) / CODES
+    cover_i = k.math("FLOORED_MODULO", code, 32.0)
+    label_i = k.math("FLOORED_MODULO", k.math("FLOOR", k.math("DIVIDE", code, 32.0)), 4.0)
+    ink = k.math("FLOORED_MODULO", k.math("FLOOR", k.math("DIVIDE", code, 128.0)), 2.0)
+    fade = k.math("MULTIPLY", k.math("FLOOR", k.math("DIVIDE", code, 256.0)), fade_step * fade_show)
+    covers, labels = table_image("book_cover", SF["book_cover"]), table_image("book_label", SF["book_label"])
+
+    def row(img, i, n):
+        t = nt.nodes.new("ShaderNodeTexImage")
+        t.image = img
+        t.interpolation = "Closest"
+        t.extension = "EXTEND"
+        at = nt.nodes.new("ShaderNodeCombineXYZ")
+        k.link(k.math("DIVIDE", k.math("ADD", i, 0.5), float(n)), at.inputs[0])
+        at.inputs[1].default_value = 0.5
+        k.link(at.outputs[0], t.inputs["Vector"])
+        return t.outputs["Color"]
+    cover = row(covers, cover_i, 32)
+    uv = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    k.link(uv.outputs["UV"], sep.inputs[0])
+    u, v = sep.outputs["X"], sep.outputs["Y"]
+    # The atlas's rows run down from its top; Blender's v up from its bottom.
+    at = nt.nodes.new("ShaderNodeCombineXYZ")
+    k.link(u, at.inputs[0])
+    k.link(k.math("SUBTRACT", 1.0, v), at.inputs[1])
+    atlas = nt.nodes.new("ShaderNodeTexImage")
+    atlas.image = bpy.data.images.load(os.path.join(REPO, "design/materials/books_atlas.png"), check_existing=True)
+    atlas.image.colorspace_settings.name = "Non-Color"
+    atlas.image.alpha_mode = "CHANNEL_PACKED"
+    atlas.interpolation = "Linear"
+    k.link(at.outputs[0], atlas.inputs["Vector"])
+    ms = nt.nodes.new("ShaderNodeSeparateColor")
+    k.link(atlas.outputs["Color"], ms.inputs[0])
+    mr, mg, mb, ma = ms.outputs[0], ms.outputs[1], ms.outputs[2], atlas.outputs["Alpha"]
+    c = k.mix("RGBA", mb, cover, row(labels, label_i, 8))
+    c = k.scale_rgb(c, k.math("ADD", 0.4, mr))
+    worn = nt.nodes.new("ShaderNodeVectorMath")
+    worn.operation = "ADD"
+    k.link(k.scale_rgb(c, 0.75), worn.inputs[0])
+    worn.inputs[1].default_value = (0.105, 0.0825, 0.06)
+    c = k.mix("RGBA", k.math("MULTIPLY", ma, 0.6), c, worn.outputs[0])
+    gilt = k.scale_rgb(row(labels, k.math("ADD", 4.0, ink), 8), k.math("ADD", 0.85, k.math("MULTIPLY", mr, 0.3)))
+    spine_c = k.mix("RGBA", mg, c, gilt)
+    spine_rough = k.math("ADD", k.mix("FLOAT", mg, 0.62, k.mix("FLOAT", ink, 0.38, 0.75)), k.math("MULTIPLY", ma, 0.12))
+    spine_metal = k.math("MULTIPLY", k.math("SUBTRACT", 1.0, ink), k.math("MULTIPLY", mg, 0.8))
+    spine = k.math("GREATER_THAN", u, -0.0001)
+    side = k.math("GREATER_THAN", v, -1.5)
+    edges = k.mix("RGBA", k.math("LESS_THAN", v, -2.5), row(labels, 6.0, 8), row(labels, 7.0, 8))
+    other_c = k.mix("RGBA", side, edges, k.scale_rgb(cover, 0.8))
+    col = k.mix("RGBA", spine, other_c, spine_c)
+    g = k.math("MULTIPLY", mg, spine)
+    lum = nt.nodes.new("ShaderNodeVectorMath")
+    lum.operation = "DOT_PRODUCT"
+    k.link(col, lum.inputs[0])
+    lum.inputs[1].default_value = (0.3, 0.59, 0.11)
+    dull = nt.nodes.new("ShaderNodeVectorMath")
+    dull.operation = "ADD"
+    k.link(k.scale_rgb(lum.outputs["Value"], [1.08, 0.98, 0.82]), dull.inputs[0])
+    dull.inputs[1].default_value = (0.06, 0.06, 0.06)
+    col = k.mix("RGBA", k.math("MULTIPLY", fade, k.math("SUBTRACT", 1.0, k.math("MULTIPLY", g, 0.6))), col, dull.outputs[0])
+    clamp = nt.nodes.new("ShaderNodeMix")   # clamp(c, 0, 1): a mix with its result clamped
+    clamp.data_type = "RGBA"
+    clamp.clamp_result = True
+    clamp.inputs["Factor"].default_value = 0.0
+    k.link(col, clamp.inputs["A"])
+    gamma = nt.nodes.new("ShaderNodeGamma")   # the shaders' srgb(): a 2.2 power
+    gamma.inputs["Gamma"].default_value = 2.2
+    k.link(clamp.outputs["Result"], gamma.inputs["Color"])
+    k.link(gamma.outputs[0], b.inputs["Base Color"])
+    other_rough = k.mix("FLOAT", side, 0.85, 0.65)
+    k.link(k.mix("FLOAT", spine, other_rough, spine_rough), b.inputs["Roughness"])
+    k.link(k.math("MULTIPLY", spine_metal, spine), b.inputs["Metallic"])
     return m
 
 
@@ -946,6 +1038,17 @@ def finished_wood(name, w, ours_map, ours_uv):
             cb.inputs["Strength"].default_value = w["bump"][1] * w["coat_bump"]
             k.link(height, cb.inputs["Height"])
             k.link(cb.outputs["Normal"], b.inputs["Coat Normal"])
+    elif name == "oak":
+        # Our oak keeps its field's normal (wall_normal.png), the varnish following a quarter of it
+        # (ROOM_FRAG's PHYSICAL_COAT), as oak_panels.
+        nm = k.picture(WALL_NORMAL, *ours_uv, False)
+        sep = nt.nodes.new("ShaderNodeSeparateColor")
+        k.link(nm.outputs["Color"], sep.inputs[0])
+        k.link(k.normal_map(sep.outputs[0], sep.outputs[1], True), b.inputs["Normal"])
+        k.link(k.normal_map(sep.outputs[0], sep.outputs[1], True, 0.25), b.inputs["Coat Normal"])
+    elif name == "table_top":
+        # Our table's top keeps its baked normal, the polish following tables::Table.coat.z of it.
+        table_top_normal(nt, b, G["table_coat"][2])
     b.inputs["Specular IOR Level"].default_value = w.get("spec", 0.0)
     b.inputs["IOR"].default_value = 1.5
     b.inputs["Coat Weight"].default_value, b.inputs["Coat Roughness"].default_value = w["coat"]
@@ -1030,9 +1133,11 @@ mats = {
     "plaster": gloss("plaster", A["plaster"], G["plaster_rough"]),    # LOOK.plaster_shade.w, _light.w
     "ceiling": gloss("ceiling", A["ceiling"], G["ceiling_rough"]),    # LOOK.ceiling_shade.w, _light.w
     "paint": paint_mat,                                               # LOOK.paint_quiet.x, the doors'
-    # CASE_ALBEDO is the cases' fronts with the shelves' shadows in; the books alone a guess
-    # half again lighter. Their cloth 0.65 rough (ROOM_FRAG's books, roughly).
-    "books": gloss("books", [1.5 * c for c in A["books"]], 0.65),
+    # The books' spines from the atlas (book_spines); without it (--textures off or an older
+    # export) CASE_ALBEDO, the cases' fronts with the shelves' shadows in, the books alone a guess
+    # half again lighter, their cloth 0.65 rough.
+    "books": (book_spines("books") if textures and "book_cover" in SF
+              else gloss("books", [1.5 * c for c in A["books"]], 0.65)),
     "stove_tile": gloss("stove_tile", A["stove_tile"], 0.08),          # ROOM_FRAG's STOVE_ROUGH, the glaze
     # LOOK.brass: its colour at normal incidence (sRGB) and roughness.
     "brass": diffuse("brass", srgb_to_linear(brass[:3]), metallic=1.0, rough=brass[3])[0],
@@ -1073,7 +1178,12 @@ elif handle_relief:
     import brass
     mats["window_metal"] = brass.flat_metal("window_metal", srgb_to_linear(G["window_metal"][:3]), G["window_metal"][3],
                                             relief=handle_relief)
-if F["wood"]:
+# --wood ours (the default) needs the maps; without them (blender_export --maps off, or
+# --textures off) the woods stay flat, as the rest.
+if F["wood"] == "ours" and not (room_maps and maps):
+    if textures:
+        print("no maps in", scene_dir, "(blender_export --maps on): --wood ours left out")
+elif F["wood"] != "off":
     spec = F["wood"]
     if spec in ("ours", "picks"):
         spec = os.path.join(REPO, "tools/blender/woods", spec + ".json")
