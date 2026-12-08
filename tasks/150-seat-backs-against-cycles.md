@@ -6,7 +6,9 @@ Follow-up to task 147, which brought the seats' bounce, the maple, the stove's b
 ceiling's albedo and the props' read of the probes to Cycles. Its boxes at the end (app light
 over Cycles', the maple in both, EV 1.21): L_back 0.80, L_seat 1.07, L_crease 1.35, R_back
 1.20, R_seat 1.22, R_crease 1.61. Task 147's file has the views, the boxes, the measuring
-scripts and where each number comes from; start there.
+scripts and where each number comes from; start there. Its pages are in `build/notes/seat-bounce/`
+and `build/notes/seat-fronts/`, its measuring scripts in `build/notes/seat-bounce/scripts/` by the
+folder they ran from; the Cycles scenes and renders were not kept: export and render them again.
 
 What is known to keep them off:
 
