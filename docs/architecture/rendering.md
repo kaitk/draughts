@@ -1278,8 +1278,9 @@ grazing sun ([why](../decisions/rendering.md)).
   on the doors and 0.42 on the windows (`surfaces::Look.paint_quiet`). Under the physical
   light the sheen reflects the room's map and the windows past the glass as the walls do
   (`refl_wall`, the pipeline `paint_physical`), so the doors' stiles and bevels catch the
-  windows at a grazing angle; under the old light, and in ngfx, which has no map, it reads
-  the probes' wide light.
+  windows at a grazing angle, each window by GGX's share of the lobe (its long tails), not a
+  box's; under the old light, and in ngfx, which has no map, it reads the probes' wide light.
+  The slow tap's roughness mottling is half as strong on the doors as on the windows.
 - The material's fraction says a piece's tone, its grain and whether it is a window's
   (`room_shell::paint_mat`). The light tuner's `--paint-relief K` scales the tile.
 

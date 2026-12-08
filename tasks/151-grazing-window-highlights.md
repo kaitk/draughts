@@ -149,15 +149,23 @@ no gloss at all (`painted_wood`'s specular 0). Now the physical light's paint pi
 takes the maple's cover (`outside_past_maple`), and Cycles' paint has specular 0.5. ngfx has
 no reflection map, so its paint keeps the probes' light.
 
-Glossy, app over Cycles, before and after: hall door flats 0.05 and 1.31, its bevels 0.07
-and 0.52; the room's door bevels 0.67 and 0.72, its flats 0.41 and 0.66. At 3840 × 2160,
-one noisy run under load: room 30.9 and 32.9 ms, hall 34.1 and 34.9, corner 38.3 and 39.7.
-No new shimmer on a 12-frame walk; ngfx at parity.
+Pass 2: `refl_wall` counted each window by a uniform box footprint, alpha times the distance
+each side; GGX's reflected lobe is twice as wide with long tails. At the hall door the box
+gave the window 0.46-0.72 of the lobe where GGX gives 0.23-0.28, and none below the sill
+where GGX gives 0.03-0.10. The paint now takes GGX's share (`lobe_share`, the slopes'
+Student t marginal at twice the width), and the broad roughness mottling is halved on the
+doors.
 
-Open: the hall door by height runs 2.2 to 0.06 of Cycles from top to bottom (the map, made
-at the room's middle, holds the sunlit floor weakly); the paint's broad roughness mottling
-breaks up the sharp reflection; bevels facing up and down get 0.07-0.17 of Cycles' (the
-next panel's sun patch, too near for the map).
+The hall door's glossy over Cycles' by height, top to bottom: 0.07 0.05 0.03 0.03 0.03 0.05
+0.07 0.07 before; 1.58 2.40 1.29 0.73 0.43 0.38 0.45 0.67 now (the whole door 0.79, its
+flats 0.80, its bevels 0.34). The room's door: flats 0.66, bevels 0.72. Pass 1 at 3840 ×
+2160, one noisy run under load: room 30.9 and 32.9 ms, hall 34.1 and 34.9, corner 38.3 and
+39.7; pass 2 not timed. No new shimmer on a 12-frame walk (pass 1); ngfx at parity.
+
+Open: the hall door's top 1.6-2.4 times Cycles (`outside_map`'s window level is brighter
+than Cycles' window); the walls' and floor's `refl_wall` keep the box and likely err the
+same way, to be measured; bevels facing up and down get 0.07-0.17 of Cycles' (the next
+panel's sun patch, too near for the map).
 
 ## Acceptance criteria
 
@@ -167,4 +175,4 @@ next panel's sun patch, too near for the map).
 - [x] `goose format`, `scripts/check_roots.py`, `scripts/test.sh ui` pass.
 - [x] The rims' highlights within about 25% of Cycles' (the sofa rim 0.167 against 0.159, the
   view out by direction, above).
-- [x] The doors reflect the windows (above); the hall door's height balance is open.
+- [x] The doors reflect the windows (above); the hall door's top is still 1.6-2.4 times Cycles'.

@@ -1277,6 +1277,19 @@ let ROOM_FRAG = """
         u /= max(length(u), 1e-4);
         return s * sqrt(vec2(stretch * stretch * u.x * u.x + u.y * u.y, stretch * stretch * u.y * u.y + u.x * u.x));
     }
+    // The share of a footprint s wide about x that falls in a to b. On the paint, GGX's: its
+    // slopes' marginal (a Student t of 2 degrees) at twice the half width, as the reflected
+    // ray turns twice the normal's tilt. The box held the window's share 2 to 2.5 times GGX's
+    // where the middle ray met the glass and none below the sill, so the hall door ran from
+    // 2 to 5 times Cycles at its top to 0.06 at its foot.
+    float lobe_share(float x, float s, float a, float b) {
+    #ifdef ROOM_PAINT
+        float k = 2.0 * s;
+        return clamp(0.5 * ((b - x) * inversesqrt(k * k + (b - x) * (b - x)) - (a - x) * inversesqrt(k * k + (a - x) * (a - x))), 0.0, 1.0);
+    #else
+        return overlap(x, s, a, b);
+    #endif
+    }
     // How much of a footprint at `along` (world units) and y (metres up from the floor), s its
     // half widths, falls in each window's niche outline (its arch's head where the footprint's
     // middle is): one share a window, so the windows' light stays as large as the footprint
@@ -1295,8 +1308,8 @@ let ROOM_FRAG = """
                 float xc = clamp(x, -half_w, half_w);
                 float xf = clamp(x - shift.x, -half_w, half_w);
                 float top = min(sqrt(max(radius * radius - xc * xc, 0.0)), sqrt(max(radius * radius - xf * xf, 0.0)) + shift.y);
-                c[i] = overlap(x, s.x, max(-half_w, shift.x - half_w), min(half_w, shift.x + half_w))
-                     * overlap(y, s.y, shell_niche.y + max(shift.y, 0.0), arch_mid + top);
+                c[i] = lobe_share(x, s.x, max(-half_w, shift.x - half_w), min(half_w, shift.x + half_w))
+                     * lobe_share(y, s.y, shell_niche.y + max(shift.y, 0.0), arch_mid + top);
             }
         }
         return c;
@@ -3509,7 +3522,10 @@ let ROOM_FRAG = """
         // (rough ~0.23 ± 0.12 across brush bands and local polish), matching the sill spec.
         rough = mix(paint_quiet.x, paint_quiet.y, on_window) - 0.13 * sill_top - 0.03 * sill_arris
               + 0.18 * dirt + 0.12 * joint + 0.24 * micro_wear;
-        rough += (0.08 + 0.055 * sill_top) * strength * ((relief.z * 2.0 - 1.0) * 0.55 + (broad.z * 2.0 - 1.0) * 0.45);
+        // The slow tap at half on the doors (and the other pieces neither a window's, a shutter's
+        // front nor a sill's top): at full it broke the windows' reflection into patches.
+        float broad_rough = 0.45 * (1.0 - 0.5 * (1.0 - on_window) * (1.0 - no_screen) * (1.0 - sill_top));
+        rough += (0.08 + 0.055 * sill_top) * strength * ((relief.z * 2.0 - 1.0) * 0.55 + (broad.z * 2.0 - 1.0) * broad_rough);
         rough = sqrt(rough * rough + 2.0 * spread * spread);
     #endif
     #ifdef ROOM_SILL

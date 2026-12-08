@@ -1911,14 +1911,28 @@ to be is in tasks 042, 059, 071, 081, and 086.
   - Rejected: the sills' `niche_seen` (analytic for a point in a niche, not for a door across
     the room); the view out from the park's pictures (`outside_pano`, the case glass's): the
     walls and the floor keep `outside_map`, the bake's own light, and the paint follows them.
-  - Left: the hall door's glossy by height runs 2.2 times Cycles' at the top to 0.06 at the
-    foot, the windows too bright and the sunlit floor too weak in a map made from the room's
-    middle (0.048 against Cycles' 0.258 looking down from 1 m); the paint's roughness mottling
-    (the broad tap's ±0.08) now shows as patches in the window's reflection, which Cycles'
-    paint (±0.055 from the fine tap) doesn't; the bevels facing up and down in the room's
-    view, lit by the next panel's sun patch, stay at 0.07 to 0.17; the bevels' diffuse 0.65
-    to 0.89 of Cycles' (the mesh's occlusion and the dirt band). ngfx has no map (task 131),
-    so its `paint_physical` keeps the probes' light.
+  - Pass 2 (2026-12-08, the user's review): the paint counts each window by GGX's share of
+    the lobe, not a box's (ROOM_FRAG's `lobe_share` in `niche_cover`, under ROOM_PAINT): the
+    share of a footprint is the GGX slopes' marginal, a Student t of 2 degrees in closed form,
+    at twice `lobe_spread`'s width, as the reflected ray turns twice the normal's tilt.
+    Replaces for the paint the uniform box alpha times the distance each side. Modelled from
+    the hall door at the paint's alpha 0.13 (`build/gd/py/footprint.py`), the box gave the
+    window 0.46 to 0.72 of the lobe where the middle ray met it, against GGX's 0.23 to 0.28,
+    and nothing below the sill, against 0.03 to 0.10; the t share is within 4 to 11% of GGX's.
+    The hall door's glossy over Cycles' by height, top to bottom in eight bands, 1.95 4.50
+    3.14 1.64 0.69 0.26 0.10 0.10 → 1.58 2.40 1.29 0.73 0.43 0.38 0.45 0.67 (the whole door
+    1.29 → 0.79, its flats 0.80, its bevels 0.34, its whole light on the flats 1.00); the
+    room's door unchanged (flats 0.66, bevels 0.72). The broad tap's roughness mottling is
+    halved on the pieces that are neither a window's, a shutter's front nor a sill's top
+    (the doors, their linings and architraves, the stove's painted strip, the shutters' backs
+    and edges): at full it broke the window's reflection into patches. Not timed.
+  - Left: the hall door's top bands 1.6 to 2.4 times Cycles', the windows' level in
+    `outside_map` brighter than the window Cycles shows (the case glass's round 2 above
+    measured 4.5 to 14 times); the walls' and the floor's `refl_wall` keep the box, matched to
+    Cycles with it (2026-11-29) and likely off the same way, to be measured before a change;
+    the bevels facing up and down in the room's view, lit by the next panel's sun patch, at
+    0.07 to 0.17; the bevels' diffuse 0.65 to 0.89 of Cycles' (the mesh's occlusion and the
+    dirt band). ngfx has no map (task 131), so its `paint_physical` keeps the probes' light.
 - The window view's first steps, each in the pipeline it belongs to (2026-11-22, task 107;
   the plan `build/notes/window-view/`, built by builder 27, `build/notes/builder-27/`): the
   lace hung 0.15 m further over the openings on all three windows, so the low sun reaches
