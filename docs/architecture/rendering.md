@@ -790,6 +790,12 @@ board's light:
   `case_shade`, or the furniture shadow taps, `FLOOR_NO_TABLE` without the furniture shadow
   taps. Elsewhere the floor is one quad with the full shader. The floor shaders trace
   the sun before they work out the view direction, light colour and occlusion.
+  The light tuner's `--sunless on` (an option, off) does the like for the walls, the oak and
+  the paint: their faces that can never face the sun (facing the window wall or down,
+  `never_sunlit`) are drawn first in each zone with `FLOOR_SHADE`, while the sun is above the
+  room and outside the window wall (`sunless_drawn`). Faces that tie in depth with a lit one
+  drawn before them keep their place (`keep_ties`), but a few pixels where faces meet still
+  change with the order (task 155).
 - **The window's light map** (`render3d::window_map`, baked by `window_map_pass`): the sun
   through the shell's windows, baked in the window wall's inner face and projected along the
   sun. RGBA8, 2048 × 832 with its mips, over the strip that holds the three windows and
