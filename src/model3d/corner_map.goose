@@ -225,6 +225,112 @@ fn wall_boxes(c: Planes&, q: float3, qn: float3, half_w: f32, cases: bool, s: f3
     return r;
 }
 
+// The share of the sky (cosine-weighted) a convex quad hides from p with normal n: its
+// form factor (Lambert's sum over its edges) after clipping it to the half space eps in
+// front of p's plane, so a face standing across that plane counts only above it.
+fn quad_hides(p: float3, n: float3, quad: float3[4], eps: f32) -> f32 {
+    var c: float3[8] = [float3_0; 8];
+    var cn = 0;
+    for i in 4 {
+        let a = quad[i];
+        let b = quad[(i + 1) % 4];
+        let da = dot(a - p, n) - eps;
+        let db = dot(b - p, n) - eps;
+        if da >= 0.0 {
+            c[cn] = a;
+            cn++;
+        }
+        if (da >= 0.0) != (db >= 0.0) {
+            c[cn] = a + (b - a) * (da / (da - db));
+            cn++;
+        }
+    }
+    guard cn >= 3 else { return 0.0; }
+    var sum: f32 = 0.0;
+    for i in cn { sum += edge_hides(normalize(c[i] - p), normalize(c[(i + 1) % cn] - p), n); }
+    return min(abs(sum) / (2.0 * PI), 1.0);
+}
+
+// An edge's share of Lambert's sum, a and b its ends' directions from p: the angle between
+// them times the cosine of its plane's normal with n.
+fn edge_hides(a: float3, b: float3, n: float3) -> f32 {
+    let x = cross(a, b);
+    let len = length(x);
+    if len < 1e-9 { return 0.0; }
+    let c = dot(a, b);
+    let angle = if c > 0.0 { angle_of(len, c) } else { PI - angle_of(len, max(-c, 1e-9)) };
+    return angle * dot(n, x) / len;
+}
+
+// A box's faces by its corners (corner i's bit 0 its s, bit 1 its y, bit 2 its z), in the
+// order shutters_leave tests which side p is on: low s, high s, low y, high y, low z, high z.
+let BOX_FACES: int4[6] = [int4 { 0, 2, 6, 4 }, int4 { 1, 3, 7, 5 }, int4 { 0, 1, 5, 4 }, int4 { 2, 3, 7, 6 },
+                          int4 { 0, 1, 3, 2 }, int4 { 4, 5, 7, 6 }];
+
+// The windows' shutters (room_shell::shutter_boxes), taken when the map is baked.
+let MAX_SHUTTERS = 12;
+var shutters: room_shell::ShutterBox[..MAX_SHUTTERS] = [];
+
+// The light the shutters leave p (normal n, the room's frame; reach in world units): each
+// pair of leaves a box, the faces p is outside of each hiding their form factor
+// (quad_hides), weighed by p's distance to the box within reach as the planes are. Unlike
+// the shell's planes a face may stand facing p: the reveal in the wedge behind the leaves
+// standing ajar.
+fn shutters_leave(p: float3, n: float3, s: f32, reach: f32) -> f32 {
+    var lit: f32 = 1.0;
+    for b in shutters {
+        let l = b.l;
+        let rel = float2 { p.x - l.o.x, p.z - l.o.y };
+        let q = float3 { dot(rel, l.d), p.y - surfaces::FLOOR_Y, dot(rel, l.n) };
+        let lo = float3 { 0.0, b.size.y, 0.0 };
+        let hi = float3 { b.size.x, b.size.z, b.size.w };
+        let out_of = float3 { max(max(lo.x - q.x, q.x - hi.x), 0.0), max(max(lo.y - q.y, q.y - hi.y), 0.0),
+                              max(max(lo.z - q.z, q.z - hi.z), 0.0) };
+        let far = length(out_of);
+        guard far > 0.0 && far < reach else { continue; }
+        // Within reach as the planes count it: an endless plane square to p, whose form
+        // factor is a half, gives plane_hides at p's distance; under a level, nothing.
+        let weight = s * 2.0 * plane_hides(far, reach);
+        guard weight > 0.002 else { continue; }
+        // The box's corners (BOX_FACES'), their heights over p's plane, and, once some stand
+        // over it, their directions from p.
+        let eps = 0.0002 * reach;
+        var k: float3[8] = [float3_0; 8];
+        var over: f32[8] = [0.0; 8];
+        var any_over = false;
+        for i in 8 {
+            let bs = if (i & 1) != 0 { hi.x } else { lo.x };
+            let by = if (i & 2) != 0 { hi.y } else { lo.y };
+            let bz = if (i & 4) != 0 { hi.z } else { lo.z };
+            let at = l.o + l.d * bs + l.n * bz;
+            k[i] = float3 { at.x, surfaces::FLOOR_Y + by, at.y };
+            over[i] = dot(k[i] - p, n) - eps;
+            if over[i] >= 0.0 { any_over = true; }
+        }
+        guard any_over else { continue; }
+        var dir: float3[8] = [float3_0; 8];
+        for i in 8 { dir[i] = normalize(k[i] - p); }
+        let outside: bool[6] = [q.x < lo.x, q.x > hi.x, q.y < lo.y, q.y > hi.y, q.z < lo.z, q.z > hi.z];
+        var hidden: f32 = 0.0;
+        for f in 6 {
+            guard outside[f] else { continue; }
+            let c: i64[4] = [BOX_FACES[f].x as i64, BOX_FACES[f].y as i64, BOX_FACES[f].z as i64, BOX_FACES[f].w as i64];
+            var above = 0;
+            for j in 4 { if over[c[j]] >= 0.0 { above++; } }
+            if above == 4 {
+                // Wholly over p's plane: the corners' directions as they are.
+                var sum: f32 = 0.0;
+                for j in 4 { sum += edge_hides(dir[c[j]], dir[c[(j + 1) % 4]], n); }
+                hidden += min(abs(sum) / (2.0 * PI), 1.0);
+            } else if above > 0 {
+                hidden += quad_hides(p, n, [k[c[0]], k[c[1]], k[c[2]], k[c[3]]], eps);
+            }
+        }
+        lit *= 1.0 - weight * min(hidden, 1.0);
+    }
+    return lit;
+}
+
 // The shell's corners and edges, for its indirect light only: the room is a box of known
 // planes, so a point's distance to each plane square to its surface says how much of the
 // room's light that plane hides (plane_hides): the floor along the walls, the walls into
@@ -385,6 +491,9 @@ fn shade(c: Planes&, lp: float3, ln: float3) -> f32 {
         lit *= 1.0 - s * upright * ledge_hides((door_top - up) * m, 0.015 * m, reach);
         lit *= 1.0 - s * square_to(ln, float3 { 1.0, 0.0, 0.0 }) * plane_hides(0.015 * m + d_stove, reach);
     }
+    // The shutters in the niches, on the sill at their feet, the reveals and linings by them
+    // and in the wedge behind the pair ajar.
+    if abs(wx) < half_w + reach && d_window < reach && up > niche_at.y - reach / m { lit *= shutters_leave(lp, ln, s, reach); }
     return lit;
 }
 
@@ -603,6 +712,12 @@ fn nearest_weights(p: float2, a: float2, b: float2, c: float2) -> float3 {
 // texels no tap reaches 1.
 fn bake(c: Planes&, verts: mesh::Vertex[>..]&, indices: u32[>..]&) {
     for i in WIDTH * rows { atlas[i] = 255; }
+    var boxes: room_shell::ShutterBox[>..] = [];
+    room_shell::shutter_boxes(room_shell::LIBRARY, boxes);
+    shutters.clear();
+    for b in boxes {
+        if shutters.len < MAX_SHUTTERS { shutters.push(b); }
+    }
     let nt = indices.len / 3;
     // The triangles of each chart, by a count and a fill.
     var first: i32[>..] = [];
