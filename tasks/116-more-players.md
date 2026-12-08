@@ -47,8 +47,30 @@ are animals enough (task 115), so each player keeps a badge of their own.
     row so the next shows. That is the vertical scrolling `gui::scroll_begin` already
     does.
   - `&pick=strip`: two rows scrolling sideways with half a column peeking (one row in the
-    iPad's smallest window), six columns in view on a tablet, three on a phone. It shows
-    six of fifteen on a phone and needs sideways scrolling, which `gui` doesn't have.
+    iPad's smallest window), six columns in view on a tablet, two on a 480 dp phone. Thin
+    arrows at its sides move it a view's columns, and it drags. It needs sideways
+    scrolling, which `gui` doesn't have.
+  - `&pick=pages`: pages of a grid that fits without scrolling, a thin chevron at each
+    side (its tap 88 dp across and as tall as the page, dim at the first and last page),
+    the page's dots by the heading; the arrows or a swipe slide a page, and the sheet
+    opens on the chosen animal's page. A page holds the most that fit at 88 to 112 dp, no
+    more than three rows on a phone. Where every animal fits one page there are no arrows
+    (`&per=12` shows a tablet paged). Pictures a page, and pages for 15 and 20 animals:
+
+    | Size | A page | 15 | 20 |
+    | --- | --- | --- | --- |
+    | Tablet, 4:3, foldable, landscape | all, 5 × 3 at 108 dp (20: 7 × 3) | 1 | 1 |
+    | The same in portrait | all, 4 × 4 at 112 dp (20: 4 × 5, the foldable 5 × 4) | 1 | 1 |
+    | 20:9 phone at 480 dp, landscape | 4 × 2 at 93 dp | 2 | 3 |
+    | 20:9 phone at 540 dp, landscape | 5 × 2 at 97 dp | 2 | 2 |
+    | iPhone mini, landscape | 3 × 2 at 105 dp | 3 | 4 |
+    | 9:16 phone, landscape | 2 × 2 at 89 dp | 4 | 5 |
+    | 20:9 phone at 480 dp, portrait | 2 × 3 at 112 dp | 3 | 4 |
+    | 20:9 phone at 540 dp, portrait | 3 × 3 at 98 dp | 2 | 3 |
+    | 9:16 phone, portrait | 2 × 3 at 96 dp | 3 | 4 |
+    | The iPad's smallest window | 2 × 2 at 90 dp | 4 | 5 |
+
+    The arrows' 176 dp is what keeps a portrait phone to two columns.
   - `&animals=20` for twenty (five mirrored stand-ins): the grid takes ten by two on a
     tablet, four by five on a 480 dp portrait phone, all of them shown.
 
