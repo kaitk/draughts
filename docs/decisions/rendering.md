@@ -3792,6 +3792,24 @@ to be is in tasks 042, 059, 071, 081, and 086.
   and hall walls' cells beside it (the cells' normal and place were wrong, and the wall
   beside the stove glowed in the meter), and leaving it out of the bounce (the probes' up
   faces stayed at 0.72 of Cycles').
+- **The furniture's polish keeps the coat's sharpness on bevels** (2026-12-08, task 151,
+  `TABLE_FRAG`): where the mesh's own normal turns across a pixel (the tables' rims, the urn,
+  the legs, the chairs' frames) the polish sees the room's box (`props_seen_at`) at the coat's
+  own roughness, and the windows in it are softened by the pixel's footprint on the window
+  wall (`dFdx` and `dFdy` of the reflected ray, each axis apart) in place of the lobe widened by
+  the normal's turn. The widened lobe had faded the sharp view out (`sharp` 0 to 0.4) on the
+  one or two pixels of each bevel and blurred the windows there. The top and the carving keep
+  their relief's widening. The chairs no longer take the games table's rim wear, which a
+  height test gave every chair part above the table's top. On the sofa table's far rim the
+  window's highlight rose from 0.089 to 0.100 of the window's own light (Cycles 0.217); the
+  games table's rims and urn moved by a level or less. Rejected: the window seen crisp (0.121,
+  but the rim's line broke into dashes on a 2 mm walk, its peaks' change frame to frame 0.62 to
+  1.03 levels), the footprint taken alike in both axes (0.094), the Fresnel term at the coat's
+  own roughness too (0.108, more flicker on the front's bevels), and the games table's edge
+  without its wear (its bevels 1.4 levels brighter at the 95th percentile against Cycles' 39
+  more). The rest of the gap is in the reflected light: Cycles' rim sees the sky and the
+  view out through the window (glossy direct 0.30) and sunlit surfaces (glossy indirect 0.34),
+  where `props_seen_at` gives the window one mean colour (task 151).
 - Open: at rest the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3 (task 042).
 

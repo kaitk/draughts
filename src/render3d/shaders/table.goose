@@ -292,10 +292,11 @@ let PROPS_GRID_FN = """
     // What the polish at p sees along r: the shell's box met (ROOM_FRAG's room_seen without the
     // sun's patches and the bookcases), its face's surface lit by the probes' light there, and on
     // the window wall its windows as soft rectangles of the view's light, their bars at the
-    // inner glass, softer the farther and the rougher, the view's light over `exposure` (the
-    // room's). A probe's light toward r is the room's light over half the room, the windows'
-    // with it; a polish sees one place.
-    vec3 props_seen_at(vec3 p, vec3 r, float alpha, float nov, float exposure) {
+    // inner glass, softer the farther and the rougher, and by the pixel's footprint on the wall
+    // (r's screen derivatives rx, ry, where the mesh's normal turns across the pixel), the
+    // view's light over `exposure` (the room's). A probe's light toward r is the room's light
+    // over half the room, the windows' with it; a polish sees one place.
+    vec3 props_seen_at(vec3 p, vec3 r, float alpha, vec3 rx, vec3 ry, float nov, float exposure) {
         vec3 lp = vec3(dot(p.xz, axes.xy), p.y, dot(p.xz, axes.zw));
         vec3 lr = vec3(dot(r.xz, axes.xy), r.y, dot(r.xz, axes.zw));
         float big = 1e6;
@@ -317,7 +318,10 @@ let PROPS_GRID_FN = """
         if (t != tz || lr.z > 0.0 || shell.x < 0.5) return c;
         float metre = shell.w;
         float spread = 0.01 + 1.2 * alpha;
-        vec2 soft = vec2(1.0, 1.0 + 3.0 * (1.0 - nov)) * (0.01 * metre + t * spread) / metre;
+        // The hit's move on the wall over the pixel: t (rx - r rx's share toward the wall / r's).
+        vec2 fx = t * (vec2(dot(rx.xz, axes.xy), rx.y) - vec2(lr.x, lr.y) * dot(rx.xz, axes.zw) / lr.z);
+        vec2 fy = t * (vec2(dot(ry.xz, axes.xy), ry.y) - vec2(lr.x, lr.y) * dot(ry.xz, axes.zw) / lr.z);
+        vec2 soft = (vec2(1.0, 1.0 + 3.0 * (1.0 - nov)) * (0.01 * metre + t * spread) + 0.5 * (abs(fx) + abs(fy))) / metre;
         float half_w = shell_niche.x;
         float rise = shell_niche.w;
         float radius = (half_w * half_w + rise * rise) / (2.0 * rise);
@@ -407,16 +411,16 @@ let TABLE_FRAG = """
     }
     // The polish's light along r: the room seen (props_seen_at) while its lobe is narrow, the
     // probes' (wide) as it widens, as ROOM_FRAG's room_reflection.
-    vec3 props_reflection_with(vec3 p, vec3 r, vec3 wide, float alpha, float nov, bool in_room) {
+    vec3 props_reflection_with(vec3 p, vec3 r, vec3 wide, float alpha, vec3 rx, vec3 ry, float nov, bool in_room) {
         float sharp = props_look.w < 0.5 ? 0.0 : 1.0 - smoothstep(0.08, 0.45, alpha);
         if (sharp < 0.001) return wide;
         float over = in_room ? 0.0 : smoothstep(TABLE_TOP - 0.5, TABLE_TOP, p.y);
-        return mix(wide, props_seen_at(p, r, alpha, nov, params.x * room_mix.z) * mix(room_mix.z, 1.0, over), sharp);
+        return mix(wide, props_seen_at(p, r, alpha, rx, ry, nov, params.x * room_mix.z) * mix(room_mix.z, 1.0, over), sharp);
     }
     #ifdef TABLE_ENV_PANO
     vec3 props_reflection(vec3 p, vec3 r, float alpha, float nov, bool in_room) {
         vec3 wide = props_light_at(p, r, sh_eval(r) * params.z, in_room);
-        return props_reflection_with(p, r, wide, alpha, nov, in_room);
+        return props_reflection_with(p, r, wide, alpha, vec3(0.0), vec3(0.0), nov, in_room);
     }
     #endif
     #endif
@@ -564,7 +568,7 @@ let TABLE_FRAG = """
             float m = env_pano[0].w;
             // At the room's exposure, as the chairs take them (props_light_at's in_room).
             vec3 e = m < 5.5 ? grid_light(q, d) * room_mix.z
-                   : (m < 6.5 ? props_seen_at(q, d, 0.0, 1.0, params.x * room_mix.z) * room_mix.z : props_reflection(q, d, env_pano[1].w, 1.0, true));
+                   : (m < 6.5 ? props_seen_at(q, d, 0.0, vec3(0.0), vec3(0.0), 1.0, params.x * room_mix.z) * room_mix.z : props_reflection(q, d, env_pano[1].w, 1.0, true));
             result = vec4(e * params.x, 1.0);
             return;
         }
@@ -845,6 +849,8 @@ let TABLE_FRAG = """
         float spec_vis = hidden * sun_in;
         vec3 irr = sh_eval(n) * params.z * mix(1.0, lit, 0.5);
         vec3 r = reflect(-v, nc);
+        vec3 rx = dFdx(r);
+        vec3 ry = dFdy(r);
         vec3 env = sh_eval(r) * params.z * mix(1.0, lit, 0.5);
     #ifdef TABLE_ROOM
     #ifdef PROPS_LIGHT
@@ -903,11 +909,11 @@ let TABLE_FRAG = """
         vec3 dv = dFdy(nc);
         float variance = 0.15 * (dot(du, du) + dot(dv, dv));
         // Old varnish is blotchy: thinner here, rougher and duller, thicker there, by a
-        // noise polish.z across. The rim, which hands wore, duller still, down its edge.
+        // noise polish.z across. The table's rim, which hands wore, duller still, down its edge.
         vec2 bq = p.xz / max(polish.z, 0.1);
         float blot = 0.65 * vnoise(bq) + 0.35 * vnoise(bq * 2.03 + 5.1) - 0.5;
-        float rim = worn.x * (top ? smoothstep(shape.x - worn.y, shape.x - 0.05, from_mid)
-                                  : smoothstep(TABLE_TOP - 0.5, TABLE_TOP, p.y));
+        float rim = chair ? 0.0 : worn.x * (top ? smoothstep(shape.x - worn.y, shape.x - 0.05, from_mid)
+                                            : smoothstep(TABLE_TOP - 0.5, TABLE_TOP, p.y));
         float cr = (top ? rough + 0.3 * polish.w * scratch : coat.x + 0.25 * polish.w * rim)
                  * (1.0 + 2.0 * polish.x * blot);
         float strength = seat ? 0.0 : coat.y * clamp(1.0 - 2.0 * polish.y * blot, 0.0, 2.0) * (1.0 - 0.6 * polish.w * rim);
@@ -929,8 +935,17 @@ let TABLE_FRAG = """
         }
     #endif
         float ar = cr * cr;
+        // The mesh's normal turning across the pixel (a bevel, the urn) leaves the polish's view
+        // of the room as sharp as the coat (coat_a), the windows in it spread over the pixel's
+        // footprint (rx, ry); the wood's relief (the top's, the carving's) widens it as before.
+        float coat_a = max(ar, 0.0079);
         ar = sqrt(clamp(ar * ar + min(2.0 * variance + 0.3 * top_var, 0.3), 0.0, 1.0));
         ar = max(ar, 0.0079);
+        if (top || carved) {
+            coat_a = ar;
+            rx = vec3(0.0);
+            ry = vec3(0.0);
+        }
     #ifdef PROPS_LIGHT
         // The sun's disc, 0.53 degrees across, widens the polish's lobe by half its angular
         // radius (Karis's widening for a disc light).
@@ -950,7 +965,7 @@ let TABLE_FRAG = """
     #ifdef PROPS_LIGHT
         // The polish sees the light arriving from r's side, as the probes hold it: the room's
         // surfaces' light and the windows', no albedo on it again.
-        env = props_reflection_with(p, r, env, ar, nov, chair);
+        env = props_reflection_with(p, r, env, coat_a, rx, ry, nov, chair);
     #else
         // In the room the polish sees the room's surfaces: the light on them toward r by
         // their mean albedo (0.2), as ROOM_FRAG's rough reflections take it.

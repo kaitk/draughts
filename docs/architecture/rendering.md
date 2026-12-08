@@ -602,7 +602,11 @@ board's light:
   between the wood's diffuse light and the polish's highlight. The captured-pieces
   shadow and occlusion loops run inside bounds that include the light's sweep and the
   soft edges. The polish traces the board's silhouette only where the ray can reach it
-  within the reflection blur.
+  within the reflection blur. In the room the polish of the table and its chairs sees the
+  room's box (`props_seen_at`) while its lobe is narrow: on the bevels and turned parts,
+  whose mesh normal turns across a pixel, at the coat's own roughness, the windows in it
+  softened by the pixel's footprint on the window wall; on the top and the carving at the
+  lobe their relief widens. Only the games table's rim and edge take the rim's wear.
 - **The furniture's own shadow** (`render3d::table_map`): a 2-tile 2048 × 2048 `DEPTH16`
   atlas (8 MB, room-only) rendered in one depth pass using viewport and scissor, redrawn
   only when the sun or furniture changes (0 ms/frame at rest). The top half (2048 × 1024)
