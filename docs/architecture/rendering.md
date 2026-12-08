@@ -815,7 +815,9 @@ the flat board's draw lists (`board::build_frame_pieces`), so both views follow 
   (`render3d::bake_kind`). The table's and the slab's pipelines are made the first time
   a look wants them. The lit shader comes in one per pieces' material (classic, turned
   wood, winter's stones, a mineral: `render3d::PIECES_..`) for each shadow filter, and
-  the board's scattering only in the desktop's (`SHADOW_16`). A theme whose pieces take
+  the board's scattering only in the desktop's (`SHADOW_16`). On Android's filters (4 and
+  9) the turned wood leaves out its fibres, streaks, and pores, and the black marble its
+  finer veins, about a pixel or finer at playing size. A theme whose pieces take
   another material makes the lit pipelines again and warms them (`set_pieces`). On the
   Pixel 7a the board gets ready in about 1.9 s, and with the table in about 2.8 s.
 
@@ -910,9 +912,9 @@ Measured with `--bench 300` ([development](../development.md#time-the-3d-board))
 - **Galaxy A33** (90 Hz): the 3D frame waited P50 23.2 ms at 4×; it draws 2×. Its
   Mali-G68 loses the device on a mip level 0 pixels high, so the bake's mips stop at the
   shorter side's 1 pixel (`render3d::baked`; [findings](../goose-findings.md)).
-- **A slow 3D board** on Android: once 60 frames of it miss more than one refresh in ten
-  (the display's refreshes in that time less the frames drawn, `model3d`'s
-  `frame_pace`), the pass draws 2× MSAA (`render3d::FEW_SAMPLES`); if still slow on a
+- **A slow 3D board** on Android: once 60 frames of it miss more than one refresh in
+  twenty (the display's refreshes in that time less the frames drawn, a gap counting at
+  most three, `model3d`'s `frame_pace`), the pass draws 2× MSAA (`render3d::FEW_SAMPLES`); if still slow on a
   display faster than 60 Hz, the app asks for 60 Hz while the 3D board draws
   (`ANativeWindow_setFrameRate`, `src/native/display.c`). The log says `3D board: too slow
   for the display, 2x MSAA`.

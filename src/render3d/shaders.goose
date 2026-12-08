@@ -586,6 +586,7 @@ let LIT_FRAG = """
         // (in across and the height), long along, three widths, each fading to its mean
         // where it is finer than a pixel; at playing size the middle one is the streaks
         // the squares show.
+    #ifdef SHADOW_MANY
         vec3 fq = vec3(across * 150.0, lp.y * 150.0, along * 2.0);
         float fine = 1.0 - smoothstep(0.5, 1.2, fwidth(fq.x) + fwidth(fq.y));
         float fibre = 0.5 + fine * (0.6 * noise3(fq + o) + 0.4 * noise3(fq * vec3(0.37, 0.37, 0.35) + o.yzx) - 0.5);
@@ -599,6 +600,14 @@ let LIT_FRAG = """
         vec3 pq = vec3(across * 110.0, lp.y * 110.0, along * 9.0);
         float pore = smoothstep(0.8, 0.92, noise3(pq + o.zxy)) * pores * mix(0.6, 1.4, early);
         pore *= 1.0 - smoothstep(0.6, 1.4, fwidth(pq.x) + fwidth(pq.y));
+    #else
+        // Android's phones and tablets (SHADOW_FEW and the 9) leave out the fibres, the
+        // streaks, and the pores, about a pixel or finer at playing size: four of the ten
+        // noise lookups, their means in their place. Rings and broad figure stay.
+        float fibre = 0.5;
+        float streak = 0.5;
+        float pore = 0.0;
+    #endif
         float broad = noise3(vec3(across * 1.2, lp.y * 1.2, along * 0.25) + o);
         // End grain: where the turned side faces along the grain, soaking the finish.
         float end = abs(dot(ng.xz, dir)) * (1.0 - abs(ng.y));
@@ -692,12 +701,16 @@ let LIT_FRAG = """
         float core = (1.0 - smoothstep(0.5 * wide, wide + texel, d1)) * min(wide / texel, 1.0);
         float halo = exp(-d1 / 0.02) * 0.12;
         float v = max(core, halo) * shown;
-        // The finer ones only near a shown main vein, broken into short lengths.
+        // The finer ones only near a shown main vein, broken into short lengths. Android's
+        // phones and tablets leave them out: under a pixel wide at playing size, and their
+        // cells cost as much as the main veins'.
+    #ifdef SHADOW_MANY
         vec2 c2 = piece_cells(j1 * 4.0 + 17.0);
         float d2 = (c2.y - c2.x) * 0.5 / 4.0;
         float near_main = shown * exp(-d1 / 0.08);
         float some = near_main * smoothstep(0.5, 0.65, noise3(vec3(p * 5.0, 3.0)));
         v = max(v, 0.4 * some * (1.0 - smoothstep(0.0015, 0.003 + texel, d2)) * min(0.003 / texel, 1.0));
+    #endif
         float cloud = noise3(vec3(p * 1.3, 51.0)) - 0.5;
         v = clamp(v * figure * 2.0 * share, 0.0, 1.0);
         rough += 0.04 * v;

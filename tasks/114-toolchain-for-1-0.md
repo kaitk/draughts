@@ -160,6 +160,36 @@ refresh in four (245 of 994). In landscape 2× is still slower than 13.9 ms, so 
 5. The Table background needs its own budget on tablets (25 ms): offer it only where a
    frame of it fits, or bake more of it.
 
+### Options 4 and 1 done (2026-12-08)
+
+The user took 4 (`f16f7309`, `3f12000b`: slow is more than one missed refresh in twenty
+over 60 frames, a gap counting three at most, `model3d`'s `frame_pace`) and 1 (`57aa1442`:
+Android's lit shaders leave out the turned wood's fibres, streaks, and pores and the black
+marble's finer veins). Each built into the test package from main and run with a copy of
+`tools/perf/device_perf.sh 1000` (the test package's id and activity, the theme a
+variable, no rest run), the device cool before each scene; the bench's waited P50 / P99
+and the compositor's frames.
+
+| Scene | Before | 4 (`3f12000b`) | 4 and 1 (`57aa1442`) |
+| --- | --- | --- | --- |
+| Wood, landscape | 17.68 / 19.19 ms; 2×, 60 Hz; 60 / 60 fps, none dropped | 17.71 / 19.83; the same | 14.41 / 16.33; 2×, 60 Hz; 60 / 60, none dropped |
+| Stone, landscape | 12.21 / 14.23; 4×; 75.2 / 45 fps, 195 of 993 dropped (19.6%) | 12.26 / 14.21; 2× at 90 Hz; 86.8 / 45, 12 (1.2%) | 11.65 / 13.69; 2× at 90 Hz; 87.2 / 90, 7 (0.7%) |
+| Wood, portrait | 16.80 / 19.04; 2× at 90 Hz; 71.1 / 45, 242 of 995 (24.3%) | 16.80 / 19.72; 2×, 60 Hz; 60 / 60, none | 14.01 / 15.55; 2×, 60 Hz; 59.9 / 60, 1 |
+| Stone, portrait | 11.85 / 14.28; 4×; 77.2 / 45, 165 (16.6%) | 11.89 / 14.18; 2× at 90 Hz; 86.5 / 45, 10 (1.0%) | 11.20 / 13.30; 2× at 90 Hz; 87.3 / 90, 6 (0.6%) |
+
+The drops left at 2× are the first 60 frames', drawn at 4× before the fallback acts. The
+turned wood's cut saves about 3.3 ms a frame (17.7 → 14.4 landscape, 16.8 → 14.0
+portrait), the marble's about 0.6; the wood is still over 11.1 ms, so it holds a steady
+60 Hz both ways. With one missed refresh in ten as the limit (`f16f7309` alone), the cut
+wood's 2× in portrait missed about one in 14 and stayed at 90 Hz with 88 of 994 frames
+dropped (8.9%), hence one in twenty.
+
+The look, landscape, playing size and zoomed (the zoom button): screenshots on the tablet
+before and after the cut differ by at most 14 of 255 at playing size (wood) and 7 to 8
+(stone), with no pixel over 15 apart; zoomed in, 24 pixels over 15 apart on the wood, the
+maple's and walnut's faces losing a fine streaky texture under the rings, which stay.
+The stones look the same.
+
 ## Windows (gfx)
 
 2026-12-08, the RTX 4090 PC (2560 × 1440, 165 Hz): `build/windows/draughts.exe` from

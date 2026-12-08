@@ -1,9 +1,10 @@
 // The slow 3D board's fallback (frame_pace): it counts the display's refreshes the board
 // missed, not how far its average gap is over a refresh. On a 90 Hz display, frames 13.6
 // ms apart (portrait's 2× MSAA on the Galaxy Tab A11+) average 1.22 refreshes, under the
-// old 1.25, yet miss about one refresh in five: found slow, they ask for 60 Hz. A board
-// keeping up stays at the full samples and the display's rate; one missing a refresh now
-// and then stays too; a 60 Hz display is never asked for less; a hitch is left out.
+// old 1.25, yet miss about one refresh in five: found slow, they ask for 60 Hz, and so do
+// frames missing one in 14. A board keeping up stays at the full samples and the display's
+// rate; one missing one refresh in 20 stays too, and so does one with a single long frame
+// in each 60; a 60 Hz display is never asked for less; a hitch is left out.
 import std;
 import vec;
 import model3d from "../../src/model3d";
@@ -51,6 +52,16 @@ fn main() {
     p = frame_pace::Pace { .. };
     t = run("20 ms at 60 Hz", p, 0.0, 61, 0.020, 60.0);
     run("then 20 ms", p, t, 600, 0.020, 60.0);
+
+    // One in 14 a refresh late, 7%, as the turned wood's 2× in portrait once the pieces'
+    // finest figure was left out: slow, so 60 Hz.
+    p = frame_pace::Pace { .. };
+    t = run("17 ms at 90 Hz", p, 0.0, 61, 0.017, hz90);
+    run("then one in 14 late", p, t, 120, 1.0 / 90.0, hz90, 14, 1.0 / 90.0);
+
+    // A hitch of 80 ms once in each window counts as two refreshes missed, not seven.
+    p = frame_pace::Pace { .. };
+    run("one 80 ms hitch a window", p, 0.0, 600, 1.0 / 90.0, hz90, 60, 0.069);
 
     // A hitch of a quarter second every 30 frames isn't the board's pace.
     p = frame_pace::Pace { .. };

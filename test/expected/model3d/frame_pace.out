@@ -6,6 +6,9 @@ then 13.6 ms: 60 Hz asked, 60 Hz wanted while drawing: true, while not: false
 then 10 ms: timing at fewer, 60 Hz wanted while drawing: false, while not: false
 20 ms at 60 Hz: fewer at frame 60; at fewer, timed no more, 60 Hz wanted while drawing: false, while not: false
 then 20 ms: at fewer, timed no more, 60 Hz wanted while drawing: false, while not: false
+17 ms at 90 Hz: fewer at frame 60; timing at fewer, 60 Hz wanted while drawing: false, while not: false
+then one in 14 late: 60 Hz asked, 60 Hz wanted while drawing: true, while not: false
+one 80 ms hitch a window: timing, 60 Hz wanted while drawing: false, while not: false
 10 ms with hitches: timing, 60 Hz wanted while drawing: false, while not: false
 drawn every other pass: timing
 17 ms, rate unknown: timing, 60 Hz wanted while drawing: false, while not: false

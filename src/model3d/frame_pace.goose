@@ -4,9 +4,10 @@
 // refreshes missed.
 //
 // `step` is called each pass of the loop, `drawing` true when the pass drew the 3D board,
-// ready and shown. The gaps between passes that drew it are timed. After WINDOW of them,
-// the refreshes missed are the display's refreshes in that time less the frames drawn; if
-// more than one frame in MISSED_PER does, the board is slow. Found slow the first time,
+// ready and shown. The gaps between passes that drew it are timed, each at most LONGEST
+// refreshes, so one hitch can't make a window slow. After WINDOW of them, the refreshes
+// missed are the display's refreshes in that time less the frames drawn; if more than one
+// frame in MISSED_PER misses one, the board is slow. Found slow the first time,
 // `step` returns true, once (the app then draws fewer samples), and times again. Found
 // slow a second time on a display faster than 60, `wants_60` holds while it draws. A 60 Hz
 // display, or one whose rate is unknown (`hz` 0), is never asked for less.
@@ -14,7 +15,8 @@ namespace frame_pace;
 import std;
 
 let WINDOW = 60;
-let MISSED_PER = 10;
+let MISSED_PER = 20;
+let LONGEST = 3.0;
 // A gap over HITCH seconds is a hitch (a season's photograph loading), not the board's pace.
 let HITCH = 0.1;
 
@@ -40,7 +42,7 @@ fn missed(seconds: f64, gaps: i32, hz: f32) -> f64 { seconds * hz - gaps }
 fn step(p: Pace&, drawing: bool, now: f64, hz: f32) -> bool {
     var fewer = false;
     if p.state < AT_60 && drawing && p.last >= 0.0 && now - p.last < HITCH {
-        p.sum += now - p.last;
+        p.sum += if hz > 0.0 { min(now - p.last, LONGEST / hz) } else { now - p.last };
         p.gaps++;
         if p.gaps == WINDOW {
             if hz > 0.0 && missed(p.sum, p.gaps, hz) * MISSED_PER > WINDOW {

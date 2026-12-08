@@ -767,12 +767,15 @@ power-of-two RGBA took 16 MiB.
   averaging over 1.25 refreshes until 2026-12-08 (below).
 - Slow is missing refreshes (2026-12-08, task 114), replacing task 081's average over
   1.25 refreshes: over 60 frames of the ready 3D board, the display's refreshes in that
-  time less the frames drawn, more than one in ten (`frame_pace`, now in Goose and tested
-  headless; the C only reads the rate and asks for 60 Hz). On the Galaxy Tab A11+ in
+  time less the frames drawn, more than one in twenty, each gap counted as at most three
+  refreshes so one long frame can't (`frame_pace`, now in Goose and tested headless; the
+  C only reads the rate and asks for 60 Hz). On the Galaxy Tab A11+ in
   portrait the turned wood's frames at 2× came 13.6 ms apart, 1.22 refreshes, so the old
   rule kept 90 Hz and a quarter of the frames showed for two refreshes; a steady 60 looks
-  smoother than 90 missing one refresh in four. A board missing fewer than one in ten
-  keeps the display's rate. Rejected: counting each gap over 1.5 refreshes as a miss
+  smoother than 90 missing one refresh in four. One in ten was tried first: with the
+  pieces' finest figure left out on Android (below), portrait's 2× missed about one in 14
+  and stayed at 90 Hz with 9% of its frames dropped. A board missing one in twenty or
+  fewer keeps the display's rate (the tablet's winter stones at 2×, about 1 to 3%). Rejected: counting each gap over 1.5 refreshes as a miss
   (the loop's clock jitters a gap long and the next short with nothing missed).
 
 ## The 3D board on devices
@@ -831,6 +834,16 @@ to be is in tasks 042, 059, 071, 081, and 086.
   median over eight alternating runs). Phones and tablets keep it off until timed.
   Rejected: scattering along the frame's cracks (they are thin painted lines), and
   tying it to the 16-tap shadow filter (it would turn on for iOS).
+- Android's phones and tablets leave out the pieces' finest figure (2026-12-08, task 114):
+  the turned wood's fibres, streaks, and pores (four of its ten noise lookups) and the black
+  marble's finer veins (a second cell search), in the lit shader's variants without
+  `SHADOW_MANY`; desktops and iOS keep them. The turned wood had taken the Galaxy Tab A11+'s
+  3D board from about 9.5 to 17.7 ms a frame; without them it draws in 14.4 ms
+  (landscape, `--bench`), winter's stones 12.3 → 11.7. The rings, the broad figure, the
+  end grain, and the varnish stay; at playing size the tablet's screenshots differ by at
+  most 14 of 255, and zoomed in the maple and walnut faces lose a fine streaky texture.
+  Rejected for now: baking each piece's figure at prepare (no look cost, more memory and
+  a longer prepare), Classic pieces by default on slow devices.
 - Open: at rest the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3 (task 042).
 
