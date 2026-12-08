@@ -783,6 +783,14 @@ to be is in tasks 042, 059, 071, 081, and 086.
   the floor's contact to 0.4 over 3.5 cm, the floor's mirror stopping at the rug.
   Rejected: our own drawn design (too clean, graphic) and the first download-based bake (a
   photograph with wrinkles in its colour).
+- The rug's pile is matt, as Cycles' rug (`scene.py`'s Principled at Specular IOR Level 0,
+  roughness 1, no sheen, a sharp-edged box): no reflection at all, the windows' and the
+  sun's included, and the picture's colour unchanged to its edge (2026-12-08, the rug's
+  parity with Cycles; replaces the pile's dielectric reflection of f0 0.04, a quarter
+  brighter toward grazing as a faint sheen, and darkened over its last 4 mm as rolled
+  over). Those had nothing in Cycles behind them: the rug shone at grazing where Cycles'
+  is dull. The side keeps its 0.3, which stands in for the box's side the floor's shader
+  lights as the top.
 - The library's stove is option A of `build/notes/stove/` (2026-11-24, task 107,
   `build/notes/stove-build/`; `room_shell::stove`): a pale celadon corner stove with a cut
   front corner, 3.42 m to its crest's top, in the corner of the hall wall and the stove's

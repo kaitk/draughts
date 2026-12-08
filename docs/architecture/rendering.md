@@ -1017,7 +1017,7 @@ as it is: the sun's patches, the table's shadow, the baked probes and the corner
 The shader lifts each floor pixel toward the eye by the rug's 8 mm to find its top, so
 from a low eye the rug has a dark side and hides the floor just behind it; round the pile,
 on all four sides alike, the floor is darker for 3.5 cm. The
-pile is wool, roughness 1, a little brighter toward grazing (a faint sheen), and holds
+pile is wool and matt: roughness 1 with no reflection at all, as Cycles' rug, and it holds
 none of the floor's mirror. Its picture (`design/materials/rug.png`, 1200 × 800 RGBA8
 at 2.5 mm a texel with five mips, 5.1 MB on the GPU) is ChatGPT's rug
 (`design/manor/pieces/library-rug-01.png`, local) cut from its floor and scaled by
