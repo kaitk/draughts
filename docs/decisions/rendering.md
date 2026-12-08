@@ -1229,6 +1229,22 @@ to be is in tasks 042, 059, 071, 081, and 086.
   - The light tuner's `--case-glass WINDOWS,GLASS` (0 as before, at the start) and
     `--refl-face 128` show each change alone. The phone's and the old light's case glass
     and ngfx's are unchanged.
+  - Round 2 (2026-12-08) replaces the view out's source, the waves, the Fresnel share and the
+    lace's open share above. The user saw the windows milky, the bars bent into S-curves
+    and the lace washed out. Measured along the same rays, `outside_map` (the bake's light
+    from outside) read 4.5 to 14 times the window seen straight, whose pictures the
+    physical light shows at `PHYSICAL_OUTSIDE_SCALE` 0.105. So the view out in the case's
+    glass now comes from the park's own pictures: `pano_pass` draws the view out from the
+    room's probe into an octahedral map in the room's units (`outside_pano`, 512, 2.1 MB,
+    3.6 ms, drawn again only when the view out, its light or the park's parts change),
+    without the 3D oak and maple. The faces reflect their full Fresnel. The glass is drawn
+    plate glass: the windows' rolls at 0.04, their tilt and bow at 0.25, the dust at 0.2.
+    The lace's cover is taken from the map's light over its mean nearby. In the angled view
+    the window's patch measures 0.0332, 7.7% of the window's sky seen straight (round 1
+    36%), the two faces' Fresnel at 34°. The walls and the floor keep `outside_map`, which
+    the bake's own light is. `--case-look ROLLS,SEAT,DUST,VIEW` and `--case-refl
+    SHARE,MOST,LACE` (a uniform block of the case's glass alone) give round 1 at
+    `0.25,0.25,0.3,0` and `0.8,0.4,0`.
 - The games table's chairs are oval medallion side chairs of the 1860s (2026-11-25, task
   107, `build/notes/chairs-2/` and `-build/`, the user's choice of its six
   recommendations; `mesh::chairs`), as `library-autumn-02` has them, measured from ChatGPT's

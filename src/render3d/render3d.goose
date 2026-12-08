@@ -548,6 +548,16 @@ struct Gpu {
     refl_src:    Texture,
     refl_map:    Texture,
     refl_ms:     f64,               // its last bake's time, the GPU waited for (measuring)
+    // The view out by direction as the windows show it, for the glazed case's glass (pano_pass,
+    // task 146): the view out's sky, park and cards drawn from the probe in its six views as the
+    // floor's mirror draws them, packed octahedral at pano_size() in the room's units, RGBA16F;
+    // its views drawn into pano_view and pano_depth where pano_face isn't refl_face (else
+    // refl_face's), released after.
+    outside_pano: Texture,
+    pano_view:    Texture,
+    pano_depth:   Texture,
+    pano_for:     float4[PANO_KEY],
+    pano_ms:      f64,
     // The outside's radiance by direction through the glazing, for the floor's view out in its
     // wax (ROOM_FRAG's floor_view): room_light::sky_along at each cell of outside_light's grid,
     // RGBA16F, made with the bake.
@@ -1168,6 +1178,17 @@ var glazed_wood: i64 = 2;
 // waves at a gentler swell, dust along the pane's edges and its reflection held lower at a
 // slant, 0 its own waves and both faces' Fresnel in full.
 var case_glass = float2 { 1.0, 1.0 };
+// Its glass's look under the physical light (ROOM_FRAG's CaseLook, task 146's second round; the
+// light tuner's --case-look and --case-refl): case_look x the windows' cylinder rolls' share
+// (round 1 0.25), y their seating tilt's and bow's (0.25), z the inner panes' dust's share of the
+// outer panes' (0.3), w the view out in its reflection from the park's own pictures (outside_pano),
+// 0 from the outside's grid (outside_map, round 1); case_refl x its two faces' reflection's share
+// of their Fresnel (0.8), y its most, z the lace before the windows by its pattern, 0 one open
+// share (round 1).
+var case_look = float4 { 0.04, 0.25, 0.2, 1.0 };
+var case_refl = float4 { 1.0, 0.4, 1.0, 0.0 };
+struct CaseLookBlock { look: float4, refl: float4 }
+fn case_look_block() -> CaseLookBlock { CaseLookBlock { case_look, case_refl } }
 // The mahogany atlas's knobs (BAKE_FRAG's case_at: light_sq, light_fig): the figure's contrast
 // on the leaves and on the frame, the filled pores' darkness, the figure's middle on its
 // colours; the polish's undulations' depth (mm), the fibres' lean. The light tuner's
@@ -1916,6 +1937,35 @@ fn refl_map<O>(o: O&, g: Gpu&) {
     o.gpu_flush();
     g.refl_ms = (clock() - t0) * 1000.0;
 }
+// The view out's panorama (outside_pano), under the physical light where the glazed case's glass
+// takes it (case_look.w): drawn again when the view out, its light or its exposure change, or the
+// park's parts arrive (its pictures, the grove's cards, the park's sun map).
+// pano_face: a view's side (the light tuner's --pano-face, at the start), its map twice it.
+var pano_face = 256;
+fn pano_size() -> i64 { 2 * pano_face }
+fn pano_shown(g: Gpu&) -> bool { refl_shown(g) && outside_shown(g) && case_look.w > 0.5 && case_glass.x > 0.5 }
+let PANO_KEY = 5;
+fn pano_key(g: Gpu&) -> float4[PANO_KEY] {
+    let at = refl_probe(g);
+    return [outside_block(g, true).exposure, g.frame.light_dir,
+            float4 { g.outside_vb.id, g.grove.alb.id, g.park_grass.id, g.park_sun.map.id },
+            float4 { g.outside_count as f32, if park_cards_drawn(g) { 1.0 } else { 0.0 }, if tree_card_in_mirror(g) { 1.0 } else { 0.0 }, outside_sky },
+            float4 { at.x, at.y, at.z, g.frame.params.x * g.room.room_exposure }];
+}
+fn outside_pano<O>(o: O&, g: Gpu&) {
+    guard pano_shown(g) else { return; }
+    let key = pano_key(g);
+    var same = g.outside_pano.id != 0;
+    for k in PANO_KEY { same = same && same4(key[k], g.pano_for[k]); }
+    guard !same else { return; }
+    g.pano_for = key;
+    o.gpu_flush();
+    let t0 = clock();
+    o.pano_pass(g);
+    o.gpu_flush();
+    g.pano_ms = (clock() - t0) * 1000.0;
+}
+fn pano_bytes() -> i64 { pano_size() * pano_size() * 8 }
 // Its textures' bytes: refl_src and refl_map RGBA16F with REFL_LEVELS levels, the view's
 // colour RGBA16F and its depth 16 bits.
 fn refl_bytes() -> i64 {
@@ -2536,6 +2586,8 @@ fn room_textures(g: Gpu&, group: i64, ssao: bool, planar: bool, mirror: bool = f
         if group == GROUP_FLOOR { add_texture(t, if v.id != 0 { v } else { g.crown_map }, g.linear); }
         // The walls' view out past the glass (refl_wall), the glazed case's past the windows'.
         if group == GROUP_WALLS || group == GROUP_CASE_GLASS { add_texture(t, if g.outside_map.id != 0 { g.outside_map } else { g.crown_map }, g.linear); }
+        // The glazed case's view out from the park's pictures (pano_pass).
+        if group == GROUP_CASE_GLASS { add_texture(t, if g.outside_pano.id != 0 { g.outside_pano } else { g.crown_map }, g.planar_sampler); }
     }
     // The glazed case's mahogany after all the walls' others (ROOM_FRAG's case_albedo).
     if group == GROUP_WALLS {
@@ -5598,6 +5650,7 @@ fn draw<O>(o: O&, g: Gpu&, view_proj: Mat, eye: float3, out: Texture, screen: in
     }
     occlusion(o, g);
     refl_map(o, g);
+    outside_pano(o, g);
     // With the window's glow the pass draws into the image, and the glow adds it into the
     // target; not where the image is the target (the app's kept image, which shows no shell).
     let glowing = bloom_shown(g) && out.id != 0;

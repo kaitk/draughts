@@ -398,6 +398,7 @@ fn draw_room_group(g: render3d::Gpu&, f: render3d::Frame, surfaces: render3d::Su
     gfx::uniforms(gfx::VERTEX, 0, f);
     gfx::uniforms(gfx::FRAGMENT, 0, f);
     gfx::uniforms(gfx::FRAGMENT, 1, surfaces);
+    if group == render3d::GROUP_CASE_GLASS { gfx::uniforms(gfx::FRAGMENT, 2, render3d::case_look_block()); }
     gfx::bind_vertex_buffer(if window { g.window_vb } else { g.room_vb });
     gfx::bind_index_buffer(if window { g.window_ib } else { g.room_ib }, 4);
     if zoned {
@@ -1023,6 +1024,57 @@ fn refl_pass(own: Own&, g: render3d::Gpu&) {
         gfx::uniforms(gfx::FRAGMENT, 0, float4 { level as f32, r * r, render3d::refl_size() as f32, render3d::REFL_SAMPLES });
         gfx::draw(3);
         gfx::end_pass();
+    }
+}
+
+// The view out by direction for the glazed case's glass (render3d::outside_pano, task 146): the
+// view out's sky, park and cards drawn from the probe in its six views as the floor's mirror
+// draws them (the light itself, its exposure's z over the room's), each packed into the
+// octahedral map in the room's units, as refl_pass packs the room. The trees drawn in 3D (the
+// oak, the maple) are left out, as from the mirror.
+fn pano_pass(own: Own&, g: render3d::Gpu&) {
+    if g.refl_map.id == 0 { make_refl(g); }
+    let n = render3d::pano_size() as i32;
+    if g.outside_pano.id == 0 { g.outside_pano = gfx::render_target(n, n, gfx::RGBA16F); }
+    let face = render3d::pano_face;
+    let own_view = face != render3d::refl_face;
+    if own_view {
+        g.pano_view = gfx::render_target(face, face, gfx::RGBA16F);
+        g.pano_depth = gfx::texture2d(face, face, gfx::DEPTH16, gfx::DEPTH_TARGET);
+    }
+    let view = if own_view { g.pano_view } else { g.refl_face };
+    let kept = g.frame;
+    let z = max(render3d::outside_block(g, true).exposure.z, 1e-3);
+    for k in 6 {
+        var f = render3d::refl_frame(g, k);
+        f.screen = float4 { face as f32, face as f32, 0.0, 0.0 };
+        var pass = gfx::PassDesc { depth: if own_view { g.pano_depth } else { g.refl_depth }, color_value: float4 { 0.0, 0.0, 0.0, 1.0 } };
+        pass.color[0] = view;
+        gfx::begin_pass(pass);
+        g.frame = f;
+        draw_outside(own, g, true);
+        if render3d::park_cards_drawn(g) { draw_park_cards(own, g, true); }
+        if render3d::tree_card_in_mirror(g) { draw_tree_card(own, g, true); }
+        gfx::end_pass();
+        g.frame = kept;
+        var into = gfx::PassDesc { clear_color: k == 0, color_value: float4_0 };
+        into.color[0] = g.outside_pano;
+        gfx::begin_pass(into);
+        gfx::bind(g.refl_pack);
+        gfx::bind_texture(gfx::FRAGMENT, 0, view, g.planar_sampler);
+        var pack = render3d::refl_pack_of(g, f);
+        pack.at.w = pack.at.w / z;
+        pack.size = float4 { n as f32, n as f32, 0.0, 0.0 };
+        gfx::uniforms(gfx::FRAGMENT, 0, pack);
+        gfx::draw(3);
+        gfx::end_pass();
+    }
+    if own_view {
+        gfx::flush();
+        gfx::release(g.pano_view);
+        gfx::release(g.pano_depth);
+        g.pano_view = gfx::Texture { 0 };
+        g.pano_depth = gfx::Texture { 0 };
     }
 }
 
