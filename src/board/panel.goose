@@ -1340,9 +1340,17 @@ fn column_play(l: Layout, w: Words, on: Shows, u: f32) -> Play {
         gui::cut_top(right, (if close { 8.0 } else { 18.0 }) * u);
         p.spot = gui::cut_top(right, 72.0 * u);
         if !column {
-            // The piece stays centered over the words where the panel is wide enough.
+            // The piece stays centered over the words where the panel is wide enough; a
+            // draw's pair, wider, beside the eye, and smaller where even that room is short.
             p.eye = gui::center(gui::cut_right(p.spot, EYE_TOUCH * u), EYE_TOUCH * u, EYE_TOUCH * u);
-            if p.spot.z - EYE_TOUCH * u >= 72.0 * u { gui::cut_left(p.spot, EYE_TOUCH * u); }
+            let wants = if on.drawn { 4.0 * p.r - p.overlap } else { 72.0 * u };
+            if p.spot.z - EYE_TOUCH * u >= wants {
+                gui::cut_left(p.spot, EYE_TOUCH * u);
+            } else if p.spot.z < wants {
+                let k = p.spot.z / wants;
+                p.r *= k;
+                p.overlap *= k;
+            }
         }
         gui::cut_top(right, (if close { 10.0 } else { 18.0 }) * u);
         p.words = gui::cut_top(right, w.heading);
