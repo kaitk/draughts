@@ -971,8 +971,10 @@ struct HdrPipelines {
     floor_view: Pipeline,       // the coated floor's view out into its map (floor_view_pass)
     walls:      Pipeline,
     paint:      Pipeline,
-    sill:       Pipeline,
-    metals:     Pipeline,
+    // The painted wood under the physical light (shaders::PAINT_PHYSICAL).
+    paint_physical: Pipeline,
+    sill:           Pipeline,
+    metals:         Pipeline,
     // The metals under the physical light (shaders::METAL_PHYSICAL).
     metals_physical: Pipeline,
     stove:           Pipeline,
@@ -2619,15 +2621,16 @@ fn room_textures(g: Gpu&, group: i64, ssao: bool, planar: bool, mirror: bool = f
             add_texture(t, g.box_map, g.linear);
         }
     }
-    // The room's reflection on the floor, walls, metals, and antique glass under the physical
-    // light (refl_map), else a stand-in.
-    if (group == GROUP_FLOOR || group == GROUP_WALLS || group == GROUP_METALS || glass_group(group)) && ssao && !planar && !mirror && physical_coat {
+    // The room's reflection on the floor, walls, paint, metals, and antique glass under the
+    // physical light (refl_map), else a stand-in.
+    if (group == GROUP_FLOOR || group == GROUP_WALLS || group == GROUP_PAINT || group == GROUP_METALS || glass_group(group)) && ssao && !planar && !mirror && physical_coat {
         add_texture(t, if g.refl_map.id != 0 { g.refl_map } else { g.crown_map }, g.planar_sampler);
         // The floor's view out: FLOOR_REFL's floor its map (view), the others the outside's.
         let v = if view { g.floor_view } else { g.outside_map };
         if group == GROUP_FLOOR { add_texture(t, if v.id != 0 { v } else { g.crown_map }, g.linear); }
-        // The walls' view out past the glass (refl_wall), the glazed case's past the windows'.
-        if group == GROUP_WALLS || group == GROUP_CASE_GLASS { add_texture(t, if g.outside_map.id != 0 { g.outside_map } else { g.crown_map }, g.linear); }
+        // The walls' and the paint's view out past the glass (refl_wall), the glazed case's past
+        // the windows'.
+        if group == GROUP_WALLS || group == GROUP_PAINT || group == GROUP_CASE_GLASS { add_texture(t, if g.outside_map.id != 0 { g.outside_map } else { g.crown_map }, g.linear); }
         // The glazed case's view out from the park's pictures (pano_pass).
         if group == GROUP_CASE_GLASS { add_texture(t, if g.outside_pano.id != 0 { g.outside_pano } else { g.crown_map }, g.planar_sampler); }
     }
@@ -4021,6 +4024,23 @@ fn members_share(low: f32, dh: f32, transom: f32, half: i64, v: float3) -> f32 {
     }
     return share / max(n, 1.0);
 }
+// The outside along v past the maple (room_light::window_sky), the mean over the windows' sky
+// samples in the lower sash (half 0) or the upper lights (1); sky_along without the maple.
+fn outside_past_maple(sun: room_light::Sun, low: f32, dh: f32, transom: f32, half: i64, v: float3) -> float3 {
+    guard room_light::maple_on else { return room_light::sky_along(sun, v); }
+    var c = float3_0;
+    var n: f32 = 0.0;
+    for k in 3 {
+        for j in room_light::SKY_Y {
+            guard (low + (j as f32 + 0.5) * dh < transom) == (half == 0) else { continue; }
+            for i in room_light::SKY_X {
+                c = c + room_light::window_sky(sun, k, i, j, v);
+                n += 1.0;
+            }
+        }
+    }
+    return c * (1.0 / max(n, 1.0));
+}
 fn bake_room_light<O>(o: O&, g: Gpu&) {
     guard light_baked(g) && !g.bake_held else { return; }
     let key = light_key(g);
@@ -4121,7 +4141,8 @@ fn bake_room_light<O>(o: O&, g: Gpu&) {
     // glazing's share straight out (room_light::glazing, as the bake takes it), falling off as
     // the casements' members' depth hides more at a slant (the sky's samples' mean share past
     // them that way in that part, room_light::sky_lets, over the lower sash's straight out).
-    // The transom is two thirds up the opening under its arch, as shaders::casement has it.
+    // The transom is two thirds up the opening under its arch, as shaders::casement has it. With
+    // the maple, less what it hides of each window's sky (outside_past_maple).
     let win = room_light::windows()[0];
     let low = win.sill + room_light::GLAZED_LOW;
     let dh = (win.sill + win.height + win.rise - room_light::GLAZED_HIGH - low) / room_light::SKY_Y as f32;
@@ -4135,7 +4156,7 @@ fn bake_room_light<O>(o: O&, g: Gpu&) {
                 let el = radians(outside_light::OUTSIDE_EL0 + (j as f32 + 0.5) * outside_light::OUTSIDE_STEP);
                 let v = float3 { sin(az) * cos(el), cos(az) * cos(el), sin(el) };
                 let lets = room_light::glazing * (if traced { members_share(low, dh, transom, half, v) / max(straight, 1e-3) } else { 1.0 });
-                let c = room_light::sky_along(sun, v) * lets;
+                let c = outside_past_maple(sun, low, dh, transom, half, v) * lets;
                 let at = 8 * ((half * outside_light::OUTSIDE_ROWS + j) * outside_light::OUTSIDE_COLS + i);
                 for k in 4 {
                     let h = half_bits(if k == 0 { c.x } else if k == 1 { c.y } else if k == 2 { c.z } else { 1.0 });

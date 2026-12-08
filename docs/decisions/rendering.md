@@ -1883,6 +1883,42 @@ to be is in tasks 042, 059, 071, 081, and 086.
     screen-space curvature, which crawls and reads as dirt or rust. Also left out for now:
     the research's lived extras (chips to an older coat, hand grime and burnish, kick
     scuffs, a per-leaf door map), the user's to choose.
+- The painted wood under the physical light reflects the room's map and the windows past the
+  glass as the walls do (2026-12-08, `build/notes/grazing-doors/`; `shaders::PAINT_PHYSICAL`,
+  the pipeline `paint_physical`, ROOM_FRAG's `refl_seen`), replacing for that light the
+  probes' wide light (`room_wide`), which holds no window. The doors' bevels and stiles
+  lacked the windows' grazing shine Cycles shows. Measured, three causes:
+  - Cycles' paint had no gloss: `painted_wood` was built on `diffuse(..., spec=0)`
+    (Specular IOR Level 0), its glossy pass about 0, so the edges' brightness in the
+    reference was diffuse light. It takes f0 0.04 now (`spec=0.5`), as the shaders do.
+  - The app's paint read `room_wide`: 0.005 to 0.019 along the bevels' reflection and 0.009
+    on the hall door's flats, where the walls' path reads 0.05 to 0.37.
+  - `outside_map`, the view out past the glass, ignored the maple (`room_light::sky_along`)
+    while the bake lights the room through it (`window_sky`). On the hall door the view out
+    made 0.79 of the glossy, and the flats' glossy came out 2.0 times Cycles'. The map now
+    averages `window_sky` over each half's sky samples (`render3d::outside_past_maple`); the
+    walls, the floor and the case read the same map and move with it.
+  - The doors' glossy against Cycles' (glossy direct and indirect times its colour, the
+    classes split by its normals), before → after: the hall door's flats 0.05 → 1.31, its
+    bevels 0.07 → 0.52; the room's door's bevels 0.67 → 0.72, its flats 0.41 → 0.66. The
+    hall door's whole light on its flats 0.88 → 1.07.
+    Measured under load, one run of two rounds at 3840 × 2160 on the Mac: room +1.9 ms, hall
+    +0.8, corner +1.4 a frame (30.9 → 32.9, 34.1 → 34.9, 38.3 → 39.7; the rounds' spread up to
+    2.4 ms). The walls' map path cost about as much (2026-11-29).
+    On the light tuner's walk (12 frames strafing and turning) the doors' frame-to-frame change
+    keeps its proportions (second difference over first 1.61 against 1.62 on the hall door): the
+    brush's grain catches the window and moves with the view, with no new flicker.
+  - Rejected: the sills' `niche_seen` (analytic for a point in a niche, not for a door across
+    the room); the view out from the park's pictures (`outside_pano`, the case glass's): the
+    walls and the floor keep `outside_map`, the bake's own light, and the paint follows them.
+  - Left: the hall door's glossy by height runs 2.2 times Cycles' at the top to 0.06 at the
+    foot, the windows too bright and the sunlit floor too weak in a map made from the room's
+    middle (0.048 against Cycles' 0.258 looking down from 1 m); the paint's roughness mottling
+    (the broad tap's ±0.08) now shows as patches in the window's reflection, which Cycles'
+    paint (±0.055 from the fine tap) doesn't; the bevels facing up and down in the room's
+    view, lit by the next panel's sun patch, stay at 0.07 to 0.17; the bevels' diffuse 0.65
+    to 0.89 of Cycles' (the mesh's occlusion and the dirt band). ngfx has no map (task 131),
+    so its `paint_physical` keeps the probes' light.
 - The window view's first steps, each in the pipeline it belongs to (2026-11-22, task 107;
   the plan `build/notes/window-view/`, built by builder 27, `build/notes/builder-27/`): the
   lace hung 0.15 m further over the openings on all three windows, so the low sun reaches

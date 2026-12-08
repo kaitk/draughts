@@ -1074,7 +1074,8 @@ def map_percentiles(path):
 def painted_wood(name, colour, rough, tile_path, relief):
     # Painted joinery (task 136): box-projected paint_tile.ppm (R/G slopes, B broad tone/sheen),
     # driving subtle albedo variation, satin roughness variation, and brush/grain normal relief.
-    m, _, b = diffuse(name, colour, rough=rough)
+    # The paint's gloss as gloss()'s, f0 0.04 (ROOM_FRAG's): Specular IOR Level 0 left it matt.
+    m, _, b = diffuse(name, colour, rough=rough, spec=0.5)
     N, L = m.node_tree.nodes, m.node_tree.links
     tile_m, slope_rad, strength = relief
     tc = N.new("ShaderNodeTexCoord")

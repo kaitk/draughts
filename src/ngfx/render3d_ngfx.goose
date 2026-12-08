@@ -237,7 +237,7 @@ fn board_pass(own: Own&, g: Gpu&, target: Texture, size: int2, backdrop: bool, o
             }
             draw_room_group(g, f, u, h.walls, render3d::GROUP_WALLS, ssao, false);
             draw_room_group(g, f, u, h.sill, render3d::GROUP_SILL, ssao, false);
-            draw_room_group(g, f, u, h.paint, render3d::GROUP_PAINT, ssao, false);
+            draw_room_group(g, f, u, if h.coat { h.paint_physical } else { h.paint }, render3d::GROUP_PAINT, ssao, false);
             draw_room_group(g, f, u, h.metals, render3d::GROUP_METALS, ssao, false);
             draw_room_group(g, f, u, h.stove, render3d::GROUP_STOVE, ssao, false);
             if outside_vis && !table_covers {
@@ -816,6 +816,10 @@ fn make_hdr(own: Own&, g: Gpu&) {
     h.walls = (if coat { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_walls_coat.blob"), opaque) } else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_walls.blob"), opaque) });
     h.paint = if volumes { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_paint_volumes.blob"), opaque) }
               else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_paint.blob"), opaque) };
+    if coat {
+        h.paint_physical = if volumes { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_paint_physical_volumes.blob"), opaque) }
+                           else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_paint_physical.blob"), opaque) };
+    }
     h.sill = if volumes { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_sill_volumes.blob"), opaque) }
              else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_sill.blob"), opaque) };
     h.metals = if volumes { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_metals_volumes.blob"), opaque) }
@@ -847,7 +851,7 @@ fn make_hdr(own: Own&, g: Gpu&) {
 // The HDR target's pipelines given back (make_hdr, release).
 fn release_hdr(own: Own&, g: Gpu&) {
     let h = g.hdr_pipes;
-    for p in [h.lit, h.fading, h.table, h.floor, h.planar, h.walls, h.paint, h.sill, h.metals, h.stove, h.glass, h.case_glass, h.lace, h.outside, h.motes, h.tone,
+    for p in [h.lit, h.fading, h.table, h.floor, h.planar, h.walls, h.paint, h.paint_physical, h.sill, h.metals, h.stove, h.glass, h.case_glass, h.lace, h.outside, h.motes, h.tone,
               h.glow_first, h.glow_down, h.glow_up, h.adapt_first, h.adapt_down, h.haze_cross, h.haze, h.haze_full, h.haze_add,
               h.floor_kinds[0], h.floor_kinds[1], h.planar_kinds[0], h.planar_kinds[1]] {
         if p.id != 0 { nx::release(p); }

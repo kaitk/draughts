@@ -941,7 +941,7 @@ light differs (`tools/blender/README.md`).
   (`hardware_seen`) that blends room-facing niche surround, sunlit reveal and lace bounce,
   room reflections by material roughness, and pane glints on smooth rubbed brass. The
   floor's wax, the
-  panelling's coat and the wallpaper's print read the room's reflection baked into a map
+  panelling's coat, the wallpaper's print and the painted wood read the room's reflection baked into a map
   from the room's middle (one level per roughness, corrected to the room's box, the level
   narrowed by how much nearer the surface is to what it sees than the map's middle is). The
   map holds no view out: where a ray from the surface reaches a window's glass through its
@@ -962,7 +962,7 @@ light differs (`tools/blender/README.md`).
   probe at the mouth, and the sun through both casements as the point sees it. On the coated floor the view's light
   is the outside's by direction (`render3d::outside_map`: `model3d::outside_light` through
   the glazing, the casements' members hiding more of it at a slant, the lower sash's and the
-  upper lights' apart), over the glass each floor point sees through each niche past the
+  upper lights' apart, less what the maple hides of each window's sky), over the glass each floor point sees through each niche past the
   table's top, the chairs' seats and the lace, taken in by the coat's GGX lobe as a linearly
   transformed cosine (Heitz et al. 2016, fitted for the wax's roughness). The lobe's long
   reach up and down brings the sky by a low sun onto the floor as a broad sheen under the
@@ -1269,7 +1269,11 @@ grazing sun ([why](../decisions/rendering.md)).
   (half as much on a window), widens the sheen where its slopes spread under a texel, and
   makes the sheen uneven over tens of centimetres. It never changes the colour.
 - **Colour and sheen**: `#c6beae`, each piece's tone a percent either way; roughness 0.36
-  on the doors and 0.42 on the windows (`surfaces::Look.paint_quiet`).
+  on the doors and 0.42 on the windows (`surfaces::Look.paint_quiet`). Under the physical
+  light the sheen reflects the room's map and the windows past the glass as the walls do
+  (`refl_wall`, the pipeline `paint_physical`), so the doors' stiles and bevels catch the
+  windows at a grazing angle; under the old light, and in ngfx, which has no map, it reads
+  the probes' wide light.
 - The material's fraction says a piece's tone, its grain and whether it is a window's
   (`room_shell::paint_mat`). The light tuner's `--paint-relief K` scales the tile.
 
