@@ -890,11 +890,12 @@ Measured with `--bench 300` ([development](../development.md#time-the-3d-board))
 - **Galaxy A33** (90 Hz): the 3D frame waited P50 23.2 ms at 4×; it draws 2×. Its
   Mali-G68 loses the device on a mip level 0 pixels high, so the bake's mips stop at the
   shorter side's 1 pixel (`render3d::baked`; [findings](../goose-findings.md)).
-- **A slow 3D board** on Android: once 60 frames average over 1.25 refreshes
-  (`src/native/display.c`), the pass draws 2× MSAA (`render3d::FEW_SAMPLES`); if still slow
-  on a display faster than 60 Hz, the app asks for 60 Hz while the 3D board draws
-  (`ANativeWindow_setFrameRate`). The log says `3D board: too slow for the display, 2x
-  MSAA`.
+- **A slow 3D board** on Android: once 60 frames of it miss more than one refresh in ten
+  (the display's refreshes in that time less the frames drawn, `model3d`'s
+  `frame_pace`), the pass draws 2× MSAA (`render3d::FEW_SAMPLES`); if still slow on a
+  display faster than 60 Hz, the app asks for 60 Hz while the 3D board draws
+  (`ANativeWindow_setFrameRate`, `src/native/display.c`). The log says `3D board: too slow
+  for the display, 2x MSAA`.
 - **At rest** the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3.
 

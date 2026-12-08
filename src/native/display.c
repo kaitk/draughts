@@ -115,15 +115,8 @@ int64_t draughts_display(draughts_floats out) {
     return 1;
 }
 
-// A 3D board too slow for its display: first fewer samples, then the display at 60 Hz while
-// it draws. On a 90 Hz display 60 frames a second show two refreshes and one in turn; at
-// 60 Hz each shows for one.
-//
-// draughts_pace_3d(drawing, now) is called each pass of the loop, `drawing` 1 when the
-// pass drew the 3D board, ready and shown. The gaps between passes that drew it are timed;
-// after SLOW_AFTER of them, averaging over a quarter more than a refresh, it returns 1,
-// once (the app then draws fewer samples), and times again. Found slow a second time on a
-// display faster than 60, it asks for 60 Hz whenever the 3D board draws. Android only
+// A 3D board too slow for its display (model3d's frame_pace): the display's refresh rate
+// to time it against, and the display asked for 60 Hz while it draws. Android only
 // (ANativeWindow_setFrameRate, API 30, looked up since the app runs from 29), asked again
 // when the surface changes: a new surface starts with no rate of its own. Some displays
 // ignore it. With the battery saver on (draughts_cap_60) it asks for 60 Hz always.
@@ -144,8 +137,6 @@ extern SDL_PropertiesID SDL_GetWindowProperties(SDL_Window *window);
 extern void *SDL_GetPointerProperty(SDL_PropertiesID props, const char *name, void *default_value);
 extern SDL_DisplayID SDL_GetDisplayForWindow(SDL_Window *window);
 extern const SDL_DisplayMode *SDL_GetCurrentDisplayMode(SDL_DisplayID display);
-
-enum { SLOW_AFTER = 60 };
 
 static void ask_rate(float hz) {
     static int32_t (*set_rate)(ANativeWindow *, float, int8_t);
@@ -174,33 +165,21 @@ static int capped;
 
 void draughts_cap_60(int64_t on) { capped = on != 0; }
 
-int64_t draughts_pace_3d(int64_t drawing, double now) {
-    // 0: timed for fewer samples; 1: at fewer, timed for 60 Hz; 2: 60 Hz asked; 3: at
-    // fewer on a 60 Hz display, timed no more.
-    static int slow, timed;
-    static double last = -1.0, sum;
-    if (!the_window()) return 0;
-    int64_t fewer = 0;
-    // A gap over 0.1 s is a hitch (a season's photograph loading), not the board's pace.
-    if (slow < 2 && drawing && last >= 0.0 && now - last < 0.1) {
-        sum += now - last;
-        if (++timed == SLOW_AFTER) {
-            const SDL_DisplayMode *mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
-            float hz = mode ? mode->refresh_rate : 0.0f;
-            if (hz > 0.0f && sum / SLOW_AFTER > 1.25 / hz) {
-                fewer = slow == 0;
-                slow = slow == 1 ? 2 : hz > 61.0f ? 1 : 3;
-            }
-            timed = 0;
-            sum = 0.0;
-        }
-    }
-    last = drawing ? now : -1.0;
-    ask_rate(capped || (slow == 2 && drawing) ? 60.0f : 0.0f);
-    return fewer;
+// The display's refresh rate in Hz, 0 without a window or where SDL doesn't know.
+float draughts_display_hz(void) {
+    if (!the_window()) return 0.0f;
+    const SDL_DisplayMode *mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
+    return mode ? mode->refresh_rate : 0.0f;
+}
+
+// Called each pass of the loop: `on` 1 while the slow 3D board draws.
+void draughts_ask_60(int64_t on) {
+    if (!the_window()) return;
+    ask_rate(capped || on ? 60.0f : 0.0f);
 }
 #else
-int64_t draughts_pace_3d(int64_t drawing, double now) { (void)drawing; (void)now; return 0; }
+float draughts_display_hz(void) { return 0.0f; }
+void draughts_ask_60(int64_t on) { (void)on; }
 // iOS keeps the app at 60 Hz (no ProMotion key in its Info.plist) and caps a ProMotion
 // iPad itself in Low Power Mode; a desktop isn't capped, its GPU's cost small.
 void draughts_cap_60(int64_t on) { (void)on; }

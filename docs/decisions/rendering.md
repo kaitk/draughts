@@ -759,11 +759,20 @@ power-of-two RGBA took 16 MiB.
   of 5: 4.12 against 4.40 ms, memory at rest the same, so x86 desktops keep MSAA too).
   SMAA, none, and 2 × 2 supersampling stay for comparing (`--aa`, the A key).
   ngfx's FXAA is gone: it blurred surfaces.
-- 2× MSAA for a slow device (task 081, 2026-11-13): on Android, once 60 frames of the
-  ready 3D board average over 1.25 refreshes, the pass drops to 2×
-  (`render3d::FEW_SAMPLES`), and asks for 60 Hz only if still that slow. The A33's
-  Mali-G68 draws 2× a quarter cheaper; the Pixel 7a and tablet keep 4×. Rejected: a list
-  of slow GPUs, SMAA or none as the fallback, switching back mid-game.
+- 2× MSAA for a slow device (task 081, 2026-11-13): on Android, a 3D board too slow for
+  the display drops the pass to 2× (`render3d::FEW_SAMPLES`), and asks for 60 Hz only if
+  still slow. The A33's Mali-G68 draws 2× a quarter cheaper. Rejected: a list of slow
+  GPUs, SMAA or none as the fallback, switching back mid-game. Slow was 60 frames
+  averaging over 1.25 refreshes until 2026-12-08 (below).
+- Slow is missing refreshes (2026-12-08, task 114), replacing task 081's average over
+  1.25 refreshes: over 60 frames of the ready 3D board, the display's refreshes in that
+  time less the frames drawn, more than one in ten (`frame_pace`, now in Goose and tested
+  headless; the C only reads the rate and asks for 60 Hz). On the Galaxy Tab A11+ in
+  portrait the turned wood's frames at 2× came 13.6 ms apart, 1.22 refreshes, so the old
+  rule kept 90 Hz and a quarter of the frames showed for two refreshes; a steady 60 looks
+  smoother than 90 missing one refresh in four. A board missing fewer than one in ten
+  keeps the display's rate. Rejected: counting each gap over 1.5 refreshes as a miss
+  (the loop's clock jitters a gap long and the next short with nothing missed).
 
 ## The 3D board on devices
 

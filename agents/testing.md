@@ -53,8 +53,9 @@ before committing a change to `rules/`.
   - `ai`: the search against plain minimax, levels in known shots, no skill from 15 on
     hanging two pieces (`blunders`), the lookout, the overlooks' rates over 4000 seeds
     (`overlook`), draws.
-  - `model3d`: the 3D board's bake plan, each season's material, and the board's
-    measures in the shaders' GLSL equal to the mesh's (`geometry`).
+  - `model3d`: the 3D board's bake plan, each season's material, the board's
+    measures in the shaders' GLSL equal to the mesh's (`geometry`), and the slow board's
+    fallback on Android (`frame_pace`).
   - `puzzles`: the file format and refusals, `puzzles::check`, goals, and every built-in
     set (`set`, `russian_set`, `brazilian_set`) with its counts by theme and level.
 - `test/perft.py`: an independent generator sharing no code with `rules/`, and the only
