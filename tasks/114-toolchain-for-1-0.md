@@ -174,6 +174,23 @@ frame is 0.07 ms more GPU than before, gfx's the same as before; ngfx's 3D frame
 comparable (MSAA now against SMAA then). Rest is within a tick or two of gfx's, both
 quantized at 0.06%. Memory at rest is 66 to 122 MB under gfx's.
 
+## Linux
+
+2026-12-08, the `draughts-jammy` Docker container on the PC (Ubuntu 22.04, Clang 20.1.8,
+CMake 3.31.6, Vulkan SDK 1.4.363.0, no display and no Vulkan driver): main `09bed7f2` on
+Goose v2026.6, goose_gfx `d02b2b40`, goose-ngfx `fcea391` with NoGraphicsAPI
+`ngfx-petafab` (`1ef5e4b`). `CC=clang-20 scripts/linux.py --release` built both
+renderers in 54 s with no change anywhere: petafab's `LinuxWindow` (Wayland and X11
+presentation) and goose-ngfx's use of it compiled for the first time, without a warning
+under NoGraphicsAPI's `-Wall -Wextra -Wpedantic -Wconversion -Wshadow`.
+`Draughts-1.0.0-linux-x64.tar.gz` is 7,083,747 bytes (0.9.4's 6,981,836), the stripped
+executable 16,610,376 and asks for `GLIBC_2.35`; SHA-256 `a0a79c15...88974de`.
+`test/run_tests.py` 137 passed (127 through TinyCC, 10 at -O2); `NGFX=... scripts/test.sh`
+passed (the ngfx build checked, perft, compare, 84 puzzles). Not yet: running it, which
+needs a Linux desktop (Bazzite) with a Mesa holding `VK_EXT_descriptor_heap` for ngfx:
+`--renderer ngfx` on Wayland and on X11 (`SDL_VIDEO_DRIVER=x11`), resizing, `--no-vsync`
+(mailbox on Wayland), the fallback, and the frame and rest numbers against task 010/01's.
+
 ## Acceptance criteria
 
 - [ ] Every build on Goose v2026.6, its pins and docs updated
