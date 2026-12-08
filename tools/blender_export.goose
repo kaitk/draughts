@@ -19,7 +19,8 @@
 //       [--tree on|off (the maple outside as the tuner's --tree-draw all draws it, tree_wood and
 //       tree_leaves, and leaf_atlas.png: add_tree; off)]
 //
-// --maps on also writes, from the app's own code on the GPU, the table's wood maps
+// --maps on (the default; off the fast export, about 20 s less, its surfaces flat in Cycles) also
+// writes, from the app's own code on the GPU, the table's wood maps
 // (table_albedo.png, table_normal.png), the panelling oak's field (wall_albedo.png,
 // wall_normal.png), the floor laid out in its uv as --light physical --woods ours draws it
 // (floor_albedo.png, floor_normal.png, --floor-mm a texel, 2) and the glazed case's mahogany
@@ -707,7 +708,7 @@ fn main() {
         hi = float2 { max(hi.x, v.uv.x), max(hi.y, v.uv.y) };
     }
     let laid = float4 { lo.x, lo.y, hi.x - lo.x, hi.y - lo.y };
-    if switch(argv, "--maps", false) { write_maps(out_dir, laid, number(argv, "--floor-mm", 2.0)); }
+    if switch(argv, "--maps", true) { write_maps(out_dir, laid, number(argv, "--floor-mm", 2.0)); }
 
     var pv: mesh::Vertex[>..] = [];
     var pi: u32[>..]          = [];
@@ -862,6 +863,20 @@ fn main() {
     put4(j, look.paper);
     format(j, ",\n    \"paper_gold\": ");
     put4(j, look.gold);
+    // The books' spines as ROOM_FRAG colours them from the atlas (design/materials/books_atlas.png):
+    // the covers and labels (books::COVER, LABEL, sRGB), the fade as made (render3d's Surfaces.books:
+    // how much shows, a step, the code's steps).
+    format(j, ",\n    \"book_cover\": [");
+    for c, i in books::COVER {
+        put3(j, float3 { c.x, c.y, c.z });
+        format(j, if i + 1 < books::COVER.len { ", " } else { "" });
+    }
+    format(j, "],\n    \"book_label\": [");
+    for c, i in books::LABEL {
+        put3(j, float3 { c.x, c.y, c.z });
+        format(j, if i + 1 < books::LABEL.len { ", " } else { "" });
+    }
+    format(j, "],\n    \"book_fade\": [1.0, ", books::FADE_MAX / books::FADE_STEPS as f32, ", ", books::CODES, "]");
     format(j, "\n  },\n  \"views\": {\n");
     for v, i in room_scene::VIEWS {
         format(j, "    \"", v.name[..], "\": {\"eye\": ");

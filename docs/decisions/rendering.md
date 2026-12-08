@@ -2994,6 +2994,17 @@ to be is in tasks 042, 059, 071, 081, and 086.
   compared through the tuner's own camera (`tools/blender/app_camera.py`), so only the light
   differs. The grade stays a light camera touch, not where the colour comes from. Replaces
   fitting the grade to a repaint, which had to carry the colour the light lacked.
+- Cycles renders the room with its real maps and finished woods by default (2026-12-08, task
+  148): `blender_export` bakes the surfaces' maps unless `--maps off`, and `scene.py` takes
+  `--wood ours` unless `--wood off`, so the reference shows the floor, the panelling and open
+  bookcases, the wallpaper, the glazed case's mahogany, the books' spines and the table as the
+  tuner's `--light physical --woods ours` does. The cost is modest against a reference render
+  (taken as: the export's once, and a render at most about a quarter slower): the export 21 s
+  against 0.9 s, once per export; at 1920 × 1080 and 512 samples on an M1 Pro a render 9 to 26%
+  slower than the flat one (15 to 30 s on 102 to 185 s), most of it the books' atlas and the
+  woods' normals (the maps and stains alone cost 2% at 960 × 540). Replaces the flat default, which put mean albedos on these surfaces and made a reference
+  whose wood and paper looked unlike the app's. Rejected: reusing cached maps by default (they
+  go stale when a surface changes; `--maps off` still reuses what is there).
 - The season's air (2026-11-27, task 122): the sun and the light from outside come from one
   input, Blender's sky model (multiple scattering) at an aerosol density per season. Autumn
   takes 40: the sun 0.13 of the clear sun at about 3000 K, a bright warm sky round it. The

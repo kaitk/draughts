@@ -44,7 +44,7 @@ Compare the app with Cycles at `--fov 60` (`--plan-eye` defaults to 55 degrees).
   seams or over-darkening.
 - [x] The suite's reflection blockers, kept or set aside on measured frame time (4K room
   and corner) and ngfx.
-- [ ] Cycles' defaults and the bookcases' materials decided on measured render cost;
+- [x] Cycles' defaults and the bookcases' materials decided on measured render cost;
   `tools/blender/README.md` updated.
 - [ ] Before, after and Cycles (with real maps) for the four views on one page in
   `build/notes/`.
@@ -97,3 +97,55 @@ same from `light_tune_ngfx`.
   447–450 ms. No reflection map there yet (task 131's step 5), so `suite_between` waits for
   it in the shared shader, which ngfx's translation builds.
 - `goose format`, `scripts/check_roots.py`, `scripts/test.sh ui` (with NGFX) pass.
+
+## Results: Cycles
+
+Step 3, 2026-12-08, on the M1 Pro (Blender 5.3, Metal).
+
+Why Cycles looked flat: the export wrote no maps unless `--maps on`, and `scene.py` then put
+the room's mean albedos on the floor (under a full wax coat, a mirror), the panelling and the
+open bookcases, the wallpaper and the glazed case; the books were one flat colour always;
+`--wood ours` was off, and with it on, our oak and the table's top lost their normal maps.
+
+Cost, measured:
+
+| | flat | maps | maps + `--wood ours` |
+|---|---|---|---|
+| export | 0.9 s | 21.1 s | 21.1 s |
+| room view, 960 × 540, 512 samples (render; start to end) | 67.1 s; 69.0 s | 66.6 s; 69.6 s | 68.3 s; 73.9 s |
+
+The final references, 1920 × 1080 at 512 samples (denoised), the new defaults against the old
+ones (render time): sofa 147.2 / 117.1 s (+26%), side 119.3 / 102.3 s (+17%), room 185.2 /
+168.4 s (+10%), hall 173.0 / 158.2 s (+9%). The extra over the 960 × 540 numbers is the books'
+atlas and the woods' normals. Taken as modest (the export's 20 s once, a render at most about
+a quarter slower), so both are the default now: the export's `--maps on` (`--maps off` the
+fast flat one, which reuses maps already in its directory) and `scene.py`'s `--wood ours`
+(`--wood off` the maps unfinished).
+
+Wired:
+
+- The glazed case's mahogany (`case_albedo.png`, `case_normal.png`) was exported and on
+  `case_wood` already (commit 545fbb39), but only with `--maps on`: now by default.
+- The open bookcases and the wainscot (`oak`): stained as `--woods ours`, now with the
+  field's normal (`wall_normal.png`) and the varnish following a quarter of it, as
+  `ROOM_FRAG`'s `PHYSICAL_COAT`; before, `--wood ours` dropped the normal.
+- The table's top under `--wood ours` keeps its baked normal, the polish following
+  `coat.z` of it (`table_top_normal`).
+- The books' spines (`book_spines`): from `books_atlas.png` and each book's code as
+  `ROOM_FRAG` colours them (cover, label, gilt or ink, wear, fade, the boards' sides and the
+  page edges), the covers and labels exported in `scene.json`.
+- `room_scene`'s `room` view had fallen behind the tuner's (eye 8.4,0.6 against 8.0,3.0 since
+  the sitting group's commit): now the tuner's.
+
+Through the tuner's camera (`app_camera.py`, the tuner's own meter at each view, against its
+`--light physical --season autumn --woods ours` shot, mean levels): sofa 15.5 → 12.6, side
+18.3 → 14.2, room 15.8 → 13.3, hall 17.5 → 14.6. What still differs is mostly the light and
+the parts Cycles doesn't have: the tuner's sun comes through the maple (dappled; the export's
+`--tree` is off) and its windows show the park (`--view-out`); the stove is flat white (its
+glaze and relief not exported); the app's floor reflects more of the windows; the suite's
+frames read a little lighter and oranger in Cycles.
+
+Shots: `build/shots/148/cycles/` (new defaults) and `cycles-before/` (the old: the flat export
+and the old `scene.py`), `sofa`, `side`, `room`, `hall`: `.png` (AgX at EV 0), `-app.png`
+(through the tuner's camera), `.exr`, `-combined.npy`; the tuner's shots and logs in
+`cycles/tuner/` (this worktree's tuner, without steps 1 and 2).

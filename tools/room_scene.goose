@@ -12,7 +12,7 @@ struct View { name: u8[..16], eye: float3, at: float3, fov: f32 }
 let VIEWS: View[17] = [
     View { "down", float3 { 6.0, 3.0, 1.7 }, float3 { 6.0, 3.05, 0.0 }, 55.0 },
     View { "corner", float3 { 8.4, 0.6, 1.6 }, float3 { 2.0, 5.0, 0.5 }, 55.0 },
-    View { "room", float3 { 8.4, 0.6, 1.7 }, float3 { 2.6, 5.8, 1.3 }, 60.0 },
+    View { "room", float3 { 8.0, 3.0, 1.7 }, float3 { 2.6, 5.8, 1.3 }, 60.0 },
     View { "window", float3 { 4.5, 1.0, 1.6 }, float3 { 4.5, 7.0, 1.8 }, 60.0 },
     View { "hall", float3 { 4.5, 6.3, 1.6 }, float3 { 4.5, 0.0, 1.3 }, 60.0 },
     View { "stove", float3 { 8.3, 3.5, 1.6 }, float3 { 0.0, 3.0, 1.4 }, 60.0 },
