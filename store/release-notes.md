@@ -6,14 +6,15 @@ App Store localization yet, `app-store.md`). Newest first.
 
 ## 1.0.0 (date TBD)
 
-Practice moved under a theme's levels, and King shots and Safe move filled in for Russian
-and Brazilian draughts (tasks 113 and 097). Play users come from 0.9.5; the desktop
-builds too.
+Practice moved under a theme's levels, King shots and Safe move filled in for Russian and
+Brazilian draughts (tasks 113 and 097), and the draw offer's fixes (task 112). Play users
+come from 0.9.5; the desktop builds too. App Store users come from 0.9.4, as 0.9.5 was
+never uploaded there, so its text takes in 0.9.5's too.
 
 ### GitHub release
 
 ```markdown
-Practice under a theme's levels, and puzzles for every theme in Russian and Brazilian draughts.
+Practice under a theme's levels, puzzles for every theme in Russian and Brazilian draughts, and fixes to offering a draw.
 
 Draughts is open source, under the MIT or Apache 2.0 licence: the code is here, at [github.com/kaitk/draughts](https://github.com/kaitk/draughts). No ads, no tracking, no accounts; it works offline.
 
@@ -24,8 +25,13 @@ Draughts is open source, under the MIT or Apache 2.0 licence: the code is here, 
 **Better**
 
 - **Practice** sits right under a theme's levels, as one more row after the hardest, with its line beside a single tile, so the player reads down the levels to the one at their level; it was a panel at the side.
-- Russian and Brazilian draughts' libraries also gain the Crowning and Captures puzzles they lacked at their easiest level. (check)
+- Russian draughts' library also gains the two Crowning puzzles its easiest level lacked, and Brazilian's the two Captures puzzles.
 - Practice's line in Estonian reads "Veel ülesandeid sinu tasemel", more puzzles at your level.
+- **Keys and gamepads:** the first Enter or A on Give up?, No draw, or Draw? presses its lit answer; it went to the side panel's Back and left the game. On the computer's Draw? the lit answer is Play on, so a stray press doesn't agree a draw.
+- Undo move is dimmed once a game has ended with nothing for it to take back, as after a draw agreed before the first move.
+- In landscape, a draw's pair of pieces stands beside the Lookout's eye, not over it.
+- Fixed: the computer could offer or accept a draw while clearly ahead when its last move had been forced or the game had only just begun; it now judges those by the pieces left.
+- Fixed: First steps' squares with stars and rocks were shaded red on the 3D board.
 - The toolchain moves to Goose v2026.6.
 
 **Windows** (64-bit, Windows 10 or 11): download `Draughts-1.0.0-windows-x64-setup.exe` and run it (no administrator needed; it adds Draughts to the Start menu, and Settings › Apps removes it), or download `Draughts-1.0.0-windows-x64.zip`, extract it, and run `Draughts.exe`. Your graphics driver must support Vulkan, which current NVIDIA, AMD, and Intel drivers do. The app is not signed, so Windows shows "Windows protected your PC" once: choose **More info**, then **Run anyway**.
@@ -43,27 +49,38 @@ SHA-256:
 - `Draughts-1.0.0-linux-x64.tar.gz`: `TBD`
 ```
 
-### Play, en-GB (230 of 500)
+### Play, en-GB (367 of 500)
 
 ```text
 • King shots and Safe move in Russian and Brazilian draughts now have Practice and show up in today's puzzles
 • Practice sits right under a theme's levels, as one more row after the hardest
+• Fixed: the computer could offer or accept a draw while clearly ahead
+• Undo move is dimmed when an ended game has nothing to take back
 • Open source: github.com/kaitk/draughts
 ```
 
-### Play, et (220 of 500)
+### Play, et (381 of 500)
 
 ```text
 • Tammi löögid ja Ohutu käik on nüüd ka vene ja Brasiilia kabes, koos Harjutamise ja tänaste ülesannetega
 • Harjuta asub teema tasemete all, viimase taseme järel eraldi reana
+• Parandatud: arvuti võis pakkuda viiki või sellega nõustuda, kuigi oli selgelt eespool
+• Võta käik tagasi on hall, kui lõppenud mängus pole midagi tagasi võtta
 • Avatud lähtekood: github.com/kaitk/draughts
 ```
 
 ### App Store, en-GB
 
 ```text
+• Learn: How to play, Rules in action, and First steps, three slow sets for the youngest, where one piece collects stars or takes every piece on the board.
+• Mini-games: eight short games with one rule changed, against a friend or the computer at three levels: Race to king, King's chase, Give-away, Fewer men, Hare and hounds, Mini draughts on 6×6, Catch the king, and Two ahead.
+• Practice on every puzzle theme, right under its levels: its puzzles at your rating, one after another.
 • King shots and Safe move in Russian and Brazilian draughts now have Practice and show up in today's puzzles: about 155 more king shots and 45 more safe moves in each.
-• Practice sits right under a theme's levels, as one more row after the hardest, so you read down to the one at your level.
+• Today's puzzles and every theme are open from the start.
+• How to play in plainer words.
+• Fixed: the computer could offer or accept a draw while clearly ahead.
+• Undo move is dimmed when an ended game has nothing to take back.
+• Keyboard: the first Enter on a card presses its lit answer, and on the computer's draw offer that is Play on.
 ```
 
 ## 0.9.5 (2026-12-06)
