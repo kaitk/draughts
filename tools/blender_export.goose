@@ -18,6 +18,8 @@
 //       its --light physical default, 1.5,0.5,0,1)]
 //       [--tree on|off (the maple outside as the tuner's --tree-draw all draws it, tree_wood and
 //       tree_leaves, and leaf_atlas.png: add_tree; on)]
+//       [--maple qsm[,HEIGHT_M[,YAW_DEG[,DX_M[,DZ_M]]]]|habit (the tuner's: the Espoo scan by default,
+//       render3d::set_maple; habit the procedural maple)]
 //
 // --maps on (the default; off the fast export, about 20 s less, its surfaces flat in Cycles) also
 // writes, from the app's own code on the GPU, the table's wood maps
@@ -380,16 +382,18 @@ fn write_maps(out_dir: const u8[:], laid: float4, mm: f32) {
     write_room_maps(r3d, g, out_dir, laid, mm);
 }
 
-// The near maple outside the windows (rooms::shell_tree, the old maple grown whole) as the
-// light tuner's --tree-draw all draws it with the shell on (render3d::grow_drawn_maple, at the
-// tuner's growth, render3d::tree_growth, and its wood's shape, render3d::tree_wood): culled
+// The hero maple outside the windows as the light tuner's --tree-draw all draws it with the
+// shell on (render3d::grow_drawn_maple: the Espoo QSM scan at the tuner's height, yaw and place,
+// --maple; with --maple habit or without the scan's file the old maple grown whole at the tuner's
+// growth, render3d::tree_growth; its wood's shape render3d::tree_wood): culled
 // to what the windows show or cast through, its wood the tubes (trees::wood_mesh) and the
 // ribbons of its twigs at their true width, turned to face the house (the GPU turns them to
 // the eye), its leaves the flat cards (TREE_LEAF_VERT, no bend) with uv into the leaf atlas,
 // written as leaf_atlas.png (sRGB at the leaves' mean tint, the outline in alpha); each leaf's
 // own tint as its colour over the mean's, halved, in the vertex colour (sRGB, as the OBJ
-// importer decodes it). The room `r` as lit (its key's height and the window's turn).
-fn add_tree(r: rooms::Room, out_dir: const u8[:]) {
+// importer decodes it). The room `r` as lit (its key's height and the window's turn). True when
+// grown from the QSM scan.
+fn add_tree(r: rooms::Room, out_dir: const u8[:]) -> bool {
     let s = room_shell::LIBRARY;
     var v = rooms::shell_tree_view(r, s);
     var w = rooms::whole_tree(r, s);
@@ -397,14 +401,25 @@ fn add_tree(r: rooms::Room, out_dir: const u8[:]) {
     var sight = rooms::whole_sight(r, s);
     var all = trees::Tree { .. };
     var t = trees::Tree { .. };
-    render3d::grow_drawn_maple(all, t, w, v, sight);
+    let used_qsm = render3d::grow_drawn_maple(all, t, w, v, sight);
+    if used_qsm {
+        print("maple: the Espoo QSM scan (", trees::QSM_MAPLE_PATH, "), --maple ", render3d::maple_spec());
+    } else if render3d::maple_qsm_on {
+        print("WARNING: no ", trees::QSM_MAPLE_PATH, " here or one or two folders up (tools/qsm_maple.py writes it): Cycles ",
+              "gets the habit's maple, not the tuner's. Pass --maple habit to mean it.");
+    } else {
+        print("maple: the habit's (--maple habit)");
+    }
     var density: f32[>..] = [];
     let grid = trees::crown_grid(all, density);
     var verts:   trees::WoodVertex[>..] = [];
     var indices: u32[>..]               = [];
     let made = trees::wood_mesh(t, density, grid, trees::toward_sun(v), verts, indices, render3d::tree_wood);
+    // The cards after the leaves' shapes, as the tuner keeps them (render3d::tree_geometry).
     var cards: float4[>..] = [];
-    let leaves = trees::leaf_cards(t, density, grid, trees::toward_sun(v), cards);
+    trees::leaf_shapes(cards);
+    let shapes = cards.len;
+    let leaves = trees::leaf_cards(t, density, grid, trees::toward_sun(v), cards, shapes);
     // The tree's frame into the room's (shaders::TREE_FN's tree_world before its turn).
     let o = rooms::tree_origin(r);
 
@@ -451,7 +466,7 @@ fn add_tree(r: rooms::Room, out_dir: const u8[:]) {
     let spread = render3d::tree_spread;
     var mean: f64 = 0.0;
     for i in leaves {
-        let l = cards[i * trees::LEAF_VEC4S + 3];
+        let l = cards[shapes + i * trees::LEAF_VEC4S + 3];
         mean += clamp(l.x + tint_add + (l.w - 0.5) * spread, 0.0, 2.0) as f64;
     }
     let mean_tint = (mean / max(leaves, 1) as f64) as f32;
@@ -459,7 +474,7 @@ fn add_tree(r: rooms::Room, out_dir: const u8[:]) {
     let leaf_part = part_of("tree_leaves", 31.0);
     let corners: float2[4] = [float2 { -1.0, 0.0 }, float2 { 1.0, 0.0 }, float2 { 1.0, 1.0 }, float2 { -1.0, 1.0 }];
     for i in leaves {
-        let at = i * trees::LEAF_VEC4S;
+        let at = shapes + i * trees::LEAF_VEC4S;
         let base = cards[at];
         let along = cards[at + 1];
         let face = cards[at + 2];
@@ -506,6 +521,12 @@ fn add_tree(r: rooms::Room, out_dir: const u8[:]) {
     write_png_rgba(str(out_dir, "/leaf_atlas.png")[..], rgba[..], leaf_atlas::ATLAS_W, leaf_atlas::ATLAS_H);
     print("tree: ", wood_tris, " wood triangles (", made.tube_indices / 3, " tubes, ", made.ribbon_indices / 3, " ribbons), ", leaves,
           " leaves (", 2 * leaves, " triangles), their mean tint ", mean_tint, "; wrote ", out_dir, "/leaf_atlas.png");
+    // As the tuner's shot log gives them (render3d::mesh_bounds), to check both grew one tree.
+    let b = render3d::mesh_bounds(verts, cards, leaves);
+    let mid = tree_point(o, float3 { b.x, b.y, b.z });
+    print("tree: bounds ", b.x, ",", b.y, ",", b.z, " radius ", b.w, " (the tree's frame); its middle ", mid.x, ",", mid.y, ",", mid.z,
+          " m here, radius ", b.w / M, " m");
+    return used_qsm;
 }
 
 // A point and a way of the tree's frame (world units) into the export's, `o` the frame's origin
@@ -675,6 +696,9 @@ fn main() {
     let books = switch(argv, "--books", true);
     let chairs = switch(argv, "--chairs", true);
     let rug = switch(argv, "--rug", true);
+    let maple_at = flag_value(argv, "--maple");
+    if maple_at > 0 && !render3d::set_maple(argv[maple_at]) { abort("--maple qsm[,HEIGHT_M[,YAW_DEG[,DX_M[,DZ_M]]]]|habit"); }
+    let tree = switch(argv, "--tree", true);
     let color_at = flag_value(argv, "--sun-color");
     room_scene::sun_by_height = !(color_at > 0 && argv[color_at] == "key");
     room_scene::sun_take = two(argv, "--sun-take", room_scene::sun_take);
@@ -748,12 +772,13 @@ fn main() {
     if rug { add_rug(from_plan(float3 { table_at.x, table_at.y - 0.1, 0.0 }), float2 { 1.5, 1.0 }, rug_thick); }
     // The maple outside, grown for the sun's height and its turn across the wall (the tuner's
     // placement puts them in the room's key and window).
-    if switch(argv, "--tree", true) {
+    var maple_used = str("off");
+    if tree {
         var lit = r;
         lit.key.x = sun_at.x;
         lit.key.y = sun_at.y;
         lit.window.y = window_turn;
-        add_tree(lit, out_dir);
+        maple_used = if add_tree(lit, out_dir) { render3d::maple_spec() } else { str("habit") };
     }
 
     write_obj(str(out_dir, "/room.obj")[..]);
@@ -765,6 +790,8 @@ fn main() {
     var j: u8[>..] = [];
     format(j, "{\n  \"frame\": \"metres, z up, the table's middle on the floor at the origin; x = table x - plan x, y = plan y - table y\",\n");
     format(j, "  \"table_at\": [", table_at.x, ", ", table_at.y, "],\n");
+    // The maple outside as grown: --maple's qsm values (render3d::maple_spec), habit, or off.
+    format(j, "  \"maple\": \"", maple_used, "\",\n");
     format(j, "  \"sun_toward\": ");
     put3(j, normalize(dir_from_room(toward_room)));
     format(j, ",\n  \"sun_irradiance\": ");

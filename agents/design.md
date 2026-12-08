@@ -71,7 +71,9 @@ Local IRL Estonian October reference photographs stay in `design/manor/outside/r
   physical inputs (the season's air, the sun, the view out), then the app is made to match
   Cycles region by region. A fresh export: `python3 scripts/mac.py tools/blender_export.goose
   -o build/X/export`, `GOOSE_GFX_HEADLESS=1 build/X/export --out build/X/scene` (the maps
-  and the maple, 66k wood and 44k leaf triangles, by default). Then `scene.py --scene
+  and the tuner's maple by default: the Espoo QSM scan, 492k wood and 23k leaf triangles;
+  `--maple habit` the procedural one, 131k and 73k; the export prints which it grew and
+  warns if the scan's file is missing). Then `scene.py --scene
   build/X/scene --view reference`: the woods, autumn's air (`sky_model.py --season autumn`,
   run into the scene's folder, two seconds; each season's inputs in
   `tools/blender/seasons_air.json`) and the view out are its defaults (2026-12-08).

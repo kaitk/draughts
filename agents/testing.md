@@ -326,6 +326,11 @@ an idle figure; one while charging has no battery estimate, so CPU time is the m
   `masters/*.astc` and `*.jpg`. `build/android/draughts/native` is bound to the main
   checkout: build a copy under another name (`src/app/x.goose`, `x.build`, deleted after).
   CMake doesn't track `#embed`: delete `background.c`'s object after copying assets in.
+- A Mac tool in a worktree whose goose_gfx has no `third_party/` checked out (`scripts/mac.py`
+  stops on SDL's header): build from `tools/` with the main checkout's patched release,
+  `CPATH=MAIN/third_party/goose_gfx/third_party/nuklear/demo/common/filebrowser
+  ../build/mac/goose/goose build -o ../build/X/export blender_export.goose` (the path gives
+  `stb_image.h`; the light tuner builds the same way).
 
 ## iOS
 
