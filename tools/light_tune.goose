@@ -1671,14 +1671,7 @@ fn tune<O>(r3d: O&) {
     }
     // The hero maple from the local Espoo QSM scan (tools/qsm_maple.py): --maple qsm[,HEIGHT_M[,YAW_DEG[,DX_M[,DZ_M]]]] (the default) or --maple habit.
     let maple_flag = flag_value(argv, "--maple");
-    if maple_flag > 0 {
-        let parts = split(argv[maple_flag], ',');
-        render3d::maple_qsm_on = parts[0] == "qsm" || parts[0] == "espoo";
-        if parts.len > 1 { let v, ok = parse_flt(parts[1]); if ok { render3d::maple_qsm_height = v as f32; } }
-        if parts.len > 2 { let v, ok = parse_flt(parts[2]); if ok { render3d::maple_qsm_yaw = v as f32; } }
-        if parts.len > 3 { let v, ok = parse_flt(parts[3]); if ok { render3d::maple_qsm_dx = v as f32; } }
-        if parts.len > 4 { let v, ok = parse_flt(parts[4]); if ok { render3d::maple_qsm_dz = v as f32; } }
-    }
+    if maple_flag > 0 && !render3d::set_maple(argv[maple_flag]) { abort("--maple qsm[,HEIGHT_M[,YAW_DEG[,DX_M[,DZ_M]]]]|habit"); }
     view_out::park_dist_scale = number(argv, "--park-depth", view_out::park_dist_scale);
     render3d::park_leaves_on = season == looks::AUTUMN && park != PARK_NO_LEAVES;
     if park > 0 {
@@ -2231,7 +2224,12 @@ fn tune<O>(r3d: O&) {
         if shot > 0 && frames == shot_frame {
             guard r3d.save_screen(argv[shot]) else { abort(str("could not save ", argv[shot])); }
             if g.tree_ms > 0.0 { print("the tree baked in ", g.tree_ms, " ms"); }
-            if g.tree.ms > 0.0 { print("the tree's geometry made in ", g.tree.ms, " ms"); }
+            if g.tree.ms > 0.0 {
+                let b = g.tree.bounds;
+                print("the tree's geometry made in ", g.tree.ms, " ms (", render3d::maple_spec(), "): ", g.tree.tube_count / 3, " tube and ",
+                      g.tree.ribbon_count / 3, " ribbon triangles, ", g.tree.leaf_count, " leaves, bounds ", b.x, ",", b.y, ",", b.z,
+                      " radius ", b.w, " (the tree's frame)");
+            }
             if g.tree.card_ms > 0.0 { print("the tree's card drawn in ", g.tree.card_ms, " ms (the GPU waited for)"); }
             let oak = flag_value(argv, "--dump-oak");
             if oak > 0 && g.room_baked {
@@ -2983,12 +2981,7 @@ fn tune<O>(r3d: O&) {
                 }
                 format(line, " --tree-wind ", on_off(render3d::tree_wind), " --tree-junctions ",
                        on_off(render3d::tree_wood.junctions), " --tree-roots ", on_off(render3d::tree_wood.roots));
-                if render3d::maple_qsm_on {
-                    format(line, " --maple qsm,", render3d::maple_qsm_height, ",", render3d::maple_qsm_yaw, ",",
-                           render3d::maple_qsm_dx, ",", render3d::maple_qsm_dz);
-                } else {
-                    format(line, " --maple habit");
-                }
+                format(line, " --maple ", render3d::maple_spec());
                 if abs(view_out::park_dist_scale - 1.0) > 1e-3 { format(line, " --park-depth ", view_out::park_dist_scale); }
             }
             format(line, " --wallpaper-tile ", paper_m);

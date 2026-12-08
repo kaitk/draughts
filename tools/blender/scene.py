@@ -1675,7 +1675,7 @@ if "Normal" in passes and "Object Index" in passes:
                 row[way] = [round(float(Y[m].mean()), 4), int(m.sum())]
         stats[part_name] = row
 meta = {"view": F["view"], "size": [w, h], "samples": c.samples, "seconds": round(seconds, 1),
-        "device": c.device, "exposure": scene.view_settings.exposure,
+        "maple": S.get("maple", "unknown"), "device": c.device, "exposure": scene.view_settings.exposure,
         "mean_combined": [float(x) for x in combined.reshape(-1, 3).mean(0)],
         "mean_light": [float(x) for x in light.reshape(-1, 3).mean(0)], "light_by_facing": stats}
 json.dump(meta, open(out + ".json", "w"), indent=1)

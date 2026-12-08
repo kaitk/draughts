@@ -3246,14 +3246,12 @@ let ROOM_FRAG = """
                 vec2 at = on_top ? q + lift : q;
                 vec4 r4 = textureGrad(rug_map, at / RUG_TEX + 0.5, dx / (shell.w * RUG_TEX), dy / (shell.w * RUG_TEX));
                 float cover = on_top || on_side ? 1.0 : 0.0;
-                // The pile rolls over at its edge, with a faint sheen of the wool toward
-                // grazing; the side is in its own shade.
-                float edge = on_top ? clamp(-max(out_top.x, out_top.y) / 0.004, 0.0, 1.0) : 0.0;
-                float graze = 1.0 - to_eye.y * inversesqrt(dot(to_eye, to_eye));
-                graze *= graze;
-                vec3 pile = srgb(r4.rgb) * (on_top ? (0.7 + 0.3 * edge) * (1.0 + 0.25 * graze * graze) : 0.3);
+                // The pile matt, with no reflection at all, as Cycles' rug (Specular IOR Level 0,
+                // no sheen) and its sharp box; the side, lit here as the top, in its own shade.
+                vec3 pile = srgb(r4.rgb) * (on_top ? 1.0 : 0.3);
                 albedo = mix(albedo, pile, cover);
                 rough = mix(rough, 1.0, cover);
+                gloss *= 1.0 - cover;
                 n = normalize(mix(n, ng, cover));
                 fine = mix(fine, 1.0, cover);
             #ifdef PLANAR_FLOOR
@@ -4143,8 +4141,8 @@ let ROOM_FRAG = """
         // 0.08, or the silhouettes' turning normals average the panes into a bright outline.
         float spread = min(length(fwidth(rv)), 0.08);
     #ifdef FLOOR_REFL
-        // The wax reads the baked map alone; the rug, its pile rough 1, the room's light that
-        // way, which room_reflection gives it at that roughness.
+        // The wax reads the baked map alone; elsewhere the room's light that way (the rug, its
+        // gloss 0, takes none of it).
         vec3 env = room_baked.x > 0.5 ? (matt_floor ? floor_reflection(p, v_local, rv, ar_env, nov, px) : room_wide(v_local, rv))
                                       : sh_eval(rv) * params.z;
     #else

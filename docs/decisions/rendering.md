@@ -783,6 +783,14 @@ to be is in tasks 042, 059, 071, 081, and 086.
   the floor's contact to 0.4 over 3.5 cm, the floor's mirror stopping at the rug.
   Rejected: our own drawn design (too clean, graphic) and the first download-based bake (a
   photograph with wrinkles in its colour).
+- The rug's pile is matt, as Cycles' rug (`scene.py`'s Principled at Specular IOR Level 0,
+  roughness 1, no sheen, a sharp-edged box): no reflection at all, the windows' and the
+  sun's included, and the picture's colour unchanged to its edge (2026-12-08, the rug's
+  parity with Cycles; replaces the pile's dielectric reflection of f0 0.04, a quarter
+  brighter toward grazing as a faint sheen, and darkened over its last 4 mm as rolled
+  over). Those had nothing in Cycles behind them: the rug shone at grazing where Cycles'
+  is dull. The side keeps its 0.3, which stands in for the box's side the floor's shader
+  lights as the top.
 - The library's stove is option A of `build/notes/stove/` (2026-11-24, task 107,
   `build/notes/stove-build/`; `room_shell::stove`): a pale celadon corner stove with a cut
   front corner, 3.42 m to its crest's top, in the corner of the hall wall and the stove's
@@ -3356,6 +3364,17 @@ to be is in tasks 042, 059, 071, 081, and 086.
   on purpose: `--sun-seen` (the app's sun is a drawn look, short rays and glare, that the
   model's bare disc doesn't match; it shows only where the sun is in view) and
   `app_camera.py`'s rough `--glow`. Not exported yet: the board, the pieces, the stove's glaze.
+- Cycles' maple is the tuner's hero maple, the Espoo QSM scan by default, chosen by one
+  `--maple qsm[,HEIGHT_M[,YAW_DEG[,DX_M[,DZ_M]]]]|habit` flag that the export and the tuner
+  parse alike (2026-12-08; `render3d::set_maple`, `tools/blender_export.goose`). Both grow it
+  through `render3d::grow_drawn_maple`, so the export already drew the scan; what was missing
+  was a way to choose it and to see which one was grown. Checked by count and bounds: at the
+  default placement the tuner's `--shot` log and the export give the same 466,220 tube and
+  25,750 ribbon triangles, 11,512 leaves and bounds (the scan), and 81,828, 49,064 and 36,470
+  (`--maple habit`). The export prints the maple it grew, writes it into `scene.json`, and
+  warns when the scan's file is missing, since Cycles then gets the procedural maple without
+  saying so. The near grass and leaves round the scan's foot (`hero_maple_park_at`) have no
+  counterpart in Cycles' plain lawn.
 - The season's air (2026-11-27, task 122): the sun and the light from outside come from one
   input, Blender's sky model (multiple scattering) at an aerosol density per season. Autumn
   takes 40: the sun 0.13 of the clear sun at about 3000 K, a bright warm sky round it. The

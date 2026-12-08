@@ -1023,7 +1023,7 @@ as it is: the sun's patches, the table's shadow, the baked probes and the corner
 The shader lifts each floor pixel toward the eye by the rug's 8 mm to find its top, so
 from a low eye the rug has a dark side and hides the floor just behind it; round the pile,
 on all four sides alike, the floor is darker for 3.5 cm. The
-pile is wool, roughness 1, a little brighter toward grazing (a faint sheen), and holds
+pile is wool and matt: roughness 1 with no reflection at all, as Cycles' rug, and it holds
 none of the floor's mirror. Its picture (`design/materials/rug.png`, 1200 × 800 RGBA8
 at 2.5 mm a texel with five mips, 5.1 MB on the GPU) is ChatGPT's rug
 (`design/manor/pieces/library-rug-01.png`, local) cut from its floor and scaled by
@@ -1416,8 +1416,11 @@ and a strength over its look's in `render3d::window_view` and `sun_veil`, 1 as m
   the games table into the middle window.
 - **The maple as geometry** (the light tuner's `--tree-draw off|wood|all`, `all` by default
   in the tuner with `--tree-wind on` and its whole-maple shadow, off in the app; `src/model3d/tree_mesh.goose`, `render3d::tree_geometry`,
-  `shaders::TREE_*`): the old-leader maple grown whole, culled to what the windows show or
-  cast through them, drawn in the board's pass after the room's opaque groups. Its trunk,
+  `shaders::TREE_*`): the hero maple, from the Espoo QSM scan where its local file is
+  (`trees::grow_qsm_maple`, `--maple qsm[,HEIGHT_M[,YAW_DEG[,DX_M[,DZ_M]]]]`, the default;
+  `tools/qsm_maple.py` writes it), else the old-leader maple grown whole (`--maple habit`),
+  culled to what the windows show or cast through them, drawn in the board's pass after the
+  room's opaque groups. Cycles' export grows the same tree (`tools/blender/README.md`). Its trunk,
   limbs and branches are tubes with a bark tile made at startup; its branchlets and twigs
   ribbons turned to the eye, at least a pixel wide and faded by their true width, drawn
   last and blended. Its leaves are the leaf atlas's cards, one instance each from a

@@ -61,8 +61,15 @@ The exporter's flags set the room as the tuner's do: `--table-at X,Y`, `--sun AZ
 as: `--light physical`'s autumn sun, 0.25 and 8 degrees, by default; 1,-1 the clear sky's),
 `--window-turn DEG`, `--table-turn DEG`, `--lace-hang M`, `--books`, `--chairs`, `--rug
 on|off`, `--box-window on|off` (task 127's box window, on; off window B, to be dropped), `--backs on|off` (the casements' backs, which the room's mesh leaves out since they
-face away from the room; on, or the space between the panes takes too little light). `--tree on|off` (on) adds the maple outside the windows as the tuner's `--tree-draw all` draws it with the
-shell (`render3d::grow_drawn_maple` at the tuner's growth, culled to what the windows show or cast through, at its sun): `tree_wood`
+face away from the room; on, or the space between the panes takes too little light). `--tree on|off` (on) adds the hero maple outside the windows as the tuner's `--tree-draw all` draws it with the
+shell (`render3d::grow_drawn_maple`, culled to what the windows show or cast through, at its sun). It is the
+Espoo QSM scan (`build/notes/tree/espoo-maple/maple.txt`, written by `tools/qsm_maple.py`, found from
+the repository's root or `tools/`) at the tuner's height, yaw and place; `--maple
+qsm[,HEIGHT_M[,YAW_DEG[,DX_M[,DZ_M]]]]|habit` is the tuner's flag (`render3d::set_maple`), and `habit`
+the procedural maple at the tuner's growth. The export prints the maple it grew, with its
+counts and bounds as the tuner's `--shot` log gives them, writes it as `scene.json`'s `maple`
+(and `scene.py`'s `.json`), and warns when the scan's file is missing, since Cycles then gets
+the procedural maple. The parts: `tree_wood`
 (the tubes with their junctions and roots, and the twigs' ribbons at their true width turned to the house) and `tree_leaves` (the
 flat cards, uv into `leaf_atlas.png`, written beside room.obj at the leaves' mean tint, each leaf's
 own tint over it in the vertex colour); `scene.py` gives the bark `TREE_WOOD_FRAG`'s colour and the

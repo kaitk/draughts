@@ -877,6 +877,36 @@ var maple_qsm_yaw:    f32 = 257.1; // degrees about Y
 var maple_qsm_dx:     f32 = -2.46; // metres along window wall (tree frame +X)
 var maple_qsm_dz:     f32 = -2.58; // metres away from house (tree frame +Z)
 
+// The tools' --maple flag (the light tuner's and Cycles' export): qsm (or espoo) with up to
+// HEIGHT_M,YAW_DEG,DX_M,DZ_M, those not given kept, or habit. False for another word or a
+// number that doesn't parse.
+fn set_maple(spec: const u8[:]) -> bool {
+    let parts = split(spec, ',');
+    if parts[0] == "habit" {
+        maple_qsm_on = false;
+        return parts.len == 1;
+    }
+    guard (parts[0] == "qsm" || parts[0] == "espoo") && parts.len <= 5 else { return false; }
+    var values: f32[4] = [maple_qsm_height, maple_qsm_yaw, maple_qsm_dx, maple_qsm_dz];
+    for i in 1..parts.len {
+        let v, ok = parse_flt(parts[i]);
+        guard ok else { return false; }
+        values[i - 1] = v as f32;
+    }
+    maple_qsm_on = true;
+    maple_qsm_height = values[0];
+    maple_qsm_yaw = values[1];
+    maple_qsm_dx = values[2];
+    maple_qsm_dz = values[3];
+    return true;
+}
+
+// The maple set_maple chose, as its flag would give it again.
+fn maple_spec() -> u8[>..] {
+    guard maple_qsm_on else { return str("habit"); }
+    return str("qsm,", maple_qsm_height, ",", maple_qsm_yaw, ",", maple_qsm_dx, ",", maple_qsm_dz);
+}
+
 fn grove_wanted(g: Gpu&) -> bool { grove_on && outside_shown(g) && g.tree.leaf_shape.id != 0 }
 fn grove_drawn(g: Gpu&) -> bool { grove_on && outside_shown(g) && g.grove.alb.id != 0 }
 fn oak_wanted(g: Gpu&) -> bool { grove_on && outside_shown(g) && g.tree.bark_height.id != 0 && g.tree.leaf_shape.id != 0 }
@@ -4936,8 +4966,9 @@ fn maple_cover(g: Gpu&, t: trees::Tree&) {
 }
 
 // The hero maple as tree_geometry draws it: `all` grown whole (its crown's grid), `t` the parts
-// seen through the windows or casting through them. Cycles' export grows the same.
-fn grow_drawn_maple(all: trees::Tree&, t: trees::Tree&, w: trees::Whole&, v: trees::View&, sight: trees::Sight&) {
+// seen through the windows or casting through them. Cycles' export grows the same. True when
+// grown from the QSM scan.
+fn grow_drawn_maple(all: trees::Tree&, t: trees::Tree&, w: trees::Whole&, v: trees::View&, sight: trees::Sight&) -> bool {
     let used_qsm = grow_hero_maple(all, w, v, sight, false);
     if used_qsm {
         grow_hero_maple(t, w, v, sight, true);
@@ -4946,6 +4977,7 @@ fn grow_drawn_maple(all: trees::Tree&, t: trees::Tree&, w: trees::Whole&, v: tre
     } else {
         trees::grow_whole(t, w, v, sight, true);
     }
+    return used_qsm;
 }
 
 // The leaves' meshes (shaders::TREE_LEAF_VERT, trees::leaf_shapes): flat cards, the card in
