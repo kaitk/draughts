@@ -19,11 +19,12 @@ GOOSE_GFX_HEADLESS=1 build/blender/export   # room.obj, scene.json and the surfa
 By default (task 148) the export bakes the surfaces' maps (`--maps on`) and `scene.py`
 finishes the woods as the tuner's `--woods ours` (`--wood ours`), so Cycles draws the floor,
 the panelling and the open bookcases, the wallpaper, the glazed case, the books and the table
-as the app's `--light physical --season autumn --woods ours` does. The maps cost the export
-about 20 s on an M1 Pro (21 s against 0.9 s) and a render about 1 s to load; `--wood ours`
-adds about 2 s to a render and 4 s of setup (the stains' ranges read from the maps): at 960 ×
-540 and 512 samples, 67 s flat, 67 s with the maps, 68 s with the finished woods, 69, 70 and
-74 s from start to end. The fast flat export is `--maps off`: no maps are written, and
+as the app's `--light physical --season autumn --woods ours` does. On an M1 Pro the maps cost
+the export about 20 s (21 s against 0.9 s). At 960 × 540 and 512 samples (the room view
+before task 148's books and normals) a render took 67 s flat, 67 s with the maps and 68 s
+with the finished woods (69, 70 and 74 s from start to end: `--wood ours` reads the stains'
+ranges from the maps). At 1920 × 1080 and 512 samples, the defaults now against the flat
+room in task 148's four views: 147 / 117 s, 119 / 102 s, 185 / 168 s and 173 / 158 s. The fast flat export is `--maps off`: no maps are written, and
 `scene.py` then draws the room's surfaces and woods at their mean albedos, for the light alone
 (`--textures off` makes everything matte as well). `--maps off` leaves maps already in the
 directory, which `scene.py` then reuses (a cache, if the room's surfaces haven't changed);
