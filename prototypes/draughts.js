@@ -26,6 +26,14 @@ const Draughts = (() => {
     pixel: [1066, 480, [0, 0, 37, 52], [52, 0, 37, 0]],
     iphone: [812, 375, [0, 50, 21, 50], [50, 0, 34, 0]],
     mini: [1083, 500, [0, 67, 30, 67], [67, 0, 45, 0]],
+    // test/shell/sizes' others: a foldable's inner screen and a 4:3 tablet at 800 dp
+    // across the shorter side, the 20:9 phone at 540 dp and a 9:16 one at 480 with the
+    // Pixel's insets, and the 11" iPad's smallest window (499 × 645 dp, as -portrait).
+    fold: [999, 800, [0, 0, 0, 0], [0, 0, 0, 0]],
+    ipad43: [1067, 800, [0, 0, 0, 0], [0, 0, 0, 0]],
+    pixel540: [1200, 540, [0, 0, 42, 59], [59, 0, 42, 0]],
+    phone169: [853, 480, [0, 0, 37, 52], [52, 0, 37, 0]],
+    ipadwin: [645, 499, [0, 0, 0, 0], [0, 0, 0, 0]],
     mac: [2016, 1309, [0, 0, 0, 0], [0, 0, 0, 0]],
     desktop: [2844, 1600, [0, 0, 0, 0], [0, 0, 0, 0]],
     ultrawide: [3822, 1600, [0, 0, 0, 0], [0, 0, 0, 0]],

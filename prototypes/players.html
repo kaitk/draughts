@@ -7,48 +7,239 @@
 <link rel="stylesheet" href="draughts.css">
 <script src="draughts.js"></script>
 <style>
-  /* Who's playing as built (docs/architecture/rendering.md, "Players"), opened by home's
-     chip: a glass card over home dimmed by black at 42%, with back, the title, and the
-     pencil; a tile per player, their badge (home's king with an
-     animal in the crown's place) over the name, the one playing lit with the glow ring;
-     then + while there are under four. Two and two where four don't fit a row. */
+  /* Who's playing as built (docs/architecture/rendering.md, "Players"; the sizes are
+     src/shell/player_card.goose's), opened by home's chip: a glass card over home dimmed
+     by black at 42%, with back, the title, and the pencil; a tile per player, their badge
+     (home's king with an animal in the crown's place) over the name, the one playing lit
+     with the glow ring; then + while there is room. Rows wrap as player_card::grid does.
+
+     Task 116's takes, more players and more badges (tasks/116-more-players.md):
+       ?n=1..8        players (3); &max=4|6|8 the limit (8), + shown while under it
+       &view=sheet    a player's sheet, &who=K the K-th player's (1), &new=1 a new player's
+       &pick=grid     the sheet's pictures: all of them, rows growing; scrolling down
+                      only where they don't fit (a landscape phone, a small window)
+       &pick=strip    two rows scrolling sideways, half a column peeking
+       &animals=20    twenty pictures, five stand-ins (mirrored) after the fifteen
+       &rule=app      who's playing with the app's tiles as they are: on a landscape
+                      phone two rows run past the screen (outlined red); without it the
+                      faces shrink there to fit
+     The nine new animals are placeholders traced from a draft sheet
+     (placeholder-badges/), until task 115's are drawn. */
   body::after { content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / 0.42); }
-  .who { z-index: 1; display: grid; place-items: center; }
-  .card { display: grid; gap: 20px; padding: 24px; }
-  .head { display: flex; align-items: center; gap: 16px; }
-  .head h1 { flex: 1; font-size: 34px; }
-  .head .tile { padding: 0; }
-  .players { display: grid; grid-auto-flow: column; grid-auto-columns: 156px; gap: 16px; }
-  .player { flex-direction: column; gap: 8px; min-height: 0; padding: 14px 10px; font-size: 24px; }
-  .badge { position: relative; display: grid; place-items: center; width: 72%; aspect-ratio: 1; }
+  .who { z-index: 1; display: grid; place-items: center; padding: 16px; }
+  .card { --r: 32px; display: grid; gap: 14px; padding: 20px 24px 24px; align-content: start; }
+  .card.over { outline: 3px dashed var(--forced); outline-offset: 2px; }
+  .head { display: flex; align-items: center; gap: 16px; height: 88px; }
+  .head h1 { flex: 1; min-width: 0; font-size: 30px; white-space: nowrap; overflow: hidden; }
+  .head .tile { padding: 0; flex: none; }
+  .head .me { position: relative; flex: none; width: 56px; height: 56px; }
+
+  .players { display: grid; gap: 12px; justify-content: center; }
+  .players .row { display: flex; gap: 12px; justify-content: center; }
+  .player { flex-direction: column; justify-content: flex-start; gap: 8px; padding: 12px; min-width: 0; min-height: 0;
+    font-size: 20px; border-radius: 24px; overflow: hidden; }
+  .player span.n { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .player .bw { display: block; flex: none; }
+  .player .bw .badge { width: 100%; }
+  .player .icon { width: 44%; height: auto; aspect-ratio: 1; margin: auto 0; }
+
+  /* A badge: a light man with the animal in the crown's place. */
+  .badge { position: relative; display: grid; place-items: center; flex: none; aspect-ratio: 1; }
   .badge .piece { position: absolute; inset: 0; }
-  .badge img { position: relative; z-index: 2; width: 56%; opacity: 0.8; }
-  .player.on .badge .piece { box-shadow: 0 0 0 4px var(--glow), 0 0 22px color-mix(in srgb, var(--glow) 50%, transparent); }
-  .player .icon { width: 48px; height: 48px; }
-  @container (max-width: 760px) {
-    .players { grid-auto-flow: row; grid-template-columns: repeat(2, 120px); grid-auto-columns: auto; justify-content: center; }
-    .head { gap: 8px; }
-    .head h1 { font-size: 24px; }
-  }
-  @container (max-height: 599px) {
-    .players { grid-auto-columns: 120px; }
-    .player { font-size: 20px; }
-  }
+  .badge img { position: relative; z-index: 2; width: 58%; height: 58%; opacity: 0.8; }
+  .badge img.flip { transform: scaleX(-1); }
+  .badge.lit .piece { box-shadow: 0 0 0 4px var(--glow), 0 0 22px color-mix(in srgb, var(--glow) 50%, transparent); }
+
+  /* The sheet. */
+  .body { display: grid; gap: 14px; align-content: start; }
+  .wide .body { grid-template-columns: auto 1fr; gap: 24px; }
+  .col { display: grid; gap: 10px; align-content: start; min-width: 0; }
+  .col h3 { height: 28px; margin: 0 4px; font-size: 17px; line-height: 28px; color: var(--fg-dim); letter-spacing: 0.03em; }
+  .pics { display: grid; gap: 10px; scrollbar-width: none; overscroll-behavior: contain; }
+  .pics::-webkit-scrollbar { display: none; }
+  .pics.down { overflow-y: auto; scroll-snap-type: y proximity; }
+  .pics.side { overflow-x: auto; grid-auto-flow: column; scroll-snap-type: x proximity; }
+  .pic { display: grid; place-items: center; width: var(--p); height: var(--p); border-radius: 16px; scroll-snap-align: start;
+    background: rgb(255 255 255 / 0.1); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2), inset 0 2px 0 -1px rgb(255 255 255 / 0.18); cursor: pointer; }
+  .pic .badge { width: calc(var(--p) - 22px); }
+  .pic.on { background: color-mix(in srgb, var(--glow) 22%, transparent); box-shadow: inset 0 0 0 2px var(--glow); }
+  .pic.taken { background: rgb(255 255 255 / 0.04); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08); cursor: default; }
+  .pic.taken .badge { opacity: 0.3; }
+  .field { display: flex; align-items: center; gap: 14px; height: 88px; padding: 0 20px; border-radius: 20px; background: rgb(0 0 0 / 0.18);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12); font-size: 30px; }
+  .field .icon { width: 28px; height: 28px; opacity: 0.6; flex: none; }
+  .holds { display: grid; gap: 10px 12px; }
+  .hold { justify-content: center; gap: 12px; padding: 0 16px; border-radius: 20px; text-align: left; font-size: 20px; }
+  .hold .icon { width: 30px; height: 30px; opacity: 0.85; }
+  .hold small { display: block; font-size: 17px; }
+  .hold.remove { color: #ffa49c; }
+  .hold.remove .icon { color: var(--forced); }
 </style>
 </head>
 <body>
 <main class="screen who">
-  <section class="card glass">
-    <div class="head"><a class="tile" href="home.html" data-icon="back" aria-label="Back"></a><h1>Who's playing?</h1>
-<a class="tile" data-icon="pencil" aria-label="Edit"></a></div>
-    <div class="players" id="players"></div>
-  </section>
+  <section class="card glass" id="card"></section>
 </main>
 <script>
-  document.getElementById('players').innerHTML = [['fox', 'Alex'], ['owl', 'Sam'], ['bear', 'Grandad']].map(([a, n], i) =>
-    `<a class="tile player${i ? '' : ' on'}" href="home.html"><span class="badge"><span class="piece solo white"></span>` +
-    `<img src="../assets/badges/${a}.svg" alt=""></span>${n}</a>`).join('') + `<a class="tile player">${Draughts.icon('plus')}</a>`;
+  const P = Draughts.params;
+  const num = (k, d, lo, hi) => Math.min(hi, Math.max(lo, parseInt(P.get(k), 10) || d));
+  const MAX = [4, 6, 8].includes(+P.get('max')) ? +P.get('max') : 8;
+  const N = num('n', 3, 1, MAX);
+  const SHEET = P.get('view') === 'sheet', NEW = P.get('new') === '1';
+  const TAKE = P.get('pick') === 'strip' ? 'strip' : 'grid';
+  const APP_RULE = P.get('rule') === 'app';
+
+  // The animals: today's six, then task 115's nine as placeholders; five stand-ins
+  // (mirrored) for twenty.
+  const NEW_ANIMALS = ['squirrel', 'moose', 'boar', 'wolf', 'beaver', 'lynx', 'stork', 'stoat', 'badger'];
+  const ANIMALS = ['fox', 'hare', 'bear', 'owl', 'frog', 'hedgehog', ...NEW_ANIMALS]
+    .map((a) => ({ a, src: NEW_ANIMALS.includes(a) ? `placeholder-badges/${a}.svg` : `../assets/badges/${a}.svg` }));
+  if (P.get('animals') === '20') ANIMALS.push(...ANIMALS.slice(0, 5).map((x) => ({ ...x, flip: true })));
+  const PEOPLE = [['fox', 'Alex'], ['owl', 'Sam'], ['bear', 'Grandad'], ['squirrel', 'Mia'], ['lynx', 'Leo'],
+    ['hare', 'Ella'], ['badger', 'Noah'], ['stork', 'Grandma']].slice(0, N);
+  const WHO = NEW ? -1 : num('who', 1, 1, N) - 1;
+
+  // player_card's sizes in dp.
+  const EDGE = 16, PAD = 24, GAP = 14, TILE_GAP = 12, WIDEST = 900, PIC_GAP = 10, TITLE_H = 28, ROW_GAP = 10, TAP = 88;
+  const HEAD = 20 + TAP + GAP, FOOT = 24;
+
+  const badge = (x, lit) => `<span class="badge${lit ? ' lit' : ''}"><span class="piece solo white"></span>` +
+    `<img src="${x.src}" alt=""${x.flip ? ' class="flip"' : ''}></span>`;
+  const animal = (name) => ANIMALS.find((x) => x.a === name);
+  const TRASH = '<svg class="icon" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/>' +
+    '<path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>';
+
+  // The safe area in dp, as gui lays out in it.
+  function area() {
+    const b = document.body, cs = getComputedStyle(b), v = (k) => parseFloat(cs.getPropertyValue(k)) || 0;
+    return { w: b.offsetWidth - v('--il') - v('--ir'), h: b.offsetHeight - v('--it') - v('--ib') };
+  }
+
+  // Who's playing: player_card::grid's rows, then on a phone too short for them the
+  // faces shrink (not below half the tile's width) so the card fits; &rule=app keeps them.
+  function picker(card, A) {
+    const phone = Math.min(A.w, A.h) < 600;
+    const t = phone ? 120 : 156;
+    const count = N + (N < MAX ? 1 : 0);
+    const room = Math.min(A.w - 2 * EDGE - 2 * PAD, WIDEST);
+    const fit = Math.max(1, Math.floor((room + TILE_GAP) / (t + TILE_GAP)));
+    const rows = Math.ceil(count / fit), per = count <= fit ? count : Math.ceil(count / rows);
+    let face = 0.72;
+    const height = (f) => HEAD + rows * (f * t + 58) + (rows - 1) * TILE_GAP + FOOT;
+    if (!APP_RULE) while (face > 0.5 && height(face) > A.h - 2 * EDGE) face -= 0.01;
+    const th = face * t + 58;
+    let html = `<div class="head"><a class="tile glass" href="home.html" aria-label="Back">${Draughts.icon('back')}</a>` +
+      `<h1>Who's playing?</h1><a class="tile glass" aria-label="Edit">${Draughts.icon('pencil')}</a></div><div class="players">`;
+    for (let r = 0; r < rows; r++) {
+      html += '<div class="row">';
+      for (let i = r * per; i < Math.min(count, (r + 1) * per); i++) {
+        const style = `style="width:${t}px;height:${th}px"`;
+        if (i === N) { html += `<a class="tile player" ${style}>${Draughts.icon('plus')}</a>`; continue; }
+        const [a, name] = PEOPLE[i];
+        html += `<a class="tile player" href="home.html" ${style}><span class="bw" style="width:${face * t}px">${badge(animal(a), i === 0)}</span>` +
+          `<span class="n">${name}</span></a>`;
+      }
+      html += '</div>';
+    }
+    card.innerHTML = html + '</div>';
+    card.className = 'card glass';
+    card.style.width = '';
+    return height(face) > A.h - 2 * EDGE;
+  }
+
+  // The sheet: back, the face and name (or "New player"), done; the pictures, the name,
+  // and the holds. Beside each other on a landscape phone (`wide`), as built.
+  function sheet(card, A) {
+    const wide = A.w > A.h && A.h < 600;
+    const room = A.w - 2 * (EDGE + PAD), maxH = A.h - 2 * EDGE;
+    const holds = WHO < 0 ? 0 : N > 1 ? 2 : 1;
+    const both = 194 + (holds === 2 ? 12 + 166 : 0);   // hold_width for the English words
+    const n = ANIMALS.length;
+    const nameH = (stacked) => TITLE_H + ROW_GAP + TAP + (holds ? ROW_GAP + (stacked && holds === 2 ? 2 * TAP + ROW_GAP : TAP) : 0);
+    let p, cols, rows, gw, view, side = false, right = 0;
+    if (TAKE === 'strip') {
+      // Two rows sideways, k columns and half of one in view; one row where two don't fit.
+      const nameAll = wide ? 0 : GAP + nameH(holds === 2 && both > Math.min(room, 760 - 2 * PAD));
+      rows = HEAD + TITLE_H + ROW_GAP + 2 * (wide ? TAP : 100) + PIC_GAP + nameAll + FOOT > maxH ? 1 : 2;
+      cols = Math.ceil(n / rows);
+      const cap = wide ? room - 24 - Math.max(300, both) : Math.min(room, 760 - 2 * PAD);
+      let k = 6;
+      const size = (k) => Math.floor((cap - k * PIC_GAP) / (k + 0.5));
+      while (k > 1 && size(k) < TAP) k--;
+      p = wide ? TAP : Math.min(112, size(k));
+      if (wide) k = Math.min(k, Math.floor((cap - 0.5 * p) / (p + PIC_GAP)));
+      side = cols > k;
+      gw = side ? Math.round((k + 0.5) * p + k * PIC_GAP) : cols * p + (cols - 1) * PIC_GAP;
+      view = rows * p + (rows - 1) * PIC_GAP;
+    } else {
+      // Every animal: as many to a row as fit a tap or more (112 at most), rows balanced.
+      const cap = wide ? room - 24 - Math.max(300, both) : Math.min(room, 1000);
+      const most = Math.max(1, Math.floor((cap + PIC_GAP) / (TAP + PIC_GAP)));
+      rows = Math.ceil(n / most);
+      cols = Math.ceil(n / rows);
+      p = wide ? TAP : Math.min(112, Math.floor((cap - (cols - 1) * PIC_GAP) / cols));
+      gw = cols * p + (cols - 1) * PIC_GAP;
+      view = rows * p + (rows - 1) * PIC_GAP;
+    }
+    let content, stacked;
+    if (wide) {
+      right = Math.min(Math.max(both, 300), room - gw - 24);
+      content = gw + 24 + right;
+      stacked = holds > 0 && both > right;
+    } else {
+      content = Math.min(Math.max(gw, both, 2 * TAP + 32 + 56 + 16 + 160), room);
+      stacked = holds > 0 && both > content;
+    }
+    // The pictures' view: all of them, else as much as the card leaves, scrolling down.
+    const rest = wide ? 0 : GAP + nameH(stacked);
+    let shown = view, down = false;
+    const avail = maxH - HEAD - FOOT - TITLE_H - ROW_GAP - rest;
+    if (view > avail) {
+      // As many rows as fit and a third to a half of the next, so the cut shows there are more.
+      const k = Math.floor((avail - 0.3 * p) / (p + PIC_GAP));
+      shown = Math.min(Math.floor(avail), k * (p + PIC_GAP) + Math.round(0.5 * p));
+      down = true;
+    }
+    const total = HEAD + (wide ? Math.max(TITLE_H + ROW_GAP + shown, nameH(stacked)) : TITLE_H + ROW_GAP + shown + rest) + FOOT;
+    const over = total > maxH + 0.5 || (down && shown < 1.5 * p);
+
+    const title = WHO < 0 ? 'New player' : PEOPLE[WHO][1];
+    const taken = new Set(PEOPLE.filter((x, i) => i !== WHO).map(([a]) => a));
+    const chosen = WHO < 0 ? ANIMALS.find((x) => !taken.has(x.a)).a : PEOPLE[WHO][0];
+    let html = `<div class="head"><a class="tile glass" href="players.html" aria-label="Back">${Draughts.icon('back')}</a>` +
+      (WHO >= 0 ? `<span class="me">${badge(animal(chosen))}</span>` : '') +
+      `<h1>${title}</h1><a class="tile primary" aria-label="Done">${Draughts.icon('check')}</a></div>`;
+    const grid = side ? `grid-template-rows:repeat(${rows},${p}px);grid-auto-columns:${p}px;width:${gw}px`
+      : `grid-template-columns:repeat(${cols},${p}px);width:${gw}px;height:${shown}px`;
+    html += `<div class="body"><div class="col"><h3>Picture</h3><div class="pics${side ? ' side' : ''}${down ? ' down' : ''}" ` +
+      `style="--p:${p}px;${grid}">`;
+    for (const x of ANIMALS) {
+      const cls = x.a === chosen && !x.flip ? ' on' : taken.has(x.a) && !x.flip ? ' taken' : '';
+      html += `<a class="pic${cls}">${badge(x)}</a>`;
+    }
+    html += '</div></div><div class="col"><h3>Name</h3>' +
+      `<div class="field tile" style="justify-content:flex-start">${Draughts.icon('pencil')}${WHO < 0 ? '<span style="opacity:.45">Name</span>' : title}</div>`;
+    if (holds) {
+      html += `<div class="holds" style="grid-template-columns:${stacked ? '1fr' : `repeat(${holds}, 1fr)`}">` +
+        `<a class="tile hold">${Draughts.icon('restart')}<span>Start again<small>Hold</small></span></a>` +
+        (holds === 2 ? `<a class="tile hold remove">${TRASH}<span>Remove<small>Hold</small></span></a>` : '') + '</div>';
+    }
+    card.innerHTML = html + '</div></div>';
+    card.className = `card glass${wide ? ' wide' : ''}`;
+    card.style.width = `${content + 2 * PAD}px`;
+    return over;
+  }
+
+  function build() {
+    const card = document.getElementById('card'), A = area();
+    const over = SHEET ? sheet(card, A) : picker(card, A);
+    card.classList.toggle('over', over);
+  }
+  build();
   Draughts.init();
+  build();
+  addEventListener('resize', () => { build(); Draughts.sync(); });
+  Draughts.sync();
 </script>
 </body>
 </html>
