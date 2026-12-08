@@ -20,9 +20,14 @@ still has a badge of their own.
 ## The animals
 
 16 animals are wanted (2026-12-08): the six and ten new ones, for task 116's eight
-players with an animal each. The first sheet's nine are placeholders in
-`prototypes/placeholder-badges/` (and a swan, the stork mirrored); the stoat, wolf, lynx,
-and moose are being redrawn, and the stork may give way to a swan.
+players with an animal each. The candidates so far, still placeholders in
+`prototypes/placeholder-badges/`, are traced with the prototype's tracer (2026-12-08):
+squirrel, beaver, and badger from ChatGPT's sheet, which traced cleanly; wolf (sitting),
+wild boar, lynx, stoat, and moose from Gemini's, a JPEG whose thin white lines (between
+legs and body, fur strokes) were closed (a closing of about 1.2% of the shape) and whose
+small holes were filled, the boar's eye kept, with the fur's edges smoothed; and a deer
+from a sheet of its own. The stork is dropped; the swan is the stork mirrored until one
+is drawn.
 
 The user makes them with ChatGPT as a 3 × 3 sheet of black silhouettes on white, the
 coin sheet and the fox and hare given as the style (the prompt is in the conversation of

@@ -31,8 +31,9 @@
        &rule=app      who's playing with the app's tiles as they are: on a landscape
                       phone two rows run past the screen (outlined red); without it the
                       faces shrink there to fit
-     The ten new animals are placeholders (placeholder-badges/), nine traced from a draft
-     sheet and the swan the stork mirrored, until task 115's are drawn. */
+     The ten new animals are candidates, placeholders until task 115's are final
+     (placeholder-badges/): traced from two draft sheets and a deer, the swan a mirrored
+     stork until one is drawn. */
   body::after { content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / 0.42); }
   .who { z-index: 1; display: grid; place-items: center; padding: 16px; }
   .card { --r: 32px; display: grid; gap: 14px; padding: 20px 24px 24px; align-content: start; }
@@ -118,12 +119,12 @@
 
   // The animals: today's six, then task 115's ten as placeholders; four stand-ins
   // (mirrored) for twenty.
-  const NEW_ANIMALS = ['squirrel', 'moose', 'boar', 'wolf', 'beaver', 'lynx', 'stork', 'stoat', 'badger', 'swan'];
+  const NEW_ANIMALS = ['squirrel', 'moose', 'boar', 'wolf', 'beaver', 'lynx', 'deer', 'stoat', 'badger', 'swan'];
   const ANIMALS = ['fox', 'hare', 'bear', 'owl', 'frog', 'hedgehog', ...NEW_ANIMALS]
     .map((a) => ({ a, src: NEW_ANIMALS.includes(a) ? `placeholder-badges/${a}.svg` : `../assets/badges/${a}.svg` }));
   if (P.get('animals') === '20') ANIMALS.push(...ANIMALS.slice(0, 4).map((x) => ({ ...x, flip: true })));
   const PEOPLE = [['fox', 'Alex'], ['owl', 'Sam'], ['bear', 'Grandad'], ['squirrel', 'Mia'], ['lynx', 'Leo'],
-    ['hare', 'Ella'], ['badger', 'Noah'], ['stork', 'Grandma']].slice(0, N);
+    ['hare', 'Ella'], ['badger', 'Noah'], ['deer', 'Grandma']].slice(0, N);
   const WHO = NEW ? -1 : num('who', 1, 1, N) - 1;
 
   // player_card's sizes in dp.
