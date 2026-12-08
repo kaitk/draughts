@@ -408,6 +408,7 @@ struct Gpu {
     room_from:          i64[ROOM_GROUPS], // where each material group's indices start (by_group)
     room_zone_first:    i64[ROOM_GROUP_ZONES],
     room_zone_count:    i64[ROOM_GROUP_ZONES],
+    room_zone_sunless:  i64[ROOM_GROUP_ZONES], // of its count, how many at its start never take the sun (by_group)
     room_zone_lo:       float3[ROOM_GROUP_ZONES],
     room_zone_hi:       float3[ROOM_GROUP_ZONES],
     glass_lo:           float3,
@@ -1007,8 +1008,17 @@ struct HdrPipelines {
     paint_physical: Pipeline,
     sill:           Pipeline,
     metals:         Pipeline,
-    // The metals under the physical light (shaders::METAL_PHYSICAL).
+    // The metals under the physical light (shaders::METAL_PHYSICAL), and the books
+    // (shaders::ROOM_BOOKS).
     metals_physical: Pipeline,
+    books_physical:  Pipeline,
+    // The panelling's oak under the physical light (shaders::WALLS_OAK).
+    oak_physical:    Pipeline,
+    // The walls', the oak's and the paint's faces that never take the sun, under the physical
+    // light without the sun's terms (render3d::sunless_drawn, shaders::FLOOR_SHADE).
+    walls_sunless:   Pipeline,
+    oak_sunless:     Pipeline,
+    paint_sunless:   Pipeline,
     stove:           Pipeline,
     // The stove under the physical light (shaders::STOVE_PHYSICAL).
     stove_physical: Pipeline,
@@ -1226,6 +1236,16 @@ var case_glass = float2 { 1.0, 1.0 };
 // --case-sharp, at the start, with case_glass 1,1): 1 a cubic B-spline, 0 one bilinear tap as
 // before.
 var case_sharp = 1;
+// The niches' sides in the walls', the oak's and the paint's reflection under the physical light
+// read from the room's reflection map instead of worked out (shaders::REFL_WALL_CHEAP, the light
+// tuner's --refl-wall cheap, at the start; with the window's map and the probe volumes): cheaper,
+// and a look of its own (task 155).
+var refl_wall_cheap = false;
+// The walls', the oak's and the paint's faces that never take the sun drawn first in each zone
+// with pipelines without the sun's terms (never_sunlit, sunless_drawn; the light tuner's
+// --sunless on, at the start): cheaper away from the case, and where faces tie in depth a few
+// pixels change, as the order does (keep_ties keeps most).
+var sunless_split = false;
 // Its glass's look under the physical light (ROOM_FRAG's CaseLook, task 146's second round; the
 // light tuner's --case-look and --case-refl): case_look x the windows' cylinder rolls' share
 // (round 1 0.25), y their seating tilt's and bow's (0.25), z the inner panes' dust's share of the
@@ -2449,16 +2469,21 @@ fn show_room(g: Gpu&, on: bool) { g.room_on = on; }
 // The room's materials in groups, each drawn with a pipeline of its own whose shader holds
 // only its materials' code: the floor; the walls' surfaces (the panelling oak, the paper,
 // the plaster and the ceiling, the cord); the painted wood (the doors, their architraves,
-// the windows' joinery and shutters); the sills' stone; the metals (the brass, the books
-// with their gilt, and the stove's glaze), which see the room's box sharply. The glass and the lace are a
-// shared mesh with an index range for each.
+// the windows' joinery and shutters); the sills' stone; the metals (the brass), which see the
+// room's box sharply; the stove's glaze; the books with their gilt, drawn with the metals'
+// pipeline but under the physical light with one of their own (shaders::ROOM_BOOKS), on the
+// metals' textures; the panelling's oak (the hall's bookcases, the wainscot, the doors'
+// thresholds), likewise the walls' with one of its own (shaders::WALLS_OAK). The glass and
+// the lace are a shared mesh with an index range for each.
 let GROUP_FLOOR = 0;
 let GROUP_WALLS = 1;
 let GROUP_PAINT = 2;
 let GROUP_SILL = 3;
 let GROUP_METALS = 4;
 let GROUP_STOVE = 5;
-let ROOM_GROUPS = 6;
+let GROUP_BOOKS = 6;
+let GROUP_OAK = 7;
+let ROOM_GROUPS = 8;
 let ROOM_ZONES = 5;
 let ROOM_GROUP_ZONES = ROOM_GROUPS * ROOM_ZONES;
 let GROUP_GLASS = ROOM_GROUPS;
@@ -2472,7 +2497,10 @@ fn room_group(mat: f32) -> i64 {
     let kind = floor(mat + 0.001);
     if kind < surfaces::MAT_FLOOR + 0.5 { return GROUP_FLOOR; }
     if kind == surfaces::MAT_TILE { return GROUP_STOVE; }
-    if kind == surfaces::MAT_BRASS || kind >= surfaces::MAT_BOOK { return GROUP_METALS; }
+    if kind >= surfaces::MAT_BOOK { return GROUP_BOOKS; }
+    // The glazed case's wood (glazed_case's GLAZED_OWN bands) stays with the walls.
+    if kind == surfaces::MAT_OAK && !(mat - kind > 0.9005 && mat - kind <= 0.925) { return GROUP_OAK; }
+    if kind == surfaces::MAT_BRASS { return GROUP_METALS; }
     if kind == surfaces::MAT_PAINT { return GROUP_PAINT; }
     if kind == surfaces::MAT_STONE { return GROUP_SILL; }
     return GROUP_WALLS;
@@ -2493,48 +2521,147 @@ fn room_zone_of(c: float3) -> i64 {
     return 4;
 }
 
-// The room's triangles sorted by group (room_group) and within each group by spatial zone
-// (room_zone_of), recording each zone's index range and tight padded room-frame AABB.
-fn by_group(g: Gpu&, room: corner_map::RoomVertex[>..]&, indices: u32[>..]&) -> i64[ROOM_GROUPS] {
-    var sorted: u32[>..]         = [];
-    var from:   i64[ROOM_GROUPS] = [0; ROOM_GROUPS];
-    let margin = 0.02 * surfaces::METRE;
-    for k in ROOM_GROUPS {
-        from[k] = sorted.len;
-        for z in ROOM_ZONES {
-            let slot = k * ROOM_ZONES + z;
-            g.room_zone_first[slot] = sorted.len;
-            var lo = float3 { 1e9, 1e9, 1e9 };
-            var hi = float3 { -1e9, -1e9, -1e9 };
-            var i = 0;
-            while i < indices.len {
-                let i0 = indices[i] as i64;
-                if room_group(room[i0].mat) == k {
-                    let i1 = indices[i + 1] as i64;
-                    let i2 = indices[i + 2] as i64;
-                    let mid = (room[i0].pos + room[i1].pos + room[i2].pos) * (1.0 / 3.0);
-                    if room_zone_of(mid) == z {
-                        for j in 0..3 {
-                            let idx = indices[i + j];
-                            sorted.push(idx);
-                            let p = room[idx as i64].pos;
-                            lo = float3 { min(lo.x, p.x), min(lo.y, p.y), min(lo.z, p.z) };
-                            hi = float3 { max(hi.x, p.x), max(hi.y, p.y), max(hi.z, p.z) };
-                        }
-                    }
+// Whether a normal in the room's frame (x along the window wall, z into the room) can never
+// face the sun, which reaches the room only through the window wall from above: it faces the
+// window wall's way or down, with nothing along the wall (sunless_drawn checks the sun).
+let SUNLESS_ALONG: f32 = 0.001;
+fn never_sunlit(n: float3) -> bool { abs(n.x) <= SUNLESS_ALONG && n.z >= 0.0 && n.y <= 0.0 }
+
+// Whether the zones' faces that never take the sun (never_sunlit) are drawn without the sun's
+// terms, with their groups' sunless pipelines in the HDR target: the sun above the room and
+// outside the window wall, so that none of them faces it (each its kept 0, as ROOM_FRAG has it).
+fn sunless_drawn(g: Gpu&) -> bool {
+    let f = g.room_frame;
+    let l = g.frame.light_dir;
+    let lu = l.x * f.along.x + l.z * f.along.y;
+    let toward = -(l.x * f.into.x + l.z * f.into.y);
+    g.hdr && toward > 0.0 && l.y > 0.0 && SUNLESS_ALONG * abs(lu) < 0.99 * min(toward, l.y)
+}
+
+// A triangle's plane in its zone: its normal's line rounded, its offset, its place in the mesh,
+// and its box.
+struct TiePlane { zone: i64, nx: i64, ny: i64, nz: i64, d: f32, t: i64, lo: float3, hi: float3 }
+
+// The room is drawn without culling, and where two faces tie in depth the first drawn stays. A
+// face that never takes the sun is drawn before its zone's lit ones, so it goes back among them
+// (slots' odd half) where it lies within TIE_GAP of the plane of a lit one before it in the mesh
+// and their boxes meet.
+let TIE_GAP: f32 = 0.005 * surfaces::METRE;
+fn keep_ties(room: corner_map::RoomVertex[>..]&, indices: u32[>..]&, slots: i64[>..]&) {
+    var planes: TiePlane[>..] = [];
+    for t in slots.len {
+        let a = room[indices[3 * t] as i64].pos;
+        let b = room[indices[3 * t + 1] as i64].pos;
+        let c = room[indices[3 * t + 2] as i64].pos;
+        var n = cross(b - a, c - a);
+        guard length(n) > 1e-9 else { continue; }
+        n = n * (1.0 / length(n));
+        let big = if abs(n.x) >= abs(n.y) && abs(n.x) >= abs(n.z) { n.x } else if abs(n.y) >= abs(n.z) { n.y } else { n.z };
+        if big < 0.0 { n = n * -1.0; }
+        let lo = float3 { min(a.x, min(b.x, c.x)), min(a.y, min(b.y, c.y)), min(a.z, min(b.z, c.z)) } - float3 { TIE_GAP, TIE_GAP, TIE_GAP };
+        let hi = float3 { max(a.x, max(b.x, c.x)), max(a.y, max(b.y, c.y)), max(a.z, max(b.z, c.z)) } + float3 { TIE_GAP, TIE_GAP, TIE_GAP };
+        planes.push(TiePlane { slots[t] / 2, round(n.x * 100.0) as i64, round(n.y * 100.0) as i64, round(n.z * 100.0) as i64,
+                               dot(n, a), t, lo, hi });
+    }
+    sort(planes[..planes.len]) { a, b => a.zone < b.zone || (a.zone == b.zone && (a.nx < b.nx || (a.nx == b.nx && (a.ny < b.ny
+        || (a.ny == b.ny && (a.nz < b.nz || (a.nz == b.nz && a.d < b.d))))))) };
+    var changed = true;
+    while changed {
+        changed = false;
+        for k in planes.len {
+            let p = planes[k];
+            guard slots[p.t] % 2 == 0 else { continue; }
+            var j = k + 1;
+            while j < planes.len && !tie_breaks(planes[j], p) {
+                let q = planes[j];
+                if q.d - p.d > TIE_GAP { break; }
+                if slots[q.t] % 2 == 1 && q.t < p.t && boxes_meet(p, q) {
+                    slots[p.t] += 1;
+                    changed = true;
+                    break;
                 }
-                i += 3;
+                j += 1;
             }
-            let cnt = sorted.len - g.room_zone_first[slot];
-            g.room_zone_count[slot] = cnt;
-            if cnt > 0 {
-                g.room_zone_lo[slot] = lo - float3 { margin, margin, margin };
-                g.room_zone_hi[slot] = hi + float3 { margin, margin, margin };
-            } else {
-                g.room_zone_lo[slot] = float3 { 1e9, 1e9, 1e9 };
-                g.room_zone_hi[slot] = float3 { -1e9, -1e9, -1e9 };
+            guard slots[p.t] % 2 == 0 else { continue; }
+            j = k - 1;
+            while j >= 0 && !tie_breaks(planes[j], p) {
+                let q = planes[j];
+                if p.d - q.d > TIE_GAP { break; }
+                if slots[q.t] % 2 == 1 && q.t < p.t && boxes_meet(p, q) {
+                    slots[p.t] += 1;
+                    changed = true;
+                    break;
+                }
+                j -= 1;
             }
         }
+    }
+}
+
+fn tie_breaks(a: TiePlane, b: TiePlane) -> bool { a.zone != b.zone || a.nx != b.nx || a.ny != b.ny || a.nz != b.nz }
+
+fn boxes_meet(a: TiePlane, b: TiePlane) -> bool {
+    a.lo.x < b.hi.x && b.lo.x < a.hi.x && a.lo.y < b.hi.y && b.lo.y < a.hi.y && a.lo.z < b.hi.z && b.lo.z < a.hi.z
+}
+
+// The room's triangles sorted by group (room_group), within each group by spatial zone
+// (room_zone_of), and within each zone those whose normals never face the sun (never_sunlit)
+// first, recording each zone's index range, how many of it never take the sun, and its tight
+// padded room-frame AABB.
+fn by_group(g: Gpu&, room: corner_map::RoomVertex[>..]&, indices: u32[>..]&) -> i64[ROOM_GROUPS] {
+    var slots:  i64[>..]          = [];
+    var counts: i64[ROOM_GROUP_ZONES * 2] = [0; ROOM_GROUP_ZONES * 2];
+    var i = 0;
+    while i < indices.len {
+        let i0 = indices[i] as i64;
+        let i1 = indices[i + 1] as i64;
+        let i2 = indices[i + 2] as i64;
+        let mid = (room[i0].pos + room[i1].pos + room[i2].pos) * (1.0 / 3.0);
+        let group = room_group(room[i0].mat);
+        let split = sunless_split && (group == GROUP_WALLS || group == GROUP_OAK || group == GROUP_PAINT);
+        let lit = !(split && never_sunlit(room[i0].normal) && never_sunlit(room[i1].normal) && never_sunlit(room[i2].normal));
+        let slot = (group * ROOM_ZONES + room_zone_of(mid)) * 2 + (if lit { 1 } else { 0 });
+        slots.push(slot);
+        i += 3;
+    }
+    keep_ties(room, indices, slots);
+    for slot in slots { counts[slot] += 3; }
+    var at: i64[ROOM_GROUP_ZONES * 2] = [0; ROOM_GROUP_ZONES * 2];
+    var next = 0;
+    for k in ROOM_GROUP_ZONES * 2 {
+        at[k] = next;
+        next += counts[k];
+    }
+    var from: i64[ROOM_GROUPS] = [0; ROOM_GROUPS];
+    let margin = 0.02 * surfaces::METRE;
+    for slot in ROOM_GROUP_ZONES {
+        g.room_zone_first[slot] = at[2 * slot];
+        g.room_zone_count[slot] = counts[2 * slot] + counts[2 * slot + 1];
+        g.room_zone_sunless[slot] = counts[2 * slot];
+        g.room_zone_lo[slot] = float3 { 1e9, 1e9, 1e9 };
+        g.room_zone_hi[slot] = float3 { -1e9, -1e9, -1e9 };
+    }
+    for k in ROOM_GROUPS { from[k] = at[2 * k * ROOM_ZONES]; }
+    var sorted: u32[>..] = [];
+    for j in indices.len { sorted.push(0); }
+    for t in slots.len {
+        let slot = slots[t];
+        let zone = slot / 2;
+        for j in 0..3 {
+            let idx = indices[3 * t + j];
+            sorted[at[slot]] = idx;
+            at[slot] += 1;
+            let p = room[idx as i64].pos;
+            let lo = g.room_zone_lo[zone];
+            let hi = g.room_zone_hi[zone];
+            g.room_zone_lo[zone] = float3 { min(lo.x, p.x), min(lo.y, p.y), min(lo.z, p.z) };
+            g.room_zone_hi[zone] = float3 { max(hi.x, p.x), max(hi.y, p.y), max(hi.z, p.z) };
+        }
+    }
+    for slot in ROOM_GROUP_ZONES {
+        guard g.room_zone_count[slot] > 0 else { continue; }
+        g.room_zone_lo[slot] = g.room_zone_lo[slot] - float3 { margin, margin, margin };
+        g.room_zone_hi[slot] = g.room_zone_hi[slot] + float3 { margin, margin, margin };
     }
     for i in 0..indices.len { indices[i] = sorted[i]; }
     return from;
@@ -2742,7 +2869,8 @@ fn add_texture(t: RoomTextures&, tex: Texture, smp: Sampler) {
     t.smp[t.count] = smp;
     t.count += 1;
 }
-fn room_textures(g: Gpu&, group: i64, ssao: bool, planar: bool, mirror: bool = false, view: bool = false) -> RoomTextures {
+fn room_textures(g: Gpu&, group_drawn: i64, ssao: bool, planar: bool, mirror: bool = false, view: bool = false) -> RoomTextures {
+    let group = if group_drawn == GROUP_BOOKS { GROUP_METALS } else if group_drawn == GROUP_OAK { GROUP_WALLS } else { group_drawn };
     var t = default<RoomTextures>();
     add_texture(t, tree_or_stand_in(g), g.linear);
     if window_map_read(g, group, mirror) { add_texture(t, g.window_map, g.linear); }

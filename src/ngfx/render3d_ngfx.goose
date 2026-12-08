@@ -251,9 +251,11 @@ fn board_pass(own: Own&, g: Gpu&, target: Texture, size: int2, backdrop: bool, o
                 else { draw_room_group(g, f, u, if planar { h.planar } else { h.floor }, render3d::GROUP_FLOOR, ssao, planar); }
             }
             draw_room_group(g, f, u, h.walls, render3d::GROUP_WALLS, ssao, false);
+            draw_room_group(g, f, u, h.walls, render3d::GROUP_OAK, ssao, false);
             draw_room_group(g, f, u, h.sill, render3d::GROUP_SILL, ssao, false);
             draw_room_group(g, f, u, if h.coat { h.paint_physical } else { h.paint }, render3d::GROUP_PAINT, ssao, false);
             draw_room_group(g, f, u, h.metals, render3d::GROUP_METALS, ssao, false);
+            draw_room_group(g, f, u, h.metals, render3d::GROUP_BOOKS, ssao, false);
             draw_room_group(g, f, u, h.stove, render3d::GROUP_STOVE, ssao, false);
             if outside_vis && !table_covers {
                 draw_outside(own, g, f);
@@ -268,9 +270,11 @@ fn board_pass(own: Own&, g: Gpu&, target: Texture, size: int2, backdrop: bool, o
                 draw_room_group(g, f, u, if planar { g.room_planar } else { g.room_floor }, render3d::GROUP_FLOOR, ssao, planar);
             }
             draw_room_group(g, f, u, g.room_walls, render3d::GROUP_WALLS, ssao, false);
+            draw_room_group(g, f, u, g.room_walls, render3d::GROUP_OAK, ssao, false);
             draw_room_group(g, f, u, g.room_sill, render3d::GROUP_SILL, ssao, false);
             draw_room_group(g, f, u, g.room_paint, render3d::GROUP_PAINT, ssao, false);
             draw_room_group(g, f, u, g.room_metals, render3d::GROUP_METALS, ssao, false);
+            draw_room_group(g, f, u, g.room_metals, render3d::GROUP_BOOKS, ssao, false);
             draw_room_group(g, f, u, g.room_stove, render3d::GROUP_STOVE, ssao, false);
             if outside_vis && !table_covers {
                 draw_outside(own, g, f);
@@ -557,9 +561,11 @@ fn planar_pass(own: Own&, g: Gpu&, size: int2, clip: render3d::Frame, plain: ren
     let rb: render3d::SurfacesBlock[1] = [render3d::mirror_surfaces_block(g)];
     let u = ngfx::frame_data(bytes_of(rb));
     draw_room_group(g, f, u, g.planar_walls, render3d::GROUP_WALLS, false, false, float4_0, true);
+    draw_room_group(g, f, u, g.planar_walls, render3d::GROUP_OAK, false, false, float4_0, true);
     draw_room_group(g, f, u, g.planar_sill, render3d::GROUP_SILL, false, false, float4_0, true);
     draw_room_group(g, f, u, g.planar_paint, render3d::GROUP_PAINT, false, false, float4_0, true);
     draw_room_group(g, f, u, g.planar_metals, render3d::GROUP_METALS, false, false, float4_0, true);
+    draw_room_group(g, f, u, g.planar_metals, render3d::GROUP_BOOKS, false, false, float4_0, true);
     draw_room_group(g, f, u, g.planar_stove, render3d::GROUP_STOVE, false, false, float4_0, true);
     if render3d::outside_shown(g) {
         let two: render3d::Frame[1] = [plain];
