@@ -124,16 +124,15 @@ let OUTSIDE_FRAG = """
         c = mix(c, ground, clamp(-el, 0.0, 1.0));
         return decode(c);
     }
-    // The sky toward d, linear.
-    vec3 sky(vec3 d) {
+    // The sky toward d, linear, a pixel px degrees across (the sun's disc's edge).
+    vec3 sky_px(vec3 d, float px) {
         vec3 s = normalize(light_dir.xyz);
         float el = degrees(asin(clamp(d.y, -1.0, 1.0)));
         float ang = degrees(acos(clamp(dot(d, s), -1.0, 1.0)));
         vec3 c = sky_air(d);
         // The sun's disc, darker toward its limb, its edge over a pixel or softer, and the
         // haze's halo round it: a tight core, a wider glow, the broad veil.
-        float px = max(fwidth(ang), 1e-3);
-        float edge = max(px, sun_disc.z);
+        float edge = max(max(px, 1e-3), sun_disc.z);
         float r = sun_disc.x;
         float disc = 1.0 - smoothstep(r - 0.5 * edge, r + 0.5 * edge, ang);
         float mu = sqrt(max(1.0 - (ang / r) * (ang / r), 0.0));
@@ -145,6 +144,12 @@ let OUTSIDE_FRAG = """
         vec3 aureole = aureole_a.rgb * exp(-(ang / max(aureole_a.w, 1e-3)) * (ang / max(aureole_a.w, 1e-3)))
                      + aureole_b.rgb * exp(-(ang / max(aureole_b.w, 1e-3)) * (ang / max(aureole_b.w, 1e-3)));
         return c + ((disc * exposure.y + halo) * decode(CORE) + aureole) * step(0.0, el);
+    }
+    // The sky toward d seen straight: its pixel from the screen. Only where every pixel of
+    // a quad takes it, as fwidth is undefined where they part.
+    vec3 sky(vec3 d) {
+        float ang = degrees(acos(clamp(dot(d, normalize(light_dir.xyz)), -1.0, 1.0)));
+        return sky_px(d, fwidth(ang));
     }
     // The tree outside (trees.goose's, its map as the sun sees it) seen against the sky from
     // the eye along d, near the sun only (sun_tree.y degrees, fading over the last third), where
@@ -729,6 +734,10 @@ let PARK_FN = """
         float lake_edge = smoothstep(shore_m, shore_m + 3.0, out_m) * (1.0 - smoothstep(far_shore + 3.0, far_shore + 8.0, length(at)));
         float bank_dark = smoothstep(shore_m - 2.8, shore_m + 0.5, out_m) * (1.0 - smoothstep(shore_m + 0.5, shore_m + 2.5, out_m));
         c *= 1.0 - 0.36 * bank_dark;
+        // A pixel's width in degrees, taken here where the whole quad runs: inside the branch
+        // fwidth reads undefined values from the pixels off the water, and the sun's mirrored
+        // disc flickered along the water's far edge from frame to frame (task 153).
+        float px_deg = degrees(length(fwidth(dw)));
         if (lake_edge > 0.001) {
             float rip_fade = 1.0 / (1.0 + fw * 1.5);
             float w1 = park_noise(at * vec2(0.45, 2.2) + vec2(3.1, 7.4)) - 0.5;
@@ -741,7 +750,7 @@ let PARK_FN = """
             refl_w.y = abs(refl_w.y) + 0.04;
             // Calm autumn sky reflection in the lawn's own luminance scale (no blown-out bar),
             // with the woods and the far shore's forest mirrored over it (park_reflect).
-            vec3 sky_refl = sky(normalize(refl_w)) * vec3(0.42, 0.47, 0.52);
+            vec3 sky_refl = sky_px(normalize(refl_w), px_deg) * vec3(0.42, 0.47, 0.52);
             vec3 env_refl = park_reflect(p, normalize(to_park(trace_w)), sky_refl, sky_light, haze_c, fw);
             float ndv = max(dot(wn_p, -d), 0.0);
             float fres = 0.06 + 0.68 * pow(1.0 - ndv, 4.0);
