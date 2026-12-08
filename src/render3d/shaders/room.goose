@@ -3812,12 +3812,11 @@ let ROOM_FRAG = """
     #endif
         float open = kept > 0.0 ? window_open(p) : 0.0;
     #ifndef NO_SSAO
-    #ifndef ROOM_SILL
+        // The sills too, for the shutters' shadows (the map's only casters in a niche).
         if (open * kept > 0.0) {
             float shell_bias = 0.06 + 0.08 * (1.0 - clamp(dot(ng, l), 0.0, 1.0));
             kept *= shell_map_at(p + ng * shell_bias);
         }
-    #endif
     #endif
     #endif
     #ifdef ROOM_FLOOR

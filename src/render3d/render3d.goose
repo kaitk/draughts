@@ -1657,6 +1657,18 @@ fn shell_map_rows(g: Gpu&) -> float4[4] {
             }
         }
     }
+    // The shutters in the window wall's niches (to y 7.40) cast too: their depth taken in,
+    // not their place across the map, which the room's box already covers, since the sun
+    // reaching them goes on into the room.
+    for ix in 2 {
+        for iz in 2 {
+            let rx = (s.table.x - xs[ix]) * metre;
+            let rz = (s.table.y - 7.40) * metre;
+            let p = float3 { along.x * rx + into.x * rz, fy + zs[iz] * metre, along.y * rx + into.y * rz };
+            w0 = min(w0, dot(p, l));
+            w1 = max(w1, dot(p, l));
+        }
+    }
     let margin = 0.05 * metre;
     u0 -= margin;
     u1 += margin;
@@ -2826,6 +2838,33 @@ fn room_surfaces<O>(o: O&, g: Gpu&) {
     var room:         corner_map::RoomVertex[>..] = [];
     var room_indices: u32[>..]                    = [];
     corner_map::lay_out(verts, indices, surfaces::METRE, room, room_indices);
+    // The shutters' vertices (lay_out keeps the triangles' order), before the groups sort
+    // them: the static interior shadow map takes them as casters.
+    var shutter_vert: bool[>..] = [];
+    for i in room.len { shutter_vert.push(false); }
+    for r in room_shell::shutter_triangles {
+        for t in (r.x as i64)..(r.y as i64) {
+            for j in 3 { shutter_vert[room_indices[3 * t + j] as i64] = true; }
+        }
+    }
+    // The window wall's brass (the shutters' hinges, the casements' hardware) is in no chart
+    // and takes no screen occlusion: the corners' shade, the shutters' boxes with it, goes
+    // into its vertices' own occlusion, which ROOM_FRAG keeps on the metals. Its mean over
+    // the six axes' ways, not the vertex's own normal, so a small turned part (a crémone's
+    // guide, a knuckle) darkens whole by where it stands rather than in bands by its facets.
+    var planes = corner_planes(g);
+    corner_map::suite_on = g.chairs;
+    if corner_map::suite_on { corner_map::make_suite(planes.corners.y / planes.shell.w); }
+    let axes: float3[6] = [float3 { 1.0, 0.0, 0.0 }, float3 { -1.0, 0.0, 0.0 }, float3 { 0.0, 1.0, 0.0 },
+                           float3 { 0.0, -1.0, 0.0 }, float3 { 0.0, 0.0, 1.0 }, float3 { 0.0, 0.0, -1.0 }];
+    for i in room.len {
+        let v .= room[i];
+        guard v.mat > 11.999 && v.mat < 13.0 else { continue; }
+        guard plan_y_of(v.pos) >= 6.80 else { continue; }
+        var sum: f32 = 0.0;
+        for a in axes { sum += corner_map::shade(planes, v.pos, a); }
+        v.ao *= sum / 6.0;
+    }
     g.room_from = by_group(g, room, room_indices);
     // The cheap mirror world's triangles after the groups': the walls' to the metals' less
     // what is small (mirror_cheap).
@@ -2839,8 +2878,9 @@ fn room_surfaces<O>(o: O&, g: Gpu&) {
     }
     g.cheap_count = room_indices.len - g.cheap_from;
     // Static interior shadow casters (shell_map): interior walls, wainscot, doors, architraves,
-    // brass handles, open/glazed bookcases, and tiled stove; excludes floor, window sills,
-    // window wall (py >= 6.80 m), and ceiling/cornice (pz >= 3.72 m).
+    // brass handles, open/glazed bookcases, tiled stove, and the windows' shutters in their
+    // niches; excludes floor, window sills, the rest of the window wall (py >= 6.80 m), and
+    // ceiling/cornice (pz >= 3.72 m).
     g.shell_shadow_first = room_indices.len;
     let s_sh = room_shell::LIBRARY;
     let metre_sh = surfaces::METRE;
@@ -2853,7 +2893,7 @@ fn room_surfaces<O>(o: O&, g: Gpu&) {
             let mid = (room[i0].pos + room[i1].pos + room[i2].pos) * (1.0 / 3.0);
             let py = s_sh.table.y - mid.z / metre_sh;
             let pz = (mid.y - surfaces::FLOOR_Y) / metre_sh;
-            if py < 6.80 && pz < 3.72 {
+            if (py < 6.80 && pz < 3.72) || shutter_vert[i0] {
                 for j in 0..3 { room_indices.push(room_indices[si + j]); }
             }
         }
@@ -2890,13 +2930,14 @@ fn room_surfaces<O>(o: O&, g: Gpu&) {
     }
     g.corner_for = corners;
     let t1 = clock();
-    var planes = corner_planes(g);
-    corner_map::suite_on = g.chairs;
     corner_map::bake(planes, verts, indices);
     g.corner_map = o.gpu_sampled(corner_map::WIDTH, corner_map::rows, 1, R8);
     o.gpu_upload(g.corner_map, 0, corner_map::atlas[0..corner_map::WIDTH * corner_map::rows]);
     g.corner_ms = (clock() - t1) * 1000.0;
 }
+
+// A point's plan y (metres from the hall wall), the room's frame as the shell's mesh has it.
+fn plan_y_of(p: float3) -> f32 { room_shell::LIBRARY.table.y - p.z / surfaces::METRE }
 
 // What the corners' shade is baked from: the shell's planes and the room's corners, as
 // ROOM_FRAG's block has them.

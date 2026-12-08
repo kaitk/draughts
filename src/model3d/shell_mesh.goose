@@ -667,8 +667,12 @@ fn window(verts: mesh::Vertex[>..]&, indices: u32[>..]&, glass: mesh::Vertex[>..
     // The shutters, two leaves a side folded against the reveal; one stands ajar.
     if shutters_on {
         for sx in SIDES {
-            let ajar = if sx < 0.0 && abs(o.mid - AJAR_WINDOW) < 0.01 { SHUTTER_AJAR } else { 0.0 };
+            let first = indices.len / 3;
+            let ajar = shutter_ajar(o, sx);
             shutters(verts, indices, b, o, sx, ajar, seed);
+            if shutter_triangles.len < MAX_SHUTTER_RUNS {
+                shutter_triangles.push(int4 { first as i32, (indices.len / 3) as i32, ajar as i32, 0 });
+            }
         }
     }
     curtains(verts, indices, glass, glass_indices, b, o, seed);
@@ -677,6 +681,54 @@ fn window(verts: mesh::Vertex[>..]&, indices: u32[>..]&, glass: mesh::Vertex[>..
 // The window whose right shutters (seen from the room, b's -s, toward the stove's end)
 // stand ajar, the plan's x of its middle: the middle one, near in style-01's view.
 let AJAR_WINDOW: f32 = 4.5;
+
+// How far window o's shutters on side sx stand open, degrees.
+fn shutter_ajar(o: Opening, sx: f32) -> f32 { if sx < 0.0 && abs(o.mid - AJAR_WINDOW) < 0.01 { SHUTTER_AJAR } else { 0.0 } }
+
+// The builder of window o's leaves on side sx (b's s at the window's middle), turned `ajar`
+// degrees about the lining's hinges toward the middle: s from the leaves' back edge toward
+// the room, z from the reveal toward the middle (world units). The hinges' axis is at s
+// -0.002 m, z the stack's depth + 0.004 m of the frame folded flat.
+fn shutter_frame(b: surfaces::Builder, o: Opening, sx: f32, ajar: f32) -> surfaces::Builder {
+    let k = m();
+    let along = b.n;
+    let out = b.d * -sx;
+    let flat_o = b.o + b.d * (sx * 0.5 * o.width * k) + b.n * (-SHUTTER_TO * k);
+    let hinge = float2 { -0.002, SHUTTER_FRONT + SHUTTER_BACK + 0.004 };
+    let pivot = flat_o + along * (hinge.x * k) + out * (hinge.y * k);
+    let a = ajar * PI / 180.0;
+    let d = along * cos(a) + out * sin(a);
+    let n = out * cos(a) - along * sin(a);
+    return surfaces::Builder { pivot - d * (hinge.x * k) - n * (hinge.y * k), d, n };
+}
+
+// Each pair of shutters' triangles in the shell's mesh, first to last (excluded), and how
+// far it stands open (whole degrees), as the last build made them: render3d's static
+// interior shadow map takes them as casters, though they stand in the window wall's niches.
+let MAX_SHUTTER_RUNS = 12;
+var shutter_triangles: int4[..MAX_SHUTTER_RUNS] = [];
+
+// A pair of leaves as one box, for the corners' shade (corner_map): their builder and
+// size in world units: the leaf's width along s, its foot and head up from the floor, the
+// stack's depth along z.
+struct ShutterBox { l: surfaces::Builder, size: float4 }
+
+// Every window's shutters as boxes into `out`; none without them.
+fn shutter_boxes(s: Shell, out: ShutterBox[>..]&) {
+    guard shutters_on else { return; }
+    let k = m();
+    for w, wi in s.walls {
+        let wb = wall_builder(s, w);
+        for o in openings_on(s, wi) {
+            guard o.kind == WINDOW else { continue; }
+            let b = moved(wb, o.mid * k, 0.0);
+            let size = float4 { SHUTTER_LEAF * k, (o.sill + 0.005) * k, (o.sill + o.height - CASE_HEAD) * k,
+                                (SHUTTER_FRONT + SHUTTER_BACK) * k };
+            for sx in SIDES { out.push(ShutterBox { shutter_frame(b, o, sx, shutter_ajar(o, sx)), size }); }
+        }
+    }
+}
+
 // The shutters' brass knuckle hinges (metres): the barrel's radius and half length; three a
 // side on the lining at the front leaf's back edge, two between the leaves at their front
 // edges, each SHUTTER_HINGE_IN from the leaf's foot and head, and at its middle.
@@ -694,7 +746,6 @@ let SHUTTER_JOINT: f32 = 0.003;
 fn shutters(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, o: Opening, sx: f32, ajar: f32,
             seed: i64&) {
     let k = m();
-    let w = 0.5 * o.width;
     let paint = paint_mat(0.5, false, false, true);
     // The faces toward the room (the panelled face and the front edges) without the screen's
     // occlusion, which crawls on them as the eye moves; the back and the head keep it.
@@ -702,16 +753,9 @@ fn shutters(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder,
     let stack = SHUTTER_FRONT + SHUTTER_BACK;
     let y0 = o.sill + 0.005;
     let y1 = o.sill + o.height - CASE_HEAD;
-    // The leaves' frame folded flat, and the lining's hinges' axis in it.
-    let along = b.n;
-    let out = b.d * -sx;
-    let flat_o = b.o + b.d * (sx * w * k) + b.n * (-SHUTTER_TO * k);
+    // The leaves' frame, and the lining's hinges' axis in it (shutter_frame's).
     let hinge = float2 { -0.002, stack + 0.004 };
-    let pivot = flat_o + along * (hinge.x * k) + out * (hinge.y * k);
-    let a = ajar * PI / 180.0;
-    let d = along * cos(a) + out * sin(a);
-    let n = out * cos(a) - along * sin(a);
-    let l = surfaces::Builder { pivot - d * (hinge.x * k) - n * (hinge.y * k), d, n };
+    let l = shutter_frame(b, o, sx, ajar);
     let leaf = SHUTTER_LEAF;
     let j = 0.5 * SHUTTER_JOINT;
     // The front edges, the front leaf's, the joint, the back leaf's; the back leaf's back,
@@ -937,6 +981,7 @@ fn floor_diagonal(s: Shell) -> float2, float2 {
 fn build(verts: mesh::Vertex[>..]&, indices: u32[>..]&, glass: mesh::Vertex[>..]&, glass_indices: u32[>..]&, s: Shell,
          books_on: bool = true) {
     let k = m();
+    shutter_triangles.clear();
     let low, high = floor_diagonal(s);
     surfaces::floor_quad(verts, indices, float2 { min(low.x, high.x), min(low.y, high.y) },
                          float2 { max(low.x, high.x), max(low.y, high.y) });

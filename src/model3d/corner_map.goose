@@ -31,6 +31,12 @@ fn room_vertex(v: mesh::Vertex, corner: float2, box: float2) -> RoomVertex {
 let WIDTH = 4096;
 let MAX_ROWS = 2048;
 let TEXEL:  f32 = 0.02;
+// A chart within NEAR_SHUTTERS of a shutter pair's box (the sill under it, the reveal and
+// lining it stands on; not the shutters' own, nor the wall's face 2 cm before them) takes
+// texels of SHUTTER_TEXEL at most, so the leaves' turned foot and their contact shade on
+// the sill don't step at TEXEL.
+let SHUTTER_TEXEL: f32 = 0.005;
+let NEAR_SHUTTERS: f32 = 0.012;
 let FINEST: f32 = 0.0025;
 let ACROSS: f32 = 16.0;
 let MAX_CHART = 262144;
@@ -223,6 +229,145 @@ fn wall_boxes(c: Planes&, q: float3, qn: float3, half_w: f32, cases: bool, s: f3
         r = float2 { max(r.x, b.x), r.y * b.y };
     }
     return r;
+}
+
+// The share of the sky (cosine-weighted) a convex quad hides from p with normal n: its
+// form factor (Lambert's sum over its edges) after clipping it to the half space eps in
+// front of p's plane, so a face standing across that plane counts only above it.
+fn quad_hides(p: float3, n: float3, quad: float3[4], eps: f32) -> f32 {
+    var c: float3[8] = [float3_0; 8];
+    var cn = 0;
+    for i in 4 {
+        let a = quad[i];
+        let b = quad[(i + 1) % 4];
+        let da = dot(a - p, n) - eps;
+        let db = dot(b - p, n) - eps;
+        if da >= 0.0 {
+            c[cn] = a;
+            cn++;
+        }
+        if (da >= 0.0) != (db >= 0.0) {
+            c[cn] = a + (b - a) * (da / (da - db));
+            cn++;
+        }
+    }
+    guard cn >= 3 else { return 0.0; }
+    var sum: f32 = 0.0;
+    for i in cn { sum += edge_hides(normalize(c[i] - p), normalize(c[(i + 1) % cn] - p), n); }
+    return min(abs(sum) / (2.0 * PI), 1.0);
+}
+
+// An edge's share of Lambert's sum, a and b its ends' directions from p: the angle between
+// them times the cosine of its plane's normal with n.
+fn edge_hides(a: float3, b: float3, n: float3) -> f32 {
+    let x = cross(a, b);
+    let len = length(x);
+    if len < 1e-9 { return 0.0; }
+    let c = dot(a, b);
+    let angle = if c > 0.0 { angle_of(len, c) } else { PI - angle_of(len, max(-c, 1e-9)) };
+    return angle * dot(n, x) / len;
+}
+
+// A box's faces by its corners (corner i's bit 0 its s, bit 1 its y, bit 2 its z), in the
+// order shutters_leave tests which side p is on: low s, high s, low y, high y, low z, high z.
+let BOX_FACES: int4[6] = [int4 { 0, 2, 6, 4 }, int4 { 1, 3, 7, 5 }, int4 { 0, 1, 5, 4 }, int4 { 2, 3, 7, 6 },
+                          int4 { 0, 1, 3, 2 }, int4 { 4, 5, 7, 6 }];
+
+// The windows' shutters (room_shell::shutter_boxes), taken when the map is baked.
+let MAX_SHUTTERS = 12;
+var shutters: room_shell::ShutterBox[..MAX_SHUTTERS] = [];
+
+// The shutters' boxes, from the shell's constants: once a layout, before the bake.
+fn take_shutters() {
+    var boxes: room_shell::ShutterBox[>..] = [];
+    room_shell::shutter_boxes(room_shell::LIBRARY, boxes);
+    shutters.clear();
+    for b in boxes {
+        if shutters.len < MAX_SHUTTERS { shutters.push(b); }
+    }
+}
+
+// A shutter box's corner i (BOX_FACES' numbering), in the room's frame.
+fn shutter_corner(b: room_shell::ShutterBox, i: i64) -> float3 {
+    let bs = if (i & 1) != 0 { b.size.x } else { 0.0 };
+    let by = if (i & 2) != 0 { b.size.z } else { b.size.y };
+    let bz = if (i & 4) != 0 { b.size.w } else { 0.0 };
+    let at = b.l.o + b.l.d * bs + b.l.n * bz;
+    return float3 { at.x, surfaces::FLOOR_Y + by, at.y };
+}
+
+// Whether a chart's bounds (the room's frame) come within `margin` of a shutter box's.
+fn near_shutters(lo: float3, hi: float3, margin: f32) -> bool {
+    for b in shutters {
+        var blo = float3 { 1e30, 1e30, 1e30 };
+        var bhi = float3 { -1e30, -1e30, -1e30 };
+        for i in 8 {
+            let k = shutter_corner(b, i);
+            blo = float3 { min(blo.x, k.x), min(blo.y, k.y), min(blo.z, k.z) };
+            bhi = float3 { max(bhi.x, k.x), max(bhi.y, k.y), max(bhi.z, k.z) };
+        }
+        if lo.x < bhi.x + margin && hi.x > blo.x - margin && lo.y < bhi.y + margin && hi.y > blo.y - margin
+           && lo.z < bhi.z + margin && hi.z > blo.z - margin { return true; }
+    }
+    return false;
+}
+
+// The light the shutters leave p (normal n, the room's frame; reach in world units): each
+// pair of leaves a box, the faces p is outside of each hiding their form factor
+// (quad_hides), weighed by p's distance to the box within reach as the planes are. Unlike
+// the shell's planes a face may stand facing p: the reveal in the wedge behind the leaves
+// standing ajar.
+fn shutters_leave(p: float3, n: float3, s: f32, reach: f32) -> f32 {
+    var lit: f32 = 1.0;
+    for b in shutters {
+        let l = b.l;
+        let rel = float2 { p.x - l.o.x, p.z - l.o.y };
+        let q = float3 { dot(rel, l.d), p.y - surfaces::FLOOR_Y, dot(rel, l.n) };
+        let lo = float3 { 0.0, b.size.y, 0.0 };
+        let hi = float3 { b.size.x, b.size.z, b.size.w };
+        let out_of = float3 { max(max(lo.x - q.x, q.x - hi.x), 0.0), max(max(lo.y - q.y, q.y - hi.y), 0.0),
+                              max(max(lo.z - q.z, q.z - hi.z), 0.0) };
+        let far = length(out_of);
+        guard far > 0.0 && far < reach else { continue; }
+        // Within reach as the planes count it: an endless plane square to p, whose form
+        // factor is a half, gives plane_hides at p's distance; under a level, nothing. (The
+        // form factor alone, faded only near reach as box_hides fades, darkened the open sill
+        // by the ajar leaf's foot to 0.92 of the sill beyond, Cycles 1.01; 2026-12-08.)
+        let weight = s * 2.0 * plane_hides(far, reach);
+        guard weight > 0.002 else { continue; }
+        // The box's corners (BOX_FACES'), their heights over p's plane, and, once some stand
+        // over it, their directions from p.
+        let eps = 0.0002 * reach;
+        var k: float3[8] = [float3_0; 8];
+        var over: f32[8] = [0.0; 8];
+        var any_over = false;
+        for i in 8 {
+            k[i] = shutter_corner(b, i);
+            over[i] = dot(k[i] - p, n) - eps;
+            if over[i] >= 0.0 { any_over = true; }
+        }
+        guard any_over else { continue; }
+        var dir: float3[8] = [float3_0; 8];
+        for i in 8 { dir[i] = normalize(k[i] - p); }
+        let outside: bool[6] = [q.x < lo.x, q.x > hi.x, q.y < lo.y, q.y > hi.y, q.z < lo.z, q.z > hi.z];
+        var hidden: f32 = 0.0;
+        for f in 6 {
+            guard outside[f] else { continue; }
+            let c: i64[4] = [BOX_FACES[f].x as i64, BOX_FACES[f].y as i64, BOX_FACES[f].z as i64, BOX_FACES[f].w as i64];
+            var above = 0;
+            for j in 4 { if over[c[j]] >= 0.0 { above++; } }
+            if above == 4 {
+                // Wholly over p's plane: the corners' directions as they are.
+                var sum: f32 = 0.0;
+                for j in 4 { sum += edge_hides(dir[c[j]], dir[c[(j + 1) % 4]], n); }
+                hidden += min(abs(sum) / (2.0 * PI), 1.0);
+            } else if above > 0 {
+                hidden += quad_hides(p, n, [k[c[0]], k[c[1]], k[c[2]], k[c[3]]], eps);
+            }
+        }
+        lit *= 1.0 - weight * min(hidden, 1.0);
+    }
+    return lit;
 }
 
 // The sitting group's boxes (mesh::suite_boxes) for the bake when it stands (suite_on, set
@@ -461,6 +606,9 @@ fn shade(c: Planes&, lp: float3, ln: float3) -> f32 {
         lit *= 1.0 - s * upright * ledge_hides((door_top - up) * m, 0.015 * m, reach);
         lit *= 1.0 - s * square_to(ln, float3 { 1.0, 0.0, 0.0 }) * plane_hides(0.015 * m + d_stove, reach);
     }
+    // The shutters in the niches, on the sill at their feet, the reveals and linings by them
+    // and in the wedge behind the pair ajar.
+    if abs(wx) < half_w + reach && d_window < reach && up > niche_at.y - reach / m { lit *= shutters_leave(lp, ln, s, reach); }
     return lit;
 }
 
@@ -547,6 +695,15 @@ fn lay_out(verts: mesh::Vertex[>..]&, indices: u32[>..]&, metre: f32, out: RoomV
     var root_chart: i32[>..] = [];
     for t in nt { root_chart.push(-1); }
     var high: float2[>..] = [];
+    var world_lo: float3[>..] = [];
+    var world_hi: float3[>..] = [];
+    var own: bool[>..] = [];   // a chart of the shutters' own triangles
+    take_shutters();
+    var of_shutters: bool[>..] = [];
+    for t in nt { of_shutters.push(false); }
+    for r in room_shell::shutter_triangles {
+        for t in (r.x as i64)..(r.y as i64) { of_shutters[t] = true; }
+    }
     for t in nt {
         chart_of[t] = -1;
         guard parent[t] >= 0 else { continue; }
@@ -557,6 +714,9 @@ fn lay_out(verts: mesh::Vertex[>..]&, indices: u32[>..]&, metre: f32, out: RoomV
             let u, w = plane_axes(normal[r]);
             charts[chart_count] = Chart { u, w, float2 { 1e30, 1e30 }, float2_0, int2 { 0, 0 }, int2 { 0, 0 } };
             high.push(float2 { -1e30, -1e30 });
+            world_lo.push(float3 { 1e30, 1e30, 1e30 });
+            world_hi.push(float3 { -1e30, -1e30, -1e30 });
+            own.push(of_shutters[t]);
             chart_count++;
         }
         let k = root_chart[r] as i64;
@@ -564,6 +724,8 @@ fn lay_out(verts: mesh::Vertex[>..]&, indices: u32[>..]&, metre: f32, out: RoomV
         let ch .= charts[k];
         for j in 3 {
             let p = verts[indices[3 * t + j] as i64].pos;
+            world_lo[k] = float3 { min(world_lo[k].x, p.x), min(world_lo[k].y, p.y), min(world_lo[k].z, p.z) };
+            world_hi[k] = float3 { max(world_hi[k].x, p.x), max(world_hi[k].y, p.y), max(world_hi[k].z, p.z) };
             let q = float2 { dot(p, ch.u), dot(p, ch.v) };
             ch.low = float2 { min(ch.low.x, q.x), min(ch.low.y, q.y) };
             high[k] = float2 { max(high[k].x, q.x), max(high[k].y, q.y) };
@@ -574,7 +736,8 @@ fn lay_out(verts: mesh::Vertex[>..]&, indices: u32[>..]&, metre: f32, out: RoomV
     for k in chart_count {
         let ch .= charts[k];
         let span = high[k] - ch.low;
-        ch.texel = float2 { clamp(span.x / ACROSS, FINEST * metre, TEXEL * metre), clamp(span.y / ACROSS, FINEST * metre, TEXEL * metre) };
+        let most = if !own[k] && near_shutters(world_lo[k], world_hi[k], NEAR_SHUTTERS * metre) { SHUTTER_TEXEL } else { TEXEL };
+        ch.texel = float2 { clamp(span.x / ACROSS, FINEST * metre, most * metre), clamp(span.y / ACROSS, FINEST * metre, most * metre) };
         var nx = ceil(span.x / ch.texel.x) as i64 + 1;
         var ny = ceil(span.y / ch.texel.y) as i64 + 1;
         while nx * ny > MAX_CHART {
