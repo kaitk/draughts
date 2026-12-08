@@ -8,6 +8,7 @@ the shader read: true
   GLAZED_UP matches the model
   GLAZED_IN matches the model
   GLAZED_PANE matches the model
+  GLAZED_HANDS matches the model
   GLAZED_TOPS matches the model
   shelf 0: 38 books, 94.0% full, 39.0 to 48.0 mm behind the glass
   shelf 1: 39 books, 93.0% full, 38.0 to 48.0 mm behind the glass
@@ -15,4 +16,4 @@ the shader read: true
   shelf 3: 41 books, 94.0% full, 39.0 to 48.0 mm behind the glass
   shelf 4: 57 books, 92.0% full, 38.0 to 48.0 mm behind the glass
 216 books behind the glass
-the case's triangles without its books: 3218, its panes' 4
+the case's triangles without its books: 4018, its panes' 4

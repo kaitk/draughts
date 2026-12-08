@@ -1142,7 +1142,7 @@ let ROOM_FRAG = """
     const vec4 GLAZED_AT = vec4(0.095, 5.83, 0.75, 0.05);
     const vec4 GLAZED_DEEP = vec4(0.4, 0.42, 0.32, 0.3679);
     const vec4 GLAZED_UP = vec4(0.845, 0.9, 2.434, 2.5);
-    const vec4 GLAZED_PANE = vec4(0.0534, 0.5953, 0.9897, 2.2958);
+    const vec4 GLAZED_PANE = vec4(0.0534, 0.5673, 0.9897, 2.2958);
     // How far the line from q (t 0 on, up to far; inv 1 over its direction, per axis) runs
     // inside the box lo to hi, and t where it enters: the sun's shade and the reflections'
     // test on the cases' boxes.
@@ -2226,6 +2226,17 @@ let ROOM_FRAG = """
     // A leaf's period across and up the field's place (room_shell::LEAF_PERIOD): each leaf's
     // book-match seam on a multiple of it, its foot a little over one.
     const float LEAF_PERIOD = 32.0;
+    // How much steeper the atlas keeps the polish's slopes with case_veneer (BAKE_FRAG's).
+    const float CASE_SLOPE = 8.0;
+    // Each field's leaves in the atlas (render3d::case_veneer), by its seam's multiple of
+    // LEAF_PERIOD (room_shell::veneer_map: the doors 1 and 3, the drawers 2 and 4): their scale
+    // across and up, their foot up the atlas's leaf (metres), their waves' phase. Consecutive
+    // leaves of one log, alike and not the same: the doors' figure spread a little differently,
+    // the drawers' from lower and higher in the crotch. A door's field starts 4 cm up its map
+    // (its raised panel's bevel) and rises 34 cm, as high as the atlas's leaf with its foot's
+    // offset: the doors' leaves are read shorter and lower, inside the leaf.
+    const vec4 CASE_LEAVES[4] = vec4[4](vec4(1.0, 0.93, -0.035, 0.0), vec4(1.0, 1.0, 0.1, 1.3),
+                                        vec4(1.1, 0.88, -0.02, 2.9), vec4(0.95, 1.05, 0.2, 4.4));
 
     float fbm4(vec2 q) {
         float s = 0.0;
@@ -2241,11 +2252,15 @@ let ROOM_FRAG = """
     }
 
     // A century on the case, restrained: the polish rubbed thin on the arrises and where
-    // hands go (the drawers' bails, the keyholes, the upper doors' meeting stiles at a hand's
-    // height), paler and duller there; old wax dark in the mouldings' coves and the corners;
+    // hands go (the drawers' bails, the keyholes, round the upper doors' lock, mostly on the
+    // right door's stile, the one that opens), paler and duller there; old wax dark in the mouldings' coves and the corners;
     // the side toward the windows faded a little paler and yellower; dust on the cornice's
     // top. a, rough and coat (its weight and roughness) changed; c the case's frame, fm the
     // field's place (metres).
+    // Where hands go on the case (room_shell::glazed_hands_numbers, checked by
+    // test/model3d/glazed.goose; metres): the upper lock's keyhole from the middle and its
+    // height, the drawers' bails from the middle, the right base door's keyhole from it.
+    const vec4 GLAZED_HANDS = vec4(0.02863, 1.32, 0.337, 0.0465);
     void mahogany_age(inout vec3 a, inout float rough, inout vec2 coat, vec3 c, vec3 ng, vec3 p, vec2 fm, float ao) {
         vec3 gx = dFdx(ng);
         vec3 gy = dFdy(ng);
@@ -2256,23 +2271,30 @@ let ROOM_FRAG = """
         float convex = dot(gx, px) + dot(gy, py);
         float edge = smoothstep(40.0, 200.0, curv);
         float patchy = fbm4(fm * 35.0 + 3.1);
-        float worn = edge * step(0.0, convex) * smoothstep(0.35, 0.7, patchy);
+        // (Its paler wood mild: on the pilasters' 6 mm chamfers, a pixel or two wide, a
+        // stronger one showed as gold flecks.)
+        float worn = edge * step(0.0, convex) * smoothstep(0.45, 0.8, patchy);
         float cove = max(edge * step(convex, 0.0), 1.0 - smoothstep(0.6, 1.0, ao));
+        // The hardware's places (GLAZED_HANDS; c.y < 0 the right door).
         float u = abs(c.y);
-        vec2 bail = vec2(u - 0.351, c.z - 0.762) / vec2(0.075, 0.028);
+        vec2 bail = vec2(u - GLAZED_HANDS.z, c.z - 0.766) / vec2(0.075, 0.028);
         float hands = exp(-dot(bail, bail)) * (c.z < 0.84 ? 1.0 : 0.0);
-        vec2 key = vec2(u - 0.0465, c.z - 0.43) / 0.025;
+        vec2 key = vec2(c.y + GLAZED_HANDS.w, c.z - 0.43) / 0.025;
         hands = max(hands, 0.8 * exp(-dot(key, key)));
-        vec2 dkey = vec2(u - 0.351, c.z - 0.798) / 0.018;
+        vec2 dkey = vec2(u - GLAZED_HANDS.z, c.z - 0.798) / 0.018;
         hands = max(hands, 0.7 * exp(-dot(dkey, dkey)));
-        hands = max(hands, 0.6 * (1.0 - smoothstep(0.03, 0.07, u)) * exp(-pow((c.z - 1.55) / 0.25, 2.0)) * step(0.9, c.z));
+        // Round the upper doors' lock, on the right door's meeting stile, and a little on the
+        // left one's beside it, which a hand steadies.
+        vec2 lock = vec2(u - GLAZED_HANDS.x, c.z - GLAZED_HANDS.y) / vec2(0.035, 0.14);
+        hands = max(hands, exp(-dot(lock, lock)) * (c.y < 0.0 ? 0.7 : 0.0));
+        hands = max(hands, 0.25 * exp(-pow((c.z - GLAZED_HANDS.y) / 0.14, 2.0)) * (1.0 - smoothstep(0.03, 0.05, c.y)) * step(0.0, c.y));
         hands *= 0.6 + 0.4 * patchy;
         // Mahogany in the light goes paler and more golden over the years.
         float fade = 0.35 * smoothstep(-0.8, 0.7, -c.y) * (0.6 + 0.4 * smoothstep(0.5, 2.2, c.z))
                    + 0.35 * max(dot(ng, vec3(axes.z, 0.0, axes.w)), 0.0);
         float dust = smoothstep(0.75, 0.95, ng.y) * (c.z > 2.0 ? 0.35 : 0.08) * (0.7 + 0.6 * patchy);
         a = mix(a, a * vec3(1.45, 1.35, 1.15), fade);
-        a = mix(a, a * vec3(1.6, 1.45, 1.25), 0.5 * worn);
+        a = mix(a, a * vec3(1.3, 1.25, 1.15), 0.5 * worn);
         a = mix(a, a * vec3(1.25, 1.2, 1.1), 0.35 * hands);
         a *= mix(1.0, 0.5, 0.8 * cove);
         a = mix(a, vec3(0.16, 0.145, 0.125), dust);
@@ -2298,10 +2320,29 @@ let ROOM_FRAG = """
         vec2 gy = dFdy(fm) / CASE_ATLAS;
         vec2 uv;
         float flip = 1.0;
+        float apart = 0.0;
+        bool leaves = figured && wood_oak[4].y < 2.25;
         if (figured) {
             float d = mod(f.x + 0.5 * LEAF_PERIOD, LEAF_PERIOD) - 0.5 * LEAF_PERIOD;
             flip = d < 0.0 ? -1.0 : 1.0;
-            uv = vec2(CASE_GUTTER + abs(d) / m, CASE_GUTTER + mod(f.y, LEAF_PERIOD) / m) / CASE_ATLAS;
+            // Metres out from the seam and up from the leaf's foot.
+            vec2 q = vec2(abs(d), mod(f.y, LEAF_PERIOD)) / m;
+            if (leaves) {
+                // This field's leaves, consecutive slices: they meet stripe for stripe at the
+                // seam, and away from it (apart) the left one's is a little apart from the right
+                // one's: a shade wider or narrower, a millimetre or two higher or lower, and
+                // wandering by a few millimetres (slow waves), so the streaks don't mirror.
+                vec4 leaf = CASE_LEAVES[int(clamp(floor((f.x + 0.5 * LEAF_PERIOD) / LEAF_PERIOD) - 1.0, 0.0, 3.0))];
+                apart = smoothstep(0.0, 0.08, q.x) * flip;
+                float ph = leaf.w + (flip < 0.0 ? 2.1 : 0.0);
+                vec2 k = leaf.xy * (1.0 + 0.015 * vec2(flip, apart));
+                q = q * k + vec2(0.002 * abs(apart) * sin(17.0 * q.y + 3.1 * ph),
+                                 leaf.z + 0.004 * sin(13.0 * q.y + 7.0 * q.x + leaf.w)
+                                 + apart * (0.0015 + 0.003 * sin(29.0 * q.y - 11.0 * q.x + 1.7 * leaf.w)));
+                gx *= k;
+                gy *= k;
+            }
+            uv = (CASE_GUTTER + q) / CASE_ATLAS;
         } else {
             uv = vec2(fm.x, CASE_LEAF_TOP + CASE_GUTTER + mod(fm.y, CASE_RIBBON)) / CASE_ATLAS;
         }
@@ -2309,7 +2350,10 @@ let ROOM_FRAG = """
         gy.x *= flip;
         vec4 a4 = textureGrad(case_albedo, uv, gx, gy);
         vec4 n4 = textureGrad(case_normal, uv, gx, gy);
-        slope = (n4.xy * 2.0 - 1.0) * vec2(flip, 1.0);
+        // With case_veneer the slopes are kept CASE_SLOPE times steeper: at 8 bits the
+        // polish's undulations (a few thousandths) were rounded to one step either way, which
+        // broke the room's reflection into blocks.
+        slope = (n4.xy * 2.0 - 1.0) * vec2(flip, 1.0) / (wood_oak[4].y < 2.25 ? CASE_SLOPE : 1.0);
         float tilt = n4.z * 2.0 - 1.0;
         // The grain's direction in the world, and the half way between the eye and the
         // windows' side (with the sky's height in it).
@@ -2322,6 +2366,12 @@ let ROOM_FRAG = """
         vec3 h = normalize(normalize(eye.xyz - p) + normalize(vec3(axes.z, 0.5, axes.w)));
         float lean = clamp(3.0 * dot(h, along), -1.0, 1.0);
         vec3 a = a4.rgb * (1.0 + 0.3 * tilt * lean);
+        if (leaves) {
+            // The left leaf was turned over to match the right one: a little lighter or darker
+            // whole as the eye moves, and away from the seam streaks of its own (the atlas's
+            // fourth channel, laid on one half and taken off the other).
+            a *= (1.0 + 0.04 * flip * lean) * (1.0 + 0.35 * apart * (n4.w - 0.5));
+        }
         // Each piece a shade of its own, a little redder or browner.
         a *= (1.0 + 0.16 * (tone - 0.5)) * vec3(1.0 + 0.08 * (tone - 0.5), 1.0, 1.0 - 0.08 * (tone - 0.5));
         rough = a4.a;

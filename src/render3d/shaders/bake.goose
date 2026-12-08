@@ -121,6 +121,7 @@ let BAKE_FRAG = """
         #endif
         #ifdef BAKE_CASE
         float tilt;      // the fibres' lean along the grain, -1 to 1 (case_at)
+        float own;       // the facing leaf's own streaks, -0.5 to 0.5 (case_at)
         #endif
     };
 
@@ -1350,10 +1351,14 @@ let BAKE_FRAG = """
     // fibres' lean (tilt), which turns the stripes and the flames light and dark as the eye
     // moves, for ROOM_FRAG. light_sq: the figure's contrast on the leaf and on the frame,
     // the pores' darkness, the figure's middle on the colours; light_fig: the undulations'
-    // depth (mm), the fibres' lean (render3d::case_wood).
+    // depth (mm), the fibres' lean (render3d::case_wood), z the leaf as task 146's second
+    // pass made it (render3d::case_veneer; 0 as before): softer broad bands over finer
+    // feathers, darks and golds that ease into the ramp's ends instead of clipping, and the
+    // facing leaf's own streaks (own) for ROOM_FRAG to lay on one half and take off the other.
     const float CASE_GUTTER = 0.008;
     const float CASE_LEAF_TOP = 0.40;
     const float CASE_RIBBON = 0.224;
+    const float CASE_SLOPE = 8.0;
     // The polish's colour over the wood (linear): its dark figure, its middle, its gold.
     const vec3 CASE_DARK = vec3(0.019, 0.0062, 0.0036);
     const vec3 CASE_MID = vec3(0.0976, 0.0296, 0.0144);
@@ -1400,7 +1405,8 @@ let BAKE_FRAG = """
             vec2 w2 = vec2(fbm(f * 0.7 + w1 * 2.0 + 4.1), fbm(f * 0.7 + w1 * 2.0 + 7.3));
             float phi = f.y - 1.3 * pow(f.x + 0.03, 0.8) * (1.0 - 0.3 * smoothstep(0.0, 3.5, f.y)) + 0.55 * (w2.x - 0.5)
                       + 0.3 * (w1.y - 0.5);
-            float flow = f.x + 1.22 * (w2.x - 0.5) + 0.073 * (w1.y - 0.5) * f.y;
+            // (With case_veneer the flame toward the edges wavers less: it read as marble.)
+            float flow = f.x + (light_fig.z > 0.5 ? 0.8 : 1.22) * (w2.x - 0.5) + 0.073 * (w1.y - 0.5) * f.y;
             float out_ = smoothstep(1.3, 2.9, f.x);
             float band = mix(fbm(vec2(phi * 2.4, f.x * 0.6 + 1.5 * w2.y)), fbm(vec2(flow * 1.6, f.y * 0.18 + 1.5 * w2.y)), out_);
             float streak = mix(vnoise(vec2(phi * 40.0, f.x * 1.2)), vnoise(vec2(flow * 22.0, f.y * 1.4)), out_) - 0.5;
@@ -1408,6 +1414,16 @@ let BAKE_FRAG = """
             float fibre = vnoise(vec2(grain * 110.0, mix(f.x, f.y, out_) * 5.0)) - 0.5;
             float stem = exp(-f.x * f.x / 0.04) * (1.0 - out_);
             a = light_sq.x * (2.4 * (band - 0.5) + 0.8 * streak - 0.3 * stem) + 0.35 * fibre;
+            w.own = 0.0;
+            if (light_fig.z > 0.5) {
+                // The feathers: finer chevrons between the broad bands, which carry less.
+                float feather = fbm(vec2(phi * 6.0, f.x * 1.5 + 2.0 * w1.x)) - 0.5;
+                // Streaks and fibres along the chevrons and along the flame each, crossfaded:
+                // the lines of the two's mix (grain) curve across both as arcs.
+                w.own = mix(vnoise(vec2(phi * 40.0 + 31.7, f.x * 1.3 + 5.1)), vnoise(vec2(flow * 22.0 + 31.7, f.y * 1.3 + 5.1)), out_) - 0.5;
+                fibre = mix(vnoise(vec2(phi * 110.0, f.x * 5.0)), vnoise(vec2(flow * 110.0, f.y * 5.0)), out_) - 0.5;
+                a = 0.85 * light_sq.x * (1.45 * (band - 0.5) + 0.9 * streak + 0.45 * (1.0 - out_) * feather - 0.22 * stem) + 0.35 * fibre;
+            }
             pore = smoothstep(0.7, 0.9, vnoise(vec2(grain * 330.0, mix(f.x, f.y, out_) * 22.0)));
             w.tilt = clamp(2.0 * (band - 0.5) + 1.5 * streak, -1.0, 1.0);
             ripple = fbm(q * vec2(45.0, 30.0) + 5.0) - 0.5;
@@ -1427,9 +1443,19 @@ let BAKE_FRAG = """
             a = light_sq.y * (1.0 * broad + 0.12 * w.tilt) + 0.3 * fibre;
             pore = smoothstep(0.72, 0.9, pnoise(c * vec2(1200.0, 45.0) + 5.3, vec2(1200.0, 45.0)));
             ripple = pfbm(c * vec2(24.0, 10.0) + 23.0, vec2(24.0, 10.0)) - 0.5;
+            w.own = 0.0;
         }
         w.tilt *= light_fig.y;
-        w.albedo = case_ramp(light_sq.w + 0.42 * a) * (1.0 - light_sq.z * pore);
+        float t = light_sq.w + 0.42 * a;
+        // The leaf's darks ease toward a deep red-brown and its golds toward the gold, not
+        // clipped flat at either end, its middle a little higher for the mean the clipped
+        // golds gave.
+        if (light_fig.z > 0.5 && p.y < CASE_LEAF_TOP) {
+            t += 0.05;
+            t = t > 0.28 ? t : 0.28 - 0.1 * (1.0 - exp((t - 0.28) / 0.1));
+            t = t < 0.85 ? t : 0.85 + 0.15 * (1.0 - exp((0.85 - t) / 0.15));
+        }
+        w.albedo = case_ramp(t) * (1.0 - light_sq.z * pore);
         w.rough = 0.4 + 0.05 * pore;
         // Millimetres: the polish's undulations, the pores a few microns under it.
         w.height = light_fig.x * 2.0 * ripple - 0.002 * pore;
@@ -1542,6 +1568,7 @@ let BAKE_FRAG = """
         // case_at's height in millimetres over p's metres.
         relief = 0.001;
         float tilt = 0.0;
+        float own = 0.0;
         #endif
         Wood w;
         vec2 hn = vec2(0.0);
@@ -1565,6 +1592,7 @@ let BAKE_FRAG = """
                 cavity += w.cavity;
                 #ifdef BAKE_CASE
                 tilt += w.tilt;
+                own += w.own;
                 #endif
             }
         }
@@ -1576,8 +1604,13 @@ let BAKE_FRAG = """
         vec3 m = normal * share;
         out_normal = vec4(m.x * 0.5 + 0.5, m.z * 0.5 + 0.5, cavity * share, m.y);
         #ifdef BAKE_CASE
-        // The case's: the normal's x and z, the fibres' lean, its cavity.
-        out_normal = vec4(m.x * 0.5 + 0.5, m.z * 0.5 + 0.5, tilt * share * 0.5 + 0.5, cavity * share);
+        // The case's: the normal's x and z, the fibres' lean, the facing leaf's own streaks
+        // (with case_veneer; else its cavity, 1).
+        // With case_veneer its slopes CASE_SLOPE times steeper, or 8 bits round the polish's
+        // undulations away.
+        float steep = light_fig.z > 0.5 ? CASE_SLOPE : 1.0;
+        out_normal = vec4(m.x * steep * 0.5 + 0.5, m.z * steep * 0.5 + 0.5, tilt * share * 0.5 + 0.5,
+                          light_fig.z > 0.5 ? own * share + 0.5 : cavity * share);
         #endif
     }
     """;

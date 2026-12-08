@@ -5,8 +5,9 @@
 // beaded drawers with bail pulls over two raised-panel doors, on a plinth cut to two
 // bracket feet, under a ledge with a rounded lip; an upper case of two glazed doors, one
 // pane each behind beads with an astragal at their meeting, five compartments of books with
-// no middle upright, under a frieze and a cornice; fluted pilasters at both storeys' front
-// corners; brass escutcheons, a key, hinges. Built with the shell (the hall's cases'
+// no middle upright, under a frieze and a cornice; pilasters with chamfered edges, a sunk
+// panel, a moulded foot and capital at both storeys' front corners (task 146); brass
+// escutcheons, one lock with its key on the right upper door, hinges. Built with the shell (the hall's cases'
 // helpers, bookcases.goose), its wood the oak group's with two bands of its own random that
 // ROOM_FRAG draws as its wood (render3d::glazed_wood): the frame and its mouldings, each
 // member's grain along it (GLAZED_OWN), figured leaves on the doors' fields and the drawers'
@@ -25,30 +26,40 @@ let GLAZED_WIDTH: f32 = 1.5;
 let GLAZED_GAP:   f32 = 0.095;
 // Its height to the cornice's top; the cornice and the frieze grow with it from the
 // spec's 2.35 m, the base stays, the rest goes to the glazed doors and the shelves.
-let GLAZED_TOP:   f32 = 2.5;
-let GLAZED_SIZE:  f32 = GLAZED_TOP / 2.35;
+let GLAZED_TOP:  f32 = 2.5;
+let GLAZED_SIZE: f32 = GLAZED_TOP / 2.35;
 // The base (metres, z out from the case's back): its carcass's inset from the width each
 // side, its front's depth (the doors' and the frame's faces), the ledge's lip, the plinth's
 // face; heights over the floor: the plinth's board and its moulding's top, the doors'
 // opening, the drawers' opening, the ledge's foot and top (the upper case's foot).
-let BASE_IN:       f32 = 0.02;
-let BASE_FRONT:    f32 = 0.40;
-let GLAZED_BASE_D: f32 = 0.42;
-let PLINTH_FRONT:  f32 = 0.41;
-let PLINTH_BOARD:  f32 = 0.085;
-let PLINTH_TOP:    f32 = 0.115;
-let BASE_DOORS:    float2 = float2 { 0.13, 0.69 };
-let BASE_DRAWERS:  float2 = float2 { 0.71, 0.83 };
-let GLAZED_LEDGE_LOW:     f32 = 0.845;
-let BASE_TOP:      f32 = 0.90;
+let BASE_IN:          f32    = 0.02;
+let BASE_FRONT:       f32    = 0.40;
+let GLAZED_BASE_D:    f32    = 0.42;
+let PLINTH_FRONT:     f32    = 0.41;
+let PLINTH_BOARD:     f32    = 0.085;
+let PLINTH_TOP:       f32    = 0.115;
+let BASE_DOORS:       float2 = float2 { 0.13, 0.69 };
+let BASE_DRAWERS:     float2 = float2 { 0.71, 0.83 };
+let GLAZED_LEDGE_LOW: f32    = 0.845;
+let BASE_TOP:         f32    = 0.90;
 // The bracket feet: a foot's length along the front and the side, the back feet's, the
 // cutout's height between them.
 let FOOT_LONG: f32 = 0.13;
 let FOOT_BACK: f32 = 0.06;
 let FOOT_CUT:  f32 = 0.05;
-// The base's frame: its pilasters' and the middle muntin's widths.
-let PILASTER: f32 = 0.04;
-let MUNTIN:   f32 = 0.024;
+// The base's frame's middle muntin's width.
+let MUNTIN: f32 = 0.024;
+// The pilasters at both storeys' front corners: the shaft's width, how far in from the case's
+// side it stands and its face proud of the case's front; the frame and the doors start
+// PILASTER_SPAN in from the side. The sunk panel stops PANEL_STOP short of the shaft's ends.
+let PILASTER:       f32 = 0.06;
+let PILASTER_IN:    f32 = 0.008;
+let PILASTER_PROUD: f32 = 0.012;
+let PILASTER_SPAN:  f32 = PILASTER_IN + PILASTER;
+// Its sides and its foot's and capital's backs run this far into the case, so none of their
+// corners lies on the edges of the case's own pieces there (mesh_close's welds and splits).
+let PILASTER_BURY: f32 = 0.004;
+let PANEL_STOP:    f32 = 0.05;
 // The upper case: its carcass's inset from the width each side, its doors' face, the glass
 // behind it, the shelves' fronts; its sides' thickness; heights: the doors, the frieze, the
 // cornice's foot and the top; inside, the bottom board's top.
@@ -74,7 +85,7 @@ let ASTRAGAL:    f32 = 0.016;
 // The compartments' clear heights, bottom up, filling INNER_LOW to the top board's
 // underside (23 mm under the doors' top) with four shelves between, each a fifth of the
 // height over the spec's. ROOM_FRAG's GLAZED_TOPS has their tops.
-let SHELF_MORE:   f32 = 0.2 * (DOORS_HIGH - 2.228);
+let SHELF_MORE:   f32    = 0.2 * (DOORS_HIGH - 2.228);
 let GLAZED_CLEAR: f32[5] = [0.245 + SHELF_MORE, 0.235 + SHELF_MORE, 0.23 + SHELF_MORE, 0.225 + SHELF_MORE, 0.214 + SHELF_MORE];
 // The books' spines stand this far behind the glass at most (the shelf's front for books).
 let BOOKS_BACK: f32 = 0.036;
@@ -97,12 +108,14 @@ let PLINTH_P: float3[11] = [
     float3 { 0.3, 2.45, 0.8 }, float3 { 0.08, 2.75, 0.75 }, float3 { 0.0, 3.0, 0.7 },
 ];
 // The ledge, 5.5 cm, 2 cm proud of the base: two stacked fillets under a rounded lip, its
-// top flat back to the base line.
-let GLAZED_LEDGE_P: float3[13] = [
+// top flat back to the base line. The lip is half an ellipse (1.1 cm out, 2 cm down and
+// 2.2 up from its front at 3.3), a point every 15°, so a reflection rolls over it evenly.
+let GLAZED_LEDGE_P: float3[18] = [
     float3 { 0.0, 0.0, 0.6 }, float3 { 0.4, 0.0, 0.7 }, float3 { 0.4, 0.7, 0.8 }, float3 { 0.9, 0.7, 0.8 },
-    float3 { 0.9, 1.3, 0.9 }, float3 { 1.4, 1.6, 0.92 }, float3 { 1.8, 2.1, 0.95 }, float3 { 2.0, 2.8, 1.0 },
-    float3 { 2.0, 3.8, 1.0 }, float3 { 1.9, 4.5, 1.0 }, float3 { 1.6, 5.1, 1.0 }, float3 { 1.1, 5.5, 1.0 },
-    float3 { 0.0, 5.5, 1.0 },
+    float3 { 0.9, 1.3, 0.9 }, float3 { 1.18, 1.37, 0.91 }, float3 { 1.45, 1.57, 0.92 }, float3 { 1.68, 1.89, 0.94 },
+    float3 { 1.85, 2.3, 0.96 }, float3 { 1.96, 2.78, 0.98 }, float3 { 2.0, 3.3, 1.0 }, float3 { 1.96, 3.87, 1.0 },
+    float3 { 1.85, 4.4, 1.0 }, float3 { 1.68, 4.86, 1.0 }, float3 { 1.45, 5.21, 1.0 }, float3 { 1.18, 5.43, 1.0 },
+    float3 { 0.9, 5.5, 1.0 }, float3 { 0.0, 5.5, 1.0 },
 ];
 // The cornice, 6.2 cm over the frieze, 4.5 cm proud of the upper case, top down as the spec
 // lists it: a rounded upper ledge, a shallow S band, an outward cavetto, a narrow bead.
@@ -133,16 +146,32 @@ let GLAZE_P: float3[7] = [
     float3 { 0.0, 0.0, 1.0 }, float3 { 0.0015, -0.0006, 0.95 }, float3 { 0.003, -0.0022, 0.9 }, float3 { 0.0038, -0.0042, 0.8 },
     float3 { 0.0044, -0.0055, 0.7 }, float3 { 0.0085, -0.0105, 0.5 }, float3 { 0.0092, -0.012, 0.4 },
 ];
-// A pilaster's shaft across (metres along the front, out of its face), its sides returned
-// 8 mm to the face behind: three flutes 2.5 mm deep between fillets.
-let FLUTED: float2[25] = [
-    float2 { 0.0, -0.008 }, float2 { 0.0, 0.0 }, float2 { 0.005, 0.0 },
-    float2 { 0.0058, -0.0015 }, float2 { 0.0075, -0.0024 }, float2 { 0.009, -0.0025 }, float2 { 0.0105, -0.0024 }, float2 { 0.0122, -0.0015 },
-    float2 { 0.013, 0.0 }, float2 { 0.016, 0.0 },
-    float2 { 0.0168, -0.0015 }, float2 { 0.0185, -0.0024 }, float2 { 0.02, -0.0025 }, float2 { 0.0215, -0.0024 }, float2 { 0.0232, -0.0015 },
-    float2 { 0.024, 0.0 }, float2 { 0.027, 0.0 },
-    float2 { 0.0278, -0.0015 }, float2 { 0.0295, -0.0024 }, float2 { 0.031, -0.0025 }, float2 { 0.0325, -0.0024 }, float2 { 0.0342, -0.0015 },
-    float2 { 0.035, 0.0 }, float2 { 0.04, 0.0 }, float2 { 0.04, -0.008 },
+// A pilaster's shaft's edge across (metres along the front from its side, out of its face):
+// the side returned into the case's front, a 6 mm chamfer, the fillet to the sunk panel's edge;
+// the other edge is its mirror.
+let PILASTER_EDGE: float2[4] = [float2 { 0.0, -PILASTER_PROUD - PILASTER_BURY }, float2 { 0.0, -0.006 }, float2 { 0.006, 0.0 }, float2 { 0.015, 0.0 }];
+// The sunk panel between them (metres: in from its edge, out of the shaft's face, the light's
+// occlusion): a cove 5.5 mm across down to its floor 4.8 mm deep.
+let PANEL_P: float3[6] = [
+    float3 { 0.0, 0.0, 1.0 }, float3 { 0.0012, -0.0004, 0.96 }, float3 { 0.0028, -0.0018, 0.9 }, float3 { 0.0042, -0.0036, 0.85 },
+    float3 { 0.0051, -0.0046, 0.82 }, float3 { 0.0055, -0.0048, 0.82 },
+];
+// The pilaster's foot (centimetres: out from the shaft's face, up, the light's occlusion),
+// 5.3 cm: closed underneath, a plain block 4 mm proud, a torus 6 mm proud, a fillet and a
+// cavetto into the shaft, its top closed back over the chamfers.
+let PILASTER_FOOT_P: float3[14] = [
+    float3 { -1.6, 0.0, 0.6 }, float3 { 0.4, 0.0, 0.7 }, float3 { 0.4, 3.2, 0.85 }, float3 { 0.55, 3.42, 0.9 },
+    float3 { 0.6, 3.7, 0.95 }, float3 { 0.55, 3.98, 0.95 }, float3 { 0.4, 4.2, 0.9 }, float3 { 0.3, 4.28, 0.85 },
+    float3 { 0.3, 4.45, 0.85 }, float3 { 0.14, 4.56, 0.82 }, float3 { 0.05, 4.78, 0.85 }, float3 { 0.0, 5.05, 0.9 },
+    float3 { 0.0, 5.3, 0.92 }, float3 { -0.6, 5.3, 0.92 },
+];
+// Its capital, 4.5 cm: closed under the chamfers, a bead, the neck, an ovolo under a square
+// abacus 8 mm proud, its top back into the case's front.
+let PILASTER_CAP_P: float3[14] = [
+    float3 { -0.6, 0.0, 0.8 }, float3 { 0.0, 0.0, 0.85 }, float3 { 0.12, 0.06, 0.9 }, float3 { 0.25, 0.3, 0.95 },
+    float3 { 0.12, 0.54, 0.9 }, float3 { 0.0, 0.6, 0.85 }, float3 { 0.0, 2.2, 0.9 }, float3 { 0.14, 2.26, 0.9 },
+    float3 { 0.34, 2.42, 0.93 }, float3 { 0.52, 2.68, 0.96 }, float3 { 0.6, 3.0, 1.0 }, float3 { 0.8, 3.0, 1.0 },
+    float3 { 0.8, 4.5, 1.0 }, float3 { -1.6, 4.5, 0.8 },
 ];
 // The astragal over the glazed doors' meeting: a half round 4 mm proud.
 let ASTRAGAL_P: float2[7] = [
@@ -164,6 +193,18 @@ let BAIL_ROSETTE: float2[7] = [
     float2 { 0.0, 0.0 }, float2 { 7.0, 0.0 }, float2 { 7.0, 1.0 }, float2 { 5.0, 2.4 }, float2 { 2.5, 3.4 }, float2 { 2.2, 7.5 },
     float2 { 0.0, 8.0 },
 ];
+// The upper doors' key (millimetres): its shank (radius, out of the plate) with a turned
+// collar; its bow's half depth along the shank, half height, and the bow's own radius
+// (metres). The keyhole's height (a hand's, 1.32 m) and its place from the doors' meeting: the
+// middle of the meeting stile's wood the astragal leaves, from the astragal's edge to where the
+// sticking's round turns down (its fillet and shoulder read as the stile's face).
+let KEY_SHANK: float2[10] = [
+    float2 { 0.0, 0.0 }, float2 { 2.0, 0.0 }, float2 { 2.0, 7.5 }, float2 { 2.8, 8.2 }, float2 { 3.5, 9.4 }, float2 { 3.5, 10.8 },
+    float2 { 2.8, 11.8 }, float2 { 2.1, 12.6 }, float2 { 2.1, 16.0 }, float2 { 0.0, 16.0 },
+];
+let KEY_BOW:    float3 = float3 { 0.009, 0.012, 0.0018 };
+let KEY_HEIGHT: f32    = 1.32;
+let KEY_ALONG:  f32    = 0.5 * (0.5 * ASTRAGAL + 0.5 * GDOOR_GAP + GDOOR_MEET + GLAZE_P[2].x);
 // The escutcheons' outlines: up the plate (-1 its foot, 1 its top) the half width (1 the
 // plate's): a tapered finial each end over a waisted neck, the body between. The lower
 // door's and the drawers' are shorter and plainer.
@@ -231,16 +272,16 @@ fn glazed_shelves(b: surfaces::Builder) -> books::Shelf[5] {
     return out;
 }
 
-// The map of a figured leaf over s0..s1 from y0 (metres), a door's field or a drawer's
-// front: its grain up, book-matched about its middle, which lies on a multiple of
-// LEAF_PERIOD across (ROOM_FRAG's veneer and its case atlas mirror it there), its foot a
-// multiple of LEAF_PERIOD up and a little more by the seed: a different place in the leaf
-// for each.
+// The map of the figured leaf n (0 up, in the order they are made) over s0..s1 from y0
+// (metres), a door's field or a drawer's front: its grain up, book-matched about its middle,
+// which lies on LEAF_PERIOD times n + 1 across (ROOM_FRAG's mahogany mirrors its case atlas
+// there and reads each field's leaves by it), its foot a multiple of LEAF_PERIOD up and a
+// little more by the seed: a different place in the leaf for each.
 let LEAF_PERIOD: f32 = 32.0;
-fn veneer_map(seed: i64&, s0: f32, s1: f32, y0: f32) -> surfaces::Map {
+fn veneer_map(seed: i64&, n: i64, s0: f32, s1: f32, y0: f32) -> surfaces::Map {
     let k = m();
     seed++;
-    let leaf = LEAF_PERIOD * (1.0 + floor(surfaces::hash(seed, 1) * 3.0));
+    let leaf = LEAF_PERIOD * (1 + n) as f32;
     let up = LEAF_PERIOD * (1.0 + floor(surfaces::hash(seed, 3) * 3.0)) + 0.04 * k * surfaces::hash(seed, 2);
     return surfaces::Map { float2 { leaf - 0.5 * (s0 + s1) * k, up - y0 * k }, float4 { 1.0, 0.0, 0.0, 1.0 } };
 }
@@ -327,21 +368,32 @@ fn own_of(seed: i64&) -> f32 {
 }
 
 // A section (along s, out of the face; metres from (s0, z)) run straight up from y0 to y1:
-// a pilaster's fluted shaft, the astragal. Its grain up, its normals smoothed as sweep's.
+// the astragal. Its grain up, its normals smoothed as sweep's.
 fn upright_section(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, s0: f32, z: f32, sec: float2[], y0: f32, y1: f32,
            ao: f32, seed: i64&) {
     let k = m();
-    var flat: float2[..32] = [];
     var total: f32 = 0.0;
-    for j in sec.len - 1 {
-        let d = sec[j + 1] - sec[j];
-        total += length(d);
-        flat.push(if length(d) > 1e-7 { normalize(float2 { -d.y, d.x }) } else { float2_0 });
-    }
+    for j in sec.len - 1 { total += length(sec[j + 1] - sec[j]); }
     seed++;
     let pm = surfaces::piece_map(seed, true, 0.0, y0 * k, total * k, (y1 - y0) * k, true);
-    let own = own_of(seed);
-    var t: f32 = 0.0;
+    let ys: f32[2] = [y0, y1];
+    section_up(verts, indices, b, s0, z, sec[..], ys[..], ao, pm, 0.0, own_of(seed));
+}
+
+// A section (along s, out of the face; metres from (s0, z)) run straight up through the
+// heights ys, a row of vertices at each so the pieces meeting it there share its corners.
+// Its places on map pm (its grain up) from t0 across the section's unwrapped width, its own
+// random `own`, its normals smoothed as sweep's.
+fn section_up(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, s0: f32, z: f32, sec: float2[], ys: f32[], ao: f32,
+              pm: surfaces::Map, t0: f32, own: f32) {
+    let k = m();
+    var flat: float2[..32] = [];
+    for j in sec.len - 1 {
+        let d = sec[j + 1] - sec[j];
+        flat.push(if length(d) > 1e-7 { normalize(float2 { -d.y, d.x }) } else { float2_0 });
+    }
+    let rows = ys.len as u32;
+    var t = t0;
     for j in sec.len - 1 {
         let n = flat[j];
         let t1 = t + length(sec[j + 1] - sec[j]);
@@ -354,42 +406,72 @@ fn upright_section(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::B
         let n3 = float3 { n.x, 0.0, n.y };
         let wa = surfaces::world_normal(b, surfaces::smooth_normal(n3, float3 { pa.x, 0.0, pa.y }));
         let wc = surfaces::world_normal(b, surfaces::smooth_normal(n3, float3 { pc.x, 0.0, pc.y }));
-        // Hollows (a flute's floor) a little darker than the fillets.
-        let oa = ao * (1.0 - 60.0 * max(-sec[j].y - 0.0005, 0.0) * (if sec[j].x > 0.0 && sec[j].x < sec[sec.len - 1].x { 1.0 } else { 0.0 }));
-        let oc = ao * (1.0 - 60.0 * max(-sec[j + 1].y - 0.0005, 0.0) * (if sec[j + 1].x > 0.0 && sec[j + 1].x < sec[sec.len - 1].x { 1.0 } else { 0.0 }));
         let base = verts.len as u32;
         let ends: float2[2] = [sec[j], sec[j + 1]];
         let ns:   float3[2] = [wa, wc];
-        let os:   f32[2]    = [oa, oc];
         let ts:   f32[2]    = [t, t1];
         for e in 2 {
-            for h in 2 {
-                let y = if h == 0 { y0 } else { y1 };
+            for y in ys {
                 let p = float3 { s0 + ends[e].x, y, z + ends[e].y } * k;
-                verts.push(mesh::Vertex { surfaces::world(b, p.x, p.y, p.z), ns[e], surfaces::place(pm, ts[e] * k, p.y), os[e], own });
+                verts.push(mesh::Vertex { surfaces::world(b, p.x, p.y, p.z), ns[e], surfaces::place(pm, ts[e] * k, p.y), ao, own });
             }
         }
-        indices.append([base, base + 2, base + 3, base, base + 3, base + 1]);
+        for h in rows - 1 {
+            let lo = base + h;
+            let hi = base + rows + h;
+            indices.append([lo, hi, hi + 1, lo, hi + 1, lo + 1]);
+        }
         t = t1;
     }
 }
 
-// A pilaster over s0..s0 + PILASTER from y0 to y1, its shaft's face at z: a stepped foot,
-// the fluted shaft, a stepped capital.
+// A pilaster on the case's front at z from y0 to y1, its shaft over s0..s0 + PILASTER and
+// PILASTER_PROUD proud: the moulded foot, the shaft (one board, its grain up) with its
+// chamfered edges and the sunk panel between, the capital.
 fn pilaster(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, s0: f32, z: f32, y0: f32, y1: f32, seed: i64&) {
-    let s1 = s0 + PILASTER;
-    let back = z - 0.03;
-    let sides = FACE_FRONT | FACE_LEFT | FACE_RIGHT;
-    oak_box(verts, indices, b, float3 { s0 - 0.003, y0, back }, float3 { s1 + 0.003, y0 + 0.022, z + 0.004 }, sides | FACE_TOP, 0.85, 0.85, seed);
-    oak_box(verts, indices, b, float3 { s0 - 0.0015, y0 + 0.022, back }, float3 { s1 + 0.0015, y0 + 0.03, z + 0.002 }, sides | FACE_TOP, 0.95,
-            0.9, seed);
-    upright_section(verts, indices, b, s0, z, FLUTED[..], y0 + 0.03, y1 - 0.034, 1.0, seed);
-    oak_box(verts, indices, b, float3 { s0 - 0.0015, y1 - 0.034, back }, float3 { s1 + 0.0015, y1 - 0.026, z + 0.002 },
-            sides | FACE_BOTTOM, 0.95, 0.85, seed);
-    oak_box(verts, indices, b, float3 { s0 - 0.003, y1 - 0.026, back }, float3 { s1 + 0.003, y1 - 0.02, z + 0.0035 }, sides | FACE_BOTTOM,
-            1.0, 0.9, seed);
-    oak_box(verts, indices, b, float3 { s0 - 0.0045, y1 - 0.02, back }, float3 { s1 + 0.0045, y1, z + 0.005 }, sides | FACE_BOTTOM, 1.0,
-            0.95, seed);
+    let k = m();
+    let at = moved(b, s0 * k, (z - PILASTER_BURY) * k);
+    let lo = y0 + 0.01 * PILASTER_FOOT_P[PILASTER_FOOT_P.len - 1].y;
+    let hi = y1 - 0.01 * PILASTER_CAP_P[PILASTER_CAP_P.len - 1].y;
+    profiled(verts, indices, at, PILASTER, PILASTER_PROUD + PILASTER_BURY, PILASTER_FOOT_P[..], y0 * 100.0, seed);
+    profiled(verts, indices, at, PILASTER, PILASTER_PROUD + PILASTER_BURY, PILASTER_CAP_P[..], hi * 100.0, seed);
+    seed++;
+    let pm = surfaces::piece_map(seed, true, s0 * k, lo * k, PILASTER * k, (hi - lo) * k, true);
+    let own = own_of(seed);
+    let zf = z + PILASTER_PROUD;
+    let last = PILASTER_EDGE.len - 1;
+    let a = s0 + PILASTER_EDGE[last].x;
+    let c = s0 + PILASTER - PILASTER_EDGE[last].x;
+    let p0 = lo + PANEL_STOP;
+    let p1 = hi - PANEL_STOP;
+    let ys: f32[4] = [lo, p0, p1, hi];
+    // Its edges, their places across the shaft's face as its s.
+    let left_t0 = s0 + PILASTER_EDGE[2].x - length(PILASTER_EDGE[1] - PILASTER_EDGE[0]) - length(PILASTER_EDGE[2] - PILASTER_EDGE[1]);
+    section_up(verts, indices, b, s0, zf, PILASTER_EDGE[..], ys[..], 1.0, pm, left_t0, own);
+    var right: float2[4] = [float2_0; 4];
+    for j in 4 { right[j] = float2 { PILASTER - PILASTER_EDGE[last - j].x, PILASTER_EDGE[last - j].y }; }
+    section_up(verts, indices, b, s0, zf, right[..], ys[..], 1.0, pm, c, own);
+    // The face over and under the panel, and the panel.
+    for h in 2 {
+        let ya = if h == 0 { lo } else { p1 };
+        let yb = if h == 0 { p0 } else { hi };
+        let p: float3[4] = [float3 { a, ya, zf } * k, float3 { c, ya, zf } * k, float3 { c, yb, zf } * k, float3 { a, yb, zf } * k];
+        var uv: float2[4] = [float2_0; 4];
+        for e in 4 { uv[e] = surfaces::place(pm, p[e].x, p[e].y); }
+        surfaces::quad(verts, indices, b, p, uv, [1.0, 1.0, 1.0, 1.0], own);
+    }
+    let maps: surfaces::Map[4] = [pm, pm, pm, pm];
+    let _ = mitred_ring(verts, indices, b, a, c, p0, p1, zf, PANEL_P[..], maps, true, pm, own);
+}
+
+// The pilasters at the front corners of a storey over s0..s1 with its front at z, from y0 to
+// y1, and the case's front in the strips between them and its sides.
+fn pilasters(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, s0: f32, s1: f32, z: f32, y0: f32, y1: f32,
+             seed: i64&) {
+    pilaster(verts, indices, b, s0 + PILASTER_IN, z, y0, y1, seed);
+    pilaster(verts, indices, b, s1 - PILASTER_SPAN, z, y0, y1, seed);
+    oak_box(verts, indices, b, float3 { s0, y0, z - 0.01 }, float3 { s0 + PILASTER_IN, y1, z }, FACE_FRONT, 0.85, 0.85, seed);
+    oak_box(verts, indices, b, float3 { s1 - PILASTER_IN, y0, z - 0.01 }, float3 { s1, y1, z }, FACE_FRONT, 0.85, 0.85, seed);
 }
 
 // The dark behind a door's or a drawer's gap: a back over the opening, deep in the case.
@@ -482,13 +564,10 @@ fn glazed_base(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Build
     // The sides, plain veneered boards.
     oak_box(verts, indices, b, float3 { s0, PLINTH_TOP, 0.0 }, float3 { s0 + 0.022, GLAZED_LEDGE_LOW, d }, FACE_LEFT, 0.95, 0.92, seed);
     oak_box(verts, indices, b, float3 { s1 - 0.022, PLINTH_TOP, 0.0 }, float3 { s1, GLAZED_LEDGE_LOW, d }, FACE_RIGHT, 0.95, 0.92, seed);
-    // The pilasters at the front corners, 8 mm proud of the frame.
-    let pz = d + 0.008;
-    pilaster(verts, indices, b, s0, pz, PLINTH_TOP, GLAZED_LEDGE_LOW, seed);
-    pilaster(verts, indices, b, s1 - PILASTER, pz, PLINTH_TOP, GLAZED_LEDGE_LOW, seed);
+    pilasters(verts, indices, b, s0, s1, d, PLINTH_TOP, GLAZED_LEDGE_LOW, seed);
     // The frame between them: three rails and the middle muntin.
-    let f0 = s0 + PILASTER;
-    let f1 = s1 - PILASTER;
+    let f0 = s0 + PILASTER_SPAN;
+    let f1 = s1 - PILASTER_SPAN;
     let mid = 0.5 * w;
     let mu0 = mid - 0.5 * MUNTIN;
     let mu1 = mid + 0.5 * MUNTIN;
@@ -539,7 +618,7 @@ fn raised_door(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Build
     let lo = y0 + rl;
     let hi = y1 - rl;
     let maps = frame_maps(seed, a, c, lo, hi);
-    let fm = veneer_map(seed, a, c, lo);
+    let fm = veneer_map(seed, veneer.len, a, c, lo);
     let v0 = mitred_ring(verts, indices, b, a, c, lo, hi, z, RAISED_P[..], maps, true, fm, own_of(seed));
     veneer.push(int2 { v0, verts.len as i32 });
 }
@@ -551,7 +630,7 @@ fn drawer(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, s
     oak_box(verts, indices, b, float3 { s0, y0, z - 0.02 }, float3 { s1, y1, z }, FACE_LEFT | FACE_RIGHT | FACE_TOP | FACE_BOTTOM, 1.0, 0.5,
             seed);
     let maps = frame_maps(seed, s0, s1, y0, y1);
-    let fm = veneer_map(seed, s0, s1, y0);
+    let fm = veneer_map(seed, veneer.len, s0, s1, y0);
     let v0 = mitred_ring(verts, indices, b, s0, s1, y0, y1, z, COCK_P[..], maps, true, fm, own_of(seed));
     veneer.push(int2 { v0, verts.len as i32 });
     let sc = 0.5 * (s0 + s1);
@@ -581,8 +660,10 @@ fn bail(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, s: 
 }
 
 // A brass tube of radius r along the points pts (metres in b's frame), `sides` round,
-// its normals off its axis.
-fn brass_tube(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, pts: float3[], r: f32, sides: i64, mat: f32) {
+// its normals off its axis; `across` (where given) the one direction square to it all along,
+// as a ring in a plane has.
+fn brass_tube(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, pts: float3[], r: f32, sides: i64, mat: f32,
+              across: float3 = float3_0) {
     let k = m();
     let base = verts.len as u32;
     for p, i in pts {
@@ -590,7 +671,7 @@ fn brass_tube(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builde
         let c = if i + 1 < pts.len { pts[i + 1] } else { p };
         let t = normalize(c - a);
         let ref = if abs(t.z) < 0.9 { float3 { 0.0, 0.0, 1.0 } } else { float3 { 0.0, 1.0, 0.0 } };
-        let u = normalize(cross(t, ref));
+        let u = if length_sq(across) > 0.0 { across } else { normalize(cross(t, ref)) };
         let v = cross(t, u);
         for sd in sides + 1 {
             let ang: f32 = TAU * sd / sides;
@@ -651,23 +732,20 @@ fn hinge(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, s:
     lathe_along(verts, indices, b, float3 { s, y, z + 0.0015 }, UPWARD, KNUCKLE[..], 6, WINDOW_HARDWARE, 0.3);
 }
 
-// A ring-bow key in the keyhole at s, y on a plate's face at z: its shank out of the plate,
-// the bow hanging under it, turned a little toward the room.
+// A turned brass key in the keyhole at s, y on a plate's face at z, as a key rests in its
+// lock with the bit down: the shank straight out of the plate with a collar, the oval bow
+// standing upright on its end, in the plane of the shank and the bit.
 fn door_key(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, s: f32, y: f32, z: f32) {
-    let shank: float2[5] = [float2 { 0.0, 0.0 }, float2 { 1.6, 0.0 }, float2 { 1.4, 9.0 }, float2 { 2.2, 10.5 }, float2 { 0.0, 12.0 }];
-    lathe_along(verts, indices, b, float3 { s, y, z }, TOWARD_ROOM, shank[..], 6, WINDOW_HARDWARE, 0.8);
-    var pts: float3[..14] = [];
-    let n = 13;
-    let r: f32 = 0.0105;
-    let hub = float3 { s, y, z + 0.0125 };
+    lathe_along(verts, indices, b, float3 { s, y, z }, TOWARD_ROOM, KEY_SHANK[..], 8, WINDOW_HARDWARE, 0.8);
+    let r = KEY_BOW.z;
+    let near = z + 0.001 * KEY_SHANK[KEY_SHANK.len - 1].y - 0.4 * r;
+    var pts: float3[..18] = [];
+    let n = 17;
     for i in n {
         let a: f32 = TAU * i / (n - 1);
-        // The ring hangs from the shank's end, its plane leaning 25° off the plate.
-        let down = r * (1.0 - cos(a));
-        let across = r * sin(a);
-        pts.push(hub + float3 { across, -down * 0.906, down * 0.423 });
+        pts.push(float3 { s, y + KEY_BOW.y * sin(a), near + KEY_BOW.x * (1.0 - cos(a)) });
     }
-    brass_tube(verts, indices, b, pts[..], 0.0016, 5, WINDOW_HARDWARE + WEAR_SPAN * 0.8);
+    brass_tube(verts, indices, b, pts[..], r, 6, WINDOW_HARDWARE + WEAR_SPAN * 0.8, float3 { 1.0, 0.0, 0.0 });
 }
 
 // The upper case: its sides, inside (back, bottom, shelves, top) with their books, the
@@ -689,15 +767,13 @@ fn glazed_upper(verts: mesh::Vertex[>..]&, indices: u32[>..]&, glass: mesh::Vert
     oak_box(verts, indices, b, float3 { s0, BASE_TOP, 0.0 }, float3 { s0 + GLAZED_SIDE, CORNICE_LOW, d }, FACE_LEFT, 0.95, 0.92, seed);
     oak_box(verts, indices, b, float3 { s1 - GLAZED_SIDE, BASE_TOP, 0.0 }, float3 { s1, CORNICE_LOW, d }, FACE_RIGHT, 0.95, 0.92, seed);
     // The frieze over the doors, a fillet under it, a rail under the doors.
-    let f0 = s0 + PILASTER;
-    let f1 = s1 - PILASTER;
+    let f0 = s0 + PILASTER_SPAN;
+    let f1 = s1 - PILASTER_SPAN;
     oak_box(verts, indices, b, float3 { s0, FRIEZE_LOW, d - 0.02 }, float3 { s1, CORNICE_LOW, d }, FACE_FRONT, 1.0, 0.9, seed);
     oak_box(verts, indices, b, float3 { f0, DOORS_HIGH, d - 0.02 }, float3 { f1, FRIEZE_LOW, d + 0.002 }, FACE_FRONT | FACE_BOTTOM, 0.8,
             0.6, seed);
     oak_box(verts, indices, b, float3 { f0, BASE_TOP, d - 0.02 }, float3 { f1, DOORS_LOW, d }, FACE_FRONT, 0.8, 0.6, seed);
-    // The pilasters at the front corners.
-    pilaster(verts, indices, b, s0, d + 0.008, BASE_TOP, FRIEZE_LOW, seed);
-    pilaster(verts, indices, b, s1 - PILASTER, d + 0.008, BASE_TOP, FRIEZE_LOW, seed);
+    pilasters(verts, indices, b, s0, s1, d, BASE_TOP, FRIEZE_LOW, seed);
     // Inside: the sides' inner faces, the back, the bottom board, the top board's underside.
     let in0 = s0 + GLAZED_SIDE;
     let in1 = s1 - GLAZED_SIDE;
@@ -736,12 +812,11 @@ fn glazed_upper(verts: mesh::Vertex[>..]&, indices: u32[>..]&, glass: mesh::Vert
         hinge(verts, indices, b, hs, d, DOORS_HIGH - 0.19);
     }
     upright_section(verts, indices, b, mid - 0.5 * ASTRAGAL, d, ASTRAGAL_P[..], DOORS_LOW + g, DOORS_HIGH - g, 0.95, seed);
-    // The escutcheons either side of the astragal, the key in the right door's.
-    let ky = 1.55;
-    let ks = 0.5 * ASTRAGAL + 0.5 * GDOOR_MEET + 0.004;
-    escutcheon_plate(verts, indices, b, mid - ks, ky, d, 0.05, 0.011, LONG_PLATE[..], true);
-    escutcheon_plate(verts, indices, b, mid + ks, ky, d, 0.05, 0.011, LONG_PLATE[..], true);
-    door_key(verts, indices, b, if right_low { mid - ks } else { mid + ks }, ky, d + 0.0015);
+    // The lock on the right door's meeting stile, the active door's (the left one is bolted
+    // inside): its escutcheon and the key in its keyhole's round head, at KEY_HEIGHT.
+    let ks = if right_low { mid - KEY_ALONG } else { mid + KEY_ALONG };
+    escutcheon_plate(verts, indices, b, ks, KEY_HEIGHT, d, 0.05, 0.011, LONG_PLATE[..], true);
+    door_key(verts, indices, b, ks, KEY_HEIGHT + 0.0021, d + 0.0015);
 }
 
 // A glazed door over s0..s1, y0..y1, its face at z, its meeting stile at s0 (`meet_low`) or
@@ -770,6 +845,16 @@ fn glazed_door(verts: mesh::Vertex[>..]&, indices: u32[>..]&, glass: mesh::Verte
                                      float3 { a + e, hi - e, gz }], MAT_CASE_GLASS + own);
 }
 
+// Where hands go on the case, as this file places the hardware (metres; ROOM_FRAG's
+// GLAZED_HANDS repeats it for mahogany_age's wear, test/model3d/glazed.goose checks): the upper
+// lock's keyhole from the middle and its height, the drawers' bails from the middle (each in
+// its bay between the pilasters and the muntin), the right base door's keyhole from it.
+fn glazed_hands_numbers() -> float4 {
+    let half = 0.5 * GLAZED_WIDTH;
+    let bail = half - 0.5 * (BASE_IN + PILASTER_SPAN + half - 0.5 * MUNTIN);
+    return float4 { KEY_ALONG, KEY_HEIGHT, bail, 0.5 * MUNTIN + GDOOR_GAP + 0.032 };
+}
+
 // The numbers ROOM_FRAG's glazed_shade repeats (its GLAZED_AT, GLAZED_DEEP, GLAZED_UP,
 // GLAZED_IN, GLAZED_PANE and GLAZED_TOPS), as this file builds the case:
 // test/model3d/glazed.goose checks the shader against them.
@@ -781,7 +866,7 @@ fn glazed_shade_numbers() -> float4[5], f32[6] {
         float4 { BASE_FRONT, GLAZED_BASE_D, GLAZED_UPPER_D, GLAZED_UPPER_D + 0.01 * GLAZED_SIZE * GLAZED_CORNICE_P[18].x },
         float4 { GLAZED_LEDGE_LOW, BASE_TOP, CORNICE_LOW, GLAZED_TOP },
         float4 { GLAZED_GLASS, GLAZED_SHELF, CASE_BACK, half - GLAZED_UPPER_IN - GLAZED_SIDE },
-        float4 { 0.5 * GDOOR_GAP + GDOOR_MEET + pane_edge, half - GLAZED_UPPER_IN - PILASTER - GDOOR_GAP - GDOOR_STILE - pane_edge,
+        float4 { 0.5 * GDOOR_GAP + GDOOR_MEET + pane_edge, half - GLAZED_UPPER_IN - PILASTER_SPAN - GDOOR_GAP - GDOOR_STILE - pane_edge,
                  DOORS_LOW + GDOOR_GAP + GDOOR_LOW + pane_edge, DOORS_HIGH - GDOOR_GAP - GDOOR_TOP - pane_edge },
     ];
     var tops: f32[6] = [INNER_LOW, 0.0, 0.0, 0.0, 0.0, 0.0];

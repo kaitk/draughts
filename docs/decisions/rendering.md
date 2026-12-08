@@ -1249,6 +1249,88 @@ to be is in tasks 042, 059, 071, 081, and 086.
     and the tree cards are enough (the user, 2026-12-08). A cover for the lace from the
     map's light over its mean nearby was tried and dropped: it drew the folds' edges as
     dark zigzags.
+- The glazed case's pilasters are panelled and its upper doors have one lock (2026-12-08,
+  task 146's second pass, `build/notes/case-pass2/`), replacing the 2026-12-04 entry's
+  fluted pilasters with stepped capitals and feet and its two long escutcheons at the
+  doors' meeting. The user saw the pilasters shimmer and look plain, and the doubled
+  keyhole as strange.
+  - Each pilaster, both storeys', is 60 mm wide (from 40), set 8 mm in from the case's side
+    and 12 mm proud of its front (from 8), as a c. 1880–1900 case has them: the arrises
+    chamfered 6 mm, a panel sunk 4.8 mm behind a 5.5 mm cove between 9 mm fillets, stopped
+    50 mm short of the shaft's ends, the shaft one board with its grain up; a moulded foot
+    (a plain block 4 mm proud, a torus, a cavetto, 53 mm) and capital (a bead, the neck, an
+    ovolo, an abacus 8 mm proud, 45 mm), swept round the front and both sides as the case's
+    plinth is. Every feature is two pixels or more across in the front view at 1920 wide,
+    where the flutes' facets were under one. The doors, drawers and frame give up the
+    width: the upper panes are 28 mm narrower each, the lower doors and drawers 28 mm.
+    The pilasters' backs run 4 mm into the case: where the foot's corners lay on the
+    plinth moulding's top edge, `mesh_close` split a sliver of it back and forth for ever.
+  - The pilaster at the front view, eight quarter-pixel steps of the eye (the 99th
+    percentile of the change between frames): the window side's 6.2 levels before, 2.6
+    after (3× supersampled 2.9 before, 2.2 after); the far one's is a highlight along the
+    panel's cove that the supersampled picture shows too (6.3 native, 7.4 supersampled).
+    Rejected: flutes baked into a normal map (a map to bake and filter for two shafts, and
+    the user asked for a richer pilaster, not the same flutes smoother).
+  - One escutcheon and its key on the right door's meeting stile, the active door as one
+    faces the case; the left door is bolted inside and shows none. Its keyhole is at 1.32 m
+    (from 1.55), a standing hand's height, its plate from 1.27 to 1.37 m clear of the
+    first shelf's front behind the glass (1.26 m), on the stile the whole height, with no
+    glazing bar in the way. The key rests as a key does with its bit down: a turned shank
+    16 mm out of the plate with a collar, the oval bow (24 × 18 mm) upright on its end in
+    the plane of the shank and the bit, not hung flat against the plate.
+  - The case is 3,988 triangles without its books, from 3,218.
+- The glazed case's leaves are book-matched from consecutive leaves of one log, and its polish
+  is an aged French polish (2026-12-08, task 146's second pass, `build/notes/case-pass2/`),
+  replacing in the 2026-12-05 mahogany entry above the one half leaf mirrored alike on every
+  field and the coat of weight 1.0 and roughness 0.08. The user saw the doors and drawers
+  as a Rorschach blot: the same half leaf mirrored exactly about each seam, alike on both
+  doors and both drawers, in broad near-black chevrons; and the polish as a piano's.
+  - Each field reads the atlas's half leaf from a place and at a scale of its own
+    (`ROOM_FRAG`'s `CASE_LEAVES`, by its seam's multiple of `LEAF_PERIOD`, which
+    `veneer_map` now numbers in the order the fields are made): the doors 7 to 12% shorter
+    and lower in the leaf, the right one 10% wider, the drawers from lower and higher up.
+    The two leaves of a pair meet stripe for stripe at the seam, as consecutive slices do;
+    over the first 8 cm from it the left one drifts apart: read 1.5% narrower and taller, a
+    millimetre and a half lower, wandering by a few millimetres on slow waves of its own,
+    and with streaks of its own from the atlas's fourth channel (unused before), laid on one
+    half and taken off the other. Being turned over it reads 4% lighter or darker as the eye
+    moves. All of it in the shader's read and the bake's one channel:
+    the atlas keeps its size and its bake time (median 9.2 ms against 9.0, six
+    shots each, the other session rendering). Rejected: an atlas with a leaf per field or
+    per half (1.8 times the texels, and its layout tied to the fields' sizes).
+  - The leaf's figure (`case_at` with the knob `light_fig.z`): the broad bands at 1.45 for
+    2.4 and the whole at 0.85, finer feathers between them, the darks easing toward the
+    ramp's 0.18 (a deep red-brown, 0.05 linear) instead of clipping to its near-black, the
+    golds toward the gold, the middle 0.05 higher to keep the mean, the flame toward the
+    edges wavering two thirds as much (it read as marble). The streaks and fibres follow the
+    chevrons and the flame each, crossfaded: taken along the two's blended lines they drew
+    concentric arcs across the figure. The close view's lower door measures 0.39 as the
+    luminance's spread over its mean (0.46 before).
+  - The doors' fields begin 4 cm up their map, past the raised panel's bevel, so with the
+    foot's offset a door's top read past the atlas's leaf into the frame's ribbon tile (the
+    left door's top 2 cm showed it). The new reads stay inside the leaf; `--case-veneer 0`
+    keeps the old read with its fault.
+  - The coat: weight 0.7, roughness 0.17 (`render3d::case_coat`). At 0.08 the windows' and
+    the lit room's reflection broke into crisp blotches on the right door and the upper
+    doors' bottom rail; 0.13 still showed them; 0.19 to 0.22 left almost no sheen; 0.16 to
+    0.17 leaves the window a soft warm glow. The weight is a thin polish after a century,
+    the wear's thinning on top of it (`mahogany_age`). The ledge's lip still catches the
+    window as a bright line: its round is a few flat facets, the line on the upright one,
+    so neither the normals' turning nor their slant can mark it for more wear.
+  - The polish's undulations are kept eight times steeper in the atlas (`CASE_SLOPE`): a
+    few thousandths, 8 bits rounded them to one step either way, and the room's reflection
+    broke into blocks where it crossed an edge (the right door's stile, the upper doors'
+    bottom rail).
+  - `--case-veneer 0 --case-polish 1,0.08,0.03,1` gives the old case (the lower and bay
+    views pixel for pixel).
+  - The wear where hands go follows the hardware as the model places it (`GLAZED_HANDS`,
+    from `room_shell::glazed_hands_numbers`, checked by `test/model3d/glazed.goose`),
+    replacing the 2026-12-05 entry's upper doors' meeting stiles at 1.55 m and its bails
+    at 0.351 m: round the upper lock at 1.32 m on the right door's stile, a little on the
+    left one's beside it; the base's keyhole on the right door only; the drawers' bails and
+    keyholes at 0.337 m. The arrises' worn polish shows its paler wood mildly (1.3 times,
+    from 1.6, in fewer patches): on the pilasters' 6 mm chamfers, a pixel or two wide, it
+    showed as gold flecks.
 - The games table's chairs are oval medallion side chairs of the 1860s (2026-11-25, task
   107, `build/notes/chairs-2/` and `-build/`, the user's choice of its six
   recommendations; `mesh::chairs`), as `library-autumn-02` has them, measured from ChatGPT's

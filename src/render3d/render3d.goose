@@ -1194,18 +1194,24 @@ fn case_look_block() -> CaseLookBlock { CaseLookBlock { case_look, case_refl } }
 // --case-wood and --case-polish.
 var case_wood: float4[2] = [float4 { 3.5, 1.5, 0.25, 0.36 }, float4 { 0.03, 1.0, 0.0, 0.0 }];
 // Its French polish (ROOM_FRAG's coat on it): its weight and roughness, the light tuner's
-// --case-polish.
-var case_coat = float2 { 1.0, 0.08 };
+// --case-polish (1, 0.08 before task 146's second pass).
+var case_coat = float2 { 0.7, 0.17 };
+// Its figured leaves as task 146's second pass laid them (BAKE_FRAG's case_at, ROOM_FRAG's
+// mahogany; the light tuner's --case-veneer, at the start): 1 each door's and drawer's leaves
+// read from a place and at a scale of their own, the two halves of each a little apart, the
+// facing leaf turned over and with streaks of its own, the broad bands softer; 0 one half-leaf
+// mirrored alike on all four.
+var case_veneer: f32 = 1.0;
 // The rows a shader reads for wood `k`: its way 2 only with its picture there, else 1. The
-// panelling's carry the glazed case's wood in its tile's y (glazed_wood), its polish in z
-// and w (case_coat).
+// panelling's carry the glazed case's wood in its tile's y (glazed_wood, and a half more for
+// the mahogany's leaves as before, case_veneer 0), its polish in z and w (case_coat).
 fn wood_rows(g: Gpu&, k: i64) -> float4[5] {
     let w = woods[k];
     var way = w.light.w;
     if way == WOOD_PICTURE as f32 && g.wood_pictures[2 * k].id == 0 { way = WOOD_STAINED as f32; }
     var tile = w.tile;
     if k == WOOD_OAK {
-        tile.y = glazed_wood as f32;
+        tile.y = glazed_wood as f32 + (if case_veneer < 0.5 { 0.5 } else { 0.0 });
         tile.z = case_coat.x;
         tile.w = case_coat.y;
     }
@@ -2624,7 +2630,7 @@ fn bake_case<O>(o: O&, g: Gpu&, half: bool) {
     g.case_normal = baked(o, w, h, RGBA8);
     var t = look(g, max(g.look, 0));
     t.light_sq = case_wood[0];
-    t.light_fig = case_wood[1];
+    t.light_fig = float4 { case_wood[1].x, case_wood[1].y, case_veneer, 0.0 };
     o.bake(g, g.case_albedo, g.case_normal, w, h, 6.0, float2 { CASE_TEXELS.x * CASE_TEXEL, CASE_TEXELS.y * CASE_TEXEL }, t, 0, -1,
            true, fine);
     o.gpu_flush();

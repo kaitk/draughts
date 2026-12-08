@@ -62,13 +62,13 @@ heavily aliasing, plain side pilasters.
 - [x] Bookcase glass reflections show the curtains/drapes, room furniture, and outside
       gradient/trees rather than flat white rectangles, with calm c. 1900 cylinder-glass
       waviness and restrained shininess.
-- [ ] Lower doors and drawers no longer show identical mathematically mirrored Rorschach
+- [x] Lower doors and drawers no longer show identical mathematically mirrored Rorschach
       mahogany chevrons; veneer reads organically and naturally up close and from the room.
 - [ ] Mahogany clearcoat reflects the white door and windows as an aged French-polish
       satin sheen rather than a crisp mirror.
-- [ ] Side pilasters read with richer architectural detail and show no noticeable motion
+- [x] Side pilasters read with richer architectural detail and show no noticeable motion
       shimmer (`build/glazed-mahogany/motion.sh` + `flicker.py` measured before/after).
-- [ ] Upper glazed doors have a single lock/escutcheon on the active door at natural hand
+- [x] Upper glazed doors have a single lock/escutcheon on the active door at natural hand
       height (~1.28–1.35 m) with a readable turned key.
 - [ ] Before/after shots, motion-shimmer numbers, and frame/bake cost recorded here;
       `scripts/test.sh ui` passes (gfx and ngfx) and visual review on Mac (and tablet).
@@ -181,3 +181,262 @@ showed little more in the window's patch.
 Closed (the user, 2026-12-08): the reflection stays at the physical value (`--case-refl 1`), the
 lace cover is dropped (the left pane as `angled-l-r2view.png`), and the 3D oak and maple stay out
 of `outside_pano`. Goal 1 is done; Pass 2 (goals 2 to 4) is next.
+
+## Pass 2: pilasters and upper lock (2026-12-08)
+
+Goals 3 and 4, on branch `case-pass2`; shots, crops and the page in `build/notes/case-pass2/`
+(`index.html`), the scripts in the worktree's `build/case-pass2/`: `shots.sh EXE TAG [NAMES]`,
+`motion.sh EXE TAG [SCALE]`, `flick.sh TAG BOXES`, `crops.sh TAGS`, `page.py`; the tuner before
+in `build/case-pass2/before/light_tune` (also the 4K bench's before).
+
+Views, all `--light physical --season autumn --woods ours --shot-frame 30`, on screen, sizes in
+points (the shots twice that): front and close as pass 1, and
+
+- lower, the base's doors and drawers straight on, 960x600:
+  `--plan-eye 1.75,5.83,0.55 --plan-at 0.0,5.83,0.5 --fov 45`
+- side, the side toward the salon door at a slant from the room, 960x600:
+  `--plan-eye 3.2,3.6,1.5 --plan-at 0.3,5.3,1.3 --fov 34`
+- pilaster, the window side's upper pilaster whole, 500x900:
+  `--plan-eye 1.6,6.32,1.64 --plan-at 0.42,6.51,1.64 --fov 62`
+- piltop, its capital under the frieze and cornice, 600x600:
+  `--plan-eye 1.05,6.2,2.05 --plan-at 0.42,6.51,2.3 --fov 32`
+- pilfoot, the base pilaster's capital, the ledge and the upper one's foot, 600x600:
+  `--plan-eye 1.05,6.2,1.15 --plan-at 0.45,6.51,0.9 --fov 32`
+- lock, the upper doors' meeting from 1.2 to 1.65 m, 960x600:
+  `--plan-eye 1.25,5.62,1.45 --plan-at 0.42,5.83,1.42 --fov 30`
+
+The side view shows the side's polish nearly black: the room's probe, looked up from the
+room's middle along the side's reflection, doesn't meet the salon door there.
+
+What changed (`src/model3d/glazed_case.goose`):
+
+- The pilasters, both storeys': 60 mm wide (from 40), 8 mm in from the case's side, 12 mm proud
+  (from 8). The shaft is one board, its grain up: the arrises chamfered 6 mm, a 9 mm fillet each
+  side of a panel sunk 4.8 mm behind a 5.5 mm cove, stopped 50 mm short of the shaft's ends. The
+  foot (53 mm: a block 4 mm proud, a torus 6 mm proud, a fillet, a cavetto) and the capital
+  (45 mm: a bead, the neck, an ovolo, a square abacus 8 mm proud) are swept round the front and
+  both sides as the plinth is (`profiled`). The 8 mm strip of the case's front beside each is
+  drawn. No corbel or frieze block: the capital meets the frieze as before. In the front view at
+  1920 wide (0.45 px a millimetre) the narrowest features, the chamfer and the cove, are 2.5 to
+  2.7 px across; the old flutes' facets were 0.4 to 1 px.
+- The doors, drawers and frame start `PILASTER_SPAN` (68 mm) in from each side, 28 mm more than
+  before: the upper panes and the lower doors and drawers 28 mm narrower each. `GLAZED_PANE`'s
+  outer edge in `ROOM_FRAG` follows (0.5953 to 0.5673; `test/model3d/glazed.goose` checks it).
+- The pilasters' backs run 4 mm into the case (`PILASTER_BURY`). Flush, the foot's corners lay on
+  the plinth moulding's top edge beside a sliver of it, and `mesh_close` split that triangle and
+  rejoined it for ever (the build ran out of its 2 GB data stack).
+- The lock: one long escutcheon on the right door's meeting stile, the active door as one faces
+  the case (`right_low` picks the low-s door when s runs to the viewer's left); none on the left
+  door. The keyhole at 1.32 m (from 1.55): in the asked 1.28 to 1.35, a standing hand's height,
+  and its plate (1.27 to 1.37 m) clears the first shelf's top behind the glass (1.264 m) instead
+  of standing across its line. The stile runs the doors' whole height with no glazing bar, its
+  bottom rail ends at 0.98 m, so nothing moved.
+- The key rests as a key does, bit down: a shank turned on eight sides, 16 mm out of the plate
+  with a collar 7 mm across, and an oval bow (centre line 18 × 24 mm, its rod 3.6 mm) upright on
+  its end in the plane of the shank and the bit, where the old ring hung flat against the plate.
+  `brass_tube` takes the bow's plane (`across`), so its rings don't flip as its tangent turns.
+
+Triangles (`test/model3d/glazed.goose`, after `mesh_close`): the case without its books 3,218
+before, 3,988 after; the shell 106,406 with the books before, 107,176 after (the corners' map
+holds 131,072). By the pieces as built, before `mesh_close`'s splits (76 more): the four
+pilasters 352 to 952 (238 each: foot and capital 78 each, the edges 36, the panel 42, the face
+4), the strips beside them 8, the lock 332 to 418.
+
+Flicker, the front view at 1600 × 1000 headless, the eye stepped 0.5 mm eight times (about a
+quarter pixel at the case), the mean change of luminance between frames and its 99th percentile
+(sRGB levels); native and 3× supersampled. The boxes sit on each pilaster's shaft: before on the
+40 mm ones, after re-placed on the 60 mm ones (the before series measured in the new boxes too):
+
+| box | before | before, new box | after | before 3× | after 3× |
+|---|---|---|---|---|---|
+| upper, window side (`pil-l`) | 0.38 / 6.2 | 0.31 / 5.0 | 0.15 / 2.6 | 0.37 / 2.9 | 0.13 / 2.2 |
+| upper, far side (`pil-r`) | 0.52 / 9.7 | 0.41 / 7.1 | 0.36 / 6.3 | 0.94 / 8.0 | 0.52 / 7.4 |
+| base, window side (`base-l`) | 0.12 / 1.9 | 0.13 / 1.8 | 0.06 / 0.9 | 0.11 / 0.9 | 0.07 / 0.7 |
+| base, far side (`base-r`) | 0.30 / 2.4 | 0.27 / 2.4 | 0.18 / 2.3 | 0.29 / 2.6 | 0.19 / 1.7 |
+| a lower door's field (control) | 0.05 / 0.7 | | 0.05 / 0.7 | 0.08 / 0.4 | 0.08 / 0.4 |
+| the wallpaper (control) | 0.11 / 0.9 | | 0.11 / 0.9 | 0.17 / 1.0 | 0.17 / 1.0 |
+
+Native now changes no more than the supersampled picture on every pilaster, where the old
+flutes' did (9.7 against 8.0). What is left on the far upper pilaster is one highlight along its
+panel's outer cove (columns 997 to 999, up to 1.4 levels a step), which the 3× picture has too.
+
+`scripts/test.sh ui` with NGFX set: passed (100 tests, both apps checked and their shaders
+compiled), with `books.out` and `glazed.out` taking the new triangle counts.
+
+Open, for the mahogany pass (`ROOM_FRAG`'s `mahogany_age`, not changed here): its hands' wear
+still sits where the old hardware was, on both meeting stiles at 1.55 m, where the lock is now
+on the right one at 1.32 m (`KEY_HEIGHT`, `KEY_ALONG` from the middle, 34.5 mm); and its drawers'
+bails and keyholes at 0.351 m from the middle, where the narrower drawers put them at 0.337 m.
+The arris wear marks the new chamfers in the front view as gold flecks along the window side's
+upper pilaster. The pilasters' foot and capital stand 3.5 mm over the doors' hinge stiles, as
+the old capitals did.
+
+The lock centred on the right meeting stile's wood: `KEY_ALONG` 28.6 mm from the middle (was 34.5),
+halfway from the astragal's edge to where the sticking's round turns down (`GLAZE_P[2]`); in the
+`lock` view's 300% crop (`lock-low-after2`) 75 px of wood left of the plate and 76 right.
+
+## Pass 2: mahogany veneer and coat (2026-12-08)
+
+Goal 2, on branch `case-mahogany`. Shots in `build/notes/case-pass2/shots/`
+(`{front,close,lower,side,bay,room}-{before,after}-mahogany.png`, the case-reflections views
+plus `bay`, the lower doors square on from 1.15 m, and `room`, the case from the room's far
+side); 300% crops in `build/notes/case-pass2/img/` (`lower-seam`, `lower-drawer`,
+`lower-sheen`, `side-ledge`, `bay-seam`, each before, after and `-mahogany-cmp`, and
+`room-case-mahogany-cmp.png`). The worktree's `build/case-mahogany/` holds the tuners
+(`before-light_tune`, `after-light_tune`), `shots.sh` and `crops.sh`.
+
+What changed (switchable at run time; `--case-veneer 0 --case-polish 1,0.08,0.03,1` is the
+old case, the lower view within 2 pixels by 2 levels, the others at the reruns' noise):
+
+- Each door and drawer reads the half leaf from a place and at a scale of its own
+  (`CASE_LEAVES` in `ROOM_FRAG`, by the field's seam; `veneer_map` numbers the seams in the
+  order the fields are made). The left leaf of each pair is a little narrower and lower and
+  wanders by a few millimetres, so the broad figure mirrors and the streaks don't; it is
+  turned over (fibres leaning the other way, one leaf lighter) and has streaks of its own
+  from the atlas's fourth channel.
+- The figure: the broad dark chevrons softer, finer feathers between them, the darks easing
+  into a deep red-brown instead of clipping to near-black (`--case-veneer`, the bake's
+  `light_fig.z`).
+- A door's top no longer reads past the leaf into the ribbon tile (the left door's top 2 cm
+  showed a band); the old read keeps that fault.
+- The coat 0.7, 0.17 (`--case-polish`, was 1, 0.08). Looked at 0.08, 0.13, 0.16, 0.17, 0.19
+  and 0.22: up to 0.13 the windows' reflection on the right door and the upper doors' bottom
+  rail breaks into crisp blotches, from 0.19 the sheen is all but gone; at 0.17 the window
+  stays a soft warm glow. The weight is a thin shellac after a century.
+
+Numbers (the Mac; the close view's lower door, sRGB luminance):
+
+| | reference photo | before | after |
+|---|---|---|---|
+| mean | 0.248 | 0.247 | 0.242 |
+| spread (sd over mean) | 0.501 | 0.463 | 0.492 |
+| fine detail (high-pass sd over mean) | 0.314 | 0.134 | 0.204 |
+| darkest 5% over mean | 0.56 | 0.28 | 0.29 |
+| case bake, median of 6 shots | | 9.0 ms (6.4–10.1) | 9.2 ms (6.8–17.0) |
+
+The atlas keeps its size; the bake still writes 13,981,000 B. The bake times were
+read while the other session rendered; the first shot after a build takes about 200 ms,
+compiling the pipeline. No frame timing.
+
+Still weak: the four fields come from one baked leaf, so up close their feathers are
+recognisably kin; the light-dark step at each seam may read a little strong; the darkest
+5% stay well under the reference's (the spread moved into the feathers, it didn't drop).
+The coat shows little in most views because the room it reflects is dark; the ledge's round
+lip still draws the window as a bright line. No white door shows in the mahogany in any of
+the views (the side's reflection is mostly the wall the case stands against).
+
+`scripts/test.sh ui` with NGFX set: passed (100 tests, both apps checked and their shaders
+compiled).
+
+### Round 2 (2026-12-08)
+
+A blind review judged the pass better on the veneer, the sheen and from the room, and left
+four points. Shots as `NAME-after2-mahogany.png`; crops before, after and after2 side by
+side as `img/NAME-mahogany2-cmp.png` (`lower-seam`, `lower-drawer`, `lower-sheen`,
+`side-ledge`, `bay-seam`, `bay-drawer-end`). Found by switching each part off in scratch
+builds.
+
+- The seam: the two leaves' differences began at the joint, so the stripes broke there,
+  and the turned leaf's fibres reversed the chatoyance, a strong step. Now they meet stripe
+  for stripe and drift apart over 8 cm; the turned leaf only 4% lighter or darker whole.
+- The arcs over the panels and the drawers' ends: the own streaks followed the blend of the
+  chevrons' and the flame's lines, which curves across both as concentric arcs. They and the
+  fibres now crossfade two sets of lines; the flame's waver is two thirds (the marble).
+- The blocks at the stile's foot and on the upper doors' bottom rail: the polish's
+  undulations, a few thousandths of slope, stored at 8 bits, so every texel's slope was one
+  step either way and the room's reflection jumped between texels along an edge. Kept 8
+  times steeper in the atlas.
+- The ledge's line: the coat reflecting the window on the lip's upright facet (off with the
+  coat's reflection, dimmed by weight or roughness for the whole case). The round is a few
+  flat facets, so the arrises' wear can't find it; more wear on the slanted facets and the
+  tops was tried and changed nothing there, so it was dropped. Smoothing the profile's
+  normals in the model would be the fix.
+
+| close view, lower door | reference | before | after | after2 |
+|---|---|---|---|---|
+| mean sRGB | 0.248 | 0.247 | 0.242 | 0.235 |
+| spread | 0.501 | 0.463 | 0.492 | 0.390 |
+| fine detail | 0.314 | 0.134 | 0.204 | 0.155 |
+| darkest 5% over mean | 0.56 | 0.28 | 0.29 | 0.31 |
+
+The bake 7.0 to 10.6 ms over the six shots, 13,981,000 B. `--case-veneer 0 --case-polish
+1,0.08,0.03,1` matches the before shots pixel for pixel (lower, bay).
+
+`scripts/test.sh ui` with NGFX set: passed (100 tests).
+
+### Combined with the pilasters and the lock (2026-12-08)
+
+`case-mahogany` rebased onto `case-pass2` (the panelled pilasters, the one lock, centred on
+the right meeting stile at 28.6 mm from the middle). The wear where hands go now reads the
+hardware's places from the model (`GLAZED_HANDS`, `room_shell::glazed_hands_numbers`,
+checked by `test/model3d/glazed.goose`): round the lock at 1.32 m, mostly on the right
+door's stile (was both meeting stiles at 1.55 m); the base's keyhole on the right door
+only; the drawers' bails and keyholes at 0.337 m (was 0.351). The arrises' paler worn wood
+is milder (1.3 times, from 1.6, in fewer patches), which took the gold flecks off the
+pilasters' chamfers (`img/pilaster-chamfer-combined-cmp.png`, the `pilaster` view's
+`-after` and `-combined`). All the views as `NAME-combined.png` (this pass's six and the
+pilaster pass's `pilaster`, `piltop`, `pilfoot`, `lock`). `scripts/test.sh ui` with NGFX set: passed (100 tests).
+
+### The ledge's lip (2026-12-08)
+
+The lip was a few long facets, and the coat drew the window on its upright one as a crisp,
+cold line. `GLAZED_LEDGE_P`'s lip is now half an ellipse (1.1 cm out, 2 cm down and 2.2 cm
+up from its front at 3.3 cm), a point every 15°, so `sweep`'s shared normals roll evenly; its
+silhouette is within about 1 mm of the old one, 30 triangles more. In the `side` view
+(columns 400 to 640 of the ledge, sRGB luminance) the line's peak stays the window's in the
+coat, 125.7 mean over the columns before and 123.7 after (141 at most both), and its edges
+soften: the largest one-row step 44.7 to 38.8, its height at half the peak 5.7 to 6.5 rows.
+Up close (`pilfoot`) the highlight rolls over the round instead of stopping at the facets'
+edges (`img/pilfoot-ledge-lip-cmp.png`, `img/side-ledge-lip-cmp.png`: before, facets, final).
+
+### Final numbers (2026-12-08)
+
+The pass's page is `build/notes/case-pass2/index.html`: per goal, before (ec10ee58) and
+final (8d18d4ec) full shots and 300% crops, as `NAME-final.png` and `img/NAME-final.png`
+(headless at the on-screen shots' pixels, which matched an on-screen shot within 14 levels
+in 11 pixels). The worktree's `build/case-mahogany/` holds the final tuner, `shots-headless.sh`,
+`crops-final.sh` and `page-final.py`.
+
+Flicker, as the pilaster pass measured it, in its new boxes (mean / 99th percentile, sRGB
+levels):
+
+| box | before | pilasters | final | before 3× | pilasters 3× | final 3× |
+|---|---|---|---|---|---|---|
+| `pil-l` | 0.31 / 5.0 | 0.15 / 2.6 | 0.13 / 2.1 | 0.26 / 2.5 | 0.13 / 2.2 | 0.11 / 1.9 |
+| `pil-r` | 0.41 / 7.1 | 0.36 / 6.3 | 0.28 / 4.6 | 0.68 / 7.2 | 0.52 / 7.4 | 0.41 / 6.0 |
+| `base-l` | 0.13 / 1.8 | 0.06 / 0.9 | 0.06 / 0.9 | 0.12 / 1.0 | 0.07 / 0.7 | 0.06 / 0.7 |
+| `base-r` | 0.27 / 2.4 | 0.18 / 2.3 | 0.19 / 2.6 | 0.29 / 2.9 | 0.19 / 1.7 | 0.19 / 1.7 |
+| field (control) | 0.05 / 0.7 | 0.05 / 0.7 | 0.06 / 0.8 | 0.08 / 0.4 | 0.08 / 0.4 | 0.09 / 0.4 |
+| wallpaper (control) | 0.11 / 0.9 | 0.11 / 0.9 | 0.11 / 0.9 | 0.17 / 1.0 | 0.17 / 1.0 | 0.17 / 1.0 |
+
+The pilaster pass's build run again gives byte-identical frames, so these differences are
+real, not noise: they come from the mahogany pass (its build before the lip gives the same
+numbers as final). The far upper pilaster is calmer; the far base pilaster's tail went up a
+little (2.3 to 2.6 native, 1.7 at 3× both), the one box where native now exceeds the
+supersampled picture.
+
+| | before | final |
+|---|---|---|
+| case view, 3840 × 2160, the tuner's default light, `mac_room_bench` 3 rounds | 23.43 ms (29.60, 20.60, 20.10) | 20.43 ms (20.40, 20.50, 20.40) |
+| the same, `--light physical --season autumn --woods ours`, under load | 30.02 ms (±4.45) | 29.52 ms (±2.83) |
+| the case's mahogany bake, median of 6 interleaved headless shots | 9.4 ms (9.2–46.1) | 8.7 ms (7.0–10.6) |
+| the room's mesh made | 265.2 ms | 260.7 ms |
+| the corners' map | 445.6 ms | 442.9 ms |
+| the room's reflection | 19.8 ms | 18.7 ms |
+| the case without its books, triangles | 3,218 | 4,018 |
+| the shell with the books, triangles | 106,406 | 107,206 |
+
+The default light's first round for before is a cold start; without it 20.35 against 20.45 ms,
+at the noise. The physical light's run was taken under load (8 to 11, other sessions
+rendering; rounds 27 to 36 ms) and is no firm number: the frame cost is left to a later
+profiling session. The atlas still writes 13,981,000 B.
+
+Still open: the four fields share one baked leaf; the seams' light-dark step may read a
+little strong; the darkest 5% stay under the reference's; no white door shows in the
+mahogany in any view; the ledge's line is softer but as bright; the far upper pilaster's cove
+highlight still steps between frames; the pilasters' foot and capital stand 3.5 mm over the
+hinge stiles. The coat criterion stays open (the white door never shows), and so do the
+tablet and the user's visual review.
+
+`scripts/test.sh ui` with NGFX set: passed (100 tests), `books.out` and `glazed.out` taking
+the lip's 30 triangles.

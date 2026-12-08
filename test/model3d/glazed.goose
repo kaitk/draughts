@@ -87,6 +87,14 @@ fn main() {
         else { print("  ", name, " WRONG: the shader's ", got[0], ", ", got[1], ", ", got[2], ", ", got[3], ", the model's ", want[0], ", ",
                      want[1], ", ", want[2], ", ", want[3]) }
     }
+    let hands = room_shell::glazed_hands_numbers();
+    let got_h, ok_h = shader_numbers(text[..], "GLAZED_HANDS", 4);
+    let want_h: f32[4] = [hands.x, hands.y, hands.z, hands.w];
+    var same_h = ok_h;
+    for c in 4 { if abs(got_h[c] - want_h[c]) > 0.0005 { same_h = false; } }
+    if same_h { print("  GLAZED_HANDS matches the model") }
+    else { print("  GLAZED_HANDS WRONG: the shader's ", got_h[0], ", ", got_h[1], ", ", got_h[2], ", ", got_h[3], ", the model's ", want_h[0],
+                 ", ", want_h[1], ", ", want_h[2], ", ", want_h[3]) }
     let got, ok = shader_numbers(text[..], "GLAZED_TOPS[6]", 6);
     var same = ok;
     for c in 6 { if abs(got[c] - tops[c]) > 0.0005 { same = false; } }

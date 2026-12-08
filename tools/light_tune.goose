@@ -138,7 +138,9 @@
 //       [--case-wood LEAF,FRAME,PORES,LIGHT (the mahogany atlas's figure's contrast on the leaves and the frame, the filled
 //       pores' darkness, the figure's middle on its colours; render3d::case_wood; 3.5,1.5,0.25,0.36)] [--case-polish WEIGHT,ROUGH,DEPTH,LEAN (its polish:
 //       the coat's weight and roughness, its undulations' depth in mm, the fibres' lean; render3d::case_coat, case_wood;
-//       1,0.08,0.03,1)] [--case-glass WINDOWS,GLASS (its glass under --light physical, 1 task 146's and 0 as before:
+//       0.7,0.17,0.03,1, before task 146's second pass 1,0.08,0.03,1)] [--case-veneer 1|0 (its doors' and drawers' leaves,
+//       at the start: 1 each field's own and the halves apart, 0 one half-leaf mirrored alike; render3d::case_veneer; 1)]
+//       [--case-glass WINDOWS,GLASS (its glass under --light physical, 1 task 146's and 0 as before:
 //       the windows in its reflection, its waves, dust and Fresnel; render3d::case_glass; 1,1)]
 //       [--case-look ROLLS,SEAT,DUST,VIEW (its glass's look: the windows' cylinder rolls' share, their seating tilt's and
 //       bow's, the inner panes' dust's, 1 the view out from the park's pictures, 0 from the outside's grid;
@@ -2008,6 +2010,7 @@ fn tune<O>(r3d: O&) {
     // Its wood (task 139): the mahogany, or the walnuts before it.
     render3d::glazed_wood = pick(argv, "--glazed-wood", GLAZED_WOODS, 2);
     render3d::case_wood[0] = four(argv, "--case-wood", render3d::case_wood[0]);
+    render3d::case_veneer = number(argv, "--case-veneer", render3d::case_veneer);
     let polish = four(argv, "--case-polish", float4 { render3d::case_coat.x, render3d::case_coat.y, render3d::case_wood[1].x,
                                                       render3d::case_wood[1].y });
     render3d::case_coat = float2 { polish.x, polish.y };
@@ -2991,6 +2994,7 @@ fn tune<O>(r3d: O&) {
                 flag_four(line, "--case-wood", render3d::case_wood[0]);
                 flag_four(line, "--case-polish", float4 { render3d::case_coat.x, render3d::case_coat.y, render3d::case_wood[1].x,
                                                          render3d::case_wood[1].y });
+                flag_one(line, "--case-veneer", render3d::case_veneer);
             }
             if room_shell::box_window_on { flag_four(line, "--window-metal", room_shell::window_metal); }
             if st.halo.x > 0.0 || st.halo.y > 0.0 { format(line, " --halo ", st.halo.x, " --halo-reach ", st.halo.y); }

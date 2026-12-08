@@ -1098,10 +1098,11 @@ window wall's wainscot cap (`room_shell::glazed_case`, `glazed_case.goose`), 2.5
 and 1.50 m wide. Its base,
 0.90 m high and 0.42 m deep, stands on a plinth cut out into bracket feet and holds two
 cock-beaded drawers with brass bails over two raised-panel doors, under a stepped ledge.
-The upper case, 0.32 m deep between fluted pilasters, has two glazed doors of one pane each
-meeting at an astragal, with long escutcheons and a key, and a frieze and cornice over
-them; the cornice and the frieze scale with the case's height (`GLAZED_TOP`), and the
-other heights follow from it. Five shelves run the whole width, densely filled with sets of leather books from
+Pilasters stand at both storeys' front corners, 60 mm wide with chamfered edges, a sunk
+panel, and a moulded foot and capital. The upper case, 0.32 m deep between them, has two
+glazed doors of one pane each meeting at an astragal, one lock with its key on the right
+door at 1.32 m, and a frieze and cornice over them; the cornice and the frieze scale with
+the case's height (`GLAZED_TOP`), and the other heights follow from it. Five shelves run the whole width, densely filled with sets of leather books from
 `books`. It is part of the shell's mesh, its wood in the oak group with the material's
 fraction in two bands: the frame, each moulding's grain along its member and turning at
 the mitres, and the figured leaves of the doors' fields and the drawers' fronts.
@@ -1110,20 +1111,31 @@ the mitres, and the figured leaves of the doors' fields and the drawers' fronts.
 baked once with the room's oak (`render3d::bake_case`, `BAKE_FRAG`'s `case_at`), 1024 ×
 1280 texels at 0.5 mm, half the side on a phone. The atlas holds half a leaf of crotch
 mahogany beside its seam, whose feathers rise in chevrons from a darker stem and turn to
-flame toward the edges, and a repeating tile of quartered ribbon-striped mahogany. The
-fields and the drawers' fronts mirror the half leaf about their middle, book-matched; the
-frame takes the tile along each member's grain. It holds the albedo and roughness, and a
-normal map with the polish's slight undulations and the fibres' lean, read with the field's
-own gradients so its mips filter what a pixel spans. The lean turns the stripes and flames
-lighter and darker as the eye moves. Each piece takes a tone of its own, and the case a
-century's restrained wear: thinner polish on the arrises and where hands go, dark wax in
-the coves, the side toward the windows a little faded, dust on the cornice. Under the
-physical light a clear coat reflects the room as sharp as the polish is, along the normal
-faded toward the case's face where the flutes, beads and arrises turn within a pixel, its
-lobe and its look into the room widened by their spread, so they don't break into bright
-dashes. The light tuner's `--glazed-wood today|new` shows the two walnuts it replaced
-(`walnut`, `walnut_new`), its `--case-wood` and `--case-polish` the atlas's and the
-polish's knobs.
+flame toward the edges, its darks easing into a deep red-brown rather than black, and a
+repeating tile of quartered ribbon-striped mahogany. The fields and the drawers' fronts are
+book-matched about their middle from consecutive leaves of one log: each door and drawer
+reads the half leaf from a place and at a scale of its own (`CASE_LEAVES`, by its seam's
+multiple of `LEAF_PERIOD`). Its two leaves meet stripe for stripe at the seam, and away from
+it the left one drifts a little apart from the right one (a percent or two wider or
+narrower, a few millimetres higher and wandering) and shows streaks of its own (the atlas's
+fourth channel, added on one half and taken off the other); being turned over, it reads a
+shade lighter or darker as the eye moves. The frame takes the tile along each member's
+grain. The atlas holds the albedo and roughness, and a normal map with the polish's slight
+undulations (kept eight times steeper, as 8 bits would round them away) and the fibres'
+lean, read with the field's own gradients so its mips filter what a pixel spans. The lean
+turns the stripes and flames lighter and darker as the eye moves. Each piece takes a tone
+of its own, and the case a century's restrained wear: thinner polish on the arrises and
+where hands go (the drawers' bails and keyholes, the right base door's keyhole, and round
+the upper lock, most on the right door's meeting stile, where the model puts them:
+`GLAZED_HANDS`), dark wax in the coves, the side toward the windows a little faded, dust on
+the cornice. Under the physical light a clear coat of an aged French polish (weight 0.7,
+roughness 0.17, `render3d::case_coat`) reflects the room as a soft warm sheen, along the
+normal faded toward the case's face where the pilasters' chamfers, the beads and the
+arrises turn within a pixel, its lobe and its look into the room widened by their spread,
+so they don't break into bright dashes.
+The light tuner's `--glazed-wood today|new` shows the two walnuts it replaced (`walnut`,
+`walnut_new`), its `--case-wood` and `--case-polish` the atlas's and the polish's knobs, and
+`--case-veneer 0` the one half leaf mirrored alike on every field, as before.
 
 The panes are a material group of their own (`GROUP_CASE_GLASS`) in the window mesh, drawn
 blended before the windows' glass with a `CASE_GLASS` pipeline per tier. They reflect the
