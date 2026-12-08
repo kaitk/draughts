@@ -1276,7 +1276,7 @@ to be is in tasks 042, 059, 071, 081, and 086.
     kept the lace's beads; the supersampled pack alone or the cubic alone smoothed the beads
     but left the chair as blurred as before. Together the lace is straight and the chair's
     cover is resolved, a little softer than the larger map alone draws it. The bake takes 25 ms in place of 13 and the reflection's
-    textures 33 MB in place of 6.2 (the views' 10.5 MB stay between bakes); the case view at
+    textures 22 MB in place of 6.2 (the views' 10.5 MB are made for each bake and released, 2026-12-08); the case view at
     4K moved +0.4 ms, within the bench's noise under load, and the cubic alone 0 ms. The light
     tuner's `--refl-face 256 --refl-size 512 --pano-face 256 --pano-size 512 --refl-taps 1
     --case-sharp 0` gives the old build's shots pixel for pixel. The probe exists only under

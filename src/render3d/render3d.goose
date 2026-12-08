@@ -551,8 +551,7 @@ struct Gpu {
     // The view out by direction as the windows show it, for the glazed case's glass (pano_pass,
     // task 146): the view out's sky, park and cards drawn from the probe in its six views as the
     // floor's mirror draws them, packed octahedral at pano_size in the room's units, RGBA16F;
-    // its views drawn into pano_view and pano_depth where pano_face isn't refl_face (else
-    // refl_face's), released after.
+    // its views drawn into pano_view and pano_depth, released after.
     outside_pano: Texture,
     pano_view:    Texture,
     pano_depth:   Texture,
@@ -1998,15 +1997,15 @@ fn outside_pano<O>(o: O&, g: Gpu&) {
     g.pano_ms = (clock() - t0) * 1000.0;
 }
 fn pano_bytes() -> i64 { pano_size * pano_size * 8 }
-// Its textures' bytes: refl_map RGBA16F with REFL_LEVELS levels, refl_src with
-// refl_src_levels(), the view's colour RGBA16F and its depth 16 bits.
+// Its textures' bytes that stay: refl_map RGBA16F with REFL_LEVELS levels, refl_src with
+// refl_src_levels(). The views (refl_face RGBA16F, refl_depth 16 bits) live only during a bake.
 fn refl_bytes() -> i64 {
     var map = 0;
     for level in refl_src_levels() {
         let side = refl_size >> level;
         map += side * side * 8 * (if level < REFL_LEVELS { 2 } else { 1 });
     }
-    return map + refl_face * refl_face * (8 + 2);
+    return map;
 }
 // The frame of the probe's view `face` (+x, -x, +y, -y, +z, -z), 90° square.
 fn refl_frame(g: Gpu&, face: i64) -> Frame {

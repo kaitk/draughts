@@ -942,9 +942,6 @@ fn make_refl(g: render3d::Gpu&) {
     g.refl_mip = gfx::pipeline(full, embed_shader("frag", shaders::PLANAR_MIP_FRAG));
     g.refl_filter = gfx::pipeline(full, embed_shader("frag", shaders::OCTA_FN, shaders::REFL_FILTER_FRAG));
     let n = render3d::refl_size as i32;
-    let face = render3d::refl_face;
-    g.refl_face = gfx::render_target(face, face, gfx::RGBA16F);
-    g.refl_depth = gfx::texture2d(face, face, gfx::DEPTH16, gfx::DEPTH_TARGET);
     g.refl_src = gfx::texture(gfx::TextureDesc { format: gfx::RGBA16F, usage: gfx::COLOR_TARGET | gfx::SAMPLED, width: n, height: n,
                                                  mips: render3d::refl_src_levels() as i32 });
     g.refl_map = gfx::texture(gfx::TextureDesc { format: gfx::RGBA16F, usage: gfx::COLOR_TARGET | gfx::SAMPLED, width: n, height: n,
@@ -952,6 +949,10 @@ fn make_refl(g: render3d::Gpu&) {
 }
 fn refl_pass(own: Own&, g: render3d::Gpu&) {
     if g.refl_map.id == 0 { make_refl(g); }
+    // The views live only for the bake, released at its end.
+    let face = render3d::refl_face;
+    g.refl_face = gfx::render_target(face, face, gfx::RGBA16F);
+    g.refl_depth = gfx::texture2d(face, face, gfx::DEPTH16, gfx::DEPTH_TARGET);
     let kept = g.frame;
     let surfaces = render3d::mirror_surfaces_block(g);
     for k in 6 {
@@ -1027,6 +1028,11 @@ fn refl_pass(own: Own&, g: render3d::Gpu&) {
         gfx::draw(3);
         gfx::end_pass();
     }
+    gfx::flush();
+    gfx::release(g.refl_face);
+    gfx::release(g.refl_depth);
+    g.refl_face = gfx::Texture { 0 };
+    g.refl_depth = gfx::Texture { 0 };
 }
 
 // The view out by direction for the glazed case's glass (render3d::outside_pano, task 146): the
@@ -1039,18 +1045,15 @@ fn pano_pass(own: Own&, g: render3d::Gpu&) {
     let n = render3d::pano_size as i32;
     if g.outside_pano.id == 0 { g.outside_pano = gfx::render_target(n, n, gfx::RGBA16F); }
     let face = render3d::pano_face;
-    let own_view = face != render3d::refl_face;
-    if own_view {
-        g.pano_view = gfx::render_target(face, face, gfx::RGBA16F);
-        g.pano_depth = gfx::texture2d(face, face, gfx::DEPTH16, gfx::DEPTH_TARGET);
-    }
-    let view = if own_view { g.pano_view } else { g.refl_face };
+    g.pano_view = gfx::render_target(face, face, gfx::RGBA16F);
+    g.pano_depth = gfx::texture2d(face, face, gfx::DEPTH16, gfx::DEPTH_TARGET);
+    let view = g.pano_view;
     let kept = g.frame;
     let z = max(render3d::outside_block(g, true).exposure.z, 1e-3);
     for k in 6 {
         var f = render3d::refl_frame(g, k);
         f.screen = float4 { face as f32, face as f32, 0.0, 0.0 };
-        var pass = gfx::PassDesc { depth: if own_view { g.pano_depth } else { g.refl_depth }, color_value: float4 { 0.0, 0.0, 0.0, 1.0 } };
+        var pass = gfx::PassDesc { depth: g.pano_depth, color_value: float4 { 0.0, 0.0, 0.0, 1.0 } };
         pass.color[0] = view;
         gfx::begin_pass(pass);
         g.frame = f;
@@ -1071,13 +1074,11 @@ fn pano_pass(own: Own&, g: render3d::Gpu&) {
         gfx::draw(3);
         gfx::end_pass();
     }
-    if own_view {
-        gfx::flush();
-        gfx::release(g.pano_view);
-        gfx::release(g.pano_depth);
-        g.pano_view = gfx::Texture { 0 };
-        g.pano_depth = gfx::Texture { 0 };
-    }
+    gfx::flush();
+    gfx::release(g.pano_view);
+    gfx::release(g.pano_depth);
+    g.pano_view = gfx::Texture { 0 };
+    g.pano_depth = gfx::Texture { 0 };
 }
 
 // The cheap mirror world (render3d::mirror_cheap_on): the table and the room's large

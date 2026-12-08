@@ -1149,8 +1149,8 @@ panels before the window show their cloth from the map and let 0.59 of the view 
 breaks pane by pane; under the physical light it is near-flat plate glass (the windows' seating
 tilt and bow at a quarter, their rolls at 0.04), keeps a little dust along its putty and in its
 corners, and reflects its two faces' Fresnel, at most 0.4. The reflection map is baked from
-1024 × 1024 views into a 1024 × 1024 octahedral map with six levels (33 MB with the views and the
-filter's source, about 25 ms to bake on the Mac). The views are drawn about twice as dense as
+1024 × 1024 views into a 1024 × 1024 octahedral map with six levels (22 MB with the filter's source, the
+views made for the bake and released after, about 25 ms to bake on the Mac). The views are drawn about twice as dense as
 the map, and each map texel takes the views at four places inside it (a rotated grid,
 `REFL_PACK4_FRAG`), each from the view whose cube face holds its direction, so the room's edges
 come into the map filtered rather than stepped; the panorama is packed the same way. The

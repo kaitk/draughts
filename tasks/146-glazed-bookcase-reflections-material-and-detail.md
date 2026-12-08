@@ -228,7 +228,7 @@ Numbers (the Mac, under load: other sessions rendering, load average 5 to 15):
 |---|---|---|
 | the room's reflection's bake, median of 6 interleaved angled shots | 13.0 ms (12.8–15.6) | 25.3 ms (24.5–37.3) |
 | the panorama's draw, the same runs | 1.76 ms (1.41–2.19) | 1.94 ms (1.90–1.98) |
-| reflection textures (refl_map and refl_src RGBA16F, the views' colour and depth) | 6,246,400 B | 32,851,968 B |
+| reflection textures that stay (refl_map and refl_src RGBA16F; the views' colour and depth, 10.5 MB, are made for a bake and released after it) | 6,246,400 B with its views | 22,366,208 B |
 | the panorama (its views 0.66 MB before, 2.6 MB after, released after the draw) | 2,097,152 B | 2,097,152 B |
 | case view, 3840 × 2160, `mac_room_bench` 3 rounds | 29.40 ms (±0.25) | 29.80 ms (±0.15) |
 | the same, after with `--case-sharp 0` against after | 29.67 ms (±0.45) | 29.60 ms (±0.75) |
@@ -242,8 +242,15 @@ doors' stiles is narrower than the old map's texels drew it.
 The probe exists only under the physical light on the desktop tier (`refl_shown` needs the
 coat and SSAO, which the phone tier turns off) and not on ngfx: the phone tier is unchanged.
 
-Open: the views' 10.5 MB stay between bakes, as before; releasing them after the bake would
-leave 22 MB. No quiet-machine timings.
+The views (`refl_face`, `refl_depth`) are made at the start of `refl_pass` and released at
+its end, as the panorama's are (`pano_pass` now always makes its own), so 22,366,208 B stay
+resident, not 32,851,968 B; `refl_bytes()` counts that. Front and group shots are byte for byte
+the same as before the change, the angled one differs by 2 to 3 pixels, as two runs of the same
+build do. The bake line, Mac under load (other sessions rendering): 26 to 36 ms warm, in place of 25
+(the views' creation and release inside it); the first bake of a process 6 s, shader compiling.
+
+The user's calls: the stiles' narrower window streak is kept (it looks cleaner and subtler),
+and the map's edge clamp is left as is. No quiet-machine timings.
 
 `scripts/test.sh ui` with NGFX set: passed (100 tests, both apps checked and their shaders compiled).
 
