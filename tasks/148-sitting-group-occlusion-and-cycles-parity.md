@@ -54,7 +54,7 @@ Compare the app with Cycles at `--fov 60` (`--plan-eye` defaults to 55 degrees).
 ## Results: steps 1 and 2 (2026-12-08)
 
 Mac, headless, `--light physical --season autumn --woods ours`, 1920 × 1080; shots in
-`build/shots/148/{before,after}/` of the worktree (`sofa`, `side`, `room`, `hall`, and two
+`build/shots/148/{before,after}/` (`sofa`, `side`, `room`, `hall`, and two
 grazing views: `graze`, `--plan-eye 5.6,0.9,0.9 --plan-at 9.0,0.0,0.6 --fov 60`, along the
 hall wall past the settee's left end to the far corner; `graze2`, `--plan-eye 6.6,0.95,1.1
 --plan-at 9.0,2.2,0.6 --fov 60`, the far wall beside `ARM_R`), `ngfx-before`/`ngfx-after` the
