@@ -16,6 +16,10 @@ let TABLE_BASE_ONLY = "#define TABLE_BASE_ONLY 1\n";
 // With PROPS_LIGHT under the physical light: the polish's turned parts see the view out by
 // direction (outside_map) in the windows, as the walls' coat does (props_seen_at).
 let TABLE_VIEW_OUT = "#define TABLE_VIEW_OUT 1\n";
+// With PROPS_LIGHT and TABLE_BASE_ONLY: the props' triangles the sun can't light, out of its
+// beams through the windows or facing away (render3d::props_by_sun), drawn without
+// window_open and the table's map.
+let PROPS_SHADE = "#define PROPS_SHADE 1\n";
 
 let TABLE_SHELL = """
     #ifdef NO_SSAO
@@ -853,7 +857,12 @@ let TABLE_FRAG = """
         // Diffuse and the polish share the same ray through the windows and tree, traced only
         // where either can take the sun: the wood's wrapped light (n) or the polish's (nc, the
         // top's or the carving's n, else vn); elsewhere both are 0 whatever it says.
+    #ifdef PROPS_SHADE
+        // The props' triangles the sun can't reach (render3d::props_by_sun): none traced.
+        bool sunward = false;
+    #else
         bool sunward = top || dot(vn, l) > 0.0 || nol > -max(wrap, 0.0);
+    #endif
         float open = sunward ? window_open(p) : 0.0;
         float pattern = room.y <= 0.0 ? 1.0 : mix(1.0 - room.y, 1.0, open);
         float sun_in = pattern;

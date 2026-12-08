@@ -990,8 +990,10 @@ struct HdrPipelines {
     fading:    Pipeline,
     table:     Pipeline,
     table_top: Pipeline,
-    floor:     Pipeline,
-    planar:    Pipeline,
+    // The props the sun can't light (props_by_sun, shaders::PROPS_SHADE), with the props' light.
+    table_shade: Pipeline,
+    floor:       Pipeline,
+    planar:      Pipeline,
     // The floor's pieces (SunDerived), by kind: without the sun, without the table's map.
     floor_kinds:  Pipeline[2],
     planar_kinds: Pipeline[2],
@@ -1110,9 +1112,30 @@ fn table_mesh<O>(o: O&, g: Gpu&) {
     else { return; }
     var verts:   mesh::Vertex[>..] = [];
     var indices: u32[>..]          = [];
-    let top_count = mesh::table_parts(verts, indices, e, r, surfaces::FLOOR_Y);
-    if g.table_turn != 0.0 {
-        let a = radians(g.table_turn);
+    let top_count, suite_vert_start, suite_idx_start = table_geometry(verts, indices, e, g.table_turn, g.chairs, chairs_on_rug(g), g.room_frame);
+    if g.table_vb.id != 0 { o.gpu_release_mesh(g.table_vb, g.table_ib); }
+    g.table_vb, g.table_ib = o.gpu_mesh(bytes_of(verts), bytes_of(indices));
+    g.table_count = indices.len;
+    g.table_top_count = top_count;
+    g.suite_idx_start = suite_idx_start;
+    g.props_baked = false;
+    if props_light { bake_props_open(o, g, verts[..], indices[..], suite_vert_start, suite_idx_start); }
+    g.chairs_made = g.chairs;
+    g.chairs_rug_made = chairs_on_rug(g);
+    g.suite_frame = sf;
+    g.table_edge = e;
+    g.table_made_turn = g.table_turn;
+}
+
+// The games table (its top's indices first), its chairs and the sitting group, as table_mesh
+// makes them for the edge e, the table's turn, the chairs and whether they stand on the rug,
+// and the room's frame: where the top's indices end and the sitting group's vertices and
+// indices start.
+fn table_geometry(verts: mesh::Vertex[>..]&, indices: u32[>..]&, e: float4, turn: f32, chairs: bool, on_rug: bool, f: RoomFrame) -> i64, i64, i64 {
+    let s_tbl = room_shell::LIBRARY.table;
+    let top_count = mesh::table_parts(verts, indices, e, mesh::TABLE_R, surfaces::FLOOR_Y);
+    if turn != 0.0 {
+        let a = radians(turn);
         let c = cos(a);
         let sn = sin(a);
         for &v in verts {
@@ -1129,27 +1152,16 @@ fn table_mesh<O>(o: O&, g: Gpu&) {
     // the sitting group stands on the bare parquet floor in the library's plan frame.
     var suite_vert_start = verts.len;
     var suite_idx_start = indices.len;
-    if g.chairs {
-        let lift: f32 = if chairs_on_rug(g) { CHAIR_RUG_LIFT * surfaces::METRE } else { 0.0 };
+    if chairs {
+        let lift: f32 = if on_rug { CHAIR_RUG_LIFT * surfaces::METRE } else { 0.0 };
         mesh::chairs(verts, indices, surfaces::FLOOR_Y + lift);
         suite_vert_start = verts.len;
         suite_idx_start = indices.len;
-        if length(g.room_frame.along) > 0.5 {
-            mesh::sitting_group(verts, indices, surfaces::FLOOR_Y, g.room_frame.along, g.room_frame.into, s_tbl);
+        if length(f.along) > 0.5 {
+            mesh::sitting_group(verts, indices, surfaces::FLOOR_Y, f.along, f.into, s_tbl);
         }
     }
-    if g.table_vb.id != 0 { o.gpu_release_mesh(g.table_vb, g.table_ib); }
-    g.table_vb, g.table_ib = o.gpu_mesh(bytes_of(verts), bytes_of(indices));
-    g.table_count = indices.len;
-    g.table_top_count = top_count;
-    g.suite_idx_start = suite_idx_start;
-    g.props_baked = false;
-    if props_light { bake_props_open(o, g, verts[..], indices[..], suite_vert_start, suite_idx_start); }
-    g.chairs_made = g.chairs;
-    g.chairs_rug_made = chairs_on_rug(g);
-    g.suite_frame = sf;
-    g.table_edge = e;
-    g.table_made_turn = g.table_turn;
+    return top_count, suite_vert_start, suite_idx_start;
 }
 
 // The props' light (shaders::PROPS_LIGHT, task 120): the games table and its chairs lit from
@@ -1782,6 +1794,12 @@ struct SunDerived {
     pieces_ib: Buffer,
     first:     i64[FLOOR_KINDS],
     count:     i64[FLOOR_KINDS],
+    // The props past the table's top in runs by the sun (props_by_sun): where in the table's
+    // indices they flip from those it may light to those it can't, which draw without the
+    // windows' trace (shaders::PROPS_SHADE), and back; how many flips, what they were cut for.
+    props_cuts:  i64[PROPS_CUTS],
+    props_cut_n: i64,
+    props_for:   float4[PROPS_KEY],
 }
 
 // The pieces' mesh as it is made: fixed, touched only when the sun or the room changes.
@@ -1828,6 +1846,7 @@ fn sun_key(g: Gpu&) -> float4[SUN_KEY] {
 // before the board's pass.
 fn sun_derived<O>(o: O&, g: Gpu&) {
     guard room_shown(g) else { return; }
+    props_by_sun(g);
     let key = sun_key(g);
     var same = g.sun.pieces_vb.id != 0;
     for k in SUN_KEY { same = same && same4(key[k], g.sun.made_for[k]); }
@@ -2198,6 +2217,124 @@ fn map_across_span(row1: float4, e: float2, f: RoomFrame, j: f32, face: f32, spa
         if side == 0 { span.x = c; } else { span.y = c; }
     }
     return float2 { min(span.x, span.y) - spare, max(span.x, span.y) + spare };
+}
+
+// The props past the table's top in runs by the sun (SunDerived's props_cuts): a run of the
+// mesh's triangles it can't light draws without the windows' trace (shaders::PROPS_SHADE).
+// It can't where TABLE_FRAG's sunward is false at every point (no carving, and no corner's
+// normal toward the sun past the wrap), or where shell_open's own test lets none through any
+// window's niche: the triangle's corners carried along the sun to the inner face, their box
+// against each outline widened by the penumbra at the farthest corner, as the floor's pieces
+// are cut. The mesh's order is kept, as its touching faces tie in depth: a run of the shade's
+// is one of at least `least` triangles, the least grown till the runs fit PROPS_CUTS. The
+// mesh is made again as table_mesh made it, on the CPU alone.
+let PROPS_KEY = 3;
+let PROPS_CUTS = 32;
+fn props_key(g: Gpu&) -> float4[PROPS_KEY] {
+    let b = shell_block(g);
+    let widen = if b.shell_sun.x > 0.0 { b.shell_sun.x } else { g.frame.room.z };
+    return [g.frame.light_dir, b.axes, float4 { g.table_vb.id, props_wrap, widen, g.room_vb.id }];
+}
+// Whether the props draw in those runs (the light tuner's --props-runs, off by default): their
+// shading is the same, but on the Mac the GPU's interpolation along the mesh's edges follows
+// how the draw is split, so a few hundred edge pixels move by a few levels.
+var props_runs = false;
+fn props_by_sun(g: Gpu&) {
+    guard props_runs && props_light && g.props_baked && g.table_count > g.table_top_count else { return; }
+    let key = props_key(g);
+    var same = true;
+    for k in PROPS_KEY { same = same && same4(key[k], g.sun.props_for[k]); }
+    guard !same else { return; }
+    g.sun.props_for = key;
+    g.sun.props_cut_n = 0;
+    var verts:   mesh::Vertex[>..] = [];
+    var indices: u32[>..]          = [];
+    let top, _, suite_idx = table_geometry(verts, indices, g.table_edge, g.table_made_turn, g.chairs_made, g.chairs_rug_made, g.room_frame);
+    guard indices.len == g.table_count && top == g.table_top_count && suite_idx == g.suite_idx_start else { return; }
+    let cut = SunCut { g.frame.light_dir, shell_block(g), key[2].z, max(props_wrap, 0.0) };
+    var dark: bool[>..] = [];
+    for i in (top / 3)..(indices.len / 3) {
+        dark.push(sun_cant_light(verts[indices[3 * i] as i64], verts[indices[3 * i + 1] as i64], verts[indices[3 * i + 2] as i64], cut));
+    }
+    var least = 8;
+    while least < dark.len {
+        // The flips from the sun's runs to the shade's and back, a shade's run at least `least`.
+        var n = 0;
+        var from = -1;
+        for i in dark.len + 1 {
+            let d = i < dark.len && dark[i];
+            if d && from < 0 { from = i; }
+            guard !d && from >= 0 else { continue; }
+            if i - from >= least && n + 2 <= PROPS_CUTS {
+                g.sun.props_cuts[n] = top + 3 * from;
+                g.sun.props_cuts[n + 1] = top + 3 * i;
+                n += 2;
+            } else if i - from >= least {
+                n = PROPS_CUTS + 1;
+            }
+            from = -1;
+        }
+        if n <= PROPS_CUTS {
+            g.sun.props_cut_n = n;
+            return;
+        }
+        least *= 4;
+    }
+}
+// Whether the HDR pass draws the props in props_by_sun's runs: cut for this mesh, and the sun's
+// pattern on (Frame's room.y; else window_open is 1 and the cuts' test isn't its).
+fn props_cut(g: Gpu&) -> bool {
+    g.sun.props_cut_n > 0 && g.sun.props_for[2].x == g.table_vb.id && g.frame.room.y > 0.0
+}
+// What props_by_sun tests a triangle with: the key, the shell's block, the penumbra's widening
+// and the props' wrap.
+struct SunCut { l: float4, b: ShellBlock, widen: f32, wrap: f32 }
+fn sun_cant_light(a: mesh::Vertex&, c: mesh::Vertex&, d: mesh::Vertex&, s: SunCut&) -> bool {
+    let l = float3 { s.l.x, s.l.y, s.l.z };
+    let corners: float3[3] = [a.pos, c.pos, d.pos];
+    let normals: float3[3] = [a.normal, c.normal, d.normal];
+    // Facing away: TABLE_FRAG's n is the mesh's where no vertex is carved (MAT_CARVED 8, the
+    // tacks' 9 keep it).
+    let lo_mat = min(a.mat, min(c.mat, d.mat));
+    let hi_mat = max(a.mat, max(c.mat, d.mat));
+    if hi_mat < 7.4 || lo_mat > 8.6 {
+        var facing: f32 = -1.0;
+        for k in 3 {
+            let len = length(normals[k]);
+            facing = if len > 1e-6 { max(facing, dot(normals[k], l) / len) } else { 1.0 };
+        }
+        if facing < -s.wrap - 1e-3 { return true; }
+    }
+    // Out of every window's beam, by shell_open's outline test.
+    let b = s.b;
+    let nw = float2 { -b.axes.z, -b.axes.w };
+    let along = float2 { b.axes.x, b.axes.y };
+    let toward = l.x * nw.x + l.z * nw.y;
+    if toward < 0.0499 { return true; }
+    let metre = b.shell.w;
+    var u = float2 { 1e9, -1e9 };
+    var y = float2 { 1e9, -1e9 };
+    var t_far: f32 = 0.0;
+    for k in 3 {
+        let p = corners[k];
+        let t = (b.shell.y - (p.x * nw.x + p.z * nw.y)) / toward;
+        // At the face or past it shell_open clamps t: not cut here.
+        if t < 0.01 * metre { return false; }
+        let q = p + l * t;
+        let qu = q.x * along.x + q.z * along.y;
+        u = float2 { min(u.x, qu), max(u.y, qu) };
+        y = float2 { min(y.x, q.y - b.shell.z), max(y.y, q.y - b.shell.z) };
+        t_far = max(t_far, t);
+    }
+    let soft = (0.03 + s.widen * t_far) / metre + SUN_CUT_SPARE;
+    let mids: f32[3] = [b.shell_mids.x, b.shell_mids.y, b.shell_mids.z];
+    let top = b.shell_niche.y + b.shell_niche.z + b.shell_niche.w;
+    for i in min(b.shell.x as i64, 3) {
+        let in_x = (u.y - mids[i]) / metre > -b.shell_niche.x - soft && (u.x - mids[i]) / metre < b.shell_niche.x + soft;
+        let in_y = y.y / metre > b.shell_niche.y - soft && y.x / metre < top + soft;
+        if in_x && in_y { return false; }
+    }
+    return true;
 }
 
 // The cuts in increasing order (insertion: at most SUN_CUTS).

@@ -218,7 +218,22 @@ fn board_pass(own: Own&, g: Gpu&, target: Texture, size: int2, backdrop: bool, o
             t.buf0 = nx::address(g.props_open);
             slot(t, 12, render3d::props_probes_or_stand_in(g), g.linear);
         }
-        nx::draw_indexed(ngfx::root(t), g.table_ib, 4, g.table_count);
+        if g.hdr && h.table_shade.id != 0 && render3d::props_cut(g) {
+            // The top, then the props in the sun's runs (render3d::props_by_sun): those it
+            // can't light without the windows' trace.
+            nx::draw_indexed(ngfx::root(t), g.table_ib, 4, g.table_top_count);
+            var at = g.table_top_count;
+            for k in g.sun.props_cut_n + 1 {
+                let end = if k < g.sun.props_cut_n { g.sun.props_cuts[k] } else { g.table_count };
+                if end > at {
+                    nx::bind(if k % 2 == 1 { h.table_shade } else { h.table });
+                    nx::draw_indexed(ngfx::root(t), g.table_ib, 4, end - at, at);
+                }
+                at = end;
+            }
+        } else {
+            nx::draw_indexed(ngfx::root(t), g.table_ib, 4, g.table_count);
+        }
     }
 
     // The room round the table, behind what stands in it: each material group with its own
@@ -806,6 +821,7 @@ fn make_hdr(own: Own&, g: Gpu&) {
     let table_desc = ngfx::PipelineDesc { cull: ngfx::CULL_BACK, depth_test: true, depth_write: true, blend: ngfx::BLEND_PREMULTIPLIED };
     h.table = if props { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_table_props.blob"), table_desc) }
               else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_table.blob"), table_desc) };
+    if props && render3d::props_runs { h.table_shade = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_table_shade.blob"), table_desc); }
     let opaque = ngfx::PipelineDesc { depth_test: true, depth_write: true };
     h.floor = (if coat { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_floor_coat.blob"), opaque) } else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_floor.blob"), opaque) });
     h.planar = (if coat { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_planar_coat.blob"), opaque) } else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_planar.blob"), opaque) });
@@ -851,7 +867,7 @@ fn make_hdr(own: Own&, g: Gpu&) {
 // The HDR target's pipelines given back (make_hdr, release).
 fn release_hdr(own: Own&, g: Gpu&) {
     let h = g.hdr_pipes;
-    for p in [h.lit, h.fading, h.table, h.floor, h.planar, h.walls, h.paint, h.paint_physical, h.sill, h.metals, h.stove, h.glass, h.case_glass, h.lace, h.outside, h.motes, h.tone,
+    for p in [h.lit, h.fading, h.table, h.table_shade, h.floor, h.planar, h.walls, h.paint, h.paint_physical, h.sill, h.metals, h.stove, h.glass, h.case_glass, h.lace, h.outside, h.motes, h.tone,
               h.glow_first, h.glow_down, h.glow_up, h.adapt_first, h.adapt_down, h.haze_cross, h.haze, h.haze_full, h.haze_add,
               h.floor_kinds[0], h.floor_kinds[1], h.planar_kinds[0], h.planar_kinds[1]] {
         if p.id != 0 { nx::release(p); }

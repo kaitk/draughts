@@ -790,6 +790,17 @@ board's light:
   `case_shade`, or the furniture shadow taps, `FLOOR_NO_TABLE` without the furniture shadow
   taps. Elsewhere the floor is one quad with the full shader. The floor shaders trace
   the sun before they work out the view direction, light colour and occlusion.
+  In `TABLE_FRAG` a face traces the windows and the table's map only where the wood's
+  wrapped light or the polish can take the sun. An option, the light tuner's `--props-runs
+  on` (`props_by_sun`, off): past the games table's top, the table's base, the chairs and
+  the sitting group are cut, in their mesh's order, into runs the sun may light and runs it
+  can't, a triangle that can't being one out of every window's beam (`shell_open`'s outline
+  test on its corners carried along the sun, widened by the penumbra) or facing away from
+  the sun past the wrap, its wood not carved. The HDR pass draws the second kind with the
+  pipeline `table_shade` (`PROPS_SHADE`), without `window_open` and the table's map; a run
+  of it is long enough that the runs fit `PROPS_CUTS` (32 flips). The mesh is made again on
+  the CPU when the sun changes, about 10 ms. Its shading is the same, but splitting the draw
+  at all moves a few hundred pixels along the mesh's edges by a few levels on the Mac.
 - **The window's light map** (`render3d::window_map`, baked by `window_map_pass`): the sun
   through the shell's windows, baked in the window wall's inner face and projected along the
   sun. RGBA8, 2048 × 832 with its mips, over the strip that holds the three windows and
