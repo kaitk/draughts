@@ -37,7 +37,19 @@ card's text on the clipboard. Android and the iOS simulator build.
       name from Vulkan, the display's rate
 - [x] Copy puts the dialog's text on the clipboard (the Mac)
 - [x] The row and dialog fit every screen size (`test/shell/sizes`, `settings_sizes`)
-- [ ] Battery saver on an Android device: the card says On, and a 90 or 120 Hz display
+- [x] Battery saver on an Android device: the card says On, and a 90 or 120 Hz display
       presents at 60 (`dumpsys SurfaceFlinger --timestats`); off again on return
 - [ ] The Estonian strings reviewed (`agents/writing.md`, "Reviewing a translation")
 - [x] Decisions and architecture docs updated
+
+## On the tablet (2026-12-08)
+
+The Galaxy Tab A11+, the test build `io.github.kaitk.draughts.test` on Goose v2026.6, from main `0226549c` and `b5f7dd62`, About from `--about open` in landscape: 0.9.5 and the
+commit, Android 16 · arm64, gfx, Vulkan, Mali-G615 MC2, 90 Hz, the battery saver Off,
+4× MSAA, 9 taps, 2048 × 2048; on the flat board "Not in use: the board is flat." under
+3D board. The battery saver on (`adb shell cmd power set-mode 1`): the card said On with
+"Frames capped at 60 Hz", and the flat board's `device_perf.sh` count was 994 frames
+at 60 Hz, none dropped. Off again with the app in the background, back in front the card
+said Off and the next count was 988 frames at 90 Hz. Samsung's saver may cap the display
+by itself too, so this shows the result, not which of the two capped it. Not checked: Copy
+(the clipboard can't be read over adb), the A33, the iPhone.

@@ -33,4 +33,14 @@ corrections did the work.
 - [x] Back a step in every layout (`test/shell/sizes`, "how to play"; `test/shell/tutorial`).
 - [x] Checked on the Mac: home's rows, the king step, back a step at tablet, phone
   portrait, and phone landscape sizes, flat and 3D.
-- [ ] Checked on the tablet.
+- [x] Checked on the tablet (2026-12-08).
+
+## On the tablet (2026-12-08)
+
+The Galaxy Tab A11+, the test build `io.github.kaitk.draughts.test` on Goose v2026.6, from main `0226549c` and `b5f7dd62`. Home now reaches How to play through Learn's row (task 113/05),
+second under New game in landscape and in portrait, every row fitting under the board in
+portrait. In How to play (International, 10 steps), the first step played with its lit
+moves; "Kings keep jumping": the king on a1 pulsing, the stop on e5 its only square over
+c3, its landings past f4 lit beyond, then "Two pieces taken by a king."; Previous went
+back from Win to it. Learn's row was not lit for this test player, who was never asked
+whether they know how to play (`resume.learn` needs `first_start_done`).
