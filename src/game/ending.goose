@@ -369,6 +369,8 @@ fn middle_card(gm: Game&, g: gui::Gui&, pl: panel::Layout, card: i64) -> i64 {
         if gui::labelled(g, gui::CARD_IDS + 2 + i, t, m.marks[i], 28.0, strings::get(m.answers[i]), gui::HEADING, gui::MIDDLE, style) {
             chosen = i;
         }
+        // The lit answer takes the first key, not the side panel's back.
+        if m.primary == i { gui::mark_primary(g, gui::CARD_IDS + 2 + i); }
     }
     gui::on_board(g, first, g.quads.len);
     return chosen;
