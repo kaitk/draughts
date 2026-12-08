@@ -125,3 +125,54 @@ sash's sky 0.42 and the lace over it 0.66. In the shot's sRGB the same patch wen
 so it reads as a gradient: the trees aren't resolved in the reflection.
 
 `scripts/test.sh ui` with NGFX set: passed (99 tests, both apps checked).
+
+### Round 2 (2026-12-08)
+
+The user's four points on round 1's shots: the windows' reflection milky (0.158 against the
+window's 0.42), the glass too wavy (bars as S-curves, rippling curtains), the lace washed out,
+and no trees or sky in the view out. Shots, crops and the units' measurement in
+`build/notes/case-reflections/` (each view before, round 1 and round 2); round 2's tuner and
+scripts in the worktree's `build/case-reflections/r2/` (`batch1.sh`, `batch2.sh`, `probe.sh`,
+`patch.py`).
+
+The cause of the brightness, measured along the same rays in scratch builds (the case's glass
+drawing what each source holds along the eye's ray, against the window seen straight that
+way): `outside_map` is the bake's light from outside (`room_light::sky_along`), while the
+window shows the park's pictures at the view out's exposure, which `--light physical` sets with
+`PHYSICAL_OUTSIDE_SCALE` 0.105. `outside_map` read 14 times the window over the trees, 4.5 times
+over the lawn, 8.1 times over the middle 500 × 400 px. At the measured pixel the Fresnel weight
+was 0.0617 (0.8 of the two faces' Schlick at about 34°; the 0.4 cap didn't act), and
+`case_glass_seen` returned 2.41, 5.6 times the window's sky.
+
+What changed (each switchable at run time, `--case-look ROLLS,SEAT,DUST,VIEW` and `--case-refl
+SHARE,MOST,LACE`; `--case-look 0.25,0.25,0.3,0 --case-refl 0.8,0.4,0` is round 1, its probe
+patch the same 0.1548):
+
+- The view out in the reflection comes from the park's own pictures: `pano_pass` draws the view
+  out (sky, park ground, grove and cards, tree card; not the 3D oak and maple) from the room's
+  probe in six 256 views into a 512 octahedral map in the room's units (`outside_pano`, 2.1 MB,
+  `--pano-face N`), again only when the view out, its light or the park's parts change. The
+  faces reflect their full Fresnel (round 1's 0.8 had held back the too-bright view).
+- Drawn plate glass: `glass_wave_normal` takes the tilt-and-bow and the rolls' shares apart; the
+  case's rolls 0.04, tilt and bow 0.25, its inner panes' dust 0.2 (was 0.3).
+- The lace by its pattern: its cover where the ray meets it is the map's light there over its
+  mean nearby, times the mean cover 0.41, so threads keep the view back and gaps let it through.
+
+Numbers (the Mac):
+
+| | before | round 1 | round 2 |
+|---|---|---|---|
+| angled view, left pane's window patch, linear (tone probe 0.25) | 0.029 | 0.155 | 0.0332 |
+| over the window's sky seen straight (upper lights, 0.43) | 7% | 36% | 7.7% |
+| panorama's draw | | | 3.58 ms (median of 6, 3.44–3.96) |
+| reflection textures | 1,561,600 B | 6,246,400 B | 8,343,552 B |
+| case view, 3840 × 2160, `mac_room_bench` 2 rounds | | 25.50 ms | 25.45 ms (±0.05) |
+
+The 7.7% is the two faces' Schlick Fresnel at the pixel's 34° (0.0767) times what the glass
+reflects there (0.371, 0.86 of the window's sky); at 45° Schlick gives 8.1%. The user asked for
+10–15%; that would need `--case-refl` 1.3–2, so it stays at 1 pending their call. The wavy lines
+still in the left pane in the angled view stay with the glass flat (`--case-look 0,0,0.2,1`):
+they are the lace's folds as the map holds them. A 1024 panorama (`--pano-face 512`, 8.4 MB)
+showed little more in the window's patch.
+
+`scripts/test.sh ui` with NGFX set: passed (99 tests, both apps checked and their shaders compiled).
