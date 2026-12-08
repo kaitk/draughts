@@ -1,7 +1,7 @@
 <svg version="1.0" xmlns="http://www.w3.org/2000/svg"
- viewBox="85.2 139.2 1065.6 1065.6"
+ viewBox="30.7 29.6 1156.5 1156.5"
  preserveAspectRatio="xMidYMid meet">
-<!-- Traced from hog-bw.png by tools/badge_trace.py; the viewBox is the square round the shape's enclosing circle. -->
+<!-- Traced from hog-bw.png by tools/assets/badge_trace.py; framed as the other badges are: centred three quarters on its bounding box's centre and a quarter on its centroid, sized to an ink area of 0.42 of the piece's radius squared where it stays within 0.57 of the radius. -->
 <g transform="translate(0.000000,1200.000000) scale(0.100000,-0.100000)"
 fill="#000000" stroke="none">
 <path d="M5110 9225 c-22 -23 -23 -31 -27 -237 -9 -464 -18 -519 -92 -554 -50

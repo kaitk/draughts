@@ -527,7 +527,7 @@ let FRAG = """
     // cells stacked) spans 2 BADGE_HALF radii, the crown's room on home's king.
     const float BADGE_CELL = 96.0;
     const float BADGE_SPREAD = 12.0;
-    const float BADGE_COUNT = 6.0;
+    const float BADGE_COUNT = 16.0;     // badges::COUNT
     const float BADGE_HALF = 0.56;
     float animal(int k, vec2 f) {
         vec2 t = f / (2.0 * BADGE_HALF) + 0.5;

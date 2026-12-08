@@ -10,14 +10,16 @@ import std;
 import vec;
 import math;
 
-let COUNT = 6;
+let COUNT = 16;
 let CELL = 96;              // texels a side of an animal's cell
 let SPREAD = 12.0;          // texels the distance runs either side of the edge, saturating past it
 let MAX_SEGS = 4096;        // straight pieces an animal's outline is flattened into, at most
 let MAX_DEPTH = 8;          // nested groups
 
-// The animals in players::ANIMALS's order, which a player's badge indexes.
-let NAMES = ["fox", "hare", "bear", "owl", "frog", "hedgehog"];
+// The animals in players::ANIMALS's order, which a player's badge indexes: a new one goes
+// at the end, so every index a player has keeps its animal.
+let NAMES = ["fox", "hare", "bear", "owl", "frog", "hedgehog", "squirrel", "moose", "boar", "wolf", "beaver", "lynx",
+             "deer", "stoat", "badger", "stork"];
 
 // Animal k's SVG file, as it was when the app was built.
 fn svg(k: i64) -> const u8[:] {
@@ -26,7 +28,17 @@ fn svg(k: i64) -> const u8[:] {
     if k == 2 { return embed_file("../../assets/badges/bear.svg"); }
     if k == 3 { return embed_file("../../assets/badges/owl.svg"); }
     if k == 4 { return embed_file("../../assets/badges/frog.svg"); }
-    return embed_file("../../assets/badges/hedgehog.svg");
+    if k == 5 { return embed_file("../../assets/badges/hedgehog.svg"); }
+    if k == 6 { return embed_file("../../assets/badges/squirrel.svg"); }
+    if k == 7 { return embed_file("../../assets/badges/moose.svg"); }
+    if k == 8 { return embed_file("../../assets/badges/boar.svg"); }
+    if k == 9 { return embed_file("../../assets/badges/wolf.svg"); }
+    if k == 10 { return embed_file("../../assets/badges/beaver.svg"); }
+    if k == 11 { return embed_file("../../assets/badges/lynx.svg"); }
+    if k == 12 { return embed_file("../../assets/badges/deer.svg"); }
+    if k == 13 { return embed_file("../../assets/badges/stoat.svg"); }
+    if k == 14 { return embed_file("../../assets/badges/badger.svg"); }
+    return embed_file("../../assets/badges/stork.svg");
 }
 
 // An affine map: x' = a x + c y + e, y' = b x + d y + f, as SVG's matrix().
@@ -440,7 +452,7 @@ fn bake(sh: Shape&, out: u8[:], margin: i64 = 0) {
 
 // The pieces' icons (board::HARE, HOUND), baked as the animals are, top to bottom in
 // PIECE_ICONS cells: Hare and hounds' hare, the hare badge's own; and the hounds', a
-// howling wolf's head (assets/badges/wolf.svg). Each cell is ICON_CELL square, the
+// howling wolf's head (assets/badges/howling-wolf.svg), not the wolf badge's. Each cell is ICON_CELL square, the
 // animal's CELL with SPREAD texels round it, so its field is fully outside at its border
 // wherever the shape reaches, and the 3D board's crown map (shaders::CROWN_FRAG) reads
 // no jump there.
@@ -450,7 +462,7 @@ let ICON_CELL = CELL + 2 * ICON_MARGIN;
 
 fn piece_icon_svg(k: i64) -> const u8[:] {
     if k == 0 { return svg(1); }
-    return embed_file("../../assets/badges/wolf.svg");
+    return embed_file("../../assets/badges/howling-wolf.svg");
 }
 
 fn piece_icons() -> u8[>..] {
