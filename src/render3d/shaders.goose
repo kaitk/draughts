@@ -3083,7 +3083,7 @@ let MARKS_FRAG = """
             if (m.x > 0.5) c += glow.rgb * 0.10;
             // The lookout's crowning square (w 1): shaded toward a deep red for danger,
             // darkest along its edges, as an inset shadow, under the dark ghost king on it.
-            if (m.w > 0.5) {
+            if (m.w > 0.5 && m.w < 1.5) {
                 vec2 e2 = min(fract(g), 1.0 - fract(g));
                 over(shade, vec3(0.3, 0.03, 0.02), 0.3 + 0.32 * (1.0 - smoothstep(0.0, 0.25, min(e2.x, e2.y))));
             }
