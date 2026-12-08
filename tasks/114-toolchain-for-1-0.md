@@ -79,9 +79,86 @@ So the moving 3D board doubled in cost on the tablet between 2026-11-10 and 2026
 (the pass alone 17.0 ms waited), past the 11 ms of 90 Hz, and the app's fallback now
 holds it at 60 Hz in landscape; at rest the 3D board's program thread costs about 0.8% of
 a core against 0.3%, the flat board's 0.12% against 0.04 to 0.08%, and memory is up by
-about 40 to 50 MB on both. Not chased here: which change since `1448009b` (the piece
-materials of task 094, the table, the marks) added the GPU time; a bisect with
-`device_perf.sh` on the test package would tell.
+about 40 to 50 MB on both.
+
+### The 3D board's cost: GPU work, the pieces' wood (2026-12-08)
+
+**It is GPU work, not pacing.** The bench's first two phases (`src/app/bench.goose`)
+draw the 3D pass and wait for the GPU before the frame is presented, so "waited" holds
+no wait for the display; they also run before the slow board's fallback can act. The
+GPU's clock (`/sys/kernel/gpu/gpu_clock`, sampled every 0.5 s) sat at 0.89 to 1.05 GHz
+while they ran. `1448009b` itself, built today the same way (Goose v2026.4, its own
+goose_gfx `6cfa3dec`, the version code raised to install over the test package), waited
+9.55 / 11.16 ms, presented 90 / 90 fps with none of 996 dropped, no `too slow` line, idle
+0.32%, 305 MB: today's device, firmware (2026-09) and pacing rules keep it at 90 Hz, as
+in November. Today's build with Classic pieces does too (below), so the 60 Hz lock comes
+only from the extra GPU time.
+
+**Bisected** on the tablet's 3D board, landscape, `--bench 300`, the device cool, over
+main's first-parent line from `1448009b` to `7face205` (776 commits, 8 builds; P50
+waited with the shadow map):
+
+| Commit | Date | P50 ms |
+| --- | --- | --- |
+| `1448009b` | 11-10 | 9.48 |
+| `877d5c31` | 11-14 | 9.06 |
+| `b5bc2355` | 11-16 | 9.02 |
+| `46ad94f9` | 11-18 | 9.11 |
+| `8ba0ed6c` | 11-19 | 8.87 |
+| `b6076b9e` | 11-20 | 9.10 |
+| `d8939d78` (the table, task 095) | 11-20 | 10.69 |
+| `9c58490b` | 11-20 | 10.37 |
+| `9e7220c2` (winter's slab) | 11-20 | 10.63 |
+| **`ed0dfac3`** | 11-20 | **17.47** |
+| `3a014076` | 11-22 | 16.8 |
+| `7face205` | 12-08 | 17.74 |
+
+Two steps: about +1.5 ms between `b6076b9e` and `9e7220c2`, from `5e9bf2b2` and
+`b4084c0b` (task 094: the pieces' faked scattering, wear and a material per look), and
++6.8 ms at `ed0dfac3`, which, besides settings' Look rows and the Table background, gave
+autumn's look its turned maple and walnut pieces (`looks::turned`: `PIECES_WOOD`,
+`piece_wood` in `shaders.goose` with the varnish coat). The bench scene is `--theme wood`,
+autumn's look, so it pays for them in full.
+
+**The cost per part**, main `c939dbf2` (the release's code with 1.0.0's version), the same
+bench, landscape unless said:
+
+| Scene | P50 / P99 ms | Presented (app's clock) |
+| --- | --- | --- |
+| Wood, Matching pieces, photograph | 17.32 / 19.72 | 59 fps, 2× MSAA, then 60 Hz |
+| Wood, Classic pieces | 9.53 / 11.42 | 91 / 79 fps |
+| Wood, plain background | 17.79 / 19.23 | as the photograph |
+| Wood, Table background | 25.24 / 27.51 | 42 / 37 fps |
+| Stone (winter, the look from December to February) | 12.13 / 14.42 | 76 / 64 fps |
+| Stone, Classic pieces | 9.18 / 11.07 | 91 / 74 fps |
+| Portrait, wood | 16.89 / 19.79 | 67 / 54 fps, 2× MSAA |
+| Portrait, wood, Classic pieces | 9.57 / 11.76 | 91 / 79 fps |
+
+So the turned wood pieces cost about 7.8 ms a frame on the Mali-G615 MC2, the marble pieces
+of winter about 2.9 ms, the table under the board about 8 ms more; the photograph or a
+plain fade costs nothing. `piece_wood` runs about a dozen `noise3` calls and the varnish
+per piece pixel, most of them fading to their mean at playing size (`fwidth`).
+
+**Portrait's drops.** At 16.9 ms the fallback finds the board slow and draws 2× MSAA; its
+frames then come about 13.6 ms apart, under the 13.9 ms (1.25 refreshes at 90 Hz) that
+would make it ask for 60 Hz, but over 11.1 ms, so it stays at 90 Hz and misses about one
+refresh in four (245 of 994). In landscape 2× is still slower than 13.9 ms, so it asks for
+60 Hz and holds a steady 60.
+
+**Options, not taken** (the user's call):
+
+1. Cheaper turned wood on phones and tablets: drop the octaves finer than a pixel at
+   playing size (fibres, pores, the fine streaks) and keep the rings and broad figure.
+   Look: the grain loses its finest texture when zoomed in.
+2. Bake each piece's figure into a small texture at prepare, as the board's squares are
+   baked. Look: none at playing size; a little memory and a longer prepare.
+3. Classic pieces by default where the board can't hold the display's rate. Look: the
+   plain pieces of before task 094 on such devices.
+4. The fallback counting missed refreshes rather than the average gap, so 2× that still
+   drops frames asks for 60 Hz too. Look: none; portrait steady at 60 rather than a stutter
+   at 90.
+5. The Table background needs its own budget on tablets (25 ms): offer it only where a
+   frame of it fits, or bake more of it.
 
 ## Windows (gfx)
 
