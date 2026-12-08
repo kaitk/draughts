@@ -92,10 +92,6 @@ the gap between the renderers is as before (`--window-map off`).
 normal's variance): the board's frame and the pieces' bevels likely lose their window the same
 way, but Cycles' export has no board to measure against, so it was left.
 
-Timing at 3840 x 2160 (`tools/perf/mac_room_bench.py`, two rounds, `--light physical --season
-autumn --woods ours`, the Mac loaded by other sessions): table view 27.5 → 28.2 ms (±2.0 and
-±2.2 between rounds), corner 34.4 → 34.6 (±0.4, ±0.7); both within the noise.
-
 ## The view out by direction
 
 The rest of the gap was the light the polish sees, not its sharpness: `props_seen_at` gave a
@@ -131,7 +127,20 @@ Tried and set aside:
 Shimmer, an 8-frame strafe (`--walk-frames`, `--walk-path strafe`) on the bevels (grown 2 px):
 the second difference over the first, before and after, sofa 1.678 and 1.681, menu 1.703 and
 1.703; the consecutive frames' mean difference 7.55 and 7.62 (sofa), 18.06 and 18.11 (menu).
-No new shimmer. ngfx (`--window-map off`, sofa and menu) moved no pixel against the first pass's ngfx build. Not timed: the combined branch gets one quiet 4K timing as its own step.
+No new shimmer. ngfx (`--window-map off`, sofa and menu) moved no pixel against the first pass's ngfx build.
+
+## Combined branch
+
+`grazing-highlights` at af49f4b6 (tables and doors merged). `scripts/test.sh ui` all passed (100 tests, gfx and ngfx checked), `goose format --verify` on the 6 changed files and `scripts/check_roots.py` pass. `--view room` and `--view hall` shots show nothing broken. Hall walk (12-frame strafe, 1920 x 1080, whole frame), second difference over first: 1.59 here, 1.59 on the doors branch before and after its pass 1.
+
+Timing, 3840 x 2160, `mac_room_bench.py`, one round each (A B), `--light physical --season autumn --woods ours`, load average 3.7 at the start (5.0 at the end), `room-light` (d9900cb6) against HEAD:
+
+| View | room-light ms | HEAD ms | Change |
+|---|---|---|---|
+| room | 26.00 | 28.30 | +2.30 (+8.8%) |
+| hall | 27.55 | 30.55 | +3.00 (+10.9%) |
+| corner | 30.70 | 34.00 | +3.30 (+10.7%) |
+| table | 22.90 | 25.10 | +2.20 (+9.6%) |
 
 ## Open
 
@@ -160,7 +169,7 @@ The hall door's glossy over Cycles' by height, top to bottom: 0.07 0.05 0.03 0.0
 0.07 0.07 before; 1.58 2.40 1.29 0.73 0.43 0.38 0.45 0.67 now (the whole door 0.79, its
 flats 0.80, its bevels 0.34). The room's door: flats 0.66, bevels 0.72. Pass 1 at 3840 ×
 2160, one noisy run under load: room 30.9 and 32.9 ms, hall 34.1 and 34.9, corner 38.3 and
-39.7; pass 2 not timed. No new shimmer on a 12-frame walk (pass 1); ngfx at parity.
+39.7 (superseded by the combined timing below). No new shimmer on a 12-frame walk (pass 1); ngfx at parity.
 
 Open: the hall door's top 1.6-2.4 times Cycles (`outside_map`'s window level is brighter
 than Cycles' window); the walls' and floor's `refl_wall` keep the box and likely err the
