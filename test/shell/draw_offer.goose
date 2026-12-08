@@ -10,7 +10,8 @@
 // game at once, and undo takes it back. A game set up from a position with no search
 // since has no score: four kings against two the computer refuses before its first move;
 // its forced capture (one legal move, not searched) leaving four against one, it doesn't
-// offer, though the score before was even.
+// offer, though the score before was even. A draw agreed there before any move leaves
+// undo move dim, with nothing to take back; one agreed after a move each leaves it lit.
 import std;
 import vec;
 import rules from "../../src/rules";
@@ -177,6 +178,21 @@ fn main() {
     answer(sh, e);
     t = rest(sh, g, t + 1.0);
     state(sh, "its forced capture made");
+
+    // Two kings against one set up, agreed before a move: nothing for undo to take back.
+    play(sh, rules::BLACK, "W:WKc1,Ke1:BKa7");
+    t = rest(sh, g, 70.0);
+    print("  undo lit before the offer ", game::help(sh.game).undo);
+    drive::tap(sh, g, icon_tile(g, gui::HANDSHAKE, false), t);
+    t = rest(sh, g, t + 0.1);
+    state(sh, "agreed before a move");
+    print("  undo lit ", game::help(sh.game).undo);
+    play(sh, rules::BLACK, "W:WKc1,Ke1:BKa7");
+    t = both_move(sh, g, e, rest(sh, g, t + 1.0));
+    drive::tap(sh, g, icon_tile(g, gui::HANDSHAKE, false), t);
+    t = rest(sh, g, t + 0.1);
+    state(sh, "agreed after a move each");
+    print("  undo lit ", game::help(sh.game).undo);
 
     // A friend's game: Draw ends it at once; undo takes it back.
     play(sh, -1, "W:WKc1,Ke1:BKa7");

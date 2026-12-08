@@ -442,6 +442,13 @@ fn answer(gm: Game&, id: i64, m: rules::Move, close: i64, score: i64 = 0, search
                             close);
 }
 
+// Whether take_back has a move to take back: against the computer with the child to
+// move, the child's and the reply, so a game the computer began has one move too few.
+fn can_take_back(gm: Game&) -> bool {
+    let n = gm.b.rec.history.len;
+    return if gm.computer < 0 || gm.b.pos.side == gm.computer { n >= 1 } else { n >= 2 };
+}
+
 // Takes back a move, also one still animating: against the computer, the child's last
 // move and the reply to it, so it is the child's turn again.
 fn take_back(gm: Game&) -> bool {
@@ -792,8 +799,11 @@ fn watch(gm: Game&) -> bool {
 // What the play panel shows of the lookout and the hint.
 fn help(gm: Game&) -> panel::Help {
     let side = clamp(gm.b.pos.side as i64, 0, 1);
+    // Undo move is dim once the game has ended with nothing it would take back: a draw
+    // agreed before a move, or a clock run out, which undo leaves as it is.
+    let undo = !ended(gm) || (gm.clock.flag < 0 && can_take_back(gm));
     var h = panel::Help { look: gm.lookout_on, left: gm.hints[side], stage: gm.hint_stage, can: can_hint(gm),
-                          draw: draw_tile(gm), offer: gm.computer >= 0 };
+                          draw: draw_tile(gm), offer: gm.computer >= 0, undo: undo };
     goal_help(gm, h);
     return h;
 }
