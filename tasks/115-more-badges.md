@@ -62,8 +62,11 @@ unchanged):
 
 - Centre: three quarters the shape's bounding box's centre, one quarter its centroid.
 - Size: a common ink area, 0.42 of the radius squared (the ink's area in the piece's
-  radii; the old framing gave 0.25 to 0.55), but never past 0.62 of the radius (the
-  groove at 0.63) nor 0.55 across or down (the cell's square at 0.56).
+  radii; the old framing gave 0.25 to 0.55), but never past 0.57 of the radius, a clear
+  gap before the groove at 0.63 at 110 and 44 px alike (the fox and bear already reach
+  0.56; 0.62, tried first, put the wolf's nose on the groove), nor 0.55 across or down
+  (the cell's square at 0.56).
+- The hare keeps its framing as it is.
 
 Measured by drawing each SVG in a browser (scale is the new size over the old; "ring"
 where the groove or the cell stops it short of the ink area):
@@ -71,30 +74,30 @@ where the groove or the cell stops it short of the ink area):
 | Animal | Ink before | Ink after | Scale | Limit | Centre moved (of the viewBox) |
 | --- | --- | --- | --- | --- | --- |
 | fox | 0.41 | 0.42 | 1.01 | area | +0.00, +0.02 |
-| hare | 0.36 | 0.39 | 1.05 | ring | +0.01, -0.01 |
+| hare | 0.36 | 0.36 | 1.00 | kept | none |
 | bear | 0.41 | 0.42 | 1.01 | area | -0.01, -0.05 |
 | owl | 0.50 | 0.42 | 0.92 | area | +0.00, +0.03 |
 | frog | 0.43 | 0.42 | 0.99 | area | -0.01, +0.02 |
 | hedgehog | 0.50 | 0.42 | 0.92 | area | -0.01, -0.06 |
 | squirrel | 0.55 | 0.42 | 0.87 | area | +0.01, -0.03 |
-| moose | 0.32 | 0.35 | 1.05 | ring | +0.01, -0.04 |
+| moose | 0.32 | 0.30 | 0.97 | ring | +0.01, -0.04 |
 | boar | 0.47 | 0.42 | 0.95 | area | +0.00, -0.05 |
-| wolf | 0.28 | 0.34 | 1.10 | ring | +0.03, +0.02 |
-| beaver | 0.37 | 0.42 | 1.07 | area | +0.01, -0.01 |
-| lynx | 0.36 | 0.42 | 1.08 | area | +0.02, +0.01 |
-| deer | 0.31 | 0.35 | 1.05 | ring | +0.03, -0.02 |
-| stoat | 0.25 | 0.29 | 1.07 | ring | +0.03, -0.01 |
-| badger | 0.40 | 0.39 | 0.99 | ring | -0.02, -0.01 |
-| stork | 0.27 | 0.26 | 0.98 | ring | -0.05, -0.01 |
+| wolf | 0.28 | 0.29 | 1.01 | ring | +0.03, +0.02 |
+| beaver | 0.37 | 0.37 | 1.00 | ring | +0.01, -0.01 |
+| lynx | 0.36 | 0.38 | 1.02 | ring | +0.02, +0.01 |
+| deer | 0.31 | 0.29 | 0.97 | ring | +0.03, -0.02 |
+| stoat | 0.25 | 0.25 | 0.98 | ring | +0.03, -0.01 |
+| badger | 0.40 | 0.39 | 0.99 | square | -0.02, -0.01 |
+| stork | 0.27 | 0.26 | 0.98 | square | -0.05, -0.01 |
 
-The groove leaves little room: the most any animal could grow inside it is 1.16 (the
-frog), the wolf, lynx, and moose 1.12 or so. What evens them out is the heavy ones (the
+With the gap the groove leaves no room to grow: the wolf, lynx, moose, deer, and stoat
+stay within 3% of their old size, recentred. What evens them out is the heavy ones (the
 squirrel, owl, hedgehog, boar) getting smaller; the hedgehog also comes down 0.06 to the
 middle. To make the sprawling ones as big as the compact ones, they would have to cross
 the groove (thin parts only, or a bigger `BADGE_HALF` with a narrower groove), which
 changes the piece's look. For the existing six in the app this framing would be a
-visible change: the owl and hedgehog 8% smaller, the hedgehog lower, the hare 5% larger,
-the fox, bear, and frog about as they are.
+visible change: the owl and hedgehog 8% smaller, the hedgehog lower, the fox, bear, and
+frog about as they are, the hare unchanged.
 
 ## Acceptance criteria
 
