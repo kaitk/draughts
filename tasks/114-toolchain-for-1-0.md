@@ -48,6 +48,41 @@ ships on what upstream holds and the forks carry as little as possible.
   with the shadow map P50 5.03 / P99 8.61 ms, presented 166 fps average. Not yet: the ngfx
   build, the Mac, Linux, Android, iOS.
 
+## Tablet
+
+2026-12-08, the Galaxy Tab A11+ (SM-X230, 90 Hz), the test build
+`io.github.kaitk.draughts.test` from main `0226549c` on Goose v2026.6 and goose_gfx
+`d02b2b40` (the same code as a release, signed with the PC's debug key):
+`tools/perf/device_perf.sh 1000` with the test package's id, Russian, wood, the start, the
+device cool (thermal status 0) before each board. Compared with the release of
+2026-11-10 (`1448009b`, Goose v2026.4, `docs/architecture/rendering.md`, "The 3D board on
+devices" and "The release's frames", landscape 1920 × 1200) and the gfx-only APK of
+2026-11-18 (task 065/01: 3D `--bench 60` 9.34 ms waited P50, 94 fps).
+
+| Board, 1920 × 1200 | Waited P50 / P99 | Compositor | Idle program thread (25 s) | PSS |
+| --- | --- | --- | --- | --- |
+| Flat, 2026-11-10 | | 90 / 90 fps, 0 dropped | 0.04 to 0.08% | 133 to 141 MB |
+| Flat, now | 9.90 / 12.08 ms | 90 / 90 fps, 0 of 988 dropped | 0.12% | 177 MB |
+| 3D, 2026-11-10 | 9.22 / 12.13 ms | 90 / 90 fps, 0 of 994 dropped | 0.28 to 0.32% | 295 MB |
+| 3D, now | 17.87 / 20.07 ms | 60 / 60 fps (asked for 60 Hz), 0 of 880 dropped | 0.84% | 346 MB |
+
+In portrait (1200 × 1920) the same: flat 9.88 / 12.05 ms, 90 / 90 fps, none dropped,
+idle 0.12%, 178 MB; 3D 16.85 / 18.72 ms, the slow board's 2× MSAA switched on in the
+run (`3D board: too slow for the display, 2x MSAA`), the compositor 70.8 avg / 45 fps 1%
+low, 245 of 994 dropped (25%), idle 0.08%, 336 MB.
+
+**The toolchain is not the cause.** The commit before the move to v2026.6 (`7face205`,
+Goose v2026.4, goose_gfx `6fbd1c1f`), built the same way into the test package and run
+the same way in landscape: flat 9.99 / 11.38 ms, 90 / 90 fps, idle 0.12%, 178 MB; 3D
+17.74 / 19.15 ms, 60 / 60 fps, idle 0.80%, 337 MB, within run-to-run spread of v2026.6's.
+So the moving 3D board doubled in cost on the tablet between 2026-11-10 and 2026-12-05
+(the pass alone 17.0 ms waited), past the 11 ms of 90 Hz, and the app's fallback now
+holds it at 60 Hz in landscape; at rest the 3D board's program thread costs about 0.8% of
+a core against 0.3%, the flat board's 0.12% against 0.04 to 0.08%, and memory is up by
+about 40 to 50 MB on both. Not chased here: which change since `1448009b` (the piece
+materials of task 094, the table, the marks) added the GPU time; a bisect with
+`device_perf.sh` on the test package would tell.
+
 ## Acceptance criteria
 
 - [ ] Every build on Goose v2026.6, its pins and docs updated
