@@ -129,7 +129,9 @@ def goose_to_c(program, gen, *flags):
     """The program's C (gen/program.c) and the runtime's (gen/goose_runtime.c)."""
     write_version()
     gen.mkdir(parents=True, exist_ok=True)
-    goose = release_copy(GOOSE.parent, ROOT / "build/goose-fork" / GOOSE.parent.name, GOOSE.name)
+    goose = GOOSE   # a GOOSE outside a release's folder is taken as it is
+    if (GOOSE.parent / "pkg/gfx/gfx.goose").exists():
+        goose = release_copy(GOOSE.parent, ROOT / "build/goose-fork" / GOOSE.parent.name, GOOSE.name)
     run(goose, "-o", gen / "program.c", *flags, program, cwd=program.parent)
     run(goose, "--emit-runtime", gen / "goose_runtime.c")
 
