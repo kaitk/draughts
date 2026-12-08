@@ -150,14 +150,15 @@ struct Game {
     // How the game ended (BY_*), saved with it; the card in the middle and the position it
     // shows for (board::Board.positions_shown), dropped when another shows; the plies
     // when the computer last refused a draw, or -1; whether it has offered one this game,
-    // or will once its move has shown; and its last search's score for itself.
+    // or will once its move has shown; and its last search's score for itself, or
+    // offer::NO_SCORE when its last reply wasn't searched or none was since the game began.
     ended_by:       i64  = BY_BOARD,
     card:           i64  = NO_CARD,
     card_shown_for: i64  = -1,
     refused_at:     i64  = -1,
     offered:        bool = false,
     offer_due:      bool = false,
-    score:          i64  = 0,
+    score:          i64  = offer::NO_SCORE,
     // The mini-game played (MINI_RACE.., mini.goose), or -1 for a game; the line its
     // end's card shows under the title, the shell's (the best kept); and the word on the
     // card's way back (strings::*), where its setup was opened from.
@@ -223,7 +224,7 @@ fn start(gm: Game&, variant: u8, kind: i64, computer: i64, level: i64, skill: i6
     gm.mini_line.clear();
     gm.judge_moves = true;
     new_offers(gm);
-    gm.score = 0;
+    gm.score = offer::NO_SCORE;
     new_hints(gm);
     rig::reset(gm.cam);
     rig::across_table(gm.cam, computer < 0 && !gm.turns);
@@ -234,6 +235,7 @@ fn start(gm: Game&, variant: u8, kind: i64, computer: i64, level: i64, skill: i6
 fn start_from(gm: Game&, p: rules::Position, ply: i64) {
     board::set(gm.b, p);
     gm.turn = p.side;
+    gm.score = offer::NO_SCORE;
     gm.ply0 = ply;
     gm.no_count = true;
 }
@@ -259,6 +261,7 @@ fn restart(gm: Game&, now: f64 = 0.0) {
     gm.ai_request_id = 0;
     gm.judge_request_id = 0;
     new_offers(gm);
+    gm.score = offer::NO_SCORE;
     new_hints(gm);
     rig::ease_to_rest(gm.cam, now);
 }
@@ -427,7 +430,8 @@ fn answer(gm: Game&, id: i64, m: rules::Move, close: i64, score: i64 = 0, search
     gm.reply = m;
     gm.ai_answered = true;
     // Its score answers the child's offer; and it offers once a game, once its move shows.
-    if searched { gm.score = score; }
+    // A reply not searched (its only move) leaves no score: the material's check alone.
+    gm.score = if searched { score } else { offer::NO_SCORE };
     let after = rules::play(gm.b.pos, m);
     if !gm.offered && offer::offers_draw(after, gm.computer, gm.score) { gm.offer_due = true; }
     let level = clamp(gm.level, EASY, HARD);

@@ -121,12 +121,15 @@ On a worker the frame loop draws as it would without the computer
   (`offer::accepts_draw`): it accepts unless it is half a man or more ahead. A check on the
   material comes first, for the kings' endings the score misjudges (`offer::dead_draw`):
   with only kings on the board, the stronger side's two or fewer, or three against a lone
-  king on the long diagonal (a1–h8, a1–j10), are a draw whatever the score says. A
-  refusal shows a card, "No draw", and keeps the tile dim for the child's next five
-  moves.
+  king on the long diagonal (a1–h8, a1–j10), are a draw whatever the score says. With no
+  score, before the computer's first search of a game set up or started over, or after
+  a reply it didn't search (its only legal move), the material's check alone answers
+  (`offer::NO_SCORE`). A refusal shows a card, "No draw", and keeps the tile dim for the
+  child's next five moves.
 - **The computer offers** a draw once a game, after its move (`offer::offers_draw`): both
   sides have a king, and the material is a dead draw, or only kings stand and its score
-  is within a fifth of a man of even. Play on keeps it from asking again that game.
+  is within a fifth of a man of even; after a reply it didn't search, on a dead draw
+  only. Play on keeps it from asking again that game.
 - **Giving up**: from the child's fifth move, start over asks first, and giving up ends
   the game as the computer's win, which the history, the rating, and the skill count.
 - An agreed draw counts as any draw. Each ending counts once, as any ending does.

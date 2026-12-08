@@ -135,6 +135,14 @@ nothing, so a loss could be dodged and never reached the rating.
   stronger side with at most two, or three against a lone king on the long diagonal.
   Rejected: a search of its own for the answer, a wait for an answer that the last
   search already gives.
+- **No score, the material alone (2026-12-08)**: the answer and the offer go by the score
+  only when the computer searched its last reply since the position was set, else by
+  `offer::dead_draw` alone (`offer::NO_SCORE`). With one legal move it doesn't search, and
+  a game set up from a position starts with no search, so on the tablet it accepted
+  four kings against two before its first move and offered a draw after a forced capture
+  left four against one. Rejected: a short search of its own for the answer, which the
+  decision above already set aside and which would make the answer wait on the worker.
+  A score kept across undo still answers, as the last search's.
 - **A refusal** keeps the tile dim for the child's next five moves, so tapping until yes
   doesn't work.
 - **The computer offers** a draw once a game (`offer::offers_draw`), after its own move, when
