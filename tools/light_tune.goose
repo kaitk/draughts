@@ -146,9 +146,13 @@
 //       bow's, the inner panes' dust's, 1 the view out from the park's pictures, 0 from the outside's grid;
 //       render3d::case_look; 0.04,0.25,0.2,1, round 1 0.25,0.25,0.3,0)] [--case-refl SHARE,MOST (its reflection's
 //       share of the two faces' Fresnel and most; render3d::case_refl; 1,0.4, round 1 0.8,0.4)]
-//       [--pano-face N (the view out's panorama's view side for the case's glass, its map twice it; render3d::pano_face;
-//       256)]
-//       [--refl-face N (the room's reflection's view side, its map twice it; render3d::refl_face; 256, before task 146 128)]
+//       [--pano-face N --pano-size N (the view out's panorama's view side and its map's, for the case's glass;
+//       render3d::pano_face, pano_size; 512, 512, before task 146's antialiased pass 256, 512)]
+//       [--refl-face N --refl-size N (the room's reflection's view side and its map's; render3d::refl_face, refl_size;
+//       1024, 1024, before task 146 128, 256, before its antialiased pass 256, 512)] [--refl-taps 4|1 (the places in a
+//       map's texel its pack and the panorama's read the views at: a rotated grid, or 1 its middle as before;
+//       render3d::refl_taps; 4)] [--case-sharp 1|0 (the case's glass's sharp lookups in the room's reflection: 1 a cubic
+//       B-spline, 0 one bilinear tap as before; render3d::case_sharp; 1)]
 //       [--volumes on|off (--light physical: the probe volumes, room_light::volumes_on, the windows' spaces between
 //       the panes; on)] [--cavity-up N --cavity-across N (their probes up and across, room_light::cavity_up and
 //       cavity_across; 20, 7)] [--niche-light on|off (--light physical: the niche's light, room_light::niche_light, the
@@ -1851,10 +1855,14 @@ fn tune<O>(r3d: O&) {
     // --refl off: the floor's matt wax back on the analytic box (task 131's room's reflection on).
     render3d::refl_on = !(flag_value(argv, "--refl") > 0 && argv[flag_value(argv, "--refl")] == "off");
     render3d::refl_face = whole(argv, "--refl-face", render3d::refl_face);
+    render3d::refl_size = whole(argv, "--refl-size", render3d::refl_size);
+    render3d::refl_taps = whole(argv, "--refl-taps", render3d::refl_taps);
+    render3d::case_sharp = whole(argv, "--case-sharp", render3d::case_sharp);
     let case_glass = four(argv, "--case-glass", float4 { 1.0, 1.0, 0.0, 0.0 });
     render3d::case_glass = float2 { case_glass.x, case_glass.y };
     render3d::case_look = four(argv, "--case-look", render3d::case_look);
     render3d::pano_face = whole(argv, "--pano-face", render3d::pano_face);
+    render3d::pano_size = whole(argv, "--pano-size", render3d::pano_size);
     render3d::case_refl = four(argv, "--case-refl", render3d::case_refl);
     let pano4 = four(argv, "--env-pano", float4_0);
     let pano_alpha = number(argv, "--env-pano-alpha", 0.25);
@@ -2290,7 +2298,7 @@ fn tune<O>(r3d: O&) {
             }
             if g.props_baked { print("the props' occlusion baked in ", g.props_ms, " ms, ", g.table_count / 3, " triangles"); }
             if g.refl_ms > 0.0 {
-                print("the room's reflection baked in ", g.refl_ms, " ms, ", render3d::refl_face, " a view's side, ", render3d::refl_size(),
+                print("the room's reflection baked in ", g.refl_ms, " ms, ", render3d::refl_face, " a view's side, ", render3d::refl_size,
                       " the map's, ", render3d::refl_bytes(), " bytes");
             }
             if g.pano_ms > 0.0 { print("the view out's panorama drawn in ", g.pano_ms, " ms, ", render3d::pano_bytes(), " bytes"); }

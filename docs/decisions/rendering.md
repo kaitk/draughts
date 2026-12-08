@@ -1249,6 +1249,38 @@ to be is in tasks 042, 059, 071, 081, and 086.
     and the tree cards are enough (the user, 2026-12-08). A cover for the lace from the
     map's light over its mean nearby was tried and dropped: it drew the folds' edges as
     dark zigzags.
+- The room's reflection on the desktop tier is antialiased (2026-12-08, task 146's Pass 1
+  follow-up, `build/notes/case-reflections/`), replacing that entry's 256 views into a 512
+  map. The user saw the lace and the casements' upright edges in the case's glass as stair
+  steps. The octahedral map lays the room's upright edges near the horizon along its
+  diagonals; the views were packed one tap a texel, which baked the steps in, and the glass
+  magnified the map with one bilinear tap, which draws a diagonal edge as diamonds.
+  - The views are 1024 texels a side and the map 1024 (`render3d::refl_face`,
+    `refl_size`, decoupled), the views about twice as dense as the map near the horizon.
+    The pack takes each texel's four places on a rotated grid, each from the view whose cube
+    face holds its direction, a quarter each, added across the views (`REFL_PACK4_FRAG`, the
+    views' ownership by the largest axis so no place is counted twice or missed). The view
+    out's panorama is packed the same way from 512 views into its 512 map.
+  - The map keeps six levels, so each level's roughness and every lookup's level stay as
+    they were; `refl_src` takes a seventh, so the filter's taps for the two roughest levels
+    still find a mip as wide as their share of the lobe. The satin surfaces that read the
+    first levels (the mahogany's coat) show the window's streak a little narrower: the old
+    map's texels had blurred it.
+  - The case's glass reads the first level by a cubic B-spline in four bilinear taps
+    (`case_refl_sharp`). A Catmull-Rom clamped at 0 (nine taps) was tried and rejected: it
+    passes through the texels, so the lace kept its beads, and it rang dark beside the bright
+    lace. The B-spline's footprint crosses the map's outer edge (the floor straight below the
+    probe along the world's axes) only from a view 2.7 m up looking down, where the clamped
+    edge doesn't show; the edge is left clamped.
+  - No part alone was enough: the larger map alone resolved the sitting group's chair but
+    kept the lace's beads; the supersampled pack alone or the cubic alone smoothed the beads
+    but left the chair as blurred as before. Together the lace is straight and the chair's
+    cover is resolved, a little softer than the larger map alone draws it. The bake takes 25 ms in place of 13 and the reflection's
+    textures 22 MB in place of 6.2 (the views' 10.5 MB are made for each bake and released, 2026-12-08); the case view at
+    4K moved +0.4 ms, within the bench's noise under load, and the cubic alone 0 ms. The light
+    tuner's `--refl-face 256 --refl-size 512 --pano-face 256 --pano-size 512 --refl-taps 1
+    --case-sharp 0` gives the old build's shots pixel for pixel. The probe exists only under
+    the physical light on the desktop tier, not on the phone tier or ngfx.
 - The glazed case's pilasters are panelled and its upper doors have one lock (2026-12-08,
   task 146's second pass, `build/notes/case-pass2/`), replacing the 2026-12-04 entry's
   fluted pilasters with stepped capitals and feet and its two long escutcheons at the

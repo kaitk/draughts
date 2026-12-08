@@ -919,7 +919,8 @@ fn planar_pass(own: Own&, g: render3d::Gpu&, size: int2, clip: render3d::Frame, 
 // The room's reflection (render3d::refl_map, task 131): the room drawn from the probe in six
 // views as the floor's mirror draws it (linear light, no reflections of its own, the floor
 // too, under PHYSICAL_COAT), each packed into refl_src's first level, its mips each a tent
-// over the level above, then refl_map's levels filtered from them, one a roughness.
+// over the level above, then refl_map's levels filtered from them, one a roughness. With
+// render3d::refl_taps 4 each view adds its share of a texel's four places (REFL_PACK4_FRAG).
 fn make_refl(g: render3d::Gpu&) {
     let room_vert = embed_shader("vert", shaders::VS_SET, shaders::FRAME, shaders::ROOM_VERT);
     let opaque = gfx::PipelineDesc { cull: gfx::CULL_NONE, depth_test: true, depth_write: true };
@@ -936,20 +937,22 @@ fn make_refl(g: render3d::Gpu&) {
                                  embed_shader("frag", shaders::PROPS_LIGHT, shaders::TABLE_ROOM, shaders::SHELL_WINDOWS, shaders::MIRROR_PASS, shaders::FS_SET, shaders::FRAME, shaders::TABLE_HEAD, shaders::TABLE_SHELL, shaders::SHADOW_FN, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::PROPS_GRID_FN, shaders::TABLE_FRAG),
                                  gfx::PipelineDesc { cull: gfx::CULL_BACK, depth_test: true, depth_write: true, blend: gfx::BLEND_PREMULTIPLIED });
     let full = embed_shader("vert", shaders::FULL_VERT);
-    g.refl_pack = gfx::pipeline(full, embed_shader("frag", shaders::OCTA_FN, shaders::REFL_PACK_FRAG));
+    g.refl_pack = if render3d::refl_taps == 4 { gfx::pipeline(full, embed_shader("frag", shaders::OCTA_FN, shaders::REFL_PACK4_FRAG), gfx::PipelineDesc { blend: gfx::BLEND_ADD }) }
+                  else { gfx::pipeline(full, embed_shader("frag", shaders::OCTA_FN, shaders::REFL_PACK_FRAG)) };
     g.refl_mip = gfx::pipeline(full, embed_shader("frag", shaders::PLANAR_MIP_FRAG));
     g.refl_filter = gfx::pipeline(full, embed_shader("frag", shaders::OCTA_FN, shaders::REFL_FILTER_FRAG));
-    let n = render3d::refl_size() as i32;
-    let face = render3d::refl_face;
-    g.refl_face = gfx::render_target(face, face, gfx::RGBA16F);
-    g.refl_depth = gfx::texture2d(face, face, gfx::DEPTH16, gfx::DEPTH_TARGET);
+    let n = render3d::refl_size as i32;
     g.refl_src = gfx::texture(gfx::TextureDesc { format: gfx::RGBA16F, usage: gfx::COLOR_TARGET | gfx::SAMPLED, width: n, height: n,
-                                                 mips: render3d::REFL_LEVELS as i32 });
+                                                 mips: render3d::refl_src_levels() as i32 });
     g.refl_map = gfx::texture(gfx::TextureDesc { format: gfx::RGBA16F, usage: gfx::COLOR_TARGET | gfx::SAMPLED, width: n, height: n,
                                                  mips: render3d::REFL_LEVELS as i32 });
 }
 fn refl_pass(own: Own&, g: render3d::Gpu&) {
     if g.refl_map.id == 0 { make_refl(g); }
+    // The views live only for the bake, released at its end.
+    let face = render3d::refl_face;
+    g.refl_face = gfx::render_target(face, face, gfx::RGBA16F);
+    g.refl_depth = gfx::texture2d(face, face, gfx::DEPTH16, gfx::DEPTH_TARGET);
     let kept = g.frame;
     let surfaces = render3d::mirror_surfaces_block(g);
     for k in 6 {
@@ -1000,11 +1003,11 @@ fn refl_pass(own: Own&, g: render3d::Gpu&) {
         gfx::begin_pass(into);
         gfx::bind(g.refl_pack);
         gfx::bind_texture(gfx::FRAGMENT, 0, g.refl_face, g.planar_sampler);
-        gfx::uniforms(gfx::FRAGMENT, 0, render3d::refl_pack_of(g, f));
+        gfx::uniforms(gfx::FRAGMENT, 0, render3d::refl_pack_of(g, f, k));
         gfx::draw(3);
         gfx::end_pass();
     }
-    for level in 1..render3d::REFL_LEVELS {
+    for level in 1..render3d::refl_src_levels() {
         var down = gfx::PassDesc { mip: level as i32, clear_color: false };
         down.color[0] = g.refl_src;
         gfx::begin_pass(down);
@@ -1021,10 +1024,15 @@ fn refl_pass(own: Own&, g: render3d::Gpu&) {
         gfx::begin_pass(out);
         gfx::bind(g.refl_filter);
         gfx::bind_texture(gfx::FRAGMENT, 0, g.refl_src, g.planar_sampler);
-        gfx::uniforms(gfx::FRAGMENT, 0, float4 { level as f32, r * r, render3d::refl_size() as f32, render3d::REFL_SAMPLES });
+        gfx::uniforms(gfx::FRAGMENT, 0, float4 { level as f32, r * r, render3d::refl_size as f32, render3d::REFL_SAMPLES });
         gfx::draw(3);
         gfx::end_pass();
     }
+    gfx::flush();
+    gfx::release(g.refl_face);
+    gfx::release(g.refl_depth);
+    g.refl_face = gfx::Texture { 0 };
+    g.refl_depth = gfx::Texture { 0 };
 }
 
 // The view out by direction for the glazed case's glass (render3d::outside_pano, task 146): the
@@ -1034,21 +1042,18 @@ fn refl_pass(own: Own&, g: render3d::Gpu&) {
 // oak, the maple) are left out, as from the mirror.
 fn pano_pass(own: Own&, g: render3d::Gpu&) {
     if g.refl_map.id == 0 { make_refl(g); }
-    let n = render3d::pano_size() as i32;
+    let n = render3d::pano_size as i32;
     if g.outside_pano.id == 0 { g.outside_pano = gfx::render_target(n, n, gfx::RGBA16F); }
     let face = render3d::pano_face;
-    let own_view = face != render3d::refl_face;
-    if own_view {
-        g.pano_view = gfx::render_target(face, face, gfx::RGBA16F);
-        g.pano_depth = gfx::texture2d(face, face, gfx::DEPTH16, gfx::DEPTH_TARGET);
-    }
-    let view = if own_view { g.pano_view } else { g.refl_face };
+    g.pano_view = gfx::render_target(face, face, gfx::RGBA16F);
+    g.pano_depth = gfx::texture2d(face, face, gfx::DEPTH16, gfx::DEPTH_TARGET);
+    let view = g.pano_view;
     let kept = g.frame;
     let z = max(render3d::outside_block(g, true).exposure.z, 1e-3);
     for k in 6 {
         var f = render3d::refl_frame(g, k);
         f.screen = float4 { face as f32, face as f32, 0.0, 0.0 };
-        var pass = gfx::PassDesc { depth: if own_view { g.pano_depth } else { g.refl_depth }, color_value: float4 { 0.0, 0.0, 0.0, 1.0 } };
+        var pass = gfx::PassDesc { depth: g.pano_depth, color_value: float4 { 0.0, 0.0, 0.0, 1.0 } };
         pass.color[0] = view;
         gfx::begin_pass(pass);
         g.frame = f;
@@ -1062,20 +1067,18 @@ fn pano_pass(own: Own&, g: render3d::Gpu&) {
         gfx::begin_pass(into);
         gfx::bind(g.refl_pack);
         gfx::bind_texture(gfx::FRAGMENT, 0, view, g.planar_sampler);
-        var pack = render3d::refl_pack_of(g, f);
+        var pack = render3d::refl_pack_of(g, f, k);
         pack.at.w = pack.at.w / z;
-        pack.size = float4 { n as f32, n as f32, 0.0, 0.0 };
+        pack.size = float4 { n as f32, n as f32, k as f32, 0.0 };
         gfx::uniforms(gfx::FRAGMENT, 0, pack);
         gfx::draw(3);
         gfx::end_pass();
     }
-    if own_view {
-        gfx::flush();
-        gfx::release(g.pano_view);
-        gfx::release(g.pano_depth);
-        g.pano_view = gfx::Texture { 0 };
-        g.pano_depth = gfx::Texture { 0 };
-    }
+    gfx::flush();
+    gfx::release(g.pano_view);
+    gfx::release(g.pano_depth);
+    g.pano_view = gfx::Texture { 0 };
+    g.pano_depth = gfx::Texture { 0 };
 }
 
 // The cheap mirror world (render3d::mirror_cheap_on): the table and the room's large
@@ -1420,7 +1423,9 @@ fn make_hdr(own: Own&, g: render3d::Gpu&) {
         // Its windows and glass as task 146 has them, or either as before (render3d::case_glass).
         let windows = render3d::case_glass.x > 0.5;
         let glass = render3d::case_glass.y > 0.5;
-        h.case_glass_physical = gfx::pipeline(room_vert, if windows && glass { embed_shader("frag", shaders::CASE_GLASS, shaders::GLASS_PHYSICAL, shaders::ROOM_GLASS, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }
+        let sharp = render3d::case_sharp == 1;
+        h.case_glass_physical = gfx::pipeline(room_vert, if windows && glass && sharp { embed_shader("frag", shaders::CASE_GLASS, shaders::CASE_SHARP, shaders::GLASS_PHYSICAL, shaders::ROOM_GLASS, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }
+                                                         else if windows && glass { embed_shader("frag", shaders::CASE_GLASS, shaders::GLASS_PHYSICAL, shaders::ROOM_GLASS, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }
                                                          else if windows { embed_shader("frag", shaders::CASE_GLASS, shaders::CASE_PLAIN_GLASS, shaders::GLASS_PHYSICAL, shaders::ROOM_GLASS, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }
                                                          else if glass { embed_shader("frag", shaders::CASE_GLASS, shaders::CASE_FLAT_WINDOWS, shaders::GLASS_PHYSICAL, shaders::ROOM_GLASS, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }
                                                          else { embed_shader("frag", shaders::CASE_GLASS, shaders::CASE_FLAT_WINDOWS, shaders::CASE_PLAIN_GLASS, shaders::GLASS_PHYSICAL, shaders::ROOM_GLASS, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) },
