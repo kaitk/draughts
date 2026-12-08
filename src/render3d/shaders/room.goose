@@ -297,6 +297,13 @@ let ROOM_HEAD = """
     #ifndef NO_SSAO
     layout(set = 2, binding = 6) uniform sampler2D ssao_map;
     layout(set = 2, binding = 7) uniform sampler2DShadow shell_depth;
+    #ifdef PAINT_PHYSICAL
+    // The room's reflection and the view out past the glass, as the walls' (refl_wall).
+    #define REFL_MAP 1
+    layout(set = 2, binding = 8) uniform sampler2D refl_map;
+    #define OUTSIDE_MAP 1
+    layout(set = 2, binding = 9) uniform sampler2D outside_map;
+    #endif
     #endif
     #endif
     #ifdef ROOM_SILL
@@ -4514,6 +4521,9 @@ let FLOOR_VIEW_PASS = "#define FLOOR_VIEW_PASS 1\n";
 // The metals under the physical light (render3d::physical_coat): the brass's reflectance as
 // Cycles' multiscatter GGX has it, the windows' hardware occluded as the brass (task 131).
 let METAL_PHYSICAL = "#define METAL_PHYSICAL 1\n";
+// The painted wood under the physical light: the room's reflection map and the windows past
+// the glass, as the walls see them, in place of the probes' wide light.
+let PAINT_PHYSICAL = "#define PAINT_PHYSICAL 1\n";
 // The antique window glass under the physical light (render3d::physical_coat): reads the
 // room's reflection map (refl_map) warped by the per-pane hand-blown waviness.
 let GLASS_PHYSICAL = "#define GLASS_PHYSICAL 1\n";

@@ -80,6 +80,8 @@ ROOMS = [
     ("r3d_hdr_metals", ["ROOM_METALS", "SHARP_BOX", "HDR_OUT"]),
     ("r3d_hdr_stove", ["ROOM_STOVE", "SHARP_BOX", "HDR_OUT"]),
     ("r3d_hdr_paint_volumes", ["PROBE_VOLUMES", "ROOM_PAINT", "HDR_OUT"]),
+    ("r3d_hdr_paint_physical", ["PAINT_PHYSICAL", "ROOM_PAINT", "HDR_OUT"]),
+    ("r3d_hdr_paint_physical_volumes", ["PROBE_VOLUMES", "PAINT_PHYSICAL", "ROOM_PAINT", "HDR_OUT"]),
     ("r3d_hdr_sill_volumes", ["PROBE_VOLUMES", "ROOM_SILL", "HDR_OUT"]),
     ("r3d_hdr_metals_volumes", ["PROBE_VOLUMES", "ROOM_METALS", "SHARP_BOX", "HDR_OUT"]),
     ("r3d_hdr_floor_coat", ["PHYSICAL_COAT", "ROOM_FLOOR", "SHARP_BOX", "HDR_OUT"]),

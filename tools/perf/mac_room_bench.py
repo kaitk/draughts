@@ -35,13 +35,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 LOCK = Path("/Users/kaitkasak/projects/personal/draughts/build/perf/quiet.lock")
 
-# agents/perf.md's views, the games table's front, where the props stand, the glazed
-# bookcase's front, the game's board (the tuner's own view), and the stove: its view, its
-# crown by the ceiling, and its tiles up close, where the glaze is crazed.
+# agents/perf.md's views, the hall door's wall, the games table's front, where the props
+# stand, the glazed bookcase's front, the game's board (the tuner's own view), and the stove:
+# its view, its crown by the ceiling, and its tiles up close, where the glaze is crazed.
 VIEWS = {
     "down":   "--plan-eye 6.0,3.0,1.7 --plan-at 6.0,3.05,0",
     "corner": "--plan-eye 8.4,0.6,1.6 --plan-at 2.0,5.0,0.5",
     "room":   "--view room",
+    "hall":   "--view hall",
     "menu":   "--view table-window",
     "table":  "--plan-eye 4.4,3.6,1.4 --plan-at 4.4,5.8,0.5",
     "case":   "--plan-eye 3.6,5.56,1.45 --plan-at 0.0,5.76,1.3",
