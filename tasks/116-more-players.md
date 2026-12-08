@@ -41,8 +41,8 @@ are animals enough (task 115), so each player keeps a badge of their own.
 ## The prototype's takes (2026-12-08)
 
 `prototypes/players.html`, with sixteen animals (the ten new ones placeholders in
-`prototypes/placeholder-badges/`, candidates traced from the draft sheets, the swan a
-mirrored stork) and every size
+`prototypes/placeholder-badges/`, candidates traced from the draft sheets, framed as
+task 115 proposes) and every size
 `test/shell/sizes` covers (`?device=`, `prototypes/README.md`). Checked with
 `agent-browser` at each size: nothing outside the safe area, nothing overlapping, every tap
 88 dp or more, but where said below.

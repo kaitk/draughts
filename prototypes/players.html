@@ -31,9 +31,11 @@
        &rule=app      who's playing with the app's tiles as they are: on a landscape
                       phone two rows run past the screen (outlined red); without it the
                       faces shrink there to fit
-     The ten new animals are candidates, placeholders until task 115's are final
-     (placeholder-badges/): traced from two draft sheets and a deer, the swan a mirrored
-     stork until one is drawn. */
+     The sixteen animals are in placeholder-badges/: today's six with the framing task 115
+     proposes (assets/badges/ is the app's), and ten candidates, placeholders until task
+     115's are final, traced from two draft sheets and a deer. Each is drawn as the app
+     draws it: its viewBox's longer side 56% of the piece (widgets_gpu's BADGE_HALF),
+     centred. */
   body::after { content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / 0.42); }
   .who { z-index: 1; display: grid; place-items: center; padding: 16px; }
   .card { --r: 32px; display: grid; gap: 14px; padding: 20px 24px 24px; align-content: start; }
@@ -55,7 +57,7 @@
   /* A badge: a light man with the animal in the crown's place. */
   .badge { position: relative; display: grid; place-items: center; flex: none; aspect-ratio: 1; }
   .badge .piece { position: absolute; inset: 0; }
-  .badge img { position: relative; z-index: 2; width: 58%; height: 58%; opacity: 0.8; }
+  .badge img { position: relative; z-index: 2; width: 56%; height: 56%; opacity: 0.8; }
   .badge img.flip { transform: scaleX(-1); }
   .badge.lit .piece { box-shadow: 0 0 0 4px var(--glow), 0 0 22px color-mix(in srgb, var(--glow) 50%, transparent); }
 
@@ -119,9 +121,9 @@
 
   // The animals: today's six, then task 115's ten as placeholders; four stand-ins
   // (mirrored) for twenty.
-  const NEW_ANIMALS = ['squirrel', 'moose', 'boar', 'wolf', 'beaver', 'lynx', 'deer', 'stoat', 'badger', 'swan'];
+  const NEW_ANIMALS = ['squirrel', 'moose', 'boar', 'wolf', 'beaver', 'lynx', 'deer', 'stoat', 'badger', 'stork'];
   const ANIMALS = ['fox', 'hare', 'bear', 'owl', 'frog', 'hedgehog', ...NEW_ANIMALS]
-    .map((a) => ({ a, src: NEW_ANIMALS.includes(a) ? `placeholder-badges/${a}.svg` : `../assets/badges/${a}.svg` }));
+    .map((a) => ({ a, src: `placeholder-badges/${a}.svg` }));
   if (P.get('animals') === '20') ANIMALS.push(...ANIMALS.slice(0, 4).map((x) => ({ ...x, flip: true })));
   const PEOPLE = [['fox', 'Alex'], ['owl', 'Sam'], ['bear', 'Grandad'], ['squirrel', 'Mia'], ['lynx', 'Leo'],
     ['hare', 'Ella'], ['badger', 'Noah'], ['deer', 'Grandma']].slice(0, N);
