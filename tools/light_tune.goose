@@ -180,7 +180,7 @@
 //       [--lace-shade-fill K (the lace's room-side fill where neither sun nor sky reaches it, 0.5)]
 //       [--lace-fold-ao K (how much the folds' valleys darken that fill, 1.5, the deepest to 0.4)]
 //       [--panel-ao STRENGTH,WIDTH_CM,CREASE,BEVEL (the panels' rings' occlusion, crease and bevel's width; 0.6,0.4,0.85,1; at the start)]
-//       [--bounces N (1)] [--bounce-grey K (0.25)] [--lace-source K] [--gather-near M2 (the probes' least distance², 0.09; 0.02 with --light physical)]
+//       [--bounces N (1; 3 with --light physical)] [--bounce-grey K (0.25)] [--lace-source K] [--gather-near M2 (the probes' least distance², 0.09; 0.02 with --light physical)]
 //       [--dump-light PATH (the probes' atlas, a float a line, with --shot; with the props' light their nine harmonics' atlas
 //       too, PATH.props)] [--print (the command line printed on the first frame, as P)]
 //       [--dump-room-block PATH (the room's Surfaces block as its raw bytes, with --shot; scripts/room_fixed.py)]
@@ -340,6 +340,9 @@ fn wood_ways_of(argv: u8[:][>..]&) -> i64[3] {
 let PANES: f32 = 0.8464;
 // --light physical's least squared distance (metres²) from a probe to a light it gathers.
 let PHYSICAL_GATHER_NEAR: f32 = 0.02;
+// --light physical's bounces between the bake's cells (--bounces): three, as each of the second
+// and third still lit the armchairs' seats by a tenth and the ceiling by a sixth (task 147).
+let PHYSICAL_BOUNCES = 3;
 // --light physical's sun through the casements' members with their depth (--casement-depth).
 var casement_depth = true;
 
@@ -382,7 +385,7 @@ let PHYSICAL_ADAPT = render3d::LocalAdapt { knee: 4.0, share: 0.0, cap: 9.0, glo
 let PHYSICAL_OUTSIDE_SCALE: f32 = 0.105;
 // Under --light physical, reverse the old non-physical amber ceiling tint (surfaces::LOOK's
 // ceiling_shade/light) so real warm floor bounce colours a neutral limewash ceiling instead.
-let PHYSICAL_CEILING_TINT = float4 { 1.4, 0.35, 0.0, 0.0 };
+let PHYSICAL_CEILING_TINT = float4 { room_light::PHYSICAL_CEILING_TINT.x, room_light::PHYSICAL_CEILING_TINT.y, 0.0, 0.0 };
 // The luminance of OUTSIDE_FRAG's sky's core colour, linear: the sun's disc is drawn times it.
 let CORE_Y: f32 = 0.9032;
 fn sun_color_as(height: f32) -> f32 { return if sun_color_height >= 0.0 { sun_color_height } else { height }; }
@@ -1786,7 +1789,7 @@ fn tune<O>(r3d: O&) {
     room.tree_blur = number(argv, "--tree-blur", room.tree_blur);
     room.exposure = number(argv, "--exposure", room.exposure);
     var motes = whole(argv, "--motes", 500);
-    render3d::light_bounces = whole(argv, "--bounces", room_light::BOUNCES);
+    render3d::light_bounces = whole(argv, "--bounces", if physical { PHYSICAL_BOUNCES } else { room_light::BOUNCES });
     // The panels' rings (at the start only: the mesh): their occlusion's strength, the dip's
     // width in cm up the bevel (0 across it), the crease, the bevel's width ×; the bounce's
     // greying, the lace as a source, the probes' spread; the sun's contact shadows, broad
@@ -1830,6 +1833,9 @@ fn tune<O>(r3d: O&) {
     render3d::paper_detail = if render3d::paper_metal { four(argv, "--paper-detail", PHYSICAL_PAPER_DETAIL) } else { float4_0 };
     // The woods' finishes (--woods), with the coat only; a picture read when first asked for.
     var wood_ways = if render3d::physical_coat { wood_ways_of(argv) } else { [0, 0, 0] };
+    // The bake's floor and paper as they are drawn: our waxed floor, the engraved paper.
+    room_light::floor_base = if wood_ways[render3d::WOOD_FLOOR] == render3d::WOOD_STAINED { room_light::DRAWN_FLOOR_ALBEDO } else { room_light::FLOOR_ALBEDO };
+    room_light::paper_base = if render3d::paper_metal { room_light::DRAWN_PAPER_ALBEDO } else { room_light::PAPER_ALBEDO };
     // --floor-finish: the floor's finish in place of room_woods::WOOD_FINISHES' (the base's roughness x to y,
     // the coat's weight z and roughness w), for trying how glossy the wax is.
     let floor_finish = four(argv, "--floor-finish", float4 { 0.0, 0.0, -1.0, 0.0 });
@@ -1975,6 +1981,8 @@ fn tune<O>(r3d: O&) {
     var oak = float2 { oak4.x, oak4.y };
     let ceiling4 = four(argv, "--ceiling-tint", if physical { PHYSICAL_CEILING_TINT } else { float4 { 1.0, 1.0, 0.0, 0.0 } });
     var ceiling = float2 { ceiling4.x, ceiling4.y };
+    // The bake's ceiling as it is drawn.
+    room_light::ceiling_base = if physical { room_light::ceiling_tinted(ceiling) } else { room_light::CEILING_ALBEDO };
     // The lace's ways (C, --lace): f3 built in, the spare ones read from design/materials/
     // where they are there (not on a phone).
     let root = wood_pictures::repo_prefix();
@@ -2107,6 +2115,9 @@ fn tune<O>(r3d: O&) {
     if render3d::tree_card != render3d::CARD_OFF && render3d::tree_draw == render3d::TREE_OFF { render3d::tree_draw = render3d::TREE_ALL; }
     let grown = if render3d::tree_draw != render3d::TREE_OFF { 1 } else { 0 };
     render3d::tree_grown_whole = pick(argv, "--tree-grow", TREE_GROWS, grown) == 1;
+    // --maple-sky off|on: the maple grown whole hides the sky the windows show in the bake
+    // (render3d::maple_cover), on by default under --light physical.
+    render3d::maple_sky = pick(argv, "--maple-sky", OFF_ON, if physical { 1 } else { 0 }) == 1;
     // --dump-map out.pgm: the tree's map as the sun sees it, all layers' light multiplied, as
     // the renderer bakes it (the room's on or off).
     let dump = flag_value(argv, "--dump-map");

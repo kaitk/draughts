@@ -848,13 +848,15 @@ board's light:
   0.75, 0.67 and the cap (`--scene-scale`, `--scene-pixels`), M the filter (`--upscale
   cubic|bilinear`).
 - **The oak outside** is blurred once when uploaded (`render3d::soften`), and the tree
-  that shades the windows draws its limbs finer and softer than the game's
+  that shades the windows draws its limbs at full width and softer than the game's
   (`rooms::SHELL_LIMBS`).
 
 ### The physical light
 
 The light tuner's `--light physical` lights the library from physical inputs. It is
-planned as the app's light and not yet shipped. Every term is measured against a path-traced reference: Blender Cycles
+planned as the app's light and not yet shipped: the high tier's first, where it replaces
+today's light, the maple drawn as the tuner draws it; the other tiers later if its cost
+allows. Every term is measured against a path-traced reference: Blender Cycles
 for pictures (`tools/blender_export.goose` writes the room, `tools/blender/scene.py` renders
 it) and a CPU tracer for points and probes (`tools/path_trace.goose`). The export bakes the
 surfaces' maps with the app's own shaders (the floor, the panelling's oak, the glazed case's
@@ -878,18 +880,27 @@ light differs (`tools/blender/README.md`).
   `--season-air clear` gives autumn one sky colour and a sun at 0.25 of the clear sun,
   coloured as at 8°.
 - **The bake.** The probes, the cells and the windows' probe volumes take the sky by
-  direction through the glass (`room_light::sky_along`), the sun's patches, and the light
-  thrown on at the surfaces' albedos with no gain or caps. Under the physical light the
+  direction through the glass (`room_light::sky_along`), less what the maple outside hides of it
+  (`room_light::window_sky`: a table of the sky it leaves open from each window's sky samples,
+  marched once a bake through a grid of its leaves and wood, `render3d::maple_cover`; its leaves
+  and bark show 0.05 of the sky behind them), the sun's patches, and the light
+  thrown on at the surfaces' albedos with no gain or caps, the floor, the wallpaper and the
+  ceiling at the albedos they are drawn with, bounced three times between the cells. Under the physical light the
   room's furniture stands in the bake as a short list of convex blockers made once from the
   shell's and the furniture's numbers (`room_light::make_blockers`): the stove, the glazed
   bookcase's base, upper case and cornice, the hall wall's two open bookcases and the
   sitting group's seats, backs and table. They hide the sky through the windows from the
-  probes, the cells' bounce from each other and from the probes, and the sun's rays. Each
+  probes, the cells' bounce from each other and from the probes, and the sun's rays. The
+  stove throws back the sun it stops: the rays it meets make patches of its own, by the way
+  its faces look and a band of height, and a cell a way that carries their light on into the
+  bounce (`room_light::stove_met`). Each
   ray tests only the pieces whose boxes it can cross, picked by which side of each box its
   two ends lie on. A probe inside the glazed case moves just past its nearest face; one
   inside the stove's or an open bookcase's block keeps its place and sees out, as its books
   and tiles do. The sitting group hides light from the cells and the sun but not the
-  probes, whose light its own pieces take through their occlusion baked per vertex. The
+  probes, whose light its own pieces take through their occlusion baked per vertex; by the
+  sitting group the props' faces take the bounce and the windows' sky past its seats' discs and
+  legs too, while the room's own terms keep the seats' shade. The
   light tuner's `--furniture-shade off` leaves the furniture out of the bake. The games
   table's sides stop the sun's rays and throw them back as patches. The table's top and the
   chairs' seats (as discs) hide what lies past them from the probes under them; the legs
@@ -909,10 +920,17 @@ light differs (`tools/blender/README.md`).
   no spherical-harmonic ringing), with the sky through the windows held apart from the
   room's bounce: the bounce's six faces and the sky's `+x`, `-x`, `+y` and window-wall
   faces, 8 strips, 16 fetches a pixel. Each vertex of the props bakes, besides its open
-  part and bent normal within 0.5 m, the share of the three windows' glazing it sees, by
-  rays to 54 cells of it with no reach; the props take the bounce toward the bent normal
-  times the open part and the sky at the normal times that share. The board reads the
-  props' probes with the windows in full view.
+  part and bent normal within 2 m (past each group's span, as the probes hold none of it,
+  every hit hidden in full), the share of the three windows' glazing it sees, by rays to 54
+  cells of it with no reach (none where no window is in front of it), and the chairs' cloth
+  its hidden rays meet on its front: that cloth's open direction, its share weighed by the
+  open part where each ray lands, and its windows' share. The open part counts a level ray
+  up to twice a steep one, as what a chair hides and the room's light are mostly level. The
+  props take the bounce toward the bent normal, no brighter than toward the normal, times
+  the open part, the sky at the normal times the windows' share, and
+  the cloth's bounce: the tapestry's mean albedo times the bounce and sky toward the cloth's
+  open direction, by those shares, over one less the albedo times the part hidden for its
+  further bounces. The board reads the props' probes with the windows in full view.
 - **The materials.** Varnish and wax are clear coats (Fresnel 0.04, the sun's lobe at the
   coat's roughness, the room's light along the reflection). The wallpaper's print is a matte
   ochre binder dusted with rough bronze powder (metallic 0.25, roughness 0.60) over a matt
@@ -1080,7 +1098,8 @@ crest cells it reads by the fronts' uv, 0 to 1 out from the middle.
 The room's baked light sees the stove as its pale albedo on the two walls behind it
 (`room_light::STOVE_ALBEDO`), its crest's up to its outline's top, and under the physical
 light it stops the sun's rays, its crest as a slab, and the sky and the bounce
-(`room_light::make_blockers`). On the desktop tier, direct-sun shadows for the stove, open
+(`room_light::make_blockers`), and throws back the sun it stops off its sunlit tiles, as
+patches and a cell for each way its faces look. On the desktop tier, direct-sun shadows for the stove, open
 bookcases, and glazed bookcase come
 from the prebaked static interior shadow map (`render3d::shell_map`); on the phone tier
 (`NO_SSAO`) and in mirror/reflection passes, `ROOM_FRAG`'s analytic `case_shade`

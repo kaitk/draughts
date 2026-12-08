@@ -270,8 +270,9 @@ struct Gpu {
     chairs_made:     bool,
     chairs_rug_made: bool,
     suite_frame:     float4,
-    // The props' baked occlusion (props_light): one float4 a vertex of the table's mesh, its
-    // open direction times its open part and the windows' open share (model3d::prop_occlusion),
+    // The props' baked occlusion (props_light): two float4s a vertex of the table's mesh, its
+    // open direction times its open part and the windows' open share, and the cloth its hidden
+    // rays meet, its open direction times its share and its windows' (model3d::prop_occlusion),
     // TABLE_VERT's storage buffer with shaders::PROPS_LIGHT; whether it holds the mesh as made,
     // and the bake's time.
     props_open:  Buffer,
@@ -1231,7 +1232,8 @@ var props_table_shade = false;
 var props_profile_ao = true;
 var props_wrap: f32 = 0.2;
 let PROPS_RAYS = 32;
-let PROPS_REACH: f32 = 0.5;
+// The props' bake's reach (metres): past each group's span, as the probes hold none of it.
+let PROPS_REACH: f32 = 2.0;
 // The windows' glass in the props' bake (prop_occlusion's panes): each window's glazing, as
 // room_light's sky samples cover it, in PANES_X × PANES_Y cells, those over its head left out.
 let PANES_X = 3;
@@ -1266,9 +1268,9 @@ fn window_panes(g: Gpu&) -> prop_occlusion::Pane[..PANES] {
     return out;
 }
 
-// The props' occlusion baked over the table's mesh as made into g.props_open: three seconds
+// The props' occlusion baked over the table's mesh as made into g.props_open: four seconds
 // or so on the main thread, when the mesh is made with props_light on. The games table and
-// the sitting group stand several metres apart (far past PROPS_REACH), so each is baked in
+// the sitting group stand several metres apart (past PROPS_REACH), so each is baked in
 // its own compact grid.
 fn bake_props_open<O>(o: O&, g: Gpu&, verts: const mesh::Vertex[:], indices: const u32[:],
                       suite_vert_start: i64, suite_idx_start: i64) {
@@ -1276,31 +1278,36 @@ fn bake_props_open<O>(o: O&, g: Gpu&, verts: const mesh::Vertex[:], indices: con
     let n = verts.len;
     var pos:    float3[..]               = [..n];
     var normal: float3[..]               = [..n];
+    var cloth:  bool[..]                 = [..n];
     var open:   prop_occlusion::Open[..] = [..n];
     for v in verts {
         pos.push(v.pos);
         normal.push(v.normal);
-        open.push(prop_occlusion::Open { float3_0, 0.0, 0.0 });
+        cloth.push(v.mat > 5.5 && v.mat < 7.5);
+        open.push(prop_occlusion::Open { float3_0, 0.0, 0.0, float3_0, 0.0, 0.0 });
     }
     let reach = PROPS_REACH * surfaces::METRE;
     let panes = window_panes(g);
     let facing = float3 { g.room_frame.into.x, 0.0, g.room_frame.into.y };
     if suite_vert_start > 0 && suite_vert_start < n && suite_idx_start > 0 && suite_idx_start < indices.len {
-        prop_occlusion::bake(pos[0..suite_vert_start], normal[0..suite_vert_start], indices[0..suite_idx_start], PROPS_RAYS,
-                             reach, panes[..], facing, open[0..suite_vert_start]);
+        prop_occlusion::bake(pos[0..suite_vert_start], normal[0..suite_vert_start], cloth[0..suite_vert_start],
+                             indices[0..suite_idx_start], PROPS_RAYS, reach, panes[..], facing, open[0..suite_vert_start]);
         let sn = indices.len - suite_idx_start;
         var s_idx: u32[..] = [..sn];
         let off = suite_vert_start as u32;
         for k in suite_idx_start..indices.len { s_idx.push(indices[k] - off); }
-        prop_occlusion::bake(pos[suite_vert_start..n], normal[suite_vert_start..n], s_idx[..], PROPS_RAYS, reach, panes[..],
-                             facing, open[suite_vert_start..n]);
+        prop_occlusion::bake(pos[suite_vert_start..n], normal[suite_vert_start..n], cloth[suite_vert_start..n], s_idx[..],
+                             PROPS_RAYS, reach, panes[..], facing, open[suite_vert_start..n]);
     } else {
-        prop_occlusion::bake(pos[..], normal[..], indices, PROPS_RAYS, reach, panes[..], facing, open[..]);
+        prop_occlusion::bake(pos[..], normal[..], cloth[..], indices, PROPS_RAYS, reach, panes[..], facing, open[..]);
     }
-    // One a vertex, as TABLE_VERT reads it: the open direction times the open part, and the
-    // windows' open share.
-    var packed: float4[..] = [..n];
-    for a in open { packed.push(float4 { a.dir.x * a.open, a.dir.y * a.open, a.dir.z * a.open, a.windows }); }
+    // Two a vertex, as TABLE_VERT reads them: the open direction times the open part, and the
+    // windows' open share; the cloth's open direction times its share, and its windows'.
+    var packed: float4[..] = [..2 * n];
+    for a in open {
+        packed.push(float4 { a.dir.x * a.open, a.dir.y * a.open, a.dir.z * a.open, a.windows });
+        packed.push(float4 { a.cloth_dir.x * a.cloth, a.cloth_dir.y * a.cloth, a.cloth_dir.z * a.cloth, a.cloth_sky });
+    }
     if g.props_open.id != 0 { o.gpu_release_storage(g.props_open); }
     g.props_open = o.gpu_storage(bytes_of(packed));
     g.props_baked = true;
@@ -4041,6 +4048,7 @@ fn bake_room_light<O>(o: O&, g: Gpu&) {
         bounce_gain: r.baked.y,
     };
     room_light::members_traced = f.panes.w > 0.5;
+    room_light::maple_on = maple_made && f.tree.x > 0.0;
     room_light::table_off = if room_light::gather_exact { float2 { fr.along.y, fr.into.y } * (-mesh::TABLE_Z / surfaces::METRE) } else { float2_0 };
     // The chairs' seats in the plan: their middles from the board's world as the room's frame
     // turns it (the plan's x and y are the frame's -u and -v), round the table's place.
@@ -4815,6 +4823,8 @@ fn bake_tree<O>(o: O&, g: Gpu&) {
             trees::grow(t, s, v);
         }
         trees::draw_map(t, s, v, map);
+        maple_made = maple_sky && tree_grown_whole && g.room_on;
+        if maple_made { maple_cover(g, t); }
     }
     keep_tree_small(map[..], v.w, v.h);
     if g.tree_map.id != 0 && (g.tree_w != v.w || g.tree_h != v.h) {
@@ -4864,6 +4874,55 @@ fn grow_hero_maple(t: trees::Tree&, w: trees::Whole&, v: trees::View&, sight: tr
     }
     trees::grow_whole(t, w, v, sight, cull);
     return false;
+}
+
+// What the maple hides of the sky each window's sky samples see (room_light::maple_lets), by
+// the slopes as room_light::maple_slope spaces them: the share left open through its leaves'
+// and wood's grid (trees::cover_grid) from the sample's middle on the glass. At the tree's bake,
+// about 65 ms on the Mac; maple_made says the table holds the maple baked last, maple_sky (the
+// tuner's --maple-sky) whether it is made.
+var maple_made = false;
+var maple_sky = true;
+fn maple_cover(g: Gpu&, t: trees::Tree&) {
+    var density: f32[>..] = [];
+    let grid = trees::cover_grid(t, density);
+    let s = room_shell::LIBRARY;
+    let wins = room_light::windows();
+    let gy = room_light::glass_y();
+    let n = room_light::MAPLE_SLOPES;
+    for k in 3 {
+        let o = wins[k];
+        let low = o.sill + room_light::GLAZED_LOW;
+        let dx = 2.0 * room_light::GLAZED_HALF / room_light::SKY_X;
+        let dh = (o.sill + o.height + o.rise - room_light::GLAZED_HIGH - low) / room_light::SKY_Y;
+        for j in room_light::SKY_Y {
+            for i in room_light::SKY_X {
+                let q = float3 { o.mid - room_light::GLAZED_HALF + (i + 0.5) * dx, gy, low + (j + 0.5) * dh };
+                let p = rooms::plan_to_tree(g.room, s, q);
+                let at = k * room_light::MAPLE_LETS + (j * room_light::SKY_X + i) * n * n;
+                for b in n {
+                    for a in n {
+                        // The plan's way out, (-slope a, 1, -slope b), in the tree's frame.
+                        let way = normalize(float3 { room_light::maple_slope(a), -room_light::maple_slope(b), 1.0 });
+                        room_light::maple_lets[at + b * n + a] = trees::through_grid(density, grid, p, way);
+                    }
+                }
+            }
+        }
+    }
+}
+
+// The hero maple as tree_geometry draws it: `all` grown whole (its crown's grid), `t` the parts
+// seen through the windows or casting through them. Cycles' export grows the same.
+fn grow_drawn_maple(all: trees::Tree&, t: trees::Tree&, w: trees::Whole&, v: trees::View&, sight: trees::Sight&) {
+    let used_qsm = grow_hero_maple(all, w, v, sight, false);
+    if used_qsm {
+        grow_hero_maple(t, w, v, sight, true);
+    } else if trees::reshaped(w.growth) {
+        trees::cull_copy(all, t, w, v, sight);
+    } else {
+        trees::grow_whole(t, w, v, sight, true);
+    }
 }
 
 // The leaves' meshes (shaders::TREE_LEAF_VERT, trees::leaf_shapes): flat cards, the card in
@@ -5034,17 +5093,10 @@ fn tree_geometry<O>(o: O&, g: Gpu&) {
     var leaf_count = 0;
     {
         var all = trees::Tree { .. };
-        var w_mut = w;
-        let used_qsm = grow_hero_maple(all, w_mut, v, sight, false);
-        let grid = trees::crown_grid(all, density);
         var t = trees::Tree { .. };
-        if used_qsm {
-            grow_hero_maple(t, w_mut, v, sight, true);
-        } else if trees::reshaped(w.growth) {
-            trees::cull_copy(all, t, w, v, sight);
-        } else {
-            trees::grow_whole(t, w, v, sight, true);
-        }
+        var w_mut = w;
+        grow_drawn_maple(all, t, w_mut, v, sight);
+        let grid = trees::crown_grid(all, density);
         made = trees::wood_mesh(t, density, grid, trees::toward_sun(v), verts, indices, tree_wood);
         let d = trees::depths(t, v);
         g.tree.layers = float4 { v.shear.x, v.shear.y, d.near, d.far };

@@ -274,6 +274,9 @@ let STOVE_ALBEDO_OLD = float3 { 0.53, 0.58, 0.45 };
 fn stove_albedo() -> float3 { if room_shell::stove_glaze_old { STOVE_ALBEDO_OLD } else { STOVE_ALBEDO } }
 // The ceiling's and the cornice's limewash, surfaces::LOOK's two ends' mean, linear.
 let CEILING_ALBEDO = float3 { 0.446, 0.383, 0.279 };
+// The ceiling's tint under the light tuner's --light physical (lightness, saturation), which
+// takes LOOK's darker amber limewash back to a neutral one.
+let PHYSICAL_CEILING_TINT = float2 { 1.4, 0.35 };
 // The rug under the games table (ROOM_FRAG's rug): its half size along the window wall and
 // across it, its middle RUG_IN from the table's toward the hall (metres), and its pile's
 // albedo, design/materials/rug.png's mean in linear light. The bake takes it in the floor's
@@ -282,6 +285,22 @@ let RUG_HALF = float2 { 1.5, 1.0 };
 let RUG_IN: f32 = 0.1;
 let RUG_ALBEDO = float3 { 0.157, 0.075, 0.049 };
 var rug_in_bake = false;
+// The floor's and the wallpaper's albedos the bake takes: as above, or as the light tuner's
+// --light physical draws them, our waxed floor and the engraved paper with its bronze, their
+// diffuse colour in Cycles' reference scenes (task 147; the floor's map's mean is 0.154,
+// 0.069, 0.027 under its wax).
+let DRAWN_FLOOR_ALBEDO = float3 { 0.150, 0.067, 0.026 };
+let DRAWN_PAPER_ALBEDO = float3 { 0.114, 0.085, 0.068 };
+var floor_base = FLOOR_ALBEDO;
+var paper_base = PAPER_ALBEDO;
+var ceiling_base = CEILING_ALBEDO;
+
+// The ceiling's albedo under a tint (lightness, saturation), as ROOM_FRAG's tinted.
+fn ceiling_tinted(t: float2) -> float3 {
+    let a = CEILING_ALBEDO;
+    let l = 0.2126 * a.x + 0.7152 * a.y + 0.0722 * a.z;
+    return float3 { l + (a.x - l) * t.y, l + (a.y - l) * t.y, l + (a.z - l) * t.y } * t.x;
+}
 
 // The share of the floor's rectangle round `at`, `half` each way (the plan's metres), the
 // rug covers, the table's middle at t (the plan's).
@@ -294,8 +313,8 @@ fn rug_cover(t: float2, at: float3, half: float2) -> f32 {
 
 // The floor's albedo over that rectangle, the rug's share in with rug_in_bake.
 fn floor_albedo(t: float2, at: float3, half: float2) -> float3 {
-    guard rug_in_bake else { return FLOOR_ALBEDO; }
-    return FLOOR_ALBEDO + (RUG_ALBEDO - FLOOR_ALBEDO) * rug_cover(t, at, half);
+    guard rug_in_bake else { return floor_base; }
+    return floor_base + (RUG_ALBEDO - floor_base) * rug_cover(t, at, half);
 }
 
 // How far the sun's patches' thrown-back light is taken to grey (0 its own colour; the
@@ -365,6 +384,45 @@ fn sky_along(sun: Sun, v: float3) -> float3 {
     return (low + (high - low) * ty) * (sun_y * sun.sky_gain / OUTSIDE_GAIN);
 }
 
+// The maple outside, which hides part of the sky the windows show (render3d grows it and makes
+// the table, render3d::maple_cover): with maple_on the share of the sky it leaves open along v
+// from each window's sky sample (window k, i, j), by the slopes of v (-v.x / v.y and -v.z / v.y,
+// MAPLE_SLOPES of each from -SLOPE_MOST to SLOPE_MOST, closer near 0 as maple_slope spaces them).
+// Where it hides the sky, its leaves and bark show MAPLE_SEEN of the sky's radiance behind
+// them, backlit by the sun: in Cycles' panoramas from the seats, each pixel's light against
+// its share of the maple, 0.06 where leaves and bark mix and 0.02-0.03 on the trunk (task 147).
+var maple_on = false;
+let MAPLE_SLOPES = 49;
+let MAPLE_LETS = 96040;         // SKY_X × SKY_Y × MAPLE_SLOPES², a window's
+var maple_lets: f32[288120];    // 3 × MAPLE_LETS
+let MAPLE_SEEN: f32 = 0.05;
+
+// Slope i of the maple's table, and a slope's place in it (fractional).
+fn maple_slope(i: i64) -> f32 {
+    let t: f32 = (2.0 * i) / (MAPLE_SLOPES - 1) - 1.0;
+    return SLOPE_MOST * t * abs(t);
+}
+fn maple_step(s: f32) -> f32 {
+    let t = sqrt(min(abs(s) / SLOPE_MOST, 1.0));
+    return ((if s < 0.0 { -t } else { t }) + 1.0) * 0.5 * (MAPLE_SLOPES - 1);
+}
+
+// The outside's radiance along v through window k's sky sample (i, j): sky_along, less what
+// the maple hides.
+fn window_sky(sun: Sun, k: i64, i: i64, j: i64, v: float3) -> float3 {
+    guard maple_on else { return sky_along(sun, v); }
+    let g = float2 { maple_step(-v.x / v.y), maple_step(-v.z / v.y) };
+    let a0 = min(floor(g.x) as i64, MAPLE_SLOPES - 2);
+    let b0 = min(floor(g.y) as i64, MAPLE_SLOPES - 2);
+    let fa = g.x - a0;
+    let fb = g.y - b0;
+    let at = k * MAPLE_LETS + ((j * SKY_X + i) * MAPLE_SLOPES + b0) * MAPLE_SLOPES + a0;
+    let l0 = maple_lets[at] * (1.0 - fa) + maple_lets[at + 1] * fa;
+    let l1 = maple_lets[at + MAPLE_SLOPES] * (1.0 - fa) + maple_lets[at + MAPLE_SLOPES + 1] * fa;
+    let open = l0 * (1.0 - fb) + l1 * fb;
+    return sky_along(sun, v) * (open + (1.0 - open) * MAPLE_SEEN);
+}
+
 // A patch the sun lights, thrown back: where, its normal (the plan's), its albedo, and the
 // sun's light on it (watts, so to say: irradiance times area).
 struct Patch { at: float3, normal: float3, albedo: float3, power: float3 }
@@ -378,7 +436,10 @@ let FLOOR_BINS_X = 36;
 let FLOOR_BINS_Y = 28;
 let WALL_BINS_H = 16;
 let TABLE_SIDE_BIN0 = 2489; // 36×28 + 36×16 + 2 × 28×16 + 3 × 3
-let BINS = 2499;          // + TABLE_WAYS + 1 (the table's top)
+let TABLE_TOP_BIN = 2498;   // + TABLE_WAYS
+let STOVE_BIN0 = 2499;      // + 1: the stove's faces, STOVE_WAYS by the way they face × WALL_BINS_H
+let STOVE_WAYS = 9;         // 8 in the plan, 45° apart, and up
+let BINS = 2643;            // + STOVE_WAYS × WALL_BINS_H
 
 // The table's sides (the tuner's --light physical): its base, legs and the top's edge as a
 // turned stand-in, a cylinder each TABLE_BAND of height with the side area the mesh has there
@@ -566,6 +627,29 @@ var table_off = float2_0;
 var chairs_in_bake = false;
 var chair_seats: float3[7] = [float3_0; 7];
 let CHAIR_SEAT_UP: f32 = 0.44;
+// Whether p lies within SUITE_NEAR of one of the sitting group's seats (chair_seats from 2)
+// and under SUITE_UP, where the seats' discs may stand between it and what it gathers.
+let SUITE_NEAR: f32 = 1.5;
+let SUITE_UP:   f32 = 1.4;
+fn near_suite(p: float3) -> bool {
+    guard p.z < SUITE_UP else { return false; }
+    for k in 2..7 {
+        let c = chair_seats[k];
+        guard c.z > 0.0 else { continue; }
+        if (p.x - c.x) * (p.x - c.x) + (p.y - c.y) * (p.y - c.y) < SUITE_NEAR * SUITE_NEAR { return true; }
+    }
+    return false;
+}
+// The sitting group's discs taken out of chair_seats, and put back.
+fn suite_discs_off() -> float3[5] {
+    var kept: float3[5] = [float3_0; 5];
+    for k in 5 {
+        kept[k] = chair_seats[2 + k];
+        chair_seats[2 + k] = float3_0;
+    }
+    return kept;
+}
+fn suite_discs_on(kept: float3[5]) { for k in 5 { chair_seats[2 + k] = kept[k]; } }
 fn under_chairs(a: float3, b: float3) -> bool {
     guard (a.z - CHAIR_SEAT_UP) * (b.z - CHAIR_SEAT_UP) < 0.0 else { return false; }
     let f = (CHAIR_SEAT_UP - a.z) / (b.z - a.z);
@@ -673,7 +757,7 @@ fn wall_albedo(wall: i64, along: f32, h: f32) -> float3 {
             return PAINT_ALBEDO;
         }
     }
-    if h < room_shell::WAINSCOT_TOP { OAK_ALBEDO } else { PAPER_ALBEDO }
+    if h < room_shell::WAINSCOT_TOP { OAK_ALBEDO } else { paper_base }
 }
 
 // The share of ray (window o, column i, row j)'s cell on the inner glass whose line along d
@@ -795,7 +879,12 @@ fn make_blockers(suite: bool) {
     blockers.clear();
     pieces.clear();
     probe_pieces = 0;
-    if room_shell::stove_on && (stove_stops_sun || furniture_in_bake) { begin_piece(); add_stove(); }
+    stove_piece = -1;
+    if room_shell::stove_on && (stove_stops_sun || furniture_in_bake) {
+        stove_piece = pieces.len;
+        begin_piece();
+        add_stove();
+    }
     guard furniture_in_bake else { return; }
     if room_shell::glazed_on { begin_piece(); add_glazed(); }
     let s = room_shell::LIBRARY;
@@ -1018,6 +1107,43 @@ fn meets_furniture(b: float3, d: float3, t: f32) -> bool {
     }
     return false;
 }
+// Where the sun's ray from b along d meets the stove before t (stove_piece's blockers): how far,
+// and the plan normal of the face it enters by; -1 where it doesn't. sun_patches makes the
+// stove's sunlit tiles patches of their own.
+var stove_piece = -1;
+let STOVE_OUT: f32 = 0.01;    // a patch on the stove stands this far off its face
+fn stove_met(b: float3, d: float3, t: f32) -> f32, float3 {
+    guard stove_piece >= 0 else { return -1.0, float3_0; }
+    let pc .= pieces[stove_piece];
+    var best: f32 = -1.0;
+    var best_n = float3_0;
+    for i in pc.first..pc.first + pc.count {
+        let k .= blockers[i];
+        var t_in: f32 = 0.0;
+        var t_out = t;
+        var n_in = float3_0;
+        var met = true;
+        for m in k.count {
+            let q = k.planes[m];
+            let n = float3 { q.x, q.y, q.z };
+            let nd = dot(n, d);
+            let gap = q.w - dot(n, b);
+            if abs(nd) < 1e-6 {
+                if gap <= 0.0 { met = false; break; }
+                continue;
+            }
+            let tm = gap / nd;
+            if nd < 0.0 {
+                if tm > t_in { t_in = tm; n_in = n; }
+            } else { t_out = min(t_out, tm); }
+            if t_in >= t_out { met = false; break; }
+        }
+        guard met && t_in > 0.0 else { continue; }
+        if best < 0.0 || t_in < best { best = t_in; best_n = n_in; }
+    }
+    return best, best_n;
+}
+
 // Whether the furniture stands between a and b (furniture_in_bake): the pieces of `may` (bit k
 // piece k), each tested only where the line crosses its bounds.
 fn furniture_between(a: float3, b: float3, may: u64 = ALL_PIECES) -> bool {
@@ -1101,6 +1227,11 @@ fn sun_patches(sun: Sun, tree: const f32[:], out: Patch[BINS]&, bounce: Bounce&)
     var albedo: float3[BINS] = [float3_0; BINS];
     var lit:    f32[BINS]    = [0.0; BINS];
     for c in CELLS { bounce.sun[c] = float3_0; }
+    // The stove's sunlit faces, a cell a way: where the sun meets it, by power, and the area it lights.
+    var stove_at:   float3[STOVE_WAYS] = [float3_0; STOVE_WAYS];
+    var stove_lit:  f32[STOVE_WAYS]    = [0.0; STOVE_WAYS];
+    var stove_area: f32[STOVE_WAYS]    = [0.0; STOVE_WAYS];
+    var stove_n:    float3[STOVE_WAYS] = [float3_0; STOVE_WAYS];
     let s = room_shell::LIBRARY;
     let wins = windows();
     let d = float3_0 - sun.toward;
@@ -1114,6 +1245,7 @@ fn sun_patches(sun: Sun, tree: const f32[:], out: Patch[BINS]&, bounce: Bounce&)
         let o = wins[k];
         let cell = (2.0 * GLAZED_HALF / RAYS_X) * ((o.height + o.rise - GLAZED_LOW - GLAZED_HIGH) / RAYS_Y);
         let each = sun.light * (cell * -d.y * (if members_traced { PANES } else { glazing }));
+        let across = cell * -d.y;   // a ray's beam across
         for j in RAYS_Y {
             for i in RAYS_X {
                 let q = ray_point(k, i, j);
@@ -1185,7 +1317,28 @@ fn sun_patches(sun: Sun, tree: const f32[:], out: Patch[BINS]&, bounce: Bounce&)
                         let dy = e.y - sun.table.y - table_off.y;
                         if dx * dx + dy * dy < sun.table.z * sun.table.z { t = tt; hit = 4; }
                     }
-                    if meets_furniture(b, d, t) { continue; }
+                    if meets_furniture(b, d, t) {
+                        // The stove throws back what it stops, off the face the ray meets first.
+                        let t_in, face_n = stove_met(b, d, t);
+                        guard t_in >= 0.0 && !meets_furniture(b, d, t_in) else { continue; }
+                        let way = if face_n.z > 0.5 { STOVE_WAYS - 1 } else { ((atan2(face_n.y, face_n.x) / (0.25 * PI) + 8.5) as i64) % 8 };
+                        let met = b + d * t_in;
+                        let band = clamp((met.z / BIN) as i64, 0, WALL_BINS_H - 1);
+                        let sb = STOVE_BIN0 + way * WALL_BINS_H + band;
+                        let ta = thrown_albedo(stove_albedo(), sun.bounce_gain);
+                        let weight = p.x + p.y + p.z;
+                        power[sb] = power[sb] + p * ta;
+                        where[sb] = where[sb] + (met + face_n * STOVE_OUT) * weight;
+                        lit[sb] += weight;
+                        normal[sb] = face_n;
+                        albedo[sb] = ta;
+                        bounce.sun[STOVE_FACE_C0 + way] = bounce.sun[STOVE_FACE_C0 + way] + p * ta;
+                        stove_at[way] = stove_at[way] + met * weight;
+                        stove_lit[way] += weight;
+                        stove_area[way] += across / max(-dot(d, face_n), 0.05);
+                        stove_n[way] = face_n;
+                        continue;
+                    }
                     if table_sides && hit != 4 {
                         if !table_radii_made { make_table_radii(); }
                         var share: f32[TABLE_WAYS]    = [0.0; TABLE_WAYS];
@@ -1233,7 +1386,7 @@ fn sun_patches(sun: Sun, tree: const f32[:], out: Patch[BINS]&, bounce: Bounce&)
                         cell = (if hit == 2 { STOVE_C0 } else { FAR_C0 }) + plane_cell(at.z, s.ceiling, WALL_NH) * FLOOR_NY
                                + plane_cell(at.y, face, FLOOR_NY);
                     } else {
-                        bin = BINS - 1;
+                        bin = TABLE_TOP_BIN;
                         n = float3 { 0.0, 0.0, 1.0 };
                         a = TABLE_ALBEDO;
                         cell = TABLE_C;
@@ -1249,6 +1402,10 @@ fn sun_patches(sun: Sun, tree: const f32[:], out: Patch[BINS]&, bounce: Bounce&)
                 albedo[bin] = a;
             }
         }
+    }
+    for w in STOVE_WAYS {
+        let at = if stove_lit[w] > 0.0 { stove_at[w] / stove_lit[w] + stove_n[w] * STOVE_OUT } else { float3_0 };
+        bounce.cells[STOVE_FACE_C0 + w] = Cell { at, stove_n[w], stove_albedo(), stove_area[w], -1 };
     }
     var count = 0;
     for b in BINS {
@@ -1513,7 +1670,7 @@ fn to_room(d: float3) -> float3 { float3 { -d.x, d.z, -d.y } }
 // lace, each patch a small lambertian light facing its normal (bake's).
 fn direct_into(sun: Sun, patches: Patch[BINS]&, count: i64, patch_niche: i64[BINS]&, patch_sides: u64[BINS]&, sky_at: float3[120]&, sky_area: f32[120]&,
                sky_window: i64[120]&, sky_ij: i64[120]&, sky_n: i64, wins: room_shell::Opening[3]&, p: float3, kp: i64, f: float3,
-               g: Gathered&) {
+               g: Gathered&, sky: bool = true) {
     let face = wall_face();
     let lace_y = face - room_shell::LACE_OFF;
     let sky_scale = glazing / PI;
@@ -1528,7 +1685,7 @@ fn direct_into(sun: Sun, patches: Patch[BINS]&, count: i64, patch_niche: i64[BIN
         shaded[k] = probe_pieces & pieces_near(float3 { min(p.x, o.mid - GLAZED_HALF), min(p.y, gy), min(p.z, o.sill) },
                                                float3 { max(p.x, o.mid + GLAZED_HALF), max(p.y, gy), max(p.z, o.sill + o.height + o.rise) });
     }
-    for si in sky_n {
+    for si in (if sky { sky_n } else { 0 }) {
         let s = sky_at[si];
         let v = s - p;
         guard v.y > 1e-3 else { continue; }
@@ -1545,7 +1702,7 @@ fn direct_into(sun: Sun, patches: Patch[BINS]&, count: i64, patch_niche: i64[BIN
         lets = lets * legs_let(sun.table, p, s) * sky_through(sky_ij[si] % SKY_X, sky_ij[si] / SKY_X, v);
         let r2 = max(dot(v, v), near2);
         let r = sqrt(r2);
-        take(g, f, sky_along(sun, v) * (sky_scale * lets * sky_area[si] * (v.y / r) / r2), v / r, true);
+        take(g, f, window_sky(sun, sky_window[si], sky_ij[si] % SKY_X, sky_ij[si] / SKY_X, v) * (sky_scale * lets * sky_area[si] * (v.y / r) / r2), v / r, true);
     }
     for pi in count {
         let pt .= patches[pi];
@@ -1665,8 +1822,30 @@ fn bake(sun: Sun, patches: Patch[BINS]&, count: i64, bounce: Bounce&, atlas: f32
                 // The light straight from the windows' sky and the sun's patches; with
                 // faces_at_wall each near face's own term from its face (face_point), the
                 // bounced light's already so from the half grid.
-                let cells_e: float3[3] = [got.ex, got.ey, got.ez];
+                let cells_e:    float3[3] = [got.ex, got.ey, got.ez];
+                let half_faces: float3[6] = [got.px, got.nx, got.py, got.ny, got.pz, got.nz];
                 direct_into(sun, patches, count, patch_niche, patch_sides, sky_at, sky_area, sky_window, sky_ij, sky_n, wins, p, kp, f, got);
+                // By the sitting group the props' faces take the sun's patches and the windows' sky
+                // past its seats' discs and legs, as the half grid's cells (gather_half): the props
+                // hide them themselves (prop_occlusion). The room's terms keep them.
+                if nine_harmonics && near_suite(p) {
+                    var open = Gathered { float3_0, float3_0, float3_0, float3_0, float3_0, float3_0, float3_0, float3_0, float3_0,
+                                          float3_0, float3_0, float3_0, float3_0, float3_0 };
+                    let kept = suite_discs_off();
+                    direct_into(sun, patches, count, patch_niche, patch_sides, sky_at, sky_area, sky_window, sky_ij, sky_n, wins, p, kp, f, open);
+                    suite_discs_on(kept);
+                    got.px = half_faces[0] + open.px;
+                    got.nx = half_faces[1] + open.nx;
+                    got.py = half_faces[2] + open.py;
+                    got.ny = half_faces[3] + open.ny;
+                    got.pz = half_faces[4] + open.pz;
+                    got.nz = half_faces[5] + open.nz;
+                    got.sky_px = open.sky_px;
+                    got.sky_nx = open.sky_nx;
+                    got.sky_py = open.sky_py;
+                    got.sky_ny = open.sky_ny;
+                    got.sky_nz = open.sky_nz;
+                }
                 if faces_at_wall && kp == -1 {
                     for a in 3 {
                         let fa = axis_only(f, a);
@@ -1805,8 +1984,9 @@ let MEMBER_CELLS = 90;     // CASE_UP × CASE_ACROSS × MEMBER_WAYS
 let CASE_C0 = 1208;        // + 3 × NICHE_CELLS: the casements' members (niche_light), MEMBER_CELLS a window
 let NOSE_C0 = 1478;        // + 3 × MEMBER_CELLS: the sills' noses (niche_light)
 let TABLE_C = 1481;        // + 3
-let LACE_C0 = 1482;
-let CELLS = 1506;          // + 3 windows × 2 panels × LACE_BANDS
+let STOVE_FACE_C0 = 1482;  // + 1: the stove's faces the sun lights, a cell a way (sun_patches)
+let LACE_C0 = 1491;        // + STOVE_WAYS
+let CELLS = 1515;          // + 3 windows × 2 panels × LACE_BANDS
 // How many times the room throws its light on after the first: one, as two and three
 // change no patch by more than a level (build/notes/panels-shade/) and cost the bake's time.
 let BOUNCES = 1;
@@ -1892,7 +2072,7 @@ fn wall_cell(wall: i64, a0: f32, h0: f32, wide: f32, high: f32) -> Cell {
                 var hole = false;
                 for k in 3 { if in_niche(wins[k], q) { hole = true; } }
                 guard !hole else { continue; }
-                c = if h < room_shell::WAINSCOT_TOP { OAK_ALBEDO } else { PAPER_ALBEDO };
+                c = if h < room_shell::WAINSCOT_TOP { OAK_ALBEDO } else { paper_base };
             } else if wall == room_shell::HALL_WALL {
                 q = float3 { a, case_depth(a, h), h };
                 c = wall_albedo(wall, a, h);
@@ -1900,7 +2080,7 @@ fn wall_cell(wall: i64, a0: f32, h0: f32, wide: f32, high: f32) -> Cell {
                 q = float3 { if wall == room_shell::STOVE_WALL { 0.0 } else { x_end }, a, h };
                 c = wall_albedo(wall, a, h);
             }
-            if h > cornice { c = CEILING_ALBEDO; }
+            if h > cornice { c = ceiling_base; }
             at = at + q;
             albedo = albedo + c;
             count++;
@@ -1929,8 +2109,8 @@ fn make_cells(bounce: Bounce&) {
     for j in FLOOR_NY {
         for i in FLOOR_NX {
             let at = float3 { (i + 0.5) * fw, (j + 0.5) * fd, 0.0 };
-            bounce.cells[FLOOR_C0 + j * FLOOR_NX + i] = Cell { at, up, FLOOR_ALBEDO, fw * fd, -1 };
-            bounce.cells[CEIL_C0 + j * FLOOR_NX + i] = Cell { float3 { at.x, at.y, s.ceiling }, down, CEILING_ALBEDO, fw * fd, -1 };
+            bounce.cells[FLOOR_C0 + j * FLOOR_NX + i] = Cell { at, up, floor_base, fw * fd, -1 };
+            bounce.cells[CEIL_C0 + j * FLOOR_NX + i] = Cell { float3 { at.x, at.y, s.ceiling }, down, ceiling_base, fw * fd, -1 };
         }
     }
     for k in WALL_NH {
@@ -2232,15 +2412,21 @@ fn view_step(s: f32) -> f32 {
 fn is_member(c: i64) -> bool { c >= CASE_C0 && c < NOSE_C0 }
 fn member_of(c: i64) -> i64 { (c - CASE_C0) % MEMBER_CELLS }
 
-// The sky on member cell r over pi: its directions' radiance by the share that reaches it.
-fn member_sky_on(sun: Sun, r: i64) -> float3 {
+// The sky on member cell r of window k over pi: its directions' radiance by the share that
+// reaches it, through the sky sample nearest it.
+fn member_sky_on(sun: Sun, k: i64, r: i64) -> float3 {
     let n = way_normal(r % MEMBER_WAYS);
+    let o = windows()[k];
+    let low = o.sill + GLAZED_LOW;
+    let high = o.sill + o.height + o.rise - GLAZED_HIGH;
+    let i = clamp(floor((member_at[r].x + GLAZED_HALF) / (2.0 * GLAZED_HALF) * SKY_X) as i64, 0, SKY_X - 1);
+    let j = clamp(floor((member_at[r].y - low) / (high - low) * SKY_Y) as i64, 0, SKY_Y - 1);
     var e = float3_0;
     for d in MEMBER_DIRS {
         let s = member_sky[r * MEMBER_DIRS + d];
         guard s > 0.0 else { continue; }
         let w = member_dir(n, d / 8, d % 8);
-        e = e + sky_along(sun, float3 { w.x, -w.z, w.y }) * s;
+        e = e + window_sky(sun, k, i, j, float3 { w.x, -w.z, w.y }) * s;
     }
     return e * (1.0 / MEMBER_DIRS);
 }
@@ -2311,7 +2497,7 @@ fn sky_on(sun: Sun, wins: room_shell::Opening[3]&, cell: Cell, lace: bool, own: 
                 let lets = if lace && lace_described { if lace_sees(o, cell.at, v) { 1.0 } else { 0.0 } }
                            else if lace || own >= 0 { 1.0 } else { seen_through(sun.table, wins, cell.at, -1, float3 { x, gy, h }, k) };
                 guard lets > 0.0 else { continue; }
-                e = e + sky_along(sun, v) * (sky_scale * lets * sky_through(i, j, v) * area * (v.y / r) * facing / r2);
+                e = e + window_sky(sun, k, i, j, v) * (sky_scale * lets * sky_through(i, j, v) * area * (v.y / r) * facing / r2);
             }
         }
     }
@@ -2522,7 +2708,7 @@ fn first_light(sun: Sun, bounce: Bounce&) {
         guard cell.area > 0.0 else { continue; }
         let lace = c >= LACE_C0;
         let own = if lace { (c - LACE_C0) / (2 * LACE_BANDS) } else { cell.niche };
-        let e = if is_member(c) { member_sky_on(sun, member_of(c)) }
+        let e = if is_member(c) { member_sky_on(sun, (c - CASE_C0) / MEMBER_CELLS, member_of(c)) }
                 else if lace && lace_described { lace_cell_sky(sun, wins, c) } else { sky_on(sun, wins, cell, lace, own) };
         let thrown = bounce.sun[c] * (gain / cell.area);
         if lace {
@@ -2621,6 +2807,20 @@ fn gather_half(sun: Sun, bounce: Bounce&) {
                         if a == 1 { g.ey = at_face.ey; }
                         if a == 2 { g.ez = at_face.ez; }
                     }
+                }
+                // By the sitting group, the props' faces as without its seats' discs, as without its
+                // boxes (probe_pieces): its pieces shade themselves (prop_occlusion); the room's
+                // terms keep the seats' shade.
+                if nine_harmonics && near_suite(p) {
+                    let kept = suite_discs_off();
+                    let open = gather_cells(sun, bounce, wins, p, kp, f);
+                    suite_discs_on(kept);
+                    g.px = open.px;
+                    g.nx = open.nx;
+                    g.py = open.py;
+                    g.ny = open.ny;
+                    g.pz = open.pz;
+                    g.nz = open.nz;
                 }
                 let at = GATHERED * ((ih * HALF_Z + iz) * HALF_X + ix);
                 let q: f32[GATHERED] = [g.c.x, g.dr.x, g.dr.y, g.dr.z, g.c.y, g.dg.x, g.dg.y, g.dg.z, g.c.z, g.db.x, g.db.y, g.db.z,

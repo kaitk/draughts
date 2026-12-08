@@ -27,18 +27,20 @@ fn main() {
           indices.len / 3, " (table ", table_tris, ")");
     var pos:    float3[>..] = [];
     var normal: float3[>..] = [];
+    var cloth:  bool[>..]   = [];
     for v in verts {
         pos.push(v.pos);
         normal.push(v.normal);
+        cloth.push(v.mat > 5.5 && v.mat < 7.5);
     }
     let metre = surfaces::METRE;
     // The hemisphere's part alone: no windows' panes.
     let panes: prop_occlusion::Pane[..1] = [];
     let facing = float3 { 0.0, 0.0, 1.0 };
     var reference: prop_occlusion::Open[>..] = [];
-    for v in verts { reference.push(prop_occlusion::Open { float3_0, 0.0, 0.0 }); }
+    for v in verts { reference.push(prop_occlusion::Open { float3_0, 0.0, 0.0, float3_0, 0.0, 0.0 }); }
     var result: prop_occlusion::Open[>..] = [];
-    for v in verts { result.push(prop_occlusion::Open { float3_0, 0.0, 0.0 }); }
+    for v in verts { result.push(prop_occlusion::Open { float3_0, 0.0, 0.0, float3_0, 0.0, 0.0 }); }
     let reaches: f32[3] = [0.25, 0.5, 1.0];
     let counts:  i64[5] = [8, 16, 32, 64, 128];
     let cells:   f32[4] = [0.25, 0.35, 0.5, 1.0];
@@ -46,7 +48,7 @@ fn main() {
         guard !quick || ri == 1 else { continue; }
         let reach = reach_m * metre;
         var at = clock();
-        let rs = prop_occlusion::bake(pos[..], normal[..], indices[..], reference_rays, reach, panes[..], facing, reference[..]);
+        let rs = prop_occlusion::bake(pos[..], normal[..], cloth[..], indices[..], reference_rays, reach, panes[..], facing, reference[..]);
         print("reach ", reach_m, " m: reference ", reference_rays, " rays ", (clock() - at) * 1000.0, " ms, grid ",
               rs.cells, " cells, ", rs.listed, " listed, ", rs.tests / rs.rays, " tests a ray");
         var mean_open_chairs = 0.0;
@@ -58,14 +60,14 @@ fn main() {
         for cell in cells {
             guard !quick || cell == 1.0 else { continue; }
             at = clock();
-            let cs = prop_occlusion::bake(pos[..], normal[..], indices[..], 32, reach, panes[..], facing, result[..], cell);
+            let cs = prop_occlusion::bake(pos[..], normal[..], cloth[..], indices[..], 32, reach, panes[..], facing, result[..], cell);
             print("  32 rays, cells of ", cell, ": ", (clock() - at) * 1000.0, " ms, ", cs.cells, " cells, ", cs.tests / cs.rays,
                   " tests a ray");
         }
         for n in counts {
             guard !quick || n <= 16 else { continue; }
             at = clock();
-            let st = prop_occlusion::bake(pos[..], normal[..], indices[..], n, reach, panes[..], facing, result[..]);
+            let st = prop_occlusion::bake(pos[..], normal[..], cloth[..], indices[..], n, reach, panes[..], facing, result[..]);
             let ms = (clock() - at) * 1000.0;
             var e_open = [0.0, 0.0];
             var e_max = [0.0, 0.0];

@@ -17,7 +17,7 @@
 //       [--window-metal LEVEL,MOTTLE,ROUGH,PANES (the tuner's: task 129's antique brass on the hardware;
 //       its --light physical default, 1.5,0.5,0,1)]
 //       [--tree on|off (the maple outside as the tuner's --tree-draw all draws it, tree_wood and
-//       tree_leaves, and leaf_atlas.png: add_tree; off)]
+//       tree_leaves, and leaf_atlas.png: add_tree; on)]
 //
 // --maps on (the default; off the fast export, about 20 s less, its surfaces flat in Cycles) also
 // writes, from the app's own code on the GPU, the table's wood maps
@@ -26,7 +26,8 @@
 // (floor_albedo.png, floor_normal.png, --floor-mm a texel, 2) and the glazed case's mahogany
 // atlas (case_albedo.png, case_normal.png), so open no window: GOOSE_GFX_HEADLESS=1.
 //
-// The defaults are the tuner's at its default placement (less-turned).
+// The defaults are the tuner's at its default placement (less-turned), and the room has
+// everything the tuner's --light physical draws by default; a part left out is an opt-out.
 import std;
 import os;
 import vec;
@@ -380,7 +381,8 @@ fn write_maps(out_dir: const u8[:], laid: float4, mm: f32) {
 }
 
 // The near maple outside the windows (rooms::shell_tree, the old maple grown whole) as the
-// light tuner's --tree-draw all draws it with the shell on (render3d::tree_geometry): culled
+// light tuner's --tree-draw all draws it with the shell on (render3d::grow_drawn_maple, at the
+// tuner's growth, render3d::tree_growth, and its wood's shape, render3d::tree_wood): culled
 // to what the windows show or cast through, its wood the tubes (trees::wood_mesh) and the
 // ribbons of its twigs at their true width, turned to face the house (the GPU turns them to
 // the eye), its leaves the flat cards (TREE_LEAF_VERT, no bend) with uv into the leaf atlas,
@@ -389,18 +391,18 @@ fn write_maps(out_dir: const u8[:], laid: float4, mm: f32) {
 // importer decodes it). The room `r` as lit (its key's height and the window's turn).
 fn add_tree(r: rooms::Room, out_dir: const u8[:]) {
     let s = room_shell::LIBRARY;
-    let v = rooms::shell_tree_view(r, s);
-    let w = rooms::whole_tree(r, s);
-    let sight = rooms::whole_sight(r, s);
+    var v = rooms::shell_tree_view(r, s);
+    var w = rooms::whole_tree(r, s);
+    w.growth = render3d::tree_growth;
+    var sight = rooms::whole_sight(r, s);
     var all = trees::Tree { .. };
-    trees::grow_whole(all, w, v, sight, false);
+    var t = trees::Tree { .. };
+    render3d::grow_drawn_maple(all, t, w, v, sight);
     var density: f32[>..] = [];
     let grid = trees::crown_grid(all, density);
-    var t = trees::Tree { .. };
-    trees::grow_whole(t, w, v, sight, true);
     var verts:   trees::WoodVertex[>..] = [];
     var indices: u32[>..]               = [];
-    let made = trees::wood_mesh(t, density, grid, trees::toward_sun(v), verts, indices);
+    let made = trees::wood_mesh(t, density, grid, trees::toward_sun(v), verts, indices, render3d::tree_wood);
     var cards: float4[>..] = [];
     let leaves = trees::leaf_cards(t, density, grid, trees::toward_sun(v), cards);
     // The tree's frame into the room's (shaders::TREE_FN's tree_world before its turn).
@@ -746,7 +748,7 @@ fn main() {
     if rug { add_rug(from_plan(float3 { table_at.x, table_at.y - 0.1, 0.0 }), float2 { 1.5, 1.0 }, rug_thick); }
     // The maple outside, grown for the sun's height and its turn across the wall (the tuner's
     // placement puts them in the room's key and window).
-    if switch(argv, "--tree", false) {
+    if switch(argv, "--tree", true) {
         var lit = r;
         lit.key.x = sun_at.x;
         lit.key.y = sun_at.y;
@@ -790,7 +792,8 @@ fn main() {
     format(j, ", \"tile\": ", surfaces::LACE_TILE, "},\n");
     format(j, "  \"albedo\": {\n");
     let albedos: float3[9] = [room_light::FLOOR_ALBEDO, room_light::OAK_ALBEDO, room_light::PAPER_ALBEDO,
-                              room_light::STONE_ALBEDO, room_light::PLASTER_ALBEDO, room_light::CEILING_ALBEDO,
+                              room_light::STONE_ALBEDO, room_light::PLASTER_ALBEDO,
+                              room_light::ceiling_tinted(room_light::PHYSICAL_CEILING_TINT),
                               room_light::PAINT_ALBEDO, room_light::CASE_ALBEDO, room_light::STOVE_ALBEDO];
     let names = ["floor", "oak", "paper", "stone", "plaster", "ceiling", "paint", "books", "stove_tile"];
     for n, i in names {

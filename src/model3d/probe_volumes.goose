@@ -163,7 +163,7 @@ fn cavity_layout(o: room_shell::Opening, inner: room_shell::Member[..room_shell:
 // The sky's light (over pi) on a surface at q with normal n (the plan's) in window o's space,
 // through the outer casement and pane: the sky's samples on the outer pane, each split 3 × 3
 // as they lie near.
-fn outer_sky(sun: Sun, o: room_shell::Opening, q: float3, n: float3) -> float3 {
+fn outer_sky(sun: Sun, k: i64, o: room_shell::Opening, q: float3, n: float3) -> float3 {
     let low = o.sill + GLAZED_LOW;
     let high = o.sill + o.height + o.rise - GLAZED_HIGH;
     let dx = 2.0 * GLAZED_HALF / SKY_X;
@@ -184,7 +184,7 @@ fn outer_sky(sun: Sun, o: room_shell::Opening, q: float3, n: float3) -> float3 {
                 let facing = dot(n, v) / r;
                 guard facing > 0.0 else { continue; }
                 let lets = lets_at(outer_lets[..], i, j, v) * PANE;
-                e = e + sky_along(sun, v) * (sky_scale * lets * (dx * dh / 9.0) * (v.y / r) * facing / r2);
+                e = e + window_sky(sun, k, i, j, v) * (sky_scale * lets * (dx * dh / 9.0) * (v.y / r) * facing / r2);
             }
         }
     }
@@ -276,7 +276,7 @@ fn cavity_light(sun: Sun, tree: const f32[:]) {
         for c in cavity_count {
             let cp .= cavity[base + c];
             let area = 4.0 * length(cp.half_a) * length(cp.half_b);
-            let sky = outer_sky(sun, o, cp.at + cp.normal * 0.005, cp.normal);
+            let sky = outer_sky(sun, k, o, cp.at + cp.normal * 0.005, cp.normal);
             cp.leaves = (sky + power[c] * (1.0 / (PI * area))) * cp.albedo;
         }
     }
@@ -324,7 +324,7 @@ fn cavity_probe(sun: Sun, bounce: Bounce&, patches: Patch[BINS]&, count: i64, pa
                 let r2 = max(dot(v, v), 1e-4);
                 let r = sqrt(r2);
                 let lets = lets_at(outer_lets[..], i, j, v) * PANE;
-                take(g, f, sky_along(sun, v) * (sky_scale * lets * (dx * dh / 9.0) * (v.y / r) / r2), v / r);
+                take(g, f, window_sky(sun, k, i, j, v) * (sky_scale * lets * (dx * dh / 9.0) * (v.y / r) / r2), v / r);
             }
         }
     }

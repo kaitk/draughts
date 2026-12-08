@@ -16,6 +16,12 @@ GOOSE_GFX_HEADLESS=1 build/blender/export   # room.obj, scene.json and the surfa
     --python tools/blender/scene.py -- --view close --samples 512
 ```
 
+The reference has by default everything the tuner's `--light physical` draws by default
+(2026-12-08): the room's maps and finished woods, the maple outside (the export's `--tree`),
+the season's air (`scene.py --sky autumn`) and the park through the windows (`--view-out
+pictures`). Leaving a part out (`--tree off`, `--sky off`, `--view-out off`, `--maps off`,
+`--wood off`) is an opt-out for one comparison, to be said beside its numbers.
+
 By default (task 148) the export bakes the surfaces' maps (`--maps on`) and `scene.py`
 finishes the woods as the tuner's `--woods ours` (`--wood ours`), so Cycles draws the floor,
 the panelling and the open bookcases, the wallpaper, the glazed case, the books and the table
@@ -39,7 +45,12 @@ indirect without the albedo: the light the app's shading puts on a white surface
 (960x540), `--samples N` (512, denoised), `--exposure EV` (0), `--textures on|off`,
 `--device gpu|cpu`, `--pano X,Y,H` (an equirectangular panorama from that plan point in place of a view, 1024 × 512, the window wall in the middle: the truth for the tuner's `--env-pano`), `--save-blend` (a `.blend` beside the render, to open in Blender),
 `--caustics on|off` (the glazed case's panes' caustics, on; see Materials),
-`--paper physical|look` (the wallpaper as the app's `--light physical` draws it, the default,
+`--sky SEASON|FILE.json|off` (the sun and the sky from the season's air: `sky_model.py
+--season` run into the scene's `sky-SEASON.json` at the export's sun height, two seconds, or
+`sky_model.py`'s file; autumn; off the export's sun and one sky colour), `--view-out
+pictures|emit|off` (the park through the windows, the lawn, the tree line and the oak lit by
+the sun and the sky; pictures; emit their pictures as their own light, for
+`outside_table.py`), `--paper physical|look` (the wallpaper as the app's `--light physical` draws it, the default,
 with its engraved mask, `--paper-mask engraved|today`), `--wood ours|picks|SPEC.json|off` (the
 panelling and the open bookcases, the table and chairs, and the floor as finished woods, as
 the tuner's `--woods`; the specs in `woods/`; ours by default, off the maps unfinished).
@@ -50,9 +61,9 @@ The exporter's flags set the room as the tuner's do: `--table-at X,Y`, `--sun AZ
 as: `--light physical`'s autumn sun, 0.25 and 8 degrees, by default; 1,-1 the clear sky's),
 `--window-turn DEG`, `--table-turn DEG`, `--lace-hang M`, `--books`, `--chairs`, `--rug
 on|off`, `--box-window on|off` (task 127's box window, on; off window B, to be dropped), `--backs on|off` (the casements' backs, which the room's mesh leaves out since they
-face away from the room; on, or the space between the panes takes too little light). `--tree on` adds the maple outside the windows as the tuner's `--tree-draw all` draws it with the
-shell (`rooms::shell_tree`, culled to what the windows show or cast through, at its sun): `tree_wood`
-(the tubes, and the twigs' ribbons at their true width turned to the house) and `tree_leaves` (the
+face away from the room; on, or the space between the panes takes too little light). `--tree on|off` (on) adds the maple outside the windows as the tuner's `--tree-draw all` draws it with the
+shell (`render3d::grow_drawn_maple` at the tuner's growth, culled to what the windows show or cast through, at its sun): `tree_wood`
+(the tubes with their junctions and roots, and the twigs' ribbons at their true width turned to the house) and `tree_leaves` (the
 flat cards, uv into `leaf_atlas.png`, written beside room.obj at the leaves' mean tint, each leaf's
 own tint over it in the vertex colour); `scene.py` gives the bark `TREE_WOOD_FRAG`'s colour and the
 leaves the atlas, cut at half its alpha, `--tree-through` (0.35) of their light on through. `--maps on` (the default) also makes, on the GPU with the app's own code, the pictures the

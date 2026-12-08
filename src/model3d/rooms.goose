@@ -327,9 +327,9 @@ fn shell_tree(r: Room) -> Room {
 }
 
 // The shell's tree's trunk and limbs as its map draws them (trees::View.wood): their widths
-// and their blur times these, so through the windows they are fine and soft as the oak
-// outside is, not bold dark bars across the sun's patches (task 107's leftovers).
-let SHELL_LIMBS = float2 { 0.5, 3.0 };
+// and their blur times these, at full width so the map stops as much sun as the maple
+// does, blurred so they cross the sun's patches as soft streaks, not bold dark bars.
+let SHELL_LIMBS = float2 { 1.0, 3.0 };
 
 // How the sun sees the shell's tree (trees::View): over the shell's three windows' niches
 // at the wall's inner face, as the key carries them out to the tree; `r` the room as lit,

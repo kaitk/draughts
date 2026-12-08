@@ -77,7 +77,7 @@ struct View {
     blur:     f32,
     wall:     f32,
     // The trunk's and limbs' widths and their blur times these: the shell's tree has them
-    // finer and softer (rooms::SHELL_LIMBS), the game's as grown.
+    // softer (rooms::SHELL_LIMBS), the game's as grown.
     wood: float2 = float2 { 1.0, 1.0 },
     // The windows' own rectangles on the map (x0, x1, y0, y1, with room for the blur and
     // the sway), where the sun gets in: what casts between them, on the piers, is left

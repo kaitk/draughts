@@ -1,6 +1,8 @@
 # The library room in Blender from tools/blender_export.goose's room.obj and scene.json,
 # lit as the room's bake takes its light (the sun and the sky through the windows), and
-# rendered with Cycles from one of the light tuner's named views. See README.md.
+# rendered with Cycles from one of the light tuner's named views. See README.md. By default it
+# draws everything the tuner's --light physical draws by default (the season's air, the view
+# out, the export's maple); leaving a part out is an opt-out for one comparison.
 #
 #   Blender -b --python-exit-code 1 --python tools/blender/scene.py -- [--scene build/blender]
 #       [--view close] [--out build/blender/close] [--size 960x540] [--samples 512]
@@ -18,9 +20,13 @@
 #       thread's own light, while the light through it stays as made; front or back: of that light only what the
 #       thread sends back from the room's side, or on through from the window's)]
 #       [--window-metal flat|LEVEL (the export's by default)] [--plan-eye X,Y,Z --plan-at X,Y,Z --fov DEG]   (the tuner's, in place of --view)
-#       [--tree-through SHARE (the maple's leaves' light on through the blade, with blender_export --tree on; 0.35)]
-#       [--view-out pictures|emit (emit: the view out's pictures as their own light, white 1, for the light on
-#       them: outside_table.py's VIEW)]
+#       [--tree-through SHARE (the maple's leaves' light on through the blade, blender_export's --tree; 0.35)]
+#       [--sky SEASON|FILE.json|off (the sun and the sky from the season's air, sky_model.py --season run into
+#       the scene's sky-SEASON.json at the export's sun height, or sky_model.py's FILE; off the export's sun and
+#       one sky colour; autumn)]
+#       [--view-out pictures|emit|off (the park through the windows: the lawn, the tree line and the oak as things
+#       lit by the sun and sky; emit their pictures as their own light, white 1, for the light on them:
+#       outside_table.py's VIEW; pictures)]
 #       [--sun-seen on (with --sky: the camera sees the sky model's sun disc; off)]
 #       [--caustics on|off (the glazed case's panes' shadow caustics, MNEE, and Cycles' reflective and refractive
 #       caustics; on)]
@@ -51,7 +57,7 @@ def flags():
          "paper": "physical", "paper-mask": "engraved", "paper-ground": None, "paper-gold": None, "paper-metallic": None, "paper-detail": None,
          "eye": None, "at": None, "fov": None,
          "window-metal": None, "lace": "described", "lace-seen": "as-made", "pano": None,
-         "sky": None, "sun-seen": "off", "caustics": "on", "sun-take": "0.25", "view-out": "off", "leaf": "0.3", "tree-through": "0.35", "lawn": "0.08,0.10,0.035"}
+         "sky": "autumn", "sun-seen": "off", "caustics": "on", "sun-take": "0.25", "view-out": "pictures", "leaf": "0.3", "tree-through": "0.35", "lawn": "0.08,0.10,0.035"}
     i = 0
     while i < len(argv):
         name = argv[i][2:]
@@ -1356,11 +1362,20 @@ if CAUSTICS:
     caustics_flag(sun, "is_caustics_light")
     caustics_flag(world, "is_caustics_light")
 
-# --sky FILE: sky_model.py's sun and sky for one air (its haze, aerosol), in place of the export's
-# sun and plain sky. The units: the model's clear sun (aerosol 1) is put at the app's clear sun,
-# the export's over --sun-take's strength (0.25 by default, the export's).
-if F["sky"]:
-    M = json.load(open(os.path.join(REPO, F["sky"])))
+# --sky: sky_model.py's sun and sky for one air (its haze, aerosol), in place of the export's
+# sun and plain sky; a season's made here from seasons_air.json at the export's sun height (two
+# seconds). The units: the model's clear sun (aerosol 1) is put at the app's clear sun, the
+# export's over --sun-take's strength (0.25 by default, the export's).
+if F["sky"] != "off":
+    sky_file = F["sky"]
+    if not sky_file.endswith(".json"):
+        import subprocess
+        sky_file = os.path.join(scene_dir, "sky-" + F["sky"] + ".json")
+        subprocess.run([bpy.app.binary_path, "-b", "--python-exit-code", "1", "--python",
+                        os.path.join(REPO, "tools", "blender", "sky_model.py"), "--", "--season", F["sky"],
+                        "--elevation", str(math.degrees(math.asin(sun_dir.z))), "--out", sky_file],
+                       check=True, stdout=subprocess.DEVNULL)
+    M = json.load(open(os.path.join(REPO, sky_file)))
     lum = lambda c: 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
     units = lum(E) / float(F["sun-take"]) / lum(M["clear_sun"])
     Es = [c * units for c in M["sun"]]

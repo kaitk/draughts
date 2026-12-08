@@ -736,7 +736,7 @@ to be is in tasks 042, 059, 071, 081, and 086.
   blurred three times as much in the map, so they cross the sun's patches as soft streaks
   like the blurred oak outside, not bold bars. The game's tree is unchanged. Rejected:
   moving the crown so no limb crosses a window (the limbs fan from a trunk behind a pier
-  across all three).
+  across all three). The half width is replaced by full width (2026-12-08, below).
 - The floor before a door's opening keeps no darker wax band (2026-11-21): people walk
   through there; its contact line sits at the threshold's nose (3 cm out), not the
   plinth's lip (5 cm), and the wainscot's dark band is fainter there. The plinth and the
@@ -3108,6 +3108,133 @@ to be is in tasks 042, 059, 071, 081, and 086.
   both away from Cycles; panoramas from the seats put 77-82% of an up-facing seat's light
   below 30°, where `ld.y²` weighs little, so any per-face weight leaves a seat 0.5-0.9 kept
   where Cycles keeps 0.1-0.27.
+- The physical light's bake takes the floor and the wallpaper at the albedos they are drawn
+  with, bounces three times between its cells, and lets the props' bounce faces see past the
+  sitting group's seats (2026-12-08, task 147; `room_light.goose`, `tools/light_tune.goose`).
+  Replaces, under `--light physical`, the bake's mean albedos for the floor (0.078, 0.045,
+  0.022) and the paper (0.064, 0.048, 0.034), and the one bounce of `room_light::BOUNCES`
+  (two and three changed no patch by more than a level under the old light's gain and grey).
+  Reason: the probes' bounce at the armchairs' seats was a third to a half of Cycles' light
+  from the rest of the room. Cycles' chairless panoramas from the seats and one from the
+  ceiling over them, each pixel split by the surface it sees, put the loss in the cells'
+  light: the ceiling, the largest source over a seat, at a third of Cycles' radiance, its
+  view of the floor 2.2 times short and of the paper 3.7 to 4.4 times. Our waxed floor is
+  drawn at (0.150, 0.067, 0.026) (Cycles' diffuse colour on it; its map's mean 0.154, 0.069,
+  0.027), the engraved paper at (0.114, 0.085, 0.068). The second and third bounces raise the
+  ceiling over the seats from 0.040 to 0.047 (Cycles 0.061) and a seat's up face by 13 to
+  16%, for 76 ms more bake. The seats' discs (`under_chairs`), which the props' probes did not
+  skip as they skip the suite's boxes, hid what lies under 0.44 m: the half grid's probes
+  under a seat, which the probes at seat height take half of, and the sunlit floor round a
+  seat (toward the right armchair's front 0.0115 → 0.0216, Cycles 0.0265). Within 1.5 m of a
+  seat and under 1.4 m, the props' faces gather the cells and the sun's patches without them;
+  the room's terms keep the seats' shade, and the props' sky still meets them. Not changed
+  here: the maple outside stops half the sun in the bake (211 → 101 on the glass), which
+  Cycles' reference scenes leave out.
+- The physical light's bake takes the maple outside off the windows' sky, and Cycles' export
+  grows the maple the tuner draws (2026-12-08, task 147; `trees::cover_grid`,
+  `render3d::maple_cover`, `room_light::window_sky`, `tools/blender_export.goose`). Replaces,
+  under `--light physical`, the sky through the glass as `room_light::sky_along` alone
+  (`model3d::outside_light` is made without the maple), and an export that grew the maple's
+  baseline habit, not the tuner's growth (gravity, shedding, plates), without its junctions and
+  roots. Reason: with the maple in both, the seats' probes took 2.1-3.1 times Cycles' light
+  through the windows (0.0526 against 0.0241 at the right mid-seat), and the right window let
+  0.471 of the sun through in the bake against 0.311 in Cycles. Cycles' tree was the wrong one:
+  grown as the tuner grows it, it lets 0.422 through there (0.451 with the leaves passing 0.15
+  as the bake's map takes them). How: once a bake, with the maple grown whole, a 64³ grid of
+  its leaves (as `crown_grid` has them) and wood (a thin limb by its side, a thick one solid),
+  marched from each window's 40 sky samples along 49 × 49 slopes, closer near level, into a
+  table of the sky left open (about 65 ms, 1.15 MB). Where the maple hides the sky its leaves
+  and bark show 0.05 of the sky behind them (Cycles' panoramas: 0.06 where leaves and bark
+  mix, 0.02-0.03 on the trunk). The grid's open share from the seats is within 0.01-0.04 of a
+  ray cast through the leaves' cards and the bark; the probes' windows part comes to 1.06-1.12
+  of Cycles'. On by default under `--light physical` (`--maple-sky off` leaves it out); the old
+  light is unchanged. Rejected: 17 even slopes (smeared the trunk: 0.567 left open at the left
+  seat against 0.43), the wood as thin lines only (0.519), and 0.25 seen behind the maple from
+  the panoramas' class means (partly covered pixels biased it). Not changed: the map's
+  half-width limbs (2026-11-21) let the middle window take 0.243 of the sun where Cycles
+  gives 0.165 (a full-width map 0.178).
+- The props' bake hides every hit within 2 m in full, gives no window sky to a vertex with
+  no window in front of it, and brings back the chairs' cloth that its hidden rays meet
+  (2026-12-08, task 147; `prop_occlusion.goose`, `render3d.goose`, `shaders/table.goose`).
+  Replaces task 120's 0.5 m reach with hits fading as 1 - (t / reach)², and task 145's
+  `windows` taking the open part where no window is in front (2026-12-07, above). Each
+  vertex keeps, for the hits on the front of a cloth face, that cloth's open direction, its
+  share of the rays weighed by the open part where each lands, and its windows' share:
+  `props_open` is two `float4`s a vertex. `TABLE_FRAG` adds the tapestry's mean albedo
+  times the bounce and the sky toward that direction by those shares, over
+  `1 - albedo × (1 - open)` for the cloth's further bounces. Geometry and the cloth's place
+  only; the albedo is the shader's. Reason: against Cycles' diffuse passes, the right
+  armchair's back took 1.6 times Cycles' light and its seat 1.27, the left one's crease a
+  quarter at red 2 or under. A third of the right back's light was the windows' sky,
+  though no window is in front of it (Cycles: none through the glass or the lace from
+  there). The probes hold none of the props, but the fade left the backs 0.91 open where
+  the chairs fill 0.30 of the hemisphere; and the cloth round a crease, 0.27-0.35 of the
+  light there without the chairs in Cycles' panoramas, came in as black. Boxes over
+  Cycles' light (no maple), before → after: left back 0.77 → 0.57, seat 0.98 → 0.93,
+  crease 1.03 → 1.10; right back 1.53 → 0.98, seat 1.28 → 1.12, crease 1.59 → 1.44; the
+  left crease at red 2 or under 25% → 5% (Cycles 1%). Hits on a cloth face's back bring
+  nothing: through the seat's back seam they met the back cushion's underside, which faces
+  the sunlit floor, a one-pixel line 7 times its neighbours. Bake 3.7-3.8 → 3.9-4.2 s.
+  What is left: the room's light toward the bent normal still takes in some from the hidden
+  side (at the backs 0.63 of the chairless light against 0.54-0.67 Cycles sees past the
+  chairs, in the creases 0.23-0.55 against 0.17-0.24), and the left back's probes give
+  0.39 of Cycles' light toward its front.
+- The props read the room's bounce toward the bent normal no brighter than toward the
+  normal, and the bake counts a level ray up to twice a steep one in the open part, 1 + (1 -
+  |up|)⁴ (2026-12-08, task 147; `prop_occlusion.goose`'s `HORIZON`, `shaders/table.goose`'s
+  `grid_light_split`). Replaces, for the bounce, task 120's open part as an even cosine
+  share times the cube toward the bent normal; the bent normal stays the open rays' plain
+  mean, and the board, which reads toward its normal, is unchanged. Reason: with Cycles'
+  chairless light as perfect probes, that read gave the chairs' backs and seats 1.11 times
+  the light Cycles' open rays bring and the creases 1.79; the exact irradiance toward the bent
+  normal gave 1.12 and 1.71, so the cube's blend wasn't it. In a crease the bent normal turns
+  40-60° away and its lobe took light from behind the surface, up to twice the cube's toward
+  the normal; and what a chair hides, its wings, back and arms, is mostly level, as is the
+  room's light. Now 1.09 and 1.01 (log RMS over 16 points 0.33 → 0.16). Kept share of the
+  props' own probes over Cycles', before → after: left back 1.45 → 1.39, seat 1.11 → 1.06,
+  crease 0.79 → 0.65; right back 1.13 → 1.08, seat 0.98 → 0.95, crease 1.40 → 1.16. Boxes over
+  Cycles' light with the maple: left back 0.82 → 0.78, seat 1.22 → 1.15, crease 1.58 → 1.33;
+  right back 1.26 → 1.21, seat 1.31 → 1.27, crease 1.98 → 1.71. One more cube evaluation a
+  prop pixel, from the same fetches; the bake's time unchanged. Rejected: six weights by the
+  open rays' cosines (1.44 over all points), the cube sharpened by the hidden part (1.37),
+  sharper blends (1.25), an unsharp read (the right back 0.74), the floor's shade under the
+  chairs as a weight (the probes' floor cells hold it already), and a level weight of 2
+  (creases 0.91). Wood met by the hidden rays stays black: at most 0.02 of the light. What is
+  left: the left back keeps 1.39 times Cycles' share under every model tried, and the
+  creases' dark wedges where the cushions meet the arms fall between the cushions' vertices.
+- The shell's maple casts its limbs at full width in its map, blurred three times as before
+  (the user, 2026-12-08, task 147; `rooms::SHELL_LIMBS` 1.0, 3.0). Replaces the 2026-11-21
+  entry's limbs drawn half as wide. Reason: the game will draw the maple as the tuner does
+  (the 2026-12-08 entry on moving to the physical light), so its shadow should stop what the
+  maple stops. At half width the middle window let 0.243 of the sun through to the glass
+  against Cycles' 0.165 with the same maple; at full width 0.177 (all three windows 0.479 →
+  0.451, Cycles 0.446). The blur keeps the streaks across the sun's patches soft.
+- The physical bake and Cycles' reference take the ceiling at the albedo it is drawn with
+  (2026-12-08, task 147; `room_light::ceiling_base`, `ceiling_tinted`,
+  `PHYSICAL_CEILING_TINT`, `tools/blender_export.goose`): `CEILING_ALBEDO` under the tuner's
+  ceiling tint, 1.4 times its luminance at 0.35 of its colour, (0.572, 0.542, 0.491)
+  against (0.446, 0.383, 0.279). Replaces, under `--light physical`, the bake's and the
+  export's ceiling at LOOK's mean, which the 2026-11-30 tint left behind when it lightened
+  the drawn ceiling. Reason: the ceiling stood over Cycles (light over Cycles' 1.38 in the
+  `room` view, 1.25 in `hall`, the walls 0.97 and 0.89). With the tint off it came to 1.02
+  and 0.92: the light on it was right, its drawn albedo 1.4 times what the bake and Cycles
+  threw on. Taking the drawn one everywhere keeps the look the tint chose and lights the
+  room with it: the ceiling now 1.03 and 0.94 against Cycles with the same albedo, the
+  seats' probes' up faces up 19% (Cycles' 21%) and within 7% of Cycles', the camera's meter
+  EV 1.41 → 1.21. Rejected: drawing the ceiling at LOOK's albedo, which undoes the look
+  the 2026-11-30 tint chose.
+- By the sitting group the props' probes take the windows' sky past its seats' discs and leg
+  rings too (2026-12-08, task 147; `room_light::bake`'s `near_suite` gather, the sky in it).
+  Replaces the step of the earlier 2026-12-08 entry where the props' sky still met them.
+  Reason: the props hide the sky from themselves per vertex (`prop_occlusion`'s windows
+  share, the suite's own triangles in it), so the discs hid it twice. Without them the
+  probes' sky toward the windows before the settee's low front (0.15-0.35 m) rises 1.73
+  times; the settee's sides and the armchairs' backs and sides by 1.00-1.08; the armchairs'
+  low fronts 1.43-1.50 on faces that take a fifth of their light from the sky. The pixels
+  that change are the suite's legs and lower rails: against Cycles' light 0.55 → 0.80 in the
+  `hall` view (952 pixels), 0.36 → 0.56 in `suite` (179), 0.81 → 1.25 in `side` (1051, the
+  sunlit armchair's front leg among them). The seats' and backs' boxes stand above the discs
+  and don't move. The room's own terms keep the discs and rings.
 - The light tuner bakes the props once at startup (2026-12-07, task 145): the chairs' lift
   onto the rug followed whether the rug's map existed, which the room's first frame makes
   after the table's mesh, so the next frame rebuilt the mesh and baked again.
@@ -3166,6 +3293,19 @@ to be is in tasks 042, 059, 071, 081, and 086.
   woods' normals (the maps and stains alone cost 2% at 960 × 540). Replaces the flat default, which put mean albedos on these surfaces and made a reference
   whose wood and paper looked unlike the app's. Rejected: reusing cached maps by default (they
   go stale when a surface changes; `--maps off` still reuses what is there).
+- Cycles' reference has by default everything the light tuner's `--light physical` draws by
+  default (2026-12-08, task 147): the maple outside (`blender_export --tree`, on), the
+  season's air (`scene.py --sky autumn`, made from `seasons_air.json` at the export's sun
+  height) and the park through the windows (`--view-out pictures`), besides the maps and
+  woods above. Leaving a part out (`--tree off`, `--sky off`, `--view-out off`) is an opt-out
+  for one comparison, said beside its numbers. Replaces the maple and the view out off by
+  default and the export's one sky colour, which made task 145's and 147's references
+  treeless: in the bake the maple stops half the sun before the glass, so the app's tuner
+  (the maple on) was compared with a brighter room than its own. The game draws the maple's
+  shadow and not its geometry (`render3d::tree_draw`), but the light is the same. Left off
+  on purpose: `--sun-seen` (the app's sun is a drawn look, short rays and glare, that the
+  model's bare disc doesn't match; it shows only where the sun is in view) and
+  `app_camera.py`'s rough `--glow`. Not exported yet: the board, the pieces, the stove's glaze.
 - The season's air (2026-11-27, task 122): the sun and the light from outside come from one
   input, Blender's sky model (multiple scattering) at an aerosol density per season. Autumn
   takes 40: the sun 0.13 of the clear sun at about 3000 K, a bright warm sky round it. The
@@ -3473,6 +3613,14 @@ to be is in tasks 042, 059, 071, 081, and 086.
   the light tuner's default-off switches above (`2026-11-23` and `2026-11-24`); pass
   `--tree-draw off` (or `--tree 0,11,70,1`) for tuner shots or Cycles comparisons without
   the maple.
+- The game moves to the physical light in time (the user, 2026-12-08, task 147; not
+  scheduled). The high tier goes first, the desktop look the light tuner is built for, and
+  there `--light today` goes. The standard and phone tiers keep today's light for a while,
+  and follow if the physical light's cost on them comes right. The game then draws the room
+  as the tuner does, the maple's geometry with its shadow; the board view may hide it or draw
+  it cheaper where little of it shows. So the tuner's defaults, and Cycles' reference with
+  them, are the game's scene to come, not a look of their own. Until then the app keeps
+  `render3d::tree_draw = TREE_OFF` (above).
 - Autumn's physical camera uses neutral white balance (`1, 1, 1`), `-4.9 EV`, AgX look power
   `0.78`, neutral ceiling tint (`1.4, 0.35`), outside foliage reflectance scale `0.184`
   (`outside-exposure` ~0.45), sun-only bloom (`0.015, 16, 8, 0.65`), and turns off both
@@ -3627,6 +3775,23 @@ to be is in tasks 042, 059, 071, 081, and 086.
   `test/model3d/suite.goose`. Rejected: the sofa table's top in the reflection test (it stands
   in the room's middle, away from the walls) and its legs as boxes (thin; the stretcher's slab
   stands for them).
+- **The stove throws back the sun it stops** (2026-12-08, task 147;
+  `src/model3d/room_light.goose`): under the physical light a sun ray that the stove's
+  blocker stops no longer goes out of the bake. `room_light::stove_met` finds the face it
+  enters by, and `sun_patches` makes the stove's sunlit tiles patches (`STOVE_BIN0`: 9 ways,
+  the plan's 8 and up, by `WALL_BINS_H` bands of height, at the glaze's `STOVE_ALBEDO`, 1 cm
+  off the face) and, for the bounce, a cell a way (`STOVE_FACE_C0`: where the sun meets that
+  way by power, the area it lights, set each bake, a hole where none). On the autumn
+  afternoon the stove stopped about 19% of the sun in the room and threw none back; the
+  probes at the left armchair saw its sunlit end at half of Cycles' (0.50) and their front
+  at 0.69 of Cycles' panorama with the suite hidden from its camera, 0.84 now, the right
+  armchair's 0.77 now 0.78. The room's level rises about 8% (tile medians, light over
+  Cycles': room 0.93 → 1.06, hall 0.89 → 0.96, side 0.93 → 0.98, suite 0.97 → 1.02) and
+  the camera's meter with it (EV 1.62 → 1.37). This replaces the 2026-12-07 entry's
+  stove that only stops the sun's rays. Rejected: the stove's thrown light in the stove
+  and hall walls' cells beside it (the cells' normal and place were wrong, and the wall
+  beside the stove glowed in the meter), and leaving it out of the bounce (the probes' up
+  faces stayed at 0.72 of Cycles').
 - Open: at rest the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3 (task 042).
 

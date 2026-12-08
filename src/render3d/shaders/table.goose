@@ -56,10 +56,11 @@ let TABLE_VERT = """
     layout(location = 3) out float v_ao;
     layout(location = 4) out float v_mat;
     #ifdef PROPS_LIGHT
-    // The props' baked occlusion (render3d::props_open): each vertex's open direction and
-    // open part (model3d::prop_occlusion).
+    // The props' baked occlusion (render3d::props_open), two a vertex: its open direction and
+    // open part, and the cloth its hidden rays meet (model3d::prop_occlusion).
     layout(std430, set = 0, binding = 0) readonly buffer PropsOpen { vec4 props_open[]; };
     layout(location = 5) out vec4 v_open;
+    layout(location = 6) out vec4 v_cloth;
     #endif
     void main() {
         vec3 pos = a_pos;
@@ -69,7 +70,8 @@ let TABLE_VERT = """
         v_ao = a_extra.x;
         v_mat = a_extra.y;
     #ifdef PROPS_LIGHT
-        v_open = props_open[gl_VertexIndex];
+        v_open = props_open[2 * gl_VertexIndex];
+        v_cloth = props_open[2 * gl_VertexIndex + 1];
     #endif
         gl_Position = view_proj * vec4(pos, 1.0);
     }
@@ -90,6 +92,7 @@ let TABLE_HEAD = """
     layout(location = 4) in float v_mat;
     #ifdef PROPS_LIGHT
     layout(location = 5) in vec4 v_open;
+    layout(location = 6) in vec4 v_cloth;
     #endif
     layout(location = 0) out vec4 result;
     layout(set = 2, binding = 0) uniform sampler2D table_albedo;
@@ -212,12 +215,18 @@ let PROPS_GRID_FN = """
         return ld.x * ld.x * (ld.x >= 0.0 ? px : nx) + up * up * py + toward * toward * nz;
     }
     // The room's baked light at q (world), its probes half a cell along d: the bounce toward d
-    // (room_d), the windows' sky toward n (sky_n), and both toward r (all_r).
-    void grid_light_split(vec3 q, vec3 d, vec3 n, vec3 r, out vec3 room_d, out vec3 sky_n, out vec3 all_r) {
+    // but no more than toward n (room_d), the windows' sky toward n (sky_n), both toward r
+    // (all_r), and the bounce and the sky toward b (room_b, sky_b). A prop's bent normal d turns
+    // from n toward its open side, and the cube's broad lobe there took in light from behind
+    // the surface and from the side its own hidden part faces: the creases read 1.8 times what
+    // Cycles' open rays bring (task 147).
+    void grid_light_split(vec3 q, vec3 d, vec3 n, vec3 r, vec3 b, out vec3 room_d, out vec3 sky_n, out vec3 all_r,
+                          out vec3 room_b, out vec3 sky_b) {
         vec3 lq = vec3(dot(q.xz, axes.xy), q.y, dot(q.xz, axes.zw));
         vec3 ld = vec3(dot(d.xz, axes.xy), d.y, dot(d.xz, axes.zw));
         vec3 ln = vec3(dot(n.xz, axes.xy), n.y, dot(n.xz, axes.zw));
         vec3 lr = vec3(dot(r.xz, axes.xy), r.y, dot(r.xz, axes.zw));
+        vec3 lb = vec3(dot(b.xz, axes.xy), b.y, dot(b.xz, axes.zw));
         vec3 hi = vec3(light_grid.x, light_grid.z, light_grid.y) - 1.0;
         vec3 g = clamp((lq + ld * (0.5 * light_box.w) - light_box.xyz) / light_box.w, vec3(0.0), hi);
         float k0 = floor(g.y);
@@ -241,14 +250,16 @@ let PROPS_GRID_FN = """
         vec3 sky_nx = vec3(t5.w, t6.xy);
         vec3 sky_py = vec3(t6.zw, t7.x);
         vec3 sky_nz = t7.yzw;
-        room_d = eval_cube(px, nx, py, ny, pz, nz, ld);
+        room_d = min(eval_cube(px, nx, py, ny, pz, nz, ld), eval_cube(px, nx, py, ny, pz, nz, ln));
         sky_n = eval_sky(sky_px, sky_nx, sky_py, sky_nz, ln);
         all_r = eval_cube(px, nx, py, ny, pz, nz, lr) + eval_sky(sky_px, sky_nx, sky_py, sky_nz, lr);
+        room_b = eval_cube(px, nx, py, ny, pz, nz, lb);
+        sky_b = eval_sky(sky_px, sky_nx, sky_py, sky_nz, lb);
     }
     // The room's whole light at q toward d1 and d2 (the board's, which sees every window).
     void grid_light_pair(vec3 q, vec3 d1, vec3 d2, out vec3 e1, out vec3 e2) {
-        vec3 sky1;
-        grid_light_split(q, d1, d1, d2, e1, sky1, e2);
+        vec3 sky1, room_b, sky_b;
+        grid_light_split(q, d1, d1, d2, d1, e1, sky1, e2, room_b, sky_b);
         e1 += sky1;
     }
     vec3 grid_light(vec3 q, vec3 d) {
@@ -846,11 +857,20 @@ let TABLE_FRAG = """
         vec3 bent = open_part > 1e-4 ? v_open.xyz / open_part : vn0;
         vec3 open_dir = normalize(bent + n - vn0);
         float windows_seen = clamp(v_open.w, 0.0, 1.0);
-        vec3 g_room, g_sky, g_refl;
-        grid_light_split(p, open_dir, n, r, g_room, g_sky, g_refl);
+        // The cloth the hidden rays land on (v_cloth): its open direction times its share of
+        // the rays (each weighed by its open part), and its windows' share.
+        float cloth_part = length(v_cloth.xyz);
+        vec3 cloth_dir = cloth_part > 1e-5 ? v_cloth.xyz / cloth_part : vn0;
+        vec3 g_room, g_sky, g_refl, c_room, c_sky;
+        grid_light_split(p, open_dir, n, r, cloth_dir, g_room, g_sky, g_refl, c_room, c_sky);
         float over_s = chair ? 0.0 : smoothstep(TABLE_TOP - 0.5, TABLE_TOP, p.y);
         float room_k = mix(room_mix.z, 1.0, over_s);
-        irr = ((g_room + sh_eval(open_dir) * (params.z * room_mix.y) + room_shade.rgb) * open_part + g_sky * windows_seen) * room_k;
+        // The cloth's own bounce on the hidden rays: the tapestry's mean albedo times the
+        // light on the cloth they land on, the room's here toward its open direction; and what
+        // it throws on between the cloth's faces, as a series in the albedo times the part hidden.
+        vec3 cloth_mean = CHAIR_CLOTH * pow(textureLod(tapestry_map, vec2(0.5), 20.0).rgb, vec3(2.2));
+        vec3 cloth_bounce = cloth_mean * (c_room * cloth_part + c_sky * v_cloth.w) / (1.0 - cloth_mean * (1.0 - open_part));
+        irr = ((g_room + sh_eval(open_dir) * (params.z * room_mix.y) + room_shade.rgb) * open_part + g_sky * windows_seen + cloth_bounce) * room_k;
         env = (g_refl + sh_eval(r) * (params.z * room_mix.y) + room_shade.rgb) * room_k;
         // The room's screen occlusion only past what the open part and the other terms (the
         // board's foot, the top over the base) already hold: the open part takes the creases'

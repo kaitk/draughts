@@ -92,6 +92,97 @@ fn cell_of(g: Grid, p: float3) -> i64 {
     return (k * GRID + j) * GRID + i;
 }
 
+// The grid of what hides the sky behind t from a point outside it (the room's windows): the
+// leaves as crown_grid has them and the wood, a thin segment's side (2 r a unit of its length)
+// into the cells it passes, half a cell a step, a thick one solid; the box over both. Along
+// the lines from the windows its open share is within 0.01-0.04 of a ray cast through the
+// leaves' cards and the bark (task 147).
+fn cover_grid(t: Tree&, density: f32[>..]&) -> Grid {
+    var lo = float3 { 1e9, 1e9, 1e9 };
+    var hi = float3 { -1e9, -1e9, -1e9 };
+    for &c in t.cards {
+        lo = float3 { min(lo.x, c.base.x), min(lo.y, c.base.y), min(lo.z, c.base.z) };
+        hi = float3 { max(hi.x, c.base.x), max(hi.y, c.base.y), max(hi.z, c.base.z) };
+    }
+    for &sg in t.segments {
+        lo = float3 { min(lo.x, min(sg.a.x, sg.b.x)), min(lo.y, min(sg.a.y, sg.b.y)), min(lo.z, min(sg.a.z, sg.b.z)) };
+        hi = float3 { max(hi.x, max(sg.a.x, sg.b.x)), max(hi.y, max(sg.a.y, sg.b.y)), max(hi.z, max(sg.a.z, sg.b.z)) };
+    }
+    density.clear();
+    density.resize(GRID * GRID * GRID, 0.0);
+    guard t.cards.len + t.segments.len > 0 else { return Grid { float3_0, 1.0 }; }
+    lo = lo - float3 { GRID_MARGIN, GRID_MARGIN, GRID_MARGIN };
+    hi = hi + float3 { GRID_MARGIN, GRID_MARGIN, GRID_MARGIN };
+    let span = hi - lo;
+    let g = Grid { lo, max(span.x, max(span.y, span.z)) / GRID };
+    let per = 1.0 / (g.cell * g.cell * g.cell);
+    for &c in t.cards {
+        let at = cell_of(g, c.base + c.along * (c.size * 0.5));
+        guard at >= 0 else { continue; }
+        density[at] += c.size * c.width * BLADE_FILL * LEAF_EXTINCTION * per;
+    }
+    let half = g.cell * 0.5;
+    for &sg in t.segments {
+        let d = sg.b - sg.a;
+        let len = length(d);
+        guard len > 0.0 else { continue; }
+        let steps = max(ceil(len / half) as i64, 1);
+        let step = len / steps;
+        let way = d / len;
+        let side = normalize(cross(way, if abs(way.y) < 0.9 { float3 { 0.0, 1.0, 0.0 } } else { float3 { 1.0, 0.0, 0.0 } }));
+        let other = cross(way, side);
+        for k in steps {
+            let s = (k + 0.5) / steps;
+            let r = sg.ra + (sg.rb - sg.ra) * s;
+            let mid = sg.a + d * s;
+            if r < half {
+                let at = cell_of(g, mid);
+                if at >= 0 { density[at] += 2.0 * r * step * per; }
+                continue;
+            }
+            // Thicker than half a cell: solid, its disc filled at points a half cell or less
+            // apart, 2 / r a unit of length inside it (4 through its middle).
+            let n = ceil(r / half) as i64;
+            let h = r / n;
+            for iu in -n..n + 1 {
+                for iw in -n..n + 1 {
+                    guard (iu * iu + iw * iw) * h * h <= r * r else { continue; }
+                    let at = cell_of(g, mid + side * (iu * h) + other * (iw * h));
+                    if at >= 0 { density[at] += (2.0 / r) * h * h * step * per; }
+                }
+            }
+        }
+    }
+    return g;
+}
+
+// The share of light along `way` (a unit vector) from p, inside the grid's box or outside
+// it, through the box: exp(-depth), a cell a step.
+fn through_grid(density: f32[>..]&, g: Grid, p: float3, way: float3) -> f32 {
+    let size = g.cell * GRID;
+    let ax = slab(p.x, way.x, g.low.x, g.low.x + size);
+    let ay = slab(p.y, way.y, g.low.y, g.low.y + size);
+    let az = slab(p.z, way.z, g.low.z, g.low.z + size);
+    let t0 = max(max(ax.x, ay.x), max(az.x, 0.0));
+    let t1 = min(ax.y, min(ay.y, az.y));
+    var depth: f32 = 0.0;
+    var s = t0 + g.cell * 0.5;
+    while s < t1 {
+        let at = cell_of(g, p + way * s);
+        if at >= 0 { depth += density[at] * g.cell; }
+        s += g.cell;
+    }
+    return exp(-depth);
+}
+
+// Where a line o + d t is between lo and hi along one axis: t's range.
+fn slab(o: f32, d: f32, lo: f32, hi: f32) -> float2 {
+    guard abs(d) > 1e-9 else { return if o >= lo && o <= hi { float2 { -1e30, 1e30 } } else { float2 { 1e30, -1e30 } }; }
+    let a = (lo - o) / d;
+    let b = (hi - o) / d;
+    return float2 { min(a, b), max(a, b) };
+}
+
 // The share of light reaching p along `way` (a unit vector) through the grid, from a cell
 // on, so a leaf doesn't shade itself.
 fn open_along(density: f32[>..]&, g: Grid, p: float3, way: float3) -> f32 {

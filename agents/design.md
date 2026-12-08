@@ -70,11 +70,11 @@ Local IRL Estonian October reference photographs stay in `design/manor/outside/r
 - The look's order (2026-11-27): the concepts set it; Cycles is made to match them by its
   physical inputs (the season's air, the sun, the view out), then the app is made to match
   Cycles region by region. A fresh export: `python3 scripts/mac.py tools/blender_export.goose
-  -o build/X/export`, `GOOSE_GFX_HEADLESS=1 build/X/export --out build/X/scene --maps on
-  [--tree on]` (the maple, 66k wood and 44k leaf triangles). Then `scene.py --scene
-  build/X/scene --view reference --wood ours --textures on --sky SKY.json --view-out
-  pictures` (autumn's air: `Blender -b --python tools/blender/sky_model.py -- --season autumn
-  --out SKY.json`, two seconds; each season's inputs in `tools/blender/seasons_air.json`).
+  -o build/X/export`, `GOOSE_GFX_HEADLESS=1 build/X/export --out build/X/scene` (the maps
+  and the maple, 66k wood and 44k leaf triangles, by default). Then `scene.py --scene
+  build/X/scene --view reference`: the woods, autumn's air (`sky_model.py --season autumn`,
+  run into the scene's folder, two seconds; each season's inputs in
+  `tools/blender/seasons_air.json`) and the view out are its defaults (2026-12-08).
   1536 × 1024 at 128 samples takes about a minute. Meter an
   option as the tuner would: its EV moved by log2 of the frame's log-average against a
   render whose tuner EV is known (`build/sky-look/cam2.py`). The app's own linear light
@@ -84,11 +84,11 @@ Local IRL Estonian October reference photographs stay in `design/manor/outside/r
   and the material goes astray. Cycles' camera draws to 1 km (the tree line is 110 m out).
 - The outside's table (`model3d::outside_light`) is generated: render the panorama from just
   past the middle window (`scene.py --pano 4.5,7.95,1.9 --size 1024x512 --samples 64 --sky
-  SKY.json --view-out pictures`, and again with `--view-out emit` for VIEW), then
+  SKY.json`, and again with `--view-out emit` for VIEW), then
   `tools/blender/outside_table.py SCENE/scene.json src/model3d/outside_light.goose
   autumn:PANO:LIT:EMIT:SKY.json` (its header says what each is) and `goose format` it. Its
   azimuth is `atan2(v.x, v.y)` of the plan's direction out (the sun's side positive). Leave
-  the maple out of these panoramas.
+  the maple out of these panoramas: export with `--tree off`.
 - Compare glossy like for like: Cycles' glossy is (Glossy Direct + Glossy Indirect) ×
   Glossy Color. Cycles counts the sky and the view out seen in a reflection as Glossy
   Direct, so Glossy Indirect alone read the floor toward the windows 3.6 to 6 times too
