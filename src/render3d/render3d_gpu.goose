@@ -261,6 +261,10 @@ fn board_pass(own: Own&, g: render3d::Gpu&, target: Texture, size: int2, backdro
             gfx::bind_texture(gfx::FRAGMENT, 12, render3d::props_probes_or_stand_in(g), g.linear);
             gfx::uniforms(gfx::FRAGMENT, 3, render3d::props_light_block(g));
         }
+        // The view out by direction (shaders::TABLE_VIEW_OUT).
+        if g.hdr && h.props_light && h.coat && !h.env_pano {
+            gfx::bind_texture(gfx::FRAGMENT, 13, if g.outside_map.id != 0 { g.outside_map } else { g.crown_map }, g.linear);
+        }
         gfx::bind_vertex_buffer(g.table_vb);
         gfx::bind_index_buffer(g.table_ib, 4);
         if split_table {
@@ -1375,13 +1379,16 @@ fn make_hdr(own: Own&, g: render3d::Gpu&) {
     h.table = gfx::pipeline(table_vs,
                             if props {
                                 if pano { embed_shader("frag", shaders::TABLE_ENV_PANO, shaders::PROPS_LIGHT, shaders::TABLE_ROOM, shaders::SHELL_WINDOWS, shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::TABLE_HEAD, shaders::TABLE_SHELL, shaders::SHADOW_FN, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::PROPS_GRID_FN, shaders::TABLE_FRAG) }
+                                else if coat { embed_shader("frag", shaders::TABLE_VIEW_OUT, shaders::TABLE_BASE_ONLY, shaders::PROPS_LIGHT, shaders::TABLE_ROOM, shaders::SHELL_WINDOWS, shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::TABLE_HEAD, shaders::TABLE_SHELL, shaders::SHADOW_FN, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::PROPS_GRID_FN, shaders::TABLE_FRAG) }
                                 else { embed_shader("frag", shaders::TABLE_BASE_ONLY, shaders::PROPS_LIGHT, shaders::TABLE_ROOM, shaders::SHELL_WINDOWS, shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::TABLE_HEAD, shaders::TABLE_SHELL, shaders::SHADOW_FN, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::PROPS_GRID_FN, shaders::TABLE_FRAG) }
                             } else {
                                 embed_shader("frag", shaders::TABLE_BASE_ONLY, shaders::TABLE_ROOM, shaders::SHELL_WINDOWS, shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::TABLE_HEAD, shaders::TABLE_SHELL, shaders::SHADOW_FN, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TABLE_FRAG)
                             },
                             table_desc);
     h.table_top = gfx::pipeline(table_vs,
-                                if props {
+                                if props && coat {
+                                    embed_shader("frag", shaders::TABLE_VIEW_OUT, shaders::TABLE_TOP_ONLY, shaders::PROPS_LIGHT, shaders::TABLE_ROOM, shaders::SHELL_WINDOWS, shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::TABLE_HEAD, shaders::TABLE_SHELL, shaders::SHADOW_FN, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::PROPS_GRID_FN, shaders::TABLE_FRAG)
+                                } else if props {
                                     embed_shader("frag", shaders::TABLE_TOP_ONLY, shaders::PROPS_LIGHT, shaders::TABLE_ROOM, shaders::SHELL_WINDOWS, shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::TABLE_HEAD, shaders::TABLE_SHELL, shaders::SHADOW_FN, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::PROPS_GRID_FN, shaders::TABLE_FRAG)
                                 } else {
                                     embed_shader("frag", shaders::TABLE_TOP_ONLY, shaders::TABLE_ROOM, shaders::SHELL_WINDOWS, shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::TABLE_HEAD, shaders::TABLE_SHELL, shaders::SHADOW_FN, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TABLE_FRAG)

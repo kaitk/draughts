@@ -96,13 +96,45 @@ Timing at 3840 x 2160 (`tools/perf/mac_room_bench.py`, two rounds, `--light phys
 autumn --woods ours`, the Mac loaded by other sessions): table view 27.5 → 28.2 ms (±2.0 and
 ±2.2 between rounds), corner 34.4 → 34.6 (±0.4, ±0.7); both within the noise.
 
+## The view out by direction
+
+The rest of the gap was the light the polish sees, not its sharpness: `props_seen_at` gave a
+window one colour (the view's mean, `lace_light`), where a grazing ray through it sees the sky
+above the tree line. Now, under the physical light (`shaders::TABLE_VIEW_OUT`, the HDR tiers'
+table pipelines, `outside_map` in slot 13), the turned parts see the view out by direction in
+the windows, toward the glass's nearest point inside the opening and through both panes'
+Fresnel, as the walls' `refl_wall` does; the footprint's softening and the bars stay as J made
+them. Under the games table's top its own top hides those windows (`under_top` along r). ngfx
+has no outside map and keeps the mean.
+
+Measured again with one method for all three (the rim's brightest pixel in the sofa view's
+band of table pixels, `--tone-probe 16`, over the left window's left pane, `--tone-probe 1`;
+Cycles from its EXR): before (J) 0.083, after 0.167, Cycles 0.159. The bevels (ar over 0.1 in
+the before build's debug shot, 8-bit, the mean of linear light), before / after / Cycles: sofa
+72.1 / 72.2 / 112.4 mean, 122.9 / 122.9 / 203.3 at the 95th percentile; menu 138.5 / 138.6 /
+195.1 and 209.4 / 209.4 / 248.4; room 84.8 / 84.9 / 115.5 and 172.3 / 172.3 / 238.6: the
+highlights are lines a pixel or two wide, which move the peak, not the bevels' mean. Pixels
+over 8 levels against before: sofa 1071, menu 1028, room 216. The urn barely moves (under the
+top); its glints in Cycles stay open.
+
+Tried and set aside:
+
+- The room's reflection map (`refl_map`) for the walls the polish sees: from the map's probe
+  the sunlit floor and furniture stand before them, and the chairs' arm volutes lit up where
+  Cycles shows them dark.
+- The map at the glass (the members and the lace as it holds them): the rim's peak didn't move.
+- The window's share of the footprint as `refl_wall`'s overlap in place of the softened
+  rectangle: with the walls' light it let through, the silhouettes' wide footprints lit a
+  dotted line along the games table's frieze foot (also lit by the view out under the top,
+  which `under_top` now hides: 92 pixels brighter by over 3 levels there before, 3 after).
+
+Shimmer, an 8-frame strafe (`--walk-frames`, `--walk-path strafe`) on the bevels (grown 2 px):
+the second difference over the first, before and after, sofa 1.678 and 1.681, menu 1.703 and
+1.703; the consecutive frames' mean difference 7.55 and 7.62 (sofa), 18.06 and 18.11 (menu).
+No new shimmer. ngfx (`--window-map off`, sofa and menu) moved no pixel against the first pass's ngfx build. Not timed: the combined branch gets one quiet 4K timing as its own step.
+
 ## Open
 
-- The rest of the gap is the light the polish sees, not its sharpness: `props_seen_at` gives a
-  window one colour (the view's mean, `lace_light`), where a grazing ray through it sees the
-  sky above the tree line and Cycles' rim also sees the sunlit lace and floor. The walls' coat
-  reads the room's reflection map (`refl_map`) and the outside by direction (`outside_map`);
-  the table's polish could read them too (two more textures in its pipelines, both renderers).
 - The view out is about a third darker in the app's picture than in Cycles' through the same
   camera (the pane's linear mean 0.17 against 0.49), and Cycles' maple shows only in the
   transoms: both apart from this task.
@@ -133,5 +165,6 @@ next panel's sun patch, too near for the map).
 - [x] Before, after and Cycles on a page, with crops and numbers.
 - [x] No new shimmer on a short walk; ngfx at parity.
 - [x] `goose format`, `scripts/check_roots.py`, `scripts/test.sh ui` pass.
-- [ ] The rims' highlights within about 25% of Cycles' (the window's light by direction, above).
+- [x] The rims' highlights within about 25% of Cycles' (the sofa rim 0.167 against 0.159, the
+  view out by direction, above).
 - [x] The doors reflect the windows (above); the hall door's height balance is open.

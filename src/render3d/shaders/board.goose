@@ -170,7 +170,7 @@ let LIT_PROPS = """
     layout(set = 2, binding = 9) uniform sampler2D props_probes;
     layout(set = 3, binding = 2) uniform PropsLight { vec4 light_box; vec4 light_grid; vec4 props_look; vec4 room_box;
                                                       vec4 room_doors; vec4 room_heights; vec4 lace_light; vec4 box_paper;
-                                                      vec4 box_paint; vec4 box_ceiling; vec4 env_pano[3]; };
+                                                      vec4 box_paint; vec4 box_ceiling; vec4 env_pano[3]; vec4 view_out; };
     """;
 let LIT_FRAG = """
     const float CROWN_SPAN = 0.6;       // render3d::crown_map
@@ -990,7 +990,7 @@ let LIT_FRAG = """
         float ac = coat > 0.0 ? coat_rough * coat_rough : a;
         if (coat > 0.0) ac = sqrt(clamp(ac * ac + min(0.3 * (dot(cu, cu) + dot(cv, cv)) + (on_frame ? 0.0 : top_var), 0.3), 0.0, 1.0));
         float sharp_coat = coat > 0.0 ? (1.0 - smoothstep(0.08, 0.45, ac)) * props_look.w : 0.0;
-        vec3 seen_env = max(sharp_env, sharp_coat) < 0.001 ? wide_env : props_seen_at(p, r_env, min(a, ac), vec3(0.0), vec3(0.0), nov, params.x);
+        vec3 seen_env = max(sharp_env, sharp_coat) < 0.001 ? wide_env : props_seen_at(p, r_env, min(a, ac), vec3(0.0), vec3(0.0), nov, params.x, 0.0);
         vec3 env = mix(wide_env, seen_env, sharp_env);
     #else
         vec3 irr = sh_eval(n) * params.z;

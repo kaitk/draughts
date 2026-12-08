@@ -3843,9 +3843,20 @@ to be is in tasks 042, 059, 071, 081, and 086.
   1.03 levels), the footprint taken alike in both axes (0.094), the Fresnel term at the coat's
   own roughness too (0.108, more flicker on the front's bevels), and the games table's edge
   without its wear (its bevels 1.4 levels brighter at the 95th percentile against Cycles' 39
-  more). The rest of the gap is in the reflected light: Cycles' rim sees the sky and the
-  view out through the window (glossy direct 0.30) and sunlit surfaces (glossy indirect 0.34),
-  where `props_seen_at` gives the window one mean colour (task 151).
+  more). The rest of the gap was the light the window gave: `props_seen_at` showed each window
+  as one mean colour (`lace_light`), where Cycles' rim sees the sky over the tree line.
+  Under the physical light (`shaders::TABLE_VIEW_OUT`, the HDR tiers' table pipelines) the
+  turned parts now see the view out by direction in the windows (`outside_map`, toward the
+  glass's nearest point inside the opening, through both panes' Fresnel), as the walls'
+  `refl_wall` does; the top and the carving keep the mean. Measured over the left window's
+  left pane, the sofa rim's peak went from 0.083 to 0.167 of it (Cycles 0.159). Under the
+  games table's top, its own top hides those windows (`under_top` along r), or the frieze's
+  foot showed a dotted line of them. Rejected: the room's reflection map (`refl_map`) for
+  the walls seen (from its probe the sunlit floor and furniture stand before them: the
+  chairs' arm volutes lit up where Cycles shows them dark) and at the glass (the rim's peak
+  unchanged); the window's share of the footprint as `refl_wall`'s overlap (with the walls'
+  light it let through, the silhouettes' wide footprints lit a dotted line). ngfx has no
+  outside map and keeps the mean.
 - Open: at rest the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3 (task 042).
 

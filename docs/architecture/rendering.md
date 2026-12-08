@@ -605,8 +605,10 @@ board's light:
   within the reflection blur. In the room the polish of the table and its chairs sees the
   room's box (`props_seen_at`) while its lobe is narrow: on the bevels and turned parts,
   whose mesh normal turns across a pixel, at the coat's own roughness, the windows in it
-  softened by the pixel's footprint on the window wall; on the top and the carving at the
-  lobe their relief widens. Only the games table's rim and edge take the rim's wear.
+  softened by the pixel's footprint on the window wall, and under the physical light the view
+  out in them by direction (`outside_map`, as the walls' coat sees it) where the games
+  table's top doesn't hide it; on the top and the carving at the lobe their relief widens,
+  the windows the view's mean. Only the games table's rim and edge take the rim's wear.
 - **The furniture's own shadow** (`render3d::table_map`): a 2-tile 2048 × 2048 `DEPTH16`
   atlas (8 MB, room-only) rendered in one depth pass using viewport and scissor, redrawn
   only when the sun or furniture changes (0 ms/frame at rest). The top half (2048 × 1024)

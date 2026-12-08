@@ -13,6 +13,9 @@ let PROPS_LIGHT = "#define PROPS_LIGHT 1\n";
 let TABLE_ENV_PANO = "#define TABLE_ENV_PANO 1\n";
 let TABLE_TOP_ONLY = "#define TABLE_TOP_ONLY 1\n";
 let TABLE_BASE_ONLY = "#define TABLE_BASE_ONLY 1\n";
+// With PROPS_LIGHT under the physical light: the polish's turned parts see the view out by
+// direction (outside_map) in the windows, as the walls' coat does (props_seen_at).
+let TABLE_VIEW_OUT = "#define TABLE_VIEW_OUT 1\n";
 
 let TABLE_SHELL = """
     #ifdef NO_SSAO
@@ -36,10 +39,15 @@ let TABLE_SHELL = """
     // past its terminator the sun's light wraps, z 1 where the table's profile's occlusion
     // gives way to the bake's.
     // w 1 where the polish sees the room's box (render3d::props_seen); then the box, its doors,
-    // heights, the view out's light and the box's surfaces (PropsLightBlock).
+    // heights, the view out's light and the box's surfaces (PropsLightBlock); view_out x 1 where
+    // outside_map holds the view out.
     layout(set = 3, binding = 3) uniform PropsLight { vec4 light_box; vec4 light_grid; vec4 props_look; vec4 room_box;
                                                       vec4 room_doors; vec4 room_heights; vec4 lace_light; vec4 box_paper;
-                                                      vec4 box_paint; vec4 box_ceiling; vec4 env_pano[3]; };
+                                                      vec4 box_paint; vec4 box_ceiling; vec4 env_pano[3]; vec4 view_out; };
+    #endif
+    #ifdef TABLE_VIEW_OUT
+    // The outside's radiance by direction through the glazing (render3d::outside_map).
+    layout(set = 2, binding = 13) uniform sampler2D outside_map;
     #endif
     """;
 
@@ -295,8 +303,10 @@ let PROPS_GRID_FN = """
     // inner glass, softer the farther and the rougher, and by the pixel's footprint on the wall
     // (r's screen derivatives rx, ry, where the mesh's normal turns across the pixel), the
     // view's light over `exposure` (the room's). A probe's light toward r is the room's light
-    // over half the room, the windows' with it; a polish sees one place.
-    vec3 props_seen_at(vec3 p, vec3 r, float alpha, vec3 rx, vec3 ry, float nov, float exposure) {
+    // over half the room, the windows' with it; a polish sees one place. `by_direction`
+    // (TABLE_VIEW_OUT): how much the view out by direction takes its mean's place, as ROOM_FRAG's
+    // refl_wall sees it.
+    vec3 props_seen_at(vec3 p, vec3 r, float alpha, vec3 rx, vec3 ry, float nov, float exposure, float by_direction) {
         vec3 lp = vec3(dot(p.xz, axes.xy), p.y, dot(p.xz, axes.zw));
         vec3 lr = vec3(dot(r.xz, axes.xy), r.y, dot(r.xz, axes.zw));
         float big = 1e6;
@@ -341,6 +351,24 @@ let PROPS_GRID_FN = """
         float rect = smoothstep(-soft.x, soft.x, half_w - abs(w.x)) * smoothstep(-soft.y, soft.y, min(w.y - shell_niche.y, head - w.y));
         if (rect < 0.001) return c;
         vec2 wg = vec2(dot(qg.xz, axes.xy) - mid, qg.y - shell.z) / metre;
+    #ifdef TABLE_VIEW_OUT
+        if (by_direction > 0.0 && view_out.x > 0.5) {
+            // The outside toward the glass's nearest point inside the opening (a wide footprint's
+            // window lies off r), the lower sash's or the upper lights' (outside_map's halves),
+            // through both panes' Fresnel over straight on.
+            vec2 wc = vec2(clamp(wg.x, -half_w, half_w), clamp(wg.y, shell_niche.y, shell_niche.y + shell_niche.z));
+            vec3 l = vec3(0.0, shell.z + wc.y * metre, 0.0);
+            l.xz = axes.xy * (mid + wc.x * metre) + nwin * (shell.y + shell_glass.x);
+            l = normalize(l - p);
+            float az = (degrees(atan(-dot(l.xz, axes.xy), dot(l.xz, nwin))) + 85.0) / 170.0;
+            float el = clamp((degrees(asin(clamp(l.y, -1.0, 1.0))) + 30.0) / 120.0, 0.5 / 24.0, 23.5 / 24.0);
+            float upper = clamp((wg.y - (shell_niche.y + shell_niche.z * 2.0 / 3.0)) / (2.0 * soft.y) + 0.5, 0.0, 1.0);
+            vec3 out_c = mix(texture(outside_map, vec2(az, el * 0.5)).rgb, texture(outside_map, vec2(az, (el + 1.0) * 0.5)).rgb, upper);
+            float fresnel = 0.04 + 0.96 * pow(1.0 - toward, 5.0);
+            float pane = (1.0 - fresnel) * (1.0 - fresnel) / (0.96 * 0.96);
+            view = mix(view, out_c * (pane * pane), by_direction);
+        }
+    #endif
         return mix(c, mix(bars, view, casement(wg, max(soft.x, soft.y), vec2(0.0))), rect);
     }
     """;
@@ -411,16 +439,16 @@ let TABLE_FRAG = """
     }
     // The polish's light along r: the room seen (props_seen_at) while its lobe is narrow, the
     // probes' (wide) as it widens, as ROOM_FRAG's room_reflection.
-    vec3 props_reflection_with(vec3 p, vec3 r, vec3 wide, float alpha, vec3 rx, vec3 ry, float nov, bool in_room) {
+    vec3 props_reflection_with(vec3 p, vec3 r, vec3 wide, float alpha, vec3 rx, vec3 ry, float nov, bool in_room, float by_direction) {
         float sharp = props_look.w < 0.5 ? 0.0 : 1.0 - smoothstep(0.08, 0.45, alpha);
         if (sharp < 0.001) return wide;
         float over = in_room ? 0.0 : smoothstep(TABLE_TOP - 0.5, TABLE_TOP, p.y);
-        return mix(wide, props_seen_at(p, r, alpha, rx, ry, nov, params.x * room_mix.z) * mix(room_mix.z, 1.0, over), sharp);
+        return mix(wide, props_seen_at(p, r, alpha, rx, ry, nov, params.x * room_mix.z, by_direction) * mix(room_mix.z, 1.0, over), sharp);
     }
     #ifdef TABLE_ENV_PANO
     vec3 props_reflection(vec3 p, vec3 r, float alpha, float nov, bool in_room) {
         vec3 wide = props_light_at(p, r, sh_eval(r) * params.z, in_room);
-        return props_reflection_with(p, r, wide, alpha, vec3(0.0), vec3(0.0), nov, in_room);
+        return props_reflection_with(p, r, wide, alpha, vec3(0.0), vec3(0.0), nov, in_room, 0.0);
     }
     #endif
     #endif
@@ -568,7 +596,7 @@ let TABLE_FRAG = """
             float m = env_pano[0].w;
             // At the room's exposure, as the chairs take them (props_light_at's in_room).
             vec3 e = m < 5.5 ? grid_light(q, d) * room_mix.z
-                   : (m < 6.5 ? props_seen_at(q, d, 0.0, vec3(0.0), vec3(0.0), 1.0, params.x * room_mix.z) * room_mix.z : props_reflection(q, d, env_pano[1].w, 1.0, true));
+                   : (m < 6.5 ? props_seen_at(q, d, 0.0, vec3(0.0), vec3(0.0), 1.0, params.x * room_mix.z, 0.0) * room_mix.z : props_reflection(q, d, env_pano[1].w, 1.0, true));
             result = vec4(e * params.x, 1.0);
             return;
         }
@@ -965,7 +993,11 @@ let TABLE_FRAG = """
     #ifdef PROPS_LIGHT
         // The polish sees the light arriving from r's side, as the probes hold it: the room's
         // surfaces' light and the windows', no albedo on it again.
-        env = props_reflection_with(p, r, env, coat_a, rx, ry, nov, chair);
+        // The view out by direction on the turned parts, but where the games table's own top
+        // hides r's windows (under_top): the box doesn't know it, and the frieze's foot showed a
+        // dotted line of them.
+        float by_direction = top || carved ? 0.0 : (chair || p.y > TABLE_TOP - 0.01 ? 1.0 : under_top(p, r));
+        env = props_reflection_with(p, r, env, coat_a, rx, ry, nov, chair, by_direction);
     #else
         // In the room the polish sees the room's surfaces: the light on them toward r by
         // their mean albedo (0.2), as ROOM_FRAG's rough reflections take it.
