@@ -142,9 +142,28 @@ language (a Finnish or Estonian programmer), who should never need the body to k
   (`src/native/gfx_fork.c`), so a plain `goose build` against the release's gfx still links;
   the build scripts link the fork's gfx C. A constant gfx adds is a `let` of the
   program's.
+- goose reads `gfx.goose` from `pkg/gfx/` beside its executable, so the build scripts go
+  through a copy of the release holding the submodule's (`native.release_copy`,
+  `build/<platform>/goose/`, `build/goose-fork/`); a bare release's `goose check` or
+  `goose run` sees the release's bindings, which lack the fork's additions
+  (`PipelineDesc.alpha_to_coverage`, `samples_supported`, `SYSTEM_GAMEPADS`) and name
+  functions the fork's C may not have yet.
 - The `goose` binary exports SDL's and gfx's symbols, so a `goose run` on the desktop
   uses the built-in gfx and nothing patched: a fork function can't be called from code
   that runs that way; change behavior inside existing functions instead.
+
+## What changed with the release
+
+v2026.6 (2026-12-08, from v2026.4) compiled the app and every test with no change. What it
+adds that may be of use: `1_000_000` digit separators; `mul_hi`, `mul_wide`, `add_carry`,
+`sub_borrow`; `src_file()` and `src_line()`; `std`'s `mat` and `quat`; a comparator block
+for `binary_search`; `os::read_file(path, offset, max, out)` and `os::random_bytes`;
+`namespace g = target;` aliases within a file (of a namespace a file declares, not `os`);
+`deprecated "why" fn` (`copy_into` is now `copy_from`); `goose run -g` for Goose
+backtraces on a crash; `--shared` builds. The old `extern "sym" fn` form is deprecated:
+write `extern fn f() = "sym";`. Fixed structs over 256 bytes go by pointer, and copies
+nothing can tell apart are left out (`--no-copy-elision` turns that off when a result
+looks wrong). A bare carriage return in a source is an error (CRLF is fine).
 
 ## Traps
 
@@ -262,7 +281,7 @@ What `src/app/think.goose` needed (`reference.md` section 22, spec 11.2):
   flat values cross. The worker builds its own `ai::Engine`.
 - Queues are typed and global: `qput(v)` never blocks (fails past a `qlimit`),
   `qget<T>()` blocks, `qpoll<T>() -> T, bool` doesn't, `qget<T>(ms)` waits at most that
-  long (std has no `sleep`: this is it). Any flat struct is a queue type.
+  long. `os::sleep_ms(ms)` and `os::sleep(seconds)` sleep. Any flat struct is a queue type.
 - Workers still running when `main` returns are killed.
 - Each data stack reserves 2 GB of address space (`goose build --stacks` lists them); iOS
   maps far less, so its build passes `--stack-reserve 128M` (`scripts/ios.py`).

@@ -38,6 +38,16 @@ ships on what upstream holds and the forks carry as little as possible.
    the Mac, Windows, Linux, the tablet, and the iPhone, against the numbers recorded
    before; the same pass starts 1.0's testing round.
 
+## Progress
+
+- 2026-12-08, Windows: every pin on v2026.6; the gfx app (`src/main/draughts.goose`) built
+  with no change, `test/run_tests.py` 137 passed (127 through TinyCC, 10 at -O2),
+  `scripts/test.sh` passed (perft, compare, puzzles). Builds now go through a release copy
+  holding goose_gfx's `gfx.goose` (`docs/decisions/README.md`). main pins goose_gfx at
+  `d02b2b40`. `--bench 300 --board 3d --screen game` on the RTX 4090, 1280 × 800: waited
+  with the shadow map P50 5.03 / P99 8.61 ms, presented 166 fps average. Not yet: the ngfx
+  build, the Mac, Linux, Android, iOS.
+
 ## Acceptance criteria
 
 - [ ] Every build on Goose v2026.6, its pins and docs updated

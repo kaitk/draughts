@@ -2,8 +2,9 @@
 
 Gaps found in Goose, goose_gfx, the SDL it pins, NoGraphicsAPI, and goose-ngfx: what we do
 here and what to propose upstream. Newest first within each section. Versions are Goose
-v2026.4, goose_gfx `6cfa3de` (the release's `v1`), SDL 3.4.16 (`fa2c02b`) unless an entry
-says otherwise. goose-ngfx is the user's, so its gaps are fixed there when Draughts needs
+v2026.4, goose_gfx `6cfa3de` (that release's `v1`), SDL 3.4.16 (`fa2c02b`) unless an entry
+says otherwise. Draughts builds on Goose v2026.6 since 2026-12-08 (same SDL); an entry its
+gfx closes says so. goose-ngfx is the user's, so its gaps are fixed there when Draughts needs
 them.
 
 Draughts builds gfx from `kaitk/goose_gfx`'s `main` (the submodule): upstream `main` with
@@ -19,6 +20,18 @@ a newer SDL fixes it. SDL `main` still had every entry below on 2026-11-18 (rele
 3.4.20); task 010's `02-sdl.md` lists what to send.
 
 ## Goose
+
+### A blessed package's Goose comes only from the release's own `pkg/`
+
+goose reads `gfx.goose` from beside its executable, with no flag or environment variable
+to take it from a checkout, so a program built with goose_gfx's C from elsewhere compiles
+against the release's bindings. With the fork's `d02b2b40`, `PipelineDesc` grew a byte
+(`alpha_to_coverage`) that the release's struct lacks, and the C read past it (2026-12-08,
+v2026.6).
+
+- Here: `scripts/native.py`'s `release_copy`, a copy of the release with the submodule's
+  `gfx.goose`, for every build (`docs/decisions/README.md`).
+- Upstream: a flag or environment variable naming a blessed package's directory.
 
 ### The native build cache ignores headers and the deployment target
 
@@ -218,6 +231,8 @@ Goose's suite skips its gfx tests rather than failing them (2026-11-18).
 - Here: `kaitk/goose_gfx`'s `headless-apple`, in the fork's `main`, leaves the default
   driver (Cocoa) on Apple's systems; `SDL_VIDEO_DRIVER=cocoa` does the same.
 - Upstream: the same (task 010).
+- In the v2026.6 release's gfx: headless leaves the offscreen driver off on Apple's
+  systems.
 
 ### FXC compiles every shader again at each launch on Direct3D 12
 
@@ -245,6 +260,9 @@ since `d623f66` and the fork's `main` brings them.
   The Mac's, the tablet's and iOS's numbers are to measure.
 - Upstream: `gamepad-wake` (on `ios-run-loop-wait`, on `draw-on-demand`), with
   `SYSTEM_GAMEPADS` opt-in; `gamepad_*` in the next release's `gfx.goose`.
+- In the v2026.6 release's gfx: `gamepad_*` in `gfx.goose`, and with `WAIT_WHEN_IDLE` the
+  pads read in `frame()`. Not yet: `SYSTEM_GAMEPADS`, nor iOS's run-loop wait.
+  `src/app/keys.goose`'s own externs and their weak stand-ins could give way to `gfx::`'s.
 
 ### NO_VSYNC capped full screen on Windows
 
@@ -269,6 +287,9 @@ into gfx's window and keep its input, events, and idle wait.
   wait; and `gs_gfx_needs_present()`. The Goose side is the program's own externs.
 - Upstream: the flag and calls in `gfx.goose`. It is also how a program would choose its
   renderer at run time.
+- In the v2026.6 release's gfx: `WINDOW_ONLY`, `native_window`, `native_display`,
+  `native_kind`, and `presented` in `gfx.goose`; the program's own externs could give way
+  to them.
 
 ### A lost device makes `frame()` spin, submitting work that never runs
 
@@ -279,6 +300,7 @@ ran about 12,000 frames a second on the A33 until the driver's records filled th
   prints it once, and sets quit; the app saves the game and closes, and the next start
   restores it.
 - Upstream: the same, or a `gfx::lost()` to rebuild resources on a new device.
+- In the v2026.6 release's gfx.
 
 ### No pipeline cache, and pipelines made only on first use
 
@@ -304,6 +326,7 @@ photograph is 16 MiB as RGBA8 against 1.8 MiB as ASTC 6 × 6.
   decodes the JPEG instead.
 - Upstream: the formats and `format_supported` in `gfx.goose`, block-aware byte counts and
   `texel_size`; perhaps loading `.astc` or `.ktx2` from bytes.
+- In the v2026.6 release's gfx: the formats and `format_supported` in `gfx.goose`.
 
 ### `ui`'s font atlas is RGBA32 only, its height a power of two
 
@@ -326,6 +349,7 @@ on a tiler a 4× target at 1920 × 1200 writes about 74 MB a frame.
 - Upstream: those defaults, or store ops and `cycle` in `PassDesc`. Note for SDL (the
   user's call): its Vulkan backend never uses transient memory for a target, so the 4×
   target still costs its bytes.
+- In the v2026.6 release's gfx.
 
 ### The screen always has a depth target, and is cycled every frame
 
@@ -337,6 +361,7 @@ tablet 207.5 MB, 138.9 without).
   `screen_depth()` and clears the screen without cycling; the app begins with
   `gfx::begin_pass(gfx::screen(), gfx::Texture { 0 }, clear)`.
 - Upstream: both, or a flag in `gfx::open` and a `cycle` field in `PassDesc`.
+- In the v2026.6 release's gfx.
 
 ### No safe area and no display scale
 
@@ -345,6 +370,7 @@ tablet 207.5 MB, 138.9 without).
   release's `gfx.goose`.
 - Upstream: `gfx::safe_area() -> float4` (insets in pixels) and `gfx::display_scale() ->
   f32`, and a safe-area change counted as a resize.
+- In the v2026.6 release's gfx: `display_scale()` only; no safe area yet.
 
 ### `load_texture` reads only PNG and BMP, and only from a file
 
@@ -362,11 +388,14 @@ tablet 207.5 MB, 138.9 without).
   (below). The Mac at rest: 8.2% of a core before, 0.03% after.
 - Upstream: the same flag, #15; skipping the present of an empty frame could be the
   default.
+- In the v2026.6 release's gfx: `WAIT_WHEN_IDLE`. Not yet: iOS's run-loop wait, and the
+  fork's retry of an unshown frame at each wakeup (`d02b2b40`).
 
 ### SDL_GPU requires `shaderClipDistance`, which Mali GPUs lack
 
 - Here: `kaitk/goose_gfx`'s `no-clip-distance` creates the device with the feature off.
 - Upstream: the same everywhere; nothing in gfx's API uses clip distances.
+- In the v2026.6 release's gfx: clip distances stay on only where the GPU has them.
 
 ### `ui::input_from_gfx` opens the on-screen keyboard on Android
 
