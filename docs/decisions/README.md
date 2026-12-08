@@ -136,6 +136,34 @@ Up to four players share one device, local only: no accounts, network, or passwo
 computer's skill against them (or `ai::adapt` would follow neither child); the language
 is the device's. One file per player, so a change rewrites only that one.
 
+Up to eight players, replacing four (2026-12-08, tasks 115 and 116): four was tight for a
+larger family or a classroom.
+
+- Each player's animal stays their own: no two players share one, so the animals bound
+  the players. Sixteen animals: the six, then ten new ones (squirrel, moose, boar, wolf,
+  beaver, lynx, deer, stoat, badger, stork) appended, so every saved index keeps its
+  animal (the file names it anyway). The badge wolf is a playful whole body; the hounds'
+  howling head stays theirs, as `assets/badges/howling-wolf.svg`.
+- Every animal is framed to a common size inside the man's groove: centred three
+  quarters on its box's centre and a quarter on its centroid, an ink area of 0.42 of the
+  radius squared where it stays within 0.57 of the radius, the hare as it was. The owl and
+  the hedgehog come out 8% smaller, the hedgehog lower. Rejected: crossing the groove or
+  a larger `BADGE_HALF` to grow the sprawling animals, which changes the piece's look.
+- Who's playing keeps wrapping the faces into rows; on a landscape phone, where two rows
+  are taller than the screen, the faces shrink (to half the tile at least).
+- The sheet's pictures in pages (`prototypes/players.html`, its default take): as many as
+  fit without scrolling at 88 to 112 dp, a phone's page three rows at most; a thin arrow
+  each side of the page where width is spare (a landscape phone), the arrows under the
+  page either side of its dots where beside it they would cost a column (a portrait
+  phone, the iPad's smallest window); no arrows where all sixteen fit (tablets,
+  foldables). The arrows, a swipe, or the keys' focus moving past a page's edge slide a
+  page; the sheet opens on the chosen animal's page. A page index and a slide, drawing
+  nothing at rest. Rejected: every animal in a grid scrolling down where they don't fit,
+  and a strip scrolling sideways, which `gui` doesn't have and which shows fewest at once
+  on a phone.
+- Later, not now: a classroom's many children on one tablet would need more players,
+  perhaps sharing animals, and who's playing paged too.
+
 ## The app's lifecycle
 
 - Back on home's menu puts the app in the background with the activity kept

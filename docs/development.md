@@ -105,7 +105,7 @@ common ones:
 | `--theme`, `--lang`, `--hints`, `--background photo\|plain\|table`, `--pieces matching\|classic`, `--board 3d\|flat`, `--material`, `--moves` | override the settings for the run without writing them |
 | `--fen POS`, `--tap c3` | a game from a position, squares tapped on the first frames |
 | `--variant`, `--clock 5+3`, `--computer white\|black`, `--level` | a new game of that kind |
-| `--screen NAME` | open a screen: `game`, `settings`, `setup`, `friend`, `computer`, `puzzles`, `results`, `tutorial` (`--step N`), `ask`, `replay` (`--ply N`, `--history FILE`, `--best on`) |
+| `--screen NAME` | open a screen: `game`, `settings`, `setup`, `friend`, `computer`, `puzzles`, `results`, `tutorial` (`--step N`), `ask`, `players` (who's playing), `sheet` (the playing player's), `new-player`, `replay` (`--ply N`, `--history FILE`, `--best on`) |
 | `--puzzle ID` | open a puzzle; its taps go to its board |
 | `--page THEME`, `--practice THEME` | open a theme's page (`captures`, `shots`, ...), or a Practice puzzle of it, marked had in the player's file |
 | `--go NAME`, `--hold 0.4` | switch screens through the transition on the second frame; hold it part of the way |

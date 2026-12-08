@@ -46,7 +46,10 @@ before committing a change to `rules/`.
     layouts. `sizes` lays every screen out at many phone, tablet, iPad, and desktop sizes
     with insets, checking taps of 88 dp, the safe area, and overlap; it exits non-zero on
     any failure not on its `ALLOWED` list (add an entry only for a failure the user
-    accepted, with its reason). `faces` checks the title and clock faces hold every
+    accepted, with its reason). `player_sizes` does the same for who's playing and a
+    player's sheet with eight players, printing each sheet's pages to compare with the
+    prototype's (task 116's table); `player_pages` drives the
+    pages' arrows, swipes, and keys. `faces` checks the title and clock faces hold every
     character drawn in them.
   - `strings`: every language file has every key.
   - `badges`: each badge's SVG baked into its distance field; bless after replacing one.

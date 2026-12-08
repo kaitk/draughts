@@ -1,6 +1,6 @@
 # 116: More players
 
-Status: todo (after task 115's animals)
+Status: in-progress (built 2026-12-08: eight players, the sheet's pages; to check on the Mac, the tablet, and a phone)
 
 Up to four players is tight for a larger family or a classroom. Raise the limit once there
 are animals enough (task 115), so each player keeps a badge of their own.
@@ -96,6 +96,36 @@ task 115 proposes) and every size
     and a slide, drawing nothing at rest, which keyboard and controller focus (task 072)
     can step through a page at a time.
 
+## Built (2026-12-08)
+
+- `players::MAX_PLAYERS = 8`, `players::ANIMALS` the sixteen (`test/shell/player_pages`
+  checks it against `badges::NAMES`). Who's playing wraps as before; `face_share` shrinks
+  the faces (from 0.72 of the tile, by hundredths, to half at least) where the rows are
+  taller than the safe area.
+- The sheet's pages (`player_card::sheet_pages`, the prototype's rule): a page index and a
+  slide of 0.28 s eased out, `player_card::animating` keeping frames coming only while it
+  slides or a swipe is held. Arrows beside or below (`gui::bare` with the PREV and FWD
+  icons, a tap of 88 dp, dim and inert at the ends), the dots by the heading or between
+  the arrows. A swipe past a sixth of a page, or a flick, turns it. The keys' focus steps
+  across a row's free animals and past a page's edge onto the next page (the nearest free
+  animal if that row has none), and from a side-arrow layout's last column to the name.
+- The widget ids: who's playing takes 39 of its 50 (`test/gui/ids`).
+- `--screen players|sheet|new-player` opens the card for shots.
+
+Measured headless (`test/shell/player_sizes`, every size `test/shell/sizes` covers plus
+the iPhone mini and the iPad's smallest window, English and Estonian): every tile inside
+the safe area, none overlapping, none under 88 dp. A page against the prototype's table:
+the same columns, rows, pages, and arrows everywhere; picture sizes the same on tablets,
+foldables, portrait phones, and the iPad's window, larger on landscape phones, where the
+app's sheet leaves the page more height (20:9 at 480 dp 112 dp against 93; the Pixel at
+480 dp 103; the iPhone mini 112 against 105; the 9:16 phone 112 against 89, 108 with the
+Pixel's insets). Who's playing on the Pixel at 480 dp in landscape: faces at 0.56 of the
+tile against the prototype's 0.57.
+
+Headless shots (gfx, flat and 3D, of who's playing, the second player's sheet, and a new
+player's) at 1280 × 800, a portrait phone (`--size 450x1000 --dp 540 --inset 0,59,0,42`),
+and landscape phones at 540 and 480 dp look as the prototype does.
+
 ## Later
 
 - A classroom, a teacher with many children on one tablet, would need more than 8
@@ -104,7 +134,8 @@ task 115 proposes) and every size
 
 ## Acceptance criteria
 
-- [ ] The prototype's takes chosen with the user, folded into `players.html`
-- [ ] The new limit built, every layout fitting (`test/shell/sizes`), every tap 88 dp
-- [ ] An install with four players comes up unchanged
+- [x] The prototype's takes chosen with the user, folded into `players.html` (2026-12-08)
+- [x] The new limit built, every layout fitting (`test/shell/player_sizes`), every tap
+      88 dp (2026-12-08)
+- [x] An install with four players comes up unchanged (`test/shell/players`, 2026-12-08)
 - [ ] Checked on the Mac, the tablet, and a phone

@@ -620,7 +620,8 @@ Task 074 (2026-11-11) and 078 (2026-11-13):
   white hounds: the hare is a white piece with the players' hare badge's animal on its
   face in the crown's place and color, on both boards and wherever its piece shows alone
   (the setup, the panel, the end card); the hounds are black men with a howling wolf's
-  head there (2026-12-05: `assets/badges/wolf.svg`, traced from the user's drawing, its
+  head there (2026-12-05: `assets/badges/wolf.svg`, since 2026-12-08 `howling-wolf.svg`, the
+  name `wolf` going to the badge's; traced from the user's drawing, its
   mouth smooth and open, with no teeth). The
   game's icon in the list, the setup and the panel is the same hare (`gui::HARE`),
   replacing four men over a ring, which stays the Mini-games door's. The user chose the

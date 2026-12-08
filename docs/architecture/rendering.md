@@ -478,17 +478,37 @@ back goes there; from the player's card, home. In portrait with the panel under 
 the card sits between the top bar and the foot, over the panel (`tutorial::card_room`).
 
 **Players** (`prototypes/players.html`; what a player holds:
-[players](README.md#players)): home's chip opens who's playing, a card of up to four
-players' badges with + and a pencil for editing. The sheet edits the badge and name (up to
-12 characters, SDL's text input) and offers start again and remove as 1.5 s holds, not
+[players](README.md#players)): home's chip opens who's playing, a card of up to eight
+players' badges with + and a pencil for editing. The faces wrap into rows as even as they
+can be (two of four on a tablet, three of three on a portrait phone); on a landscape phone,
+where two rows are taller than the screen, the faces shrink, to half their tile's width at
+least (`player_card::face_share`). The sheet edits the badge and name (up to 12
+characters, SDL's text input) and offers start again and remove as 1.5 s holds, not
 dialogs. A new player is asked whether they know how to play.
+
+The sheet's sixteen pictures come in pages (`player_card::sheet_pages`): a page holds as
+many as fit without scrolling, the size from 88 to 112 dp that takes the fewest pages,
+three rows at most on a phone. All sixteen fit one page on tablets and foldables (8 × 2
+in landscape, 4 × 4 or 6 × 3 in portrait), with no arrows. A portrait phone takes 3 × 3,
+two pages, its arrows under the page either side of its dots (beside it they would cost a
+column); a landscape phone 4 × 2 or so beside the name, a thin chevron each side of the
+page and its dots by the heading. Each arrow is a tap across, dim and taking no tap at the
+first and last page. The arrows, a swipe (past a sixth of the page, or a flick), or the
+keys' focus moving past a page's edge (the sheet takes Left and Right on a picture,
+`gui::claim_sideways`) slide to the next page in 0.28 s, eased out; while it slides the
+pages show only inside the page's view (`gui::clip_to`). The sheet opens on the page
+holding its animal. The animals other players have are dimmed and take neither a tap nor
+the focus. At rest a page index alone is kept and nothing is drawn.
 
 **A badge** is a man with an animal in the crown's place (`badge()` in
 `src/app/widgets.goose`). The animals are SVGs in `assets/badges/`, baked at start by
-`src/badges/badges.goose` into a signed distance field, 96 × 96 per animal (an R8 texture,
-54 KB). An SVG needs a viewBox and one or more paths (`d` commands M L H V C S Q T A Z,
-transforms applied, filled even-odd); fills, strokes, and other elements are ignored.
-`test/badges` checks each file.
+`src/badges/badges.goose` into a signed distance field, 96 × 96 per animal (an R8 texture
+of sixteen cells, 144 KB). An SVG needs a viewBox and one or more paths (`d` commands M L
+H V C S Q T A Z, transforms applied, filled even-odd); fills, strokes, and other elements
+are ignored. The viewBox's longer side spans the cell, 1.12 radii (56% of the piece's width), so
+each file frames its animal: centred between its box's centre and its centroid, to a
+common ink area, inside 0.57 of the radius, clear of the man's groove. `test/badges`
+checks each file.
 
 ### The lookout and the hint
 
@@ -646,7 +666,7 @@ winner, as a game does.
 
 Hare and hounds' pieces carry icons in the crown's place, on both boards and over the UI:
 the hare the players' hare badge's animal, the hounds a howling wolf's head
-(`assets/badges/wolf.svg`).
+(`assets/badges/howling-wolf.svg`, not the wolf badge's).
 `board::look_of` gives a piece's look, `board::HARE` or `HOUND` on that game's rows, else
 a king's or a man's. `badges::piece_icons` bakes the icons from their SVGs as the badges
 are, a distance field each in a cell a margin wider than the animal, so the field is

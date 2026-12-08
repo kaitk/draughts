@@ -1,6 +1,6 @@
 # 115: More badges
 
-Status: todo (the animals from the user first)
+Status: in-progress (built 2026-12-08: sixteen in `assets/badges/`, framed as below; to check small on a piece on the Mac and the tablet)
 
 New animals for the players' badges, so task 116 can raise the number of players and each
 still has a badge of their own.
@@ -99,8 +99,23 @@ changes the piece's look. For the existing six in the app this framing would be 
 visible change: the owl and hedgehog 8% smaller, the hedgehog lower, the fox, bear, and
 frog about as they are, the hare unchanged.
 
+## Built (2026-12-08)
+
+The sixteen SVGs from `prototypes/placeholder-badges/` are in `assets/badges/`, the ten new
+ones after the six in `badges::NAMES` (squirrel, moose, boar, wolf, beaver, lynx, deer,
+stoat, badger, stork), so saved indexes keep their animals; the six take the framing
+above, the hare unchanged. The hounds' head is `assets/badges/howling-wolf.svg`, embedded
+by `badges::piece_icon_svg` as before. `badges::COUNT` and the shader's `BADGE_COUNT` are
+16, the baked field 96 × 1536 texels (144 KB, R8). The badges' test measures each baked
+animal's ink as the table's (33.4% of the cell for 0.42 of the radius squared); the stork
+is the thinnest, its legs about one texel at the cell's size.
+
+Still to do: `tools/assets/badge_trace.py` frames a new tracing by its enclosing circle,
+not by this rule, so a further animal is reframed by hand as these were.
+
 ## Acceptance criteria
 
-- [ ] The new animals traced into `assets/badges/`, each checked small on a piece in both
-      renderers, flat and 3D
-- [ ] The badges' test blessed
+- [x] The new animals traced into `assets/badges/` (2026-12-08)
+- [ ] Each checked small on a piece in both renderers, flat and 3D, on the Mac and the
+      tablet (headless gfx shots on the PC look right; ngfx not built there)
+- [x] The badges' test blessed (2026-12-08)

@@ -262,12 +262,12 @@ no card is left in recents. The next start is a fresh process that restores the 
 
 ## Players
 
-Up to four players share one tablet, local only: no accounts, no network, no passwords. A player is a badge, an optional name of up to 12 characters, and
+Up to eight players share one tablet, local only: no accounts, no network, no passwords. A player is a badge, an optional name of up to 12 characters, and
 what a child makes their own; the rest belongs to the device.
 
 | Kept | Per player | Per device |
 | --- | --- | --- |
-| Badge (one of six, each its own colour; one a player has isn't offered to another) and name | yes | |
+| Badge (one of sixteen animals; one a player has isn't offered to another) and name | yes | |
 | Look: theme (and photograph or plain), kings, board; move hints | yes | |
 | A new game's setup: the opponent (a friend, or the computer's level), draughts, colour or turning, clock | yes | |
 | The computer's skill per level and the games against it | yes | |
@@ -282,7 +282,7 @@ what a child makes their own; the rest belongs to the device.
 so a change rewrites only that player's and no section parser is needed:
 
 - `settings.txt`: the device's keys, `language` and `player = N`, the playing player's id.
-- `player-N.txt`, N the id from 1 to 4: `picture = fox` (the badge's name), `name = Mia`
+- `player-N.txt`, N the id from 1 to 8: `picture = fox` (the badge's name), `name = Mia`
   if there is one, `first_start = done` once had, then the keys `src/shell/prefs.goose`
   writes. Players show in the order of their ids; a new player takes the lowest free id.
 - `game-N.bin`: the player's saved game, as `shell::save` writes it.
@@ -305,7 +305,7 @@ one killed halfway is left as one started again. The last player can't be remove
 removing the one playing makes the first left play.
 
 In memory the shell holds the playing player's settings and, for every player, only the
-id, badge, and name, in a fixed table of four read at start. Switching writes the
+id, badge, and name, in a fixed table of eight read at start. Switching writes the
 leaving player's settings and game and reads the other's: one small file and one game on
 a tap, never while idle; the photograph loads two frames later as for a season's tile.
 
