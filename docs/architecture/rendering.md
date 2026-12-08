@@ -683,9 +683,13 @@ board's light:
   the stack turned as the mesh turns it), whose faces over a point's plane hide what
   their form factor says (`corner_map::shutters_leave`, the edges' contour sum, clipped to
   the plane), weighed as a square plane at that distance: the sill at their feet, the
-  reveal in the wedge behind the pair ajar, the linings beside them. Every tier; the sun
-  is never darkened by it. Baked on the CPU
-  into an R8 atlas (4096 × 1110, 4.5 MB, about 550 ms on an M1 Pro, 130 ms of it the
+  reveal in the wedge behind the pair ajar, the linings beside them. The charts within
+  12 mm of a shutter box (`NEAR_SHUTTERS`: the sills, reveals and linings they stand on)
+  take texels of 5 mm at most (`SHUTTER_TEXEL`), so the leaves' turned foot doesn't step.
+  The window wall's brass, in no chart, takes the same shade in its vertices' occlusion at
+  the mesh's build (`render3d::room_surfaces`, its mean over the six axes' ways). Every
+  tier; the sun is never darkened by it. Baked on the CPU
+  into an R8 atlas (4096 × 1186, 4.9 MB, about 650 ms on an M1 Pro, 230 ms of it the
   shutters') when the shell's mesh
   is made or the corners change: the mesh cut into planar charts, each laid flat at 2.5 mm
   to 2 cm a texel; `ROOM_FRAG` reads it with one tap held inside the vertex's chart.

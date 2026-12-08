@@ -3386,6 +3386,17 @@ to be is in tasks 042, 059, 071, 081, and 086.
   (memory on a tier that has the shell map already). Not fixed here: the niche's casements
   and linings read about half Cycles' indirect light, and the panels' shaded faces turn
   cyan under a raking sun (both on the page, for their own tasks).
+  After the user's review of the ajar crops (the same day): the charts within 12 mm of a
+  shutter box take 5 mm texels (`corner_map::SHUTTER_TEXEL`), which ends the sill's
+  stepping under the turned foot and gives the contact line under its front edge (+76
+  atlas rows, 0.3 MB on every tier, the bake 550 → 650 ms; a 10 cm margin took in the
+  wall's face too, +351 rows). The window wall's brass takes the corners' shade, the
+  shutters' boxes with it, in its vertices' `ao`, its mean over the six axes (along the
+  vertex normal the crémone's guide banded by facet); SSAO stays off it and no brass
+  enters the atlas. Kept the `2 * plane_hides(far)` weight: the bare form factor faded
+  near reach, as `box_hides` fades, darkened the open sill by the foot to 0.92 of the sill
+  beyond (Cycles 1.01, kept 0.95) and left the wedge's gradient where it was. Rejected:
+  supersampling the shutters' term (the 5 mm texels already read smooth at 300%).
 - **Furniture in the room's bake as one static blocker list, and the glazed case in the
   walls' reflections** (2026-12-07, task 143; `src/model3d/room_light.goose`,
   `src/render3d/render3d.goose`, `shaders/room.goose`, `tools/light_tune.goose`): under the

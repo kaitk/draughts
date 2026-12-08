@@ -48,3 +48,20 @@ The results page with the crops: `build/notes/niche-shadows/index.html` (local).
 - Left for other tasks: the niches' casements and linings get about half Cycles' indirect
   light (64% against 81% sRGB on the frame with no occlusion at all), and the panels'
   shaded faces turn cyan under a raking sun.
+
+### Round 2 (the user's review of the ajar crops, 2026-12-08)
+
+- The sill's stepping under the ajar leaf's foot came from 2 cm texels. Charts within
+  12 mm of a shutter box now take 5 mm texels, which also gives the contact line under the
+  front edge. Cost: +76 atlas rows (4096 × 1186, +0.3 MB on every tier), and the bake goes
+  from 550 to 650 ms. Supersampling was not needed.
+- The wedge's weight is kept. The suggested weight (the bare form factor, faded near reach)
+  darkened the open sill by the foot to 0.92 of the sill beyond (Cycles 1.01, kept 0.95).
+  The wedge by the leaf is now 125, 85, 44 sRGB against Cycles' 131, 92, 57. The cool grey
+  behind the leaf toward the room is the niche's probes seeing the sky past the ajar leaf
+  (`room_light` takes the pair as folded): a colour problem for its own task, not occlusion.
+- The window wall's brass takes the corners' shade in its vertices' `ao`, averaged over the
+  six axis directions; along the normal, the crémone guide banded. The hinges sit darker
+  against the casement, and the grip darkens evenly.
+- 4K frames are unchanged against the same-run baseline (menu +0.15 ms within ±0.45,
+  corner −0.05, room −0.05; on battery). `scripts/test.sh ui` passes.
