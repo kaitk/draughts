@@ -644,6 +644,26 @@ let TABLE_FRAG = """
         bool top = v_normal.y > 0.999 && at_top && !base;
     #endif
     #endif
+        // The sun through the windows and past the table's own map first, while little else is
+        // live (as the floor's shaders trace it first). Traced where the wood's wrapped light or
+        // the polish may take the sun (a carved or the top's normal may turn toward it):
+        // elsewhere both are 0 whatever it says.
+        vec3 sun_vn = normalize(v_normal);
+        float sun_nl = dot(sun_vn, light_dir.xyz);
+    #ifdef PROPS_SHADE
+        // The props' triangles the sun can't light (render3d::props_by_sun): none traced.
+        bool sunward = false;
+    #else
+    #ifdef PROPS_LIGHT
+        bool sunward = top || carved || sun_nl > -max(props_look.y, 0.0);
+    #else
+        bool sunward = top || carved || sun_nl > -0.2;
+    #endif
+    #endif
+        float open = sunward ? window_open(p) : 0.0;
+        // In the room the table's own map shades all but the top: the base and the frieze under
+        // the top, the legs one another.
+        float own = top || !sunward || table_map[3].x < 0.5 ? 1.0 : table_map_at(p + sun_vn * (0.03 + 0.1 * (1.0 - clamp(sun_nl, 0.0, 1.0))));
         vec2 out_dir = p.xz - vec2(0.0, TABLE_Z);
         float from_mid = max(length(out_dir), 1e-3);
         vec2 uv = top ? out_dir / (2.0 * TABLE_MAP_R) + 0.5
@@ -854,23 +874,12 @@ let TABLE_FRAG = """
             hidden = vis;
             vis = mix(1.0, vis, room.x);
         }
-        // Diffuse and the polish share the same ray through the windows and tree, traced only
-        // where either can take the sun: the wood's wrapped light (n) or the polish's (nc, the
-        // top's or the carving's n, else vn); elsewhere both are 0 whatever it says.
-    #ifdef PROPS_SHADE
-        // The props' triangles the sun can't reach (render3d::props_by_sun): none traced.
-        bool sunward = false;
-    #else
-        bool sunward = top || dot(vn, l) > 0.0 || nol > -max(wrap, 0.0);
-    #endif
-        float open = sunward ? window_open(p) : 0.0;
+        // Diffuse and the polish share the same ray through the windows and tree (open).
         float pattern = room.y <= 0.0 ? 1.0 : mix(1.0 - room.y, 1.0, open);
         float sun_in = pattern;
         if (table_map[3].x > 0.5) {
-            // In the room the table's own map shades all but the top: the base and the
-            // frieze under the top, the legs one another; the highlight takes the sun only
-            // where it comes through the window (window_open), as the room's does.
-            float own = top || !sunward ? 1.0 : table_map_at(p + vn * (0.03 + 0.1 * (1.0 - clamp(dot(vn, l), 0.0, 1.0))));
+            // The highlight takes the sun only where it comes through the window
+            // (window_open), as the room's does.
             pattern *= own;
             sun_in = open * own;
         #ifdef TABLE_ROOM

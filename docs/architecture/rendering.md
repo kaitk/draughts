@@ -790,8 +790,8 @@ board's light:
   `case_shade`, or the furniture shadow taps, `FLOOR_NO_TABLE` without the furniture shadow
   taps. Elsewhere the floor is one quad with the full shader. The floor shaders trace
   the sun before they work out the view direction, light colour and occlusion.
-  In `TABLE_FRAG` a face traces the windows and the table's map only where the wood's
-  wrapped light or the polish can take the sun. An option, the light tuner's `--props-runs
+  In `TABLE_FRAG` a face traces the windows and the table's map first, as the floor's do,
+  and only where the wood's wrapped light or the polish can take the sun. An option, the light tuner's `--props-runs
   on` (`props_by_sun`, off): past the games table's top, the table's base, the chairs and
   the sitting group are cut, in their mesh's order, into runs the sun may light and runs it
   can't, a triangle that can't being one out of every window's beam (`shell_open`'s outline
