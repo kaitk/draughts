@@ -952,6 +952,21 @@ let ROOM_FRAG = """
         vec3 s = k + sign(d) * max(abs(d) - 0.25, 0.0) * 2.0;
         return mix(g, s, step(vec3(0.9), a));
     }
+    // Non-linear L1 SH irradiance (Geomerics, Hazel GDC 2015): guaranteed non-negative so a
+    // strong warm bounce on one side can't ring red below zero and turn shaded faces cyan.
+    // room_light stores L0 = 0.25·w and L1 = 0.5·w·d, so |L1| / (2·L0) lies in [0, 1].
+    float sh_l1(vec4 c, vec3 n) {
+        float r0 = c.x;
+        if (r0 <= 1e-6) return 0.0;
+        float l1 = length(c.yzw);
+        if (l1 <= 1e-6) return r0;
+        float r = min(l1 / (2.0 * r0), 1.0);
+        float q = 0.5 * (1.0 + dot(c.yzw, n) / l1);
+        float p = 1.0 + 2.0 * r;
+        float a = (1.0 - r) / (1.0 + r);
+        float qp = q > 0.0 ? pow(q, p) : 0.0;
+        return r0 * (a + (1.0 - a) * (p + 1.0) * qp);
+    }
     #ifndef PROBE_VOLUMES
     vec3 baked_light(vec3 lp, vec3 n, vec3 ng) {
         vec3 ln = vec3(dot(n.xz, axes.xy), n.y, dot(n.xz, axes.zw));
@@ -963,7 +978,7 @@ let ROOM_FRAG = """
         vec4 r = mix(probe_at(0.0, k0, g.xz), probe_at(0.0, k1, g.xz), kf);
         vec4 gr = mix(probe_at(1.0, k0, g.xz), probe_at(1.0, k1, g.xz), kf);
         vec4 b = mix(probe_at(2.0, k0, g.xz), probe_at(2.0, k1, g.xz), kf);
-        return max(vec3(r.x + dot(r.yzw, ln), gr.x + dot(gr.yzw, ln), b.x + dot(b.yzw, ln)), vec3(0.0));
+        return vec3(sh_l1(r, ln), sh_l1(gr, ln), sh_l1(b, ln));
     }
     #else
     // With the probe volumes (model3d::room_light's Volume, render3d::volume_table): the atlas
@@ -980,7 +995,7 @@ let ROOM_FRAG = """
         vec4 r = mix(textureLod(light_volume, (a + s0) / size, 0.0), textureLod(light_volume, (a + s1) / size, 0.0), kf);
         vec4 gr = mix(textureLod(light_volume, (a + s0 + c1) / size, 0.0), textureLod(light_volume, (a + s1 + c1) / size, 0.0), kf);
         vec4 b = mix(textureLod(light_volume, (a + s0 + c2) / size, 0.0), textureLod(light_volume, (a + s1 + c2) / size, 0.0), kf);
-        return max(vec3(r.x + dot(r.yzw, ln), gr.x + dot(gr.yzw, ln), b.x + dot(b.yzw, ln)), vec3(0.0));
+        return vec3(sh_l1(r, ln), sh_l1(gr, ln), sh_l1(b, ln));
     }
     vec3 baked_light(vec3 lp, vec3 n, vec3 ng) {
         vec3 ln = vec3(dot(n.xz, axes.xy), n.y, dot(n.xz, axes.zw));
@@ -3382,9 +3397,9 @@ let ROOM_FRAG = """
         float j_len = length(j_grad);
         float j_tilt_k = wide_seam ? 0.18 * (1.0 - smoothstep(0.0008, 0.0035, fw_u)) : 0.35;
         vec3 j_tilt = (j_len > 1e-7 && joint > 0.01) ? (j_grad / j_len) * (j_tilt_k * joint) : vec3(0.0);
-        // Very sparse, sharp-edged micro-wear/chips along moulding quirks, mitres, window trim
-        // edges and the sill's front rounded arris (< 1% area), with a slight paint-edge tilt.
-        float near_edge = max(max(1.0 - smoothstep(0.0, 0.0028 + fw_v, v_uv.y), 1.0 - smoothstep(0.0, 0.0025 + fw_u, j_dist)), sill_arris);
+        // Very sparse, sharp-edged micro-wear/chips on the window sill's front rounded arris
+        // only (kept off doors, shutters and window frames), with a slight paint-edge tilt.
+        float near_edge = sill_arris;
         float wear_noise = relief.z * relief.z * (0.35 + 0.65 * broad.z);
         float wear_vis = 1.0 - smoothstep(0.0022, 0.008, max(fw_u, fw_v));
         float micro_wear = smoothstep(0.52, 0.58, wear_noise) * near_edge * wear_vis * 0.72;
