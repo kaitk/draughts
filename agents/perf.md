@@ -91,6 +91,13 @@ nothing in headless shots: frame with `--plan-eye`/`--plan-at` (plan metres) ins
   default off, with shots for the user, and ask.
 - Check motion where it matters: two shots 1 cm apart (`--plan-eye`) or two `--wind-time`
   values.
+- The table-window menu view (`--view table-window`) differs by itself between two runs of
+  one build: about 25 pixels up to 14 levels, at the lace top right. Compare it with the
+  base's own noise, not with 0.
+- On the Mac, cutting one draw into several, even with the same pipeline and the triangles
+  in their order, moves a few hundred pixels along the mesh's inner edges by a few levels
+  (up to 17 in the props, 2026-12-09). A split of a draw is not identical; measure it as a
+  look change.
 
 ## Results page
 
