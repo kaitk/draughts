@@ -138,3 +138,15 @@ Windows with the gfx build (`--fen`, `--card`, `--keys`, screenshots) and in
 - **The given-up card's piece** is the winner's king in the board's own king look, a
   stack on the 3D board and a crown on the flat one, as each board's kings are; not a
   slip, left.
+
+## The fixes on the tablet (2026-12-08)
+
+The Galaxy Tab A11+, the test build from main `c939dbf2` (1.0.0, Goose v2026.6), Russian
+against the computer. Landscape: from `W:WKc1,Kh2:BKa7,Kb8,Kd8,Kf8` Offer draw before the
+computer's first move was refused ("No draw", the tile dimmed); from
+`B:WKc3,Kh2:BKa7,Kb8,Kb2,Ke5` the computer's forced capture (b2:d4) left four kings
+against one with no offer shown, and Offer draw then was refused too; `--card agreed` on
+the flat and the 3D board: the right panel's pair of pieces beside the eye, clear of it,
+and undo move dimmed with no move to take back. Portrait: the agreed draw on the 3D board
+(the pair and "Draw" in the bar, undo dimmed) and the first position's offer refused. The
+card focus fix needs keys and wasn't checked here.
