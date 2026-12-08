@@ -297,6 +297,7 @@ fn board_pass(own: Own&, g: render3d::Gpu&, target: Texture, size: int2, backdro
             draw_room_group(g, f, surfaces, h.sill, render3d::GROUP_SILL, ssao, false);
             draw_room_group(g, f, surfaces, if h.coat { h.paint_physical } else { h.paint }, render3d::GROUP_PAINT, ssao, false);
             draw_room_group(g, f, surfaces, if h.coat { h.metals_physical } else { h.metals }, render3d::GROUP_METALS, ssao, false);
+            draw_room_group(g, f, surfaces, if h.coat { h.books_physical } else { h.metals }, render3d::GROUP_BOOKS, ssao, false);
             draw_room_group(g, f, surfaces, if h.coat { h.stove_physical } else { h.stove }, render3d::GROUP_STOVE, ssao, false);
             if outside_vis && !table_covers {
                 draw_outside(own, g);
@@ -319,6 +320,7 @@ fn board_pass(own: Own&, g: render3d::Gpu&, target: Texture, size: int2, backdro
             draw_room_group(g, f, surfaces, g.room_sill, render3d::GROUP_SILL, ssao, false);
             draw_room_group(g, f, surfaces, g.room_paint, render3d::GROUP_PAINT, ssao, false);
             draw_room_group(g, f, surfaces, g.room_metals, render3d::GROUP_METALS, ssao, false);
+            draw_room_group(g, f, surfaces, g.room_metals, render3d::GROUP_BOOKS, ssao, false);
             draw_room_group(g, f, surfaces, g.room_stove, render3d::GROUP_STOVE, ssao, false);
             if outside_vis && !table_covers {
                 draw_outside(own, g);
@@ -884,6 +886,7 @@ fn planar_pass(own: Own&, g: render3d::Gpu&, size: int2, clip: render3d::Frame, 
         draw_room_group(g, clip, surfaces, g.planar_sill, render3d::GROUP_SILL, false, false, true);
         draw_room_group(g, clip, surfaces, g.planar_paint, render3d::GROUP_PAINT, false, false, true);
         draw_room_group(g, clip, surfaces, g.planar_metals, render3d::GROUP_METALS, false, false, true);
+        draw_room_group(g, clip, surfaces, g.planar_metals, render3d::GROUP_BOOKS, false, false, true);
         draw_room_group(g, clip, surfaces, g.planar_stove, render3d::GROUP_STOVE, false, false, true);
     }
     if render3d::outside_shown(g) {
@@ -997,6 +1000,7 @@ fn refl_pass(own: Own&, g: render3d::Gpu&) {
         draw_room_group(g, f, surfaces, g.refl_sill, render3d::GROUP_SILL, false, false, true);
         draw_room_group(g, f, surfaces, g.refl_paint, render3d::GROUP_PAINT, false, false, true);
         draw_room_group(g, f, surfaces, g.refl_metals, render3d::GROUP_METALS, false, false, true);
+        draw_room_group(g, f, surfaces, g.refl_metals, render3d::GROUP_BOOKS, false, false, true);
         draw_room_group(g, f, surfaces, g.refl_stove, render3d::GROUP_STOVE, false, false, true);
         draw_room_group(g, f, surfaces, g.refl_glass, render3d::GROUP_GLASS, false, false, true);
         draw_room_group(g, f, surfaces, g.refl_lace, render3d::GROUP_LACE, false, false, true);
@@ -1418,6 +1422,8 @@ fn make_hdr(own: Own&, g: render3d::Gpu&) {
     h.metals = gfx::pipeline(room_vert, if volumes { (if mapped { embed_shader("frag", shaders::PROBE_VOLUMES, shaders::ROOM_METALS, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::PROBE_VOLUMES, shaders::ROOM_METALS, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }) } else { (if mapped { embed_shader("frag", shaders::ROOM_METALS, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::ROOM_METALS, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }) }, opaque);
     // The metals under the physical light (shaders::METAL_PHYSICAL).
     if coat { h.metals_physical = gfx::pipeline(room_vert, if volumes { (if mapped { embed_shader("frag", shaders::PROBE_VOLUMES, shaders::METAL_PHYSICAL, shaders::ROOM_METALS, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::PROBE_VOLUMES, shaders::METAL_PHYSICAL, shaders::ROOM_METALS, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }) } else { (if mapped { embed_shader("frag", shaders::METAL_PHYSICAL, shaders::ROOM_METALS, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::METAL_PHYSICAL, shaders::ROOM_METALS, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }) }, opaque); }
+    // The books alone, without the brass's code (shaders::ROOM_BOOKS).
+    if coat { h.books_physical = gfx::pipeline(room_vert, if volumes { (if mapped { embed_shader("frag", shaders::PROBE_VOLUMES, shaders::METAL_PHYSICAL, shaders::ROOM_METALS, shaders::ROOM_BOOKS, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::PROBE_VOLUMES, shaders::METAL_PHYSICAL, shaders::ROOM_METALS, shaders::ROOM_BOOKS, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }) } else { (if mapped { embed_shader("frag", shaders::METAL_PHYSICAL, shaders::ROOM_METALS, shaders::ROOM_BOOKS, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::METAL_PHYSICAL, shaders::ROOM_METALS, shaders::ROOM_BOOKS, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }) }, opaque); }
     // The stove's glaze in a pipeline of its own (no brass, books, or window probe volumes),
     // reading the room box's baked light from box_map when available.
     h.stove = gfx::pipeline(room_vert, if mapped && render3d::box_map_on { embed_shader("frag", shaders::ROOM_STOVE, shaders::SHARP_BOX, shaders::BOX_MAP, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else if mapped { embed_shader("frag", shaders::ROOM_STOVE, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::ROOM_STOVE, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }, opaque);
@@ -1471,7 +1477,7 @@ fn make_hdr(own: Own&, g: render3d::Gpu&) {
 // The HDR target's pipelines given back (make_hdr, release).
 fn release_hdr(own: Own&, g: render3d::Gpu&) {
     let h = g.hdr_pipes;
-    for p in [h.lit, h.lit_board, h.fading, h.table, h.table_top, h.floor, h.planar, h.walls, h.paint, h.paint_physical, h.sill, h.metals, h.metals_physical, h.stove, h.stove_physical, h.glass, h.glass_physical, h.case_glass, h.case_glass_physical, h.lace, h.outside, h.motes, h.tone,
+    for p in [h.lit, h.lit_board, h.fading, h.table, h.table_top, h.floor, h.planar, h.walls, h.paint, h.paint_physical, h.sill, h.metals, h.metals_physical, h.books_physical, h.stove, h.stove_physical, h.glass, h.glass_physical, h.case_glass, h.case_glass_physical, h.lace, h.outside, h.motes, h.tone,
               h.glow_first, h.glow_down, h.glow_up, h.adapt_first, h.adapt_down, h.haze_cross, h.haze, h.haze_full, h.haze_add,
               h.floor_kinds[0], h.floor_kinds[1], h.planar_kinds[0], h.planar_kinds[1], h.floor_refl[0], h.floor_refl[1], h.floor_refl[2], h.floor_view] {
         if p.id != 0 { gfx::release(p); }

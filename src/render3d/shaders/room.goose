@@ -2838,7 +2838,11 @@ let ROOM_FRAG = """
         float kind = floor(v_extra.y + 0.001);
         float own = v_extra.y - kind;
         // The windows' hardware: brass with its fraction about a half (room_shell::WINDOW_HARDWARE).
+    #ifdef ROOM_BOOKS
+        const bool window_hw = false;
+    #else
         bool window_hw = kind > 11.5 && kind < 12.5 && own > 0.25;
+    #endif
         // ao: what the mesh and the analytic terms know of the indirect light hidden; fine:
         // the surface's own narrow lines (the floor's joints, the plinth's lip), which the
         // half-size occlusion can't see; screen_ao: the screen's occlusion (SSAO_FN).
@@ -3718,7 +3722,10 @@ let ROOM_FRAG = """
             rough = mix(glaze_old ? 0.08 : (code > 3.5 ? STOVE_RELIEF_ROUGH : STOVE_ROUGH), 0.9, grout);
     #endif
     #ifdef ROOM_METALS
-        if (kind > 13.5) {
+    #ifndef ROOM_BOOKS
+        if (kind > 13.5)
+    #endif
+        {
             // A book (model3d::books): its code in its fraction, the cover (32), the label
             // (4), ink rather than gilt, its fade. The spine's mask colours it as
             // tools/materials/books.py's colour() does, in sRGB: the label over the cover,
@@ -3750,7 +3757,9 @@ let ROOM_FRAG = """
             float lum = dot(c, vec3(0.3, 0.59, 0.11));
             c = mix(c, lum * vec3(1.08, 0.98, 0.82) + 0.06, fade * (1.0 - 0.6 * g));
             albedo = srgb(clamp(c, 0.0, 1.0));
-        } else {
+        }
+    #ifndef ROOM_BOOKS
+        else {
             // The curtains' brass, a metal; the windows' hardware (its material's fraction a
             // half) the darker, rougher brass of the box window's specification.
             bool dark = own > 0.25;
@@ -3867,6 +3876,7 @@ let ROOM_FRAG = """
             }
         }
     #endif
+    #endif
 
         vec3 l = light_dir.xyz;
     #ifndef ROOM_FLOOR
@@ -3887,7 +3897,7 @@ let ROOM_FRAG = """
         // occlusion only where it finds more than these know, so the box's planes and the
         // cases' shelves aren't darkened twice.
         float corner = 1.0;
-    #ifndef ROOM_STOVE
+    #if !defined(ROOM_STOVE) && !defined(ROOM_BOOKS)
         if (kind < 13.5 && shell.x > 0.5) {
             vec2 size = vec2(textureSize(corner_map, 0));
             vec2 lo = vec2(mod(v_box.x, 4096.0), floor(v_box.x / 4096.0)) + 0.5;
@@ -4130,6 +4140,8 @@ let ROOM_FRAG = """
         // over a quarter.
     #ifdef ROOM_STOVE
         float px = max(0.5 * length(fwidth(rv)), 2.0 * sqrt(relief_var));
+    #elif defined(ROOM_BOOKS)
+        float px = metal > 0.5 ? 0.25 * length(fwidth(rv)) : 1.0;
     #else
         float px = metal > 0.5 ? (metal > 0.9 ? 0.5 : 0.25) * length(fwidth(rv)) : 1.0;
     #endif
@@ -4151,7 +4163,7 @@ let ROOM_FRAG = """
         env = room_baked.x > 0.5 ? room_reflection(p, v_local, rv, ar_env, nov, px, stove.x < 0.5 ? STOVE_LEAST : 0.01)
                                  : sh_eval(rv) * params.z;
     #else
-    #ifdef METAL_PHYSICAL
+    #if defined(METAL_PHYSICAL) && !defined(ROOM_BOOKS)
         // The brass under the physical light (the curtains' and the windows' hardware): the
         // room as baked along its reflection, the radiance Cycles' metal reflects.
         if (kind > 11.5 && kind < 12.5 && room_baked.x > 0.5 && refl.w > 0.5) {
@@ -4166,7 +4178,9 @@ let ROOM_FRAG = """
             }
         } else
     #endif
-    #if defined(ROOM_METALS) && defined(SHELL_WINDOWS)
+    #if defined(ROOM_BOOKS)
+        env = room_baked.x > 0.5 ? room_reflection(p, v_local, rv, ar_env, nov, px, 0.01) : sh_eval(rv) * params.z;
+    #elif defined(ROOM_METALS) && defined(SHELL_WINDOWS)
         env = room_baked.x > 0.5 ? (window_hw ? niche_seen(p, v_local, rv, ar, spread) : room_reflection(p, v_local, rv, ar_env, nov, px, 0.01))
                                  : sh_eval(rv) * params.z;
     #else
@@ -4191,7 +4205,7 @@ let ROOM_FRAG = """
     #endif
         vec3 fc = env_brdf(f0, sqrt(ar), nov);
     #endif
-    #ifdef METAL_PHYSICAL
+    #if defined(METAL_PHYSICAL) && !defined(ROOM_BOOKS)
         // Energy-conserving coloured multiscatter GGX for brass (Fdez-Agüera): multiple
         // microfacet bounces multiply by f_avg (enriching gold chroma instead of boosting white
         // grazing Fresnel). On window hardware, conductor grazing tint keeps edges warm gold.
@@ -4218,7 +4232,7 @@ let ROOM_FRAG = """
             }
         }
     #endif
-    #ifdef ROOM_METALS
+    #if defined(ROOM_METALS) && !defined(ROOM_BOOKS)
         // Brass in a window's niche (the shutters' hinges) sees the window and the lit reveals
         // the way it faces out, not the room's box behind the glass; the windows' own hardware
         // (its fraction a half) sees the panes beside it (niche_seen).
@@ -4497,6 +4511,9 @@ let ROOM_WALLS = "#define ROOM_WALLS 1\n";
 let ROOM_PAINT = "#define ROOM_PAINT 1\n";
 let ROOM_SILL = "#define ROOM_SILL 1\n";
 let ROOM_METALS = "#define ROOM_METALS 1\n";
+// With ROOM_METALS, the books alone (render3d::GROUP_BOOKS): the brass's and the windows'
+// hardware's code left out, which the books' registers spilled for, unused.
+let ROOM_BOOKS = "#define ROOM_BOOKS 1\n";
 let ROOM_STOVE = "#define ROOM_STOVE 1\n";
 let STOVE_PHYSICAL = "#define STOVE_PHYSICAL 1\n";
 let ROOM_GLASS = "#define ROOM_WINDOW 1\n#define ROOM_GLASS 1\n";

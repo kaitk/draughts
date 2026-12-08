@@ -1005,8 +1005,10 @@ struct HdrPipelines {
     paint_physical: Pipeline,
     sill:           Pipeline,
     metals:         Pipeline,
-    // The metals under the physical light (shaders::METAL_PHYSICAL).
+    // The metals under the physical light (shaders::METAL_PHYSICAL), and the books
+    // (shaders::ROOM_BOOKS).
     metals_physical: Pipeline,
+    books_physical:  Pipeline,
     stove:           Pipeline,
     // The stove under the physical light (shaders::STOVE_PHYSICAL).
     stove_physical: Pipeline,
@@ -2312,16 +2314,18 @@ fn show_room(g: Gpu&, on: bool) { g.room_on = on; }
 // The room's materials in groups, each drawn with a pipeline of its own whose shader holds
 // only its materials' code: the floor; the walls' surfaces (the panelling oak, the paper,
 // the plaster and the ceiling, the cord); the painted wood (the doors, their architraves,
-// the windows' joinery and shutters); the sills' stone; the metals (the brass, the books
-// with their gilt, and the stove's glaze), which see the room's box sharply. The glass and the lace are a
-// shared mesh with an index range for each.
+// the windows' joinery and shutters); the sills' stone; the metals (the brass), which see the
+// room's box sharply; the stove's glaze; the books with their gilt, drawn with the metals'
+// pipeline but under the physical light with one of their own (shaders::ROOM_BOOKS), on the
+// metals' textures. The glass and the lace are a shared mesh with an index range for each.
 let GROUP_FLOOR = 0;
 let GROUP_WALLS = 1;
 let GROUP_PAINT = 2;
 let GROUP_SILL = 3;
 let GROUP_METALS = 4;
 let GROUP_STOVE = 5;
-let ROOM_GROUPS = 6;
+let GROUP_BOOKS = 6;
+let ROOM_GROUPS = 7;
 let ROOM_ZONES = 5;
 let ROOM_GROUP_ZONES = ROOM_GROUPS * ROOM_ZONES;
 let GROUP_GLASS = ROOM_GROUPS;
@@ -2335,7 +2339,8 @@ fn room_group(mat: f32) -> i64 {
     let kind = floor(mat + 0.001);
     if kind < surfaces::MAT_FLOOR + 0.5 { return GROUP_FLOOR; }
     if kind == surfaces::MAT_TILE { return GROUP_STOVE; }
-    if kind == surfaces::MAT_BRASS || kind >= surfaces::MAT_BOOK { return GROUP_METALS; }
+    if kind >= surfaces::MAT_BOOK { return GROUP_BOOKS; }
+    if kind == surfaces::MAT_BRASS { return GROUP_METALS; }
     if kind == surfaces::MAT_PAINT { return GROUP_PAINT; }
     if kind == surfaces::MAT_STONE { return GROUP_SILL; }
     return GROUP_WALLS;
@@ -2605,7 +2610,8 @@ fn add_texture(t: RoomTextures&, tex: Texture, smp: Sampler) {
     t.smp[t.count] = smp;
     t.count += 1;
 }
-fn room_textures(g: Gpu&, group: i64, ssao: bool, planar: bool, mirror: bool = false, view: bool = false) -> RoomTextures {
+fn room_textures(g: Gpu&, group_drawn: i64, ssao: bool, planar: bool, mirror: bool = false, view: bool = false) -> RoomTextures {
+    let group = if group_drawn == GROUP_BOOKS { GROUP_METALS } else { group_drawn };
     var t = default<RoomTextures>();
     add_texture(t, tree_or_stand_in(g), g.linear);
     if window_map_read(g, group, mirror) { add_texture(t, g.window_map, g.linear); }

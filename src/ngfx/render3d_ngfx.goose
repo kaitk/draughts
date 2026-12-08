@@ -239,6 +239,7 @@ fn board_pass(own: Own&, g: Gpu&, target: Texture, size: int2, backdrop: bool, o
             draw_room_group(g, f, u, h.sill, render3d::GROUP_SILL, ssao, false);
             draw_room_group(g, f, u, if h.coat { h.paint_physical } else { h.paint }, render3d::GROUP_PAINT, ssao, false);
             draw_room_group(g, f, u, h.metals, render3d::GROUP_METALS, ssao, false);
+            draw_room_group(g, f, u, h.metals, render3d::GROUP_BOOKS, ssao, false);
             draw_room_group(g, f, u, h.stove, render3d::GROUP_STOVE, ssao, false);
             if outside_vis && !table_covers {
                 draw_outside(own, g, f);
@@ -256,6 +257,7 @@ fn board_pass(own: Own&, g: Gpu&, target: Texture, size: int2, backdrop: bool, o
             draw_room_group(g, f, u, g.room_sill, render3d::GROUP_SILL, ssao, false);
             draw_room_group(g, f, u, g.room_paint, render3d::GROUP_PAINT, ssao, false);
             draw_room_group(g, f, u, g.room_metals, render3d::GROUP_METALS, ssao, false);
+            draw_room_group(g, f, u, g.room_metals, render3d::GROUP_BOOKS, ssao, false);
             draw_room_group(g, f, u, g.room_stove, render3d::GROUP_STOVE, ssao, false);
             if outside_vis && !table_covers {
                 draw_outside(own, g, f);
@@ -545,6 +547,7 @@ fn planar_pass(own: Own&, g: Gpu&, size: int2, clip: render3d::Frame, plain: ren
     draw_room_group(g, f, u, g.planar_sill, render3d::GROUP_SILL, false, false, float4_0, true);
     draw_room_group(g, f, u, g.planar_paint, render3d::GROUP_PAINT, false, false, float4_0, true);
     draw_room_group(g, f, u, g.planar_metals, render3d::GROUP_METALS, false, false, float4_0, true);
+    draw_room_group(g, f, u, g.planar_metals, render3d::GROUP_BOOKS, false, false, float4_0, true);
     draw_room_group(g, f, u, g.planar_stove, render3d::GROUP_STOVE, false, false, float4_0, true);
     if render3d::outside_shown(g) {
         let two: render3d::Frame[1] = [plain];

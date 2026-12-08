@@ -819,7 +819,10 @@ board's light:
 - **The room's shaders**: one pipeline a material group (`render3d::room_group`), each
   with only its group's code (`ROOM_FRAG` under `ROOM_FLOOR`, `ROOM_WALLS`, `ROOM_PAINT`,
   `ROOM_SILL`, `ROOM_METALS`, `ROOM_STOVE`, `ROOM_GLASS`, `ROOM_LACE`). The floor, walls,
-  painted wood, stone, metals, and stove have index ranges in the opaque room mesh. Glass
+  painted wood, stone, metals, stove and books have index ranges in the opaque room mesh.
+  The books are drawn with the metals' pipeline and textures, but under the physical light
+  with one of their own (`ROOM_BOOKS`, `render3d::GROUP_BOOKS`) without the brass's and the
+  windows' hardware's code, which spilled their registers unused (task 155). Glass
   and lace have separate
   index ranges in the window mesh. Both renderers blend glass first and lace second after
   the opaque surfaces in the room and floor mirror. The lace writes no depth, so it is
