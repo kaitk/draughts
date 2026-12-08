@@ -343,9 +343,9 @@ otherwise, and with the 3D board, portrait: a bar above the board and the play b
 - **Cards in the middle** over an undimmed board, as the end's cards stand: the
   computer's refusal (the handshake crossed out, "No draw", its icon in the line "@ wants
   to play on.", and Continue) and its own offer (its icon and the handshake, "Draw?",
-  Draw and Play on). The board takes no tap while one shows. Start over's give-up card,
-  from the child's fifth move against the computer, dims the board: a flag, "Give up this
-  game?", "It counts as a loss.", Give up and Keep playing.
+  Draw and Play on, Play on lit). The board takes no tap while one shows. Start over's
+  give-up card, from the child's fifth move against the computer, dims the board: a flag,
+  "Give up this game?", "It counts as a loss.", Give up and Keep playing, Keep playing lit.
 - **An inline icon** in a line of text: a marker `@` in the string, which each language
   puts where its grammar wants, lays out as `gui::glyph_icon` on the line
   (`gui::text_with_icon`); a line break counts it as a word.

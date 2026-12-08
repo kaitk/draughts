@@ -310,7 +310,8 @@ fn middle_of(card: i64) -> Middle {
         REFUSED_CARD => Middle { icons: [gui::HANDSHAKE_OFF, gui::NO_ICON], title: strings::REFUSED_TITLE,
                                  note: strings::REFUSED_NOTE, answers: [strings::HOME_CONTINUE, -1], .. },
         OFFER_CARD => Middle { icons: [gui::COMPUTER, gui::HANDSHAKE], title: strings::OFFER_TITLE,
-                               answers: [strings::DRAW, strings::OFFER_PLAY_ON], marks: [gui::HANDSHAKE, gui::NEXT], .. },
+                               answers: [strings::DRAW, strings::OFFER_PLAY_ON], marks: [gui::HANDSHAKE, gui::NEXT],
+                               primary: 1 },
         _ => Middle { icons: [gui::FLAG, gui::NO_ICON], title: strings::GIVE_UP_TITLE, note: strings::GIVE_UP_NOTE,
                       answers: [strings::GIVE_UP_YES, strings::GIVE_UP_NO], marks: [gui::FLAG, gui::NEXT], primary: 1 },
     };

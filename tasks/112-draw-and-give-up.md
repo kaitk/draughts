@@ -135,6 +135,11 @@ Windows with the gfx build (`--fen`, `--card`, `--keys`, screenshots) and in
   (`gui::mark_primary`, as the board, the sheet, and home's Continue are), so it is Keep
   playing, Continue, and Draw. The end's cards (win, draw, given up) have none and still
   give the first key to the panel's back, which goes home as their own back does: left.
+- **A stray key accepted the computer's offer**: with Draw lit, a first Enter or a
+  gamepad's A agreed the draw. Play on is lit on the Draw? card instead, as Keep playing is
+  on the give-up card; No draw has Continue alone. On Windows (flat, 1280×800) from
+  `W:WKc1,Kh2:BKa7,Kb8,Kd8,Kf8` with `--card offer`: `--keys down` rings Play on, lit;
+  `--keys enter` closes the card and play goes on, the cursor on the board.
 - **The given-up card's piece** is the winner's king in the board's own king look, a
   stack on the 3D board and a crown on the flat one, as each board's kings are; not a
   slip, left.

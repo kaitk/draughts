@@ -149,6 +149,9 @@ nothing, so a loss could be dodged and never reached the rating.
   both sides have a king and the material is a dead draw, or only kings stand and its
   score is within a fifth of a man of even. Play on says the child wants to win, so it
   never asks again; the child can still offer.
+- **Play on is lit on the offer's card (2026-12-08)**, so the first Enter or gamepad A
+  plays on: with Draw lit, a stray key agreed a draw the child hadn't chosen. Rejected:
+  Draw lit, the card's first answer.
 - **An agreed draw** counts as a draw: ½ for the rating, the skill left as it is, a line
   in the history. In a friend's game the draw tile ends the game at once with no second
   player's say, and undo takes it back as it takes back any ending; asking the other
