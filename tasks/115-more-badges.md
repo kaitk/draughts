@@ -19,6 +19,11 @@ still has a badge of their own.
 
 ## The animals
 
+16 animals are wanted (2026-12-08): the six and ten new ones, for task 116's eight
+players with an animal each. The first sheet's nine are placeholders in
+`prototypes/placeholder-badges/` (and a swan, the stork mirrored); the stoat, wolf, lynx,
+and moose are being redrawn, and the stork may give way to a swan.
+
 The user makes them with ChatGPT as a 3 × 3 sheet of black silhouettes on white, the
 coin sheet and the fox and hare given as the style (the prompt is in the conversation of
 2026-12-08; keep it here once it has worked). Candidates, European and each distinct when

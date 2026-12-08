@@ -13,23 +13,26 @@
      (home's king with an animal in the crown's place) over the name, the one playing lit
      with the glow ring; then + while there is room. Rows wrap as player_card::grid does.
 
-     Task 116's takes, more players and more badges (tasks/116-more-players.md):
+     Task 116, more players and more badges (tasks/116-more-players.md): eight players,
+     each with an animal of their own, and sixteen animals, the sheet's pictures in pages.
        ?n=1..8        players (3); &max=4|6|8 the limit (8), + shown while under it
        &view=sheet    a player's sheet, &who=K the K-th player's (1), &new=1 a new player's
-       &pick=grid     the sheet's pictures: all of them, rows growing; scrolling down
-                      only where they don't fit (a landscape phone, a small window)
-       &pick=strip    two rows scrolling sideways, half a column peeking; the arrows
-                      beside it move it a view's columns, and it drags
-       &pick=pages    pages of a grid that fits without scrolling, arrows beside it
-                      and the page's dots by its heading; the arrows or a swipe slide a page; it opens
-                      on the chosen animal's page; &per=N at most N to a page (to
-                      see a tablet paged, where every animal fits one page)
-       &animals=20    twenty pictures, five stand-ins (mirrored) after the fifteen
+       &pick=pages    the sheet's pictures as chosen, the default: pages of a grid that
+                      fits without scrolling, the arrows or a swipe sliding a page, opening
+                      on the chosen animal's page. Where width is spare (a landscape
+                      phone) a thin arrow at each side and the page's dots by the
+                      heading; where side arrows would cost a column (a portrait phone)
+                      the arrows under the page, either side of its dots. Every animal on
+                      one page where they fit (tablets), no arrows. &per=N at most N to a
+                      page, to see a tablet paged
+       &pick=grid     the takes set aside: all of them, rows growing, scrolling down
+       &pick=strip    where they don't fit; two rows scrolling sideways, with arrows
+       &animals=20    twenty pictures, four stand-ins (mirrored) after the sixteen
        &rule=app      who's playing with the app's tiles as they are: on a landscape
                       phone two rows run past the screen (outlined red); without it the
                       faces shrink there to fit
-     The nine new animals are placeholders traced from a draft sheet
-     (placeholder-badges/), until task 115's are drawn. */
+     The ten new animals are placeholders (placeholder-badges/), nine traced from a draft
+     sheet and the swan the stork mirrored, until task 115's are drawn. */
   body::after { content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / 0.42); }
   .who { z-index: 1; display: grid; place-items: center; padding: 16px; }
   .card { --r: 32px; display: grid; gap: 14px; padding: 20px 24px 24px; align-content: start; }
@@ -78,6 +81,9 @@
   .arrow .icon { width: 40px; height: 56px; stroke-width: 1.4; opacity: 0.75; }
   .arrow.off { cursor: default; }
   .arrow.off .icon { opacity: 0.2; }
+  .col > .pics.paged, .pagebar { justify-self: center; }
+  .pagebar { display: flex; align-items: center; justify-content: space-between; height: 88px; }
+  .pagebar .arrow .icon { width: 36px; height: 44px; }
   .pics.paged { overflow: hidden; touch-action: pan-y; }
   .pics.side { touch-action: pan-y; }
   .track { display: flex; gap: 32px; transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
@@ -106,16 +112,16 @@
   const MAX = [4, 6, 8].includes(+P.get('max')) ? +P.get('max') : 8;
   const N = num('n', 3, 1, MAX);
   const SHEET = P.get('view') === 'sheet', NEW = P.get('new') === '1';
-  const TAKE = ['strip', 'pages'].includes(P.get('pick')) ? P.get('pick') : 'grid';
+  const TAKE = ['strip', 'grid'].includes(P.get('pick')) ? P.get('pick') : 'pages';
   const PER = num('per', 99, 1, 99);
   const APP_RULE = P.get('rule') === 'app';
 
-  // The animals: today's six, then task 115's nine as placeholders; five stand-ins
+  // The animals: today's six, then task 115's ten as placeholders; four stand-ins
   // (mirrored) for twenty.
-  const NEW_ANIMALS = ['squirrel', 'moose', 'boar', 'wolf', 'beaver', 'lynx', 'stork', 'stoat', 'badger'];
+  const NEW_ANIMALS = ['squirrel', 'moose', 'boar', 'wolf', 'beaver', 'lynx', 'stork', 'stoat', 'badger', 'swan'];
   const ANIMALS = ['fox', 'hare', 'bear', 'owl', 'frog', 'hedgehog', ...NEW_ANIMALS]
     .map((a) => ({ a, src: NEW_ANIMALS.includes(a) ? `placeholder-badges/${a}.svg` : `../assets/badges/${a}.svg` }));
-  if (P.get('animals') === '20') ANIMALS.push(...ANIMALS.slice(0, 5).map((x) => ({ ...x, flip: true })));
+  if (P.get('animals') === '20') ANIMALS.push(...ANIMALS.slice(0, 4).map((x) => ({ ...x, flip: true })));
   const PEOPLE = [['fox', 'Alex'], ['owl', 'Sam'], ['bear', 'Grandad'], ['squirrel', 'Mia'], ['lynx', 'Leo'],
     ['hare', 'Ella'], ['badger', 'Noah'], ['stork', 'Grandma']].slice(0, N);
   const WHO = NEW ? -1 : num('who', 1, 1, N) - 1;
@@ -181,30 +187,37 @@
     // The arrows' taps take 88 dp a side, less what they reach into the card's side and,
     // in landscape, the gap before the name.
     const rb = wide ? 24 : 16, cost = 176 - 16 - rb;
-    let take = TAKE;
+    let take = TAKE, below = false;
     if (take === 'pages') {
-      const cap = (wide ? room - 24 - Math.max(300, both) : Math.min(room, 1000)) - cost;
+      const full = wide ? room - 24 - Math.max(300, both) : Math.min(room, 1000);
       const restH = wide ? 0 : GAP + nameH(both > room);
       const avail = maxH - HEAD - FOOT - TITLE_H - ROW_GAP - restH;
-      // The picture's size, 88 to 112 dp, that puts the most on a page (all of them at
-      // most), the larger of equals.
-      per = 0;
+      // The arrows beside the page where width is spare (a landscape phone); below it,
+      // either side of the dots, where beside it they'd cost a column (a portrait phone).
+      const most = (w) => Math.floor((w + PIC_GAP) / (TAP + PIC_GAP));
+      below = !wide && most(full) > most(full - cost);
+      const cap = below ? full : full - cost, high = below ? avail - TAP - ROW_GAP : avail;
+      // The picture's size, 88 to 112 dp, that takes the fewest pages, the larger of equals.
+      let fewest = Infinity;
       for (let q = 112; q >= TAP; q--) {
-        // A phone's page no taller than three rows, about the size today's six take.
-        let c = Math.max(1, Math.floor((cap + PIC_GAP) / (q + PIC_GAP))), r = Math.max(1, Math.floor((avail + PIC_GAP) / (q + PIC_GAP)));
+        // A phone's page no taller than three rows.
+        let c = Math.max(1, Math.floor((cap + PIC_GAP) / (q + PIC_GAP))), r = Math.floor((high + PIC_GAP) / (q + PIC_GAP));
+        if (r < 1 && q > TAP) continue;
+        r = Math.max(1, r);
         if (Math.min(A.w, A.h) < 600) r = Math.min(r, 3);
         while (c * r > PER) { if (r > 1) r--; else c--; }
-        if (Math.min(c * r, n) > Math.min(per, n)) { per = c * r; p = q; cols = c; rows = r; }
+        if (Math.ceil(n / (c * r)) < fewest) { fewest = Math.ceil(n / (c * r)); per = c * r; p = q; cols = c; rows = r; }
       }
-      pages = Math.ceil(n / per);
+      pages = fewest;
       // Every animal on one page: a grid with no arrows, its rows balanced.
       if (pages === 1) {
         take = 'one';
+        below = false;
         rows = Math.ceil(n / cols);
         cols = Math.ceil(n / rows);
       }
       gw = cols * p + (cols - 1) * PIC_GAP;
-      view = rows * p + (rows - 1) * PIC_GAP;
+      view = rows * p + (rows - 1) * PIC_GAP + (below ? ROW_GAP + TAP : 0);
     }
     if (take === 'pages' || take === 'one') {
       // laid out above
@@ -232,7 +245,7 @@
       gw = cols * p + (cols - 1) * PIC_GAP;
       view = rows * p + (rows - 1) * PIC_GAP;
     }
-    const arrows = take === 'pages' || (take === 'strip' && side);
+    const arrows = (take === 'pages' && !below) || (take === 'strip' && side);
     const colw = gw + (arrows ? cost : 0);
     let content, stacked;
     if (wide) {
@@ -265,16 +278,17 @@
     const pic = (x) => `<a class="pic${x.a === chosen && !x.flip ? ' on' : taken.has(x.a) && !x.flip ? ' taken' : ''}">${badge(x)}</a>`;
     const arrow = (dir) => `<a class="arrow ${dir}" aria-label="${dir === 'left' ? 'Back a page' : 'On a page'}">${Draughts.icon(dir)}</a>`;
     const dots = take === 'pages' ? `<span class="dots pages">${Array.from({ length: pages }, () => '<i></i>').join('')}</span>` : '';
-    html += `<div class="body"><div class="col"><h3>Picture${dots}</h3>`;
+    html += `<div class="body"><div class="col"><h3>Picture${below ? '' : dots}</h3>`;
     if (take === 'pages') {
       const gh = rows * p + (rows - 1) * PIC_GAP;
-      html += `<div class="pickrow" style="--rb:${rb}px">${arrow('left')}<div class="pics paged" style="--p:${p}px;width:${gw}px;height:${gh}px">` +
-        `<div class="track">`;
+      let view = `<div class="pics paged" style="--p:${p}px;width:${gw}px;height:${gh}px"><div class="track">`;
       for (let k = 0; k < pages; k++) {
-        html += `<div class="page" style="grid-template-columns:repeat(${cols},${p}px);width:${gw}px">` +
+        view += `<div class="page" style="grid-template-columns:repeat(${cols},${p}px);width:${gw}px">` +
           ANIMALS.slice(k * per, (k + 1) * per).map(pic).join('') + '</div>';
       }
-      html += `</div></div>${arrow('right')}</div>`;
+      view += '</div></div>';
+      html += below ? `${view}<div class="pagebar" style="width:${gw}px">${arrow('left')}${dots}${arrow('right')}</div>`
+        : `<div class="pickrow" style="--rb:${rb}px">${arrow('left')}${view}${arrow('right')}</div>`;
     } else {
       const grid = side ? `grid-template-rows:repeat(${rows},${p}px);grid-auto-columns:${p}px;width:${gw}px`
         : `grid-template-columns:repeat(${cols},${p}px);width:${gw}px;height:${shown}px`;
