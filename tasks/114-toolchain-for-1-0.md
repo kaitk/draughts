@@ -127,6 +127,53 @@ load, something else using the GPU on the PC at the time, or the drawing (a trac
 Nsight or PresentMon's per-frame GPU times against the frame's content would tell). At
 165 Hz none of it shows: every frame on time on both boards.
 
+## Windows (ngfx)
+
+2026-12-08, the same PC: `python scripts/windows.py` (`NGFX_SLANGC` set) built
+`build/windows/draughts_ngfx.exe`, both renderers, from goose-ngfx `fcea391` (Goose
+v2026.6, NoGraphicsAPI `ngfx-petafab`, roots aligned to 64 B, `ngfx::set_vsync`).
+`NGFX=... scripts/test.sh`: the app and the ngfx root checked, 137 tests passed (127
+through TinyCC, 10 at -O2), perft, compare, and 84 puzzles. The same runs as gfx's above;
+ngfx's 3D board now takes 4× MSAA by default (the About card), where 065/02 measured its
+SMAA.
+
+- `--renderer auto` takes ngfx (`auto: NVIDIA GeForce RTX 4090|9a4a8000|0.9.5 ...`),
+  `--renderer gfx` and `ngfx` take what they name. `DRAUGHTS_RENDERER_TEST=fail` falls
+  back to gfx ("ngfx didn't open"); `crash` ends before the first frame, and the next
+  start takes gfx ("didn't reach its first frame at the last start") while the marker
+  stays; with the marker deleted, auto takes ngfx again and its first frame removes the
+  marker.
+- The same game shot headless at 1280 × 800 through gfx and ngfx: flat identical, 3D at
+  most 14 of 255 apart.
+- `--no-vsync` presents uncapped (independent flip, about 2,000 fps), and without it 165.
+
+| | gfx now | ngfx now |
+| --- | --- | --- |
+| Flat at 165 Hz, PresentMon | 165 / 165 fps, 0 dropped | 165 / 165 fps, 0 of 973 dropped |
+| 3D at 165 Hz | 165 / 165 fps, 0 dropped | 165 / 165 fps, 0 dropped, 1 held in 974 (one run of two) |
+| 3D bench, waited P50 / P99 | 5.72 / 9.32 ms | 5.69 / 9.05 ms, CPU 0.027 ms |
+| Flat bench, waited P50 / P99 | 5.91 / 9.70 ms | 5.97 / 9.69 ms, CPU 0.042 ms |
+| Rest, home (3D) | 0.24% | 0.12% (0.06 to 0.42) |
+| Rest, a game, flat | 0.12% | 0.18% (0.06 to 0.24) |
+| Rest, a game, 3D | 0.24% | 0.30% (0.18 to 0.54) |
+| Private bytes at rest, flat / 3D | 270 / 542 MB | 204 / 420 MB |
+| Peak private bytes through the bench, flat / 3D | 370 / 652 MB | 226 / 455 MB |
+
+Uncapped, three rounds, medians, against 065/02's ngfx (2026-11-12, goose-ngfx `1cda46e`):
+
+| | fps avg / 1% low | CPU ms | GPU busy P50 / P99 |
+| --- | --- | --- | --- |
+| Flat, 2026-11-12 | 4,386 / 2,445 | 0.030 | 0.23 / 0.33 ms |
+| Flat, now | 2,312 / 537 | 0.035 | 0.30 / 1.84 ms |
+| 3D SMAA, 2026-11-12 | 2,660 / 2,289 | 0.031 | 0.36 / 0.42 ms |
+| 3D 4× MSAA, now | 1,584 / 406 | | 0.52 / 2.25 ms |
+
+The same tail as gfx's: one present in five or six held over a refresh, the GPU's P99
+about 2 ms on both boards and both renderers, so it isn't ngfx's. ngfx's median flat
+frame is 0.07 ms more GPU than before, gfx's the same as before; ngfx's 3D frame isn't
+comparable (MSAA now against SMAA then). Rest is within a tick or two of gfx's, both
+quantized at 0.06%. Memory at rest is 66 to 122 MB under gfx's.
+
 ## Acceptance criteria
 
 - [ ] Every build on Goose v2026.6, its pins and docs updated
