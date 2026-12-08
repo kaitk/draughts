@@ -1,7 +1,7 @@
 # 05: Learn
 
-Status: in-progress (2026-12-05: built and checked on Windows with both renderers; the
-Mac and the tablet still to check)
+Status: in-progress (2026-12-05: built and checked on Windows with both renderers;
+2026-12-08: checked on the tablet; the Mac still to check)
 
 Learn as [concept.md](concept.md) gives it: How to play unchanged, Rules in action (the
 puzzles' Learn theme moved here, the same ids and stars, no player's file changed), and
@@ -68,3 +68,23 @@ the corner brought them to 7 and 8.
 - [x] First steps' levels, our own, each checked solvable, with their runner and tests
 - [ ] Checked on the Mac and the tablet
 - [x] `docs/decisions/`, `docs/architecture/` and `docs/product.md` updated
+
+## On the tablet (2026-12-08)
+
+The Galaxy Tab A11+, the test build `io.github.kaitk.draughts.test` on Goose v2026.6, from main `0226549c` and, after the 3D marks fix, `b5f7dd62`. Learn from home (landscape): How to play, Rules in action
+(0 / 36 stars) and First steps' three sets; How to play opened, its first step played;
+Rules in action opened on the puzzle screen and its back came to Learn; Walk's first level
+played on the flat board, the lit moves shown on the selected man, the stars collected,
+"All stars collected.", Next lit, and the set's first dot kept on Learn; King walk 5 on
+both boards and Take them all 6 on the 3D board in portrait. Home in portrait: every row
+fits under the board.
+
+Found and fixed: on the 3D board every star's and rock's square was shaded the deep red
+of the lookout's crowning square, as `MARKS_FRAG` tested `m.w > 0.5` for the crowning
+square (w 1) and so also caught the star (w 2) and the rock (w 3). Now `0.5 < w < 1.5`
+(`b5f7dd62`); King walk 5 on the tablet shows its stars and rocks over plain squares
+as the flat board does.
+
+Seen, not changed: on the 3D board the panel is short (the camera's buttons under it),
+so the row of stars or pieces left is left out, as the code means; the flat board shows
+it. The Mac is still to check.

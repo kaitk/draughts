@@ -1,7 +1,7 @@
 # 07: The next mini-games
 
-Status: in-progress (2026-12-05: built and checked on Windows with both renderers; the Mac
-and the tablet to check)
+Status: in-progress (2026-12-05: built and checked on Windows with both renderers;
+2026-12-08: checked on the tablet; the Mac to check)
 
 Hare and hounds, Mini draughts on 6×6, Catch the king, and Two ahead, as
 [concept.md](concept.md) gives them, soon after the first set: both sides of each where
@@ -140,3 +140,11 @@ strong lone king held 0 of 10 at hard (80) and at medium's top, 3 of 10 at mediu
 2 of 10 at easy's top. Making it beatable needs hard no stronger than easy's top there, or
 another start: the user's call. And the lone king's goal is a draw, which the bests don't
 count (they keep a win only), so its best line says "Not won yet" whatever it holds.
+
+## On the tablet (2026-12-08)
+
+The Galaxy Tab A11+, the test build `io.github.kaitk.draughts.test` on Goose v2026.6, from main `0226549c` and, after the 3D marks fix, `b5f7dd62`. Hare and hounds' setup (the hare piece with the hare, the
+hounds black with the gold wolf's head) and a game as the hounds against hard, the hare
+moving first, on the flat board; the hare and the hounds on the 3D board; Mini draughts
+on the 3D board, 6 × 6 inside the board's frame; Catch the king on 8 × 8 to its end card
+(04's note). Nothing wrong found. The Mac is still to check.

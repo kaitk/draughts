@@ -1,6 +1,7 @@
 # 08: Practice by the levels
 
-Status: built (2026-12-06), `one` picked; the check on the tablet and a phone is the user's
+Status: built (2026-12-06), `one` picked; checked on the tablet 2026-12-08, a phone still
+to check
 
 ## What is wrong
 
@@ -142,3 +143,11 @@ Shots' pages both ways: the Practice row under *Kõige raskem*, its tile lined u
 levels' first tiles, the line beside it, and in landscape on the phone the name under
 back; Play still opens a Practice puzzle, its board growing out of the tile, and back
 returns to the page.
+
+## On the tablet (2026-12-08)
+
+The Galaxy Tab A11+, the test build `io.github.kaitk.draughts.test` on Goose v2026.6, from main `0226549c` and, after the 3D marks fix, `b5f7dd62`, Russian: Captures' page in landscape and portrait and Shots'
+in landscape (its levels of 6, 5 and 3 plus Practice fit with the head beside back),
+the Practice row under Hardest, its tile lined up with the levels' first tiles and the
+line beside it; Play opened a Practice puzzle and back returned to the page. Not checked:
+a phone, and the board growing out of the tile (a still shot doesn't show it).

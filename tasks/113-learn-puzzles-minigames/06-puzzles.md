@@ -1,7 +1,7 @@
 # 06: Puzzles
 
-Status: in-progress (2026-12-05: built and checked on Windows with both renderers; the Mac
-and the tablet to check)
+Status: in-progress (2026-12-05: built and checked on Windows with both renderers;
+2026-12-08: checked on the tablet; the Mac to check)
 
 Puzzles as [concept.md](concept.md) gives it and the prototype settled: Today open from
 the start, every theme open, each theme's course levels and a rated Practice at the
@@ -50,3 +50,12 @@ on the puzzle screen as Today does (`puzzle.goose`, `today.goose`), picked by th
 - Checked headless on Windows with gfx and ngfx at 1280 × 800 and 800 × 1280: the
   library, Captures' page with Practice, and a Practice puzzle. No Android device was
   attached, and the Mac wasn't to hand.
+
+## On the tablet (2026-12-08)
+
+The Galaxy Tab A11+, the test build `io.github.kaitk.draughts.test` on Goose v2026.6, from main `0226549c` and, after the 3D marks fix, `b5f7dd62`, Russian. The library: the rating (350) beside the title,
+Today's row open with its four, every theme open with no lock. Captures' and Shots' pages
+in landscape and Captures' in portrait: the rating in the head, the three levels and
+Practice's row under them. Practice's Play opened a puzzle ("Win 3 men"); back returned
+to Shots' page, and leaving it unsolved moved the rating from 350 to 297, as decision 27
+says. Nothing wrong found. The Mac is still to check.

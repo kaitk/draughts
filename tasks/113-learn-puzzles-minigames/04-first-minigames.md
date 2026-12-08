@@ -1,7 +1,7 @@
 # 04: The first mini-games
 
-Status: in-progress (2026-12-05: built and checked on Windows with both renderers; the
-Mac and the tablet still to check)
+Status: in-progress (2026-12-05: built and checked on Windows with both renderers;
+2026-12-08: checked on the tablet; the Mac still to check)
 
 Race to king, King's chase, Give-away and Fewer men, as [concept.md](concept.md)
 gives them: each on the draughts' own board and rules, against a friend or the computer
@@ -99,3 +99,15 @@ At its best neither side wins, so the start stays. Easy's men win against easy's
 - [x] The screens as prototyped, in every language's strings
 - [ ] Checked on the Mac and the tablet
 - [x] `docs/decisions/` and `docs/architecture/` updated
+
+## On the tablet (2026-12-08)
+
+The Galaxy Tab A11+, the test build `io.github.kaitk.draughts.test` on Goose v2026.6, from main `0226549c` and, after the 3D marks fix, `b5f7dd62`, driven with `adb shell input tap` and the app's flags, each
+screen shot with `screencap` and looked at. Landscape: the Mini-games list with all
+eight, "Not played yet" under each; King's chase's setup (opponents, draughts, the men or
+the king, its board drawn beside) and a game against easy on 10 × 10, the men's move
+answered by the king, no hint or lookout, "0 home, 0 taken" in the panel; a Catch the
+king game (Russian, hard, as the lone king) lost on purpose to its end card, "The
+computer won", "Not won yet", Mini-games, Play again and "Play the kings", and back on
+the list Catch the king read "Not won yet". Portrait: King's chase's setup under its
+board. Nothing wrong found. The Mac is still to check, so the box stays open.
