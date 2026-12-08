@@ -15,7 +15,7 @@ are animals enough (task 115), so each player keeps a badge of their own.
 
 ## Plan
 
-1. A prototype first (`prototypes/profiles.html`): the sheet's pictures for twelve or so
+1. A prototype first (`prototypes/players.html`): the sheet's pictures for twelve or so
    animals (more rows, or a strip that scrolls) at every size `test/shell/sizes` covers,
    and who's playing with more faces (three rows in portrait; a landscape phone).
 2. The limit chosen with the user from the prototype (6 or 8).
@@ -54,7 +54,7 @@ are animals enough (task 115), so each player keeps a badge of their own.
 
 ## Acceptance criteria
 
-- [ ] The prototype's takes chosen with the user, folded into `profiles.html`
+- [ ] The prototype's takes chosen with the user, folded into `players.html`
 - [ ] The new limit built, every layout fitting (`test/shell/sizes`), every tap 88 dp
 - [ ] An install with four players comes up unchanged
 - [ ] Checked on the Mac, the tablet, and a phone

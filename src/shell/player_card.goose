@@ -1,4 +1,4 @@
-// Who's playing (prototypes/profiles.html; rendering.md, "Home"): home's face
+// Who's playing (prototypes/players.html; rendering.md, "Home"): home's face
 // beside the wordmark opens a glass card over the dimmed home with a face per player, its
 // name under it, the player playing lit with the glow ring, then + while there is room.
 // A face switches to that player and closes the card. The pencil puts a badge on each
