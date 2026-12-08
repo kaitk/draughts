@@ -11,7 +11,7 @@
 // (the wordmark's crown) drawn over it.
 //
 // Then the card and the sheet laid out at the tablet's and a 20:9 phone's proportions,
-// both orientations, the phone at 480 dp, with one and four players and in English and
+// both orientations, the phone at 480 dp, with one and eight players and in English and
 // Estonian: every tile of theirs inside the safe area, none overlapping another, every
 // one 88 dp at least, and the sheet's pictures and holds; with the name typed, the card
 // at the top. By default each says whether the card is centred in the safe area or at its
@@ -176,10 +176,10 @@ fn main() {
     print("the card's tiles: ", drive::tiles(g) - first);
     drive::tap(sh, g, card_tile(g, first, 3), tick());
     print("+ tapped: ", state(sh), ", picture ", players::ANIMALS[sh.player_card.picture]);
-    // The sheet: back, done, the six pictures, the name. Owl, a name, done.
+    // The sheet: back, done, the sixteen pictures on one page, the name. Owl, a name, done.
     let sheet = home_tiles(sh, g, t);
     drive::tap(sh, g, card_tile(g, sheet, 2 + 3), tick());
-    drive::tap(sh, g, card_tile(g, sheet, 8), tick());
+    drive::tap(sh, g, card_tile(g, sheet, 2 + players::ANIMALS.len), tick());
     print("the name tapped: ", state(sh), ", keyboard asked ", sh.player_card.keyboard);
     type_text(sh, g, [0x4D, 0x69, 0x61, 0x78, gui::ERASE], tick());
     // Return is done, as the check is: the player is added and the question comes.
@@ -206,8 +206,8 @@ fn main() {
     print("Mia's face: ", state(sh), ", the sheet's tiles ", drive::tiles(g) - home_tiles(sh, g, t));
     let mine = home_tiles(sh, g, t);
     // The holds: start again, then remove (Mia is not playing).
-    let again = card_tile(g, mine, 9);
-    let remove = card_tile(g, mine, 10);
+    let again = card_tile(g, mine, 3 + players::ANIMALS.len);
+    let remove = card_tile(g, mine, 4 + players::ANIMALS.len);
     print("start again, let go early:");
     hold(sh, g, again, tick(), 0.5);
     print("  ", state(sh));
@@ -260,7 +260,7 @@ fn main() {
     var none: players::Name = [];
     var name: players::Name = [];
     players::set_name(name, "Aleksandra M");
-    for k in 3 { shell::add_player(many, k + 1, if k == 0 { name } else { none }); }
+    for k in 7 { shell::add_player(many, k + 1, if k == 0 { name } else { none }); }
     let sizes = [float2 { 1280.0, 800.0 }, float2 { 800.0, 1280.0 }, float2 { 1066.0, 480.0 }, float2 { 480.0, 1066.0 }];
     let names = ["tablet landscape", "tablet portrait", "phone landscape", "phone portrait"];
     for lang in strings::LANGUAGES.len {

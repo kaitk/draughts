@@ -302,6 +302,7 @@ fn animating(sh: Shell&, g: gui::Gui&, now: f64) -> bool {
         FIRST_STEPS => first_steps::animating(sh.first, g, now),
         REPLAY => replay::animating(sh.past.replay, now) || gui::animating(g),
         HOME, SETTINGS, PICKER, RESULTS, MINIS, LEARN => board::animating(board_on_screen(sh), now) || gui::animating(g) || rig::moving(sh.cam, now)
+                                           || player_card::animating(sh.player_card, now)
                                            || (sh.screen == HOME && rig::moving(sh.demo, now)),
         _ => no_screen(sh.screen),
     };

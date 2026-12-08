@@ -99,6 +99,8 @@ fn setup(f: flags::Flags&, sh: shell::Shell&, prefs: settings::Settings) {
         if f.step >= 1 { first_steps::open(sh.first, set, f.step - 1, sh.prefs.variant); }
     }
     if f.ask { sh.player_card.state = player_card::ASKING; }
+    if f.who == 0 { player_card::open(sh.player_card); }
+    if f.who > 0 { player_card::sheet_for(sh.player_card, sh.players, if f.who == 1 { sh.players.playing } else { -1 }); }
     sh.setup = f.setup;
     if f.mini >= 0 {
         sh.setup = home::MINI_PICK;

@@ -445,6 +445,14 @@ fn scroll_end(g: Gui&) {
     s.open = false;
 }
 
+// Draws the quads from `first` (as g.quads.len counted them) only inside `view`, as a
+// scrolling list's are: a part that slides inside a view of its own (a player's sheet's
+// pages) on a screen that declares no list that frame.
+fn clip_to(g: Gui&, first: i64, view: float4) {
+    for k in first..g.quads.len { g.quads[k].extra.z += CLIP; }
+    g.scroll.view = view;
+}
+
 // Fades the quads from `first` (as g.quads.len counted them) near a scrolling list's
 // edges, to show there are rows past them: those whose middle lies in the lower 60% of a
 // `band` pixels deep at the view's top, while `above` pixels of rows lie above it, and

@@ -214,8 +214,23 @@ fn main() {
     written(sh);
     shell::add_player(sh, 5, none);
     written(sh);
-    print("four: ", listed(sh), ", a fifth added ", shell::add_player(sh, 4, none), ", free id ",
-          players::free_id(sh.players));
+    print("four: ", listed(sh), ", free id ", players::free_id(sh.players));
+    // Up to eight, each with an animal no other has: a ninth is refused.
+    for k in 4 {
+        shell::add_player(sh, players::free_picture(sh.players, -1), none);
+        written(sh);
+    }
+    print("eight: ", listed(sh), ", a ninth added ", shell::add_player(sh, players::free_picture(sh.players, -1), none),
+          ", free id ", players::free_id(sh.players), ", the first free picture ",
+          players::ANIMALS[players::free_picture(sh.players, -1)]);
+    // Back to four, the hedgehog playing.
+    shell::switch_player(sh, 3);
+    written(sh);
+    while sh.players.list.len > 4 {
+        shell::remove_player(sh, 4);
+        written(sh);
+    }
+    print("four again: ", listed(sh));
     // The fox started again from another player.
     shell::start_again(sh, 0);
     shell::switch_player(sh, 0);
@@ -255,4 +270,48 @@ fn main() {
     shell::edit_player(sh, 1, 4, name);
     print("renamed: ", listed(sh));
     files(dir2);
+
+    // An install from when four players were the most, its four with games of their own:
+    // it comes up with the same players, ids, pictures, and names, the same one playing
+    // with their game, and not one file changed; a fifth then takes id 5 and the first
+    // animal none of them has.
+    let four = folder();
+    let pictures = [3, 0, 5, 2];
+    let names = ["Mia", "", "Grandad", "Leo"];
+    for k in 4 {
+        var p = settings::defaults();
+        p.picture = pictures[k];
+        players::set_name(p.name, names[k]);
+        p.first_start_done = true;
+        var text: u8[>..] = [];
+        settings::write(p, text);
+        put(four, str("player-", k + 1, ".txt"), text);
+        var game = shell::new(rules::INTERNATIONAL);
+        for m in k + 1 { play_one(game); }
+        write_file(str(four, "game-", k + 1, ".bin"), shell::save(game));
+    }
+    put(four, "settings.txt", "language = en\nplayer = 3\n");
+    var before_files: u8[>..] = [];
+    snapshot(four, before_files);
+    sh = start(four);
+    var after_files: u8[>..] = [];
+    snapshot(four, after_files);
+    print("four from before: ", listed(sh), "; game after ", sh.game.b.rec.history.len, " moves, files unchanged ",
+          before_files == after_files);
+    shell::add_player(sh, players::free_picture(sh.players, -1), none);
+    written(sh);
+    print("a fifth: ", listed(sh));
+}
+
+// Every file in dir, its name and its bytes, appended to out.
+fn snapshot(dir: const u8[:], out: u8[>..]&) {
+    var names: u8[>..] = [];
+    list_dir(dir, names);
+    for name in split(names, '\n') {
+        guard name.len > 0 else { continue; }
+        var bytes: u8[>..] = [];
+        read_file(str(dir, name), bytes);
+        format(out, name, ":", bytes.len, ":");
+        out.append(bytes[..]);
+    }
 }

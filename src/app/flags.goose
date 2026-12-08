@@ -83,6 +83,9 @@ struct Flags {
     // card (STEP_END). --screen tutorial opens it, --screen ask a new player's question.
     step: i64  = -1,
     ask:  bool = false,
+    // --screen players: who's playing over home; --screen sheet: the playing player's sheet,
+    // --screen new-player: a new player's (0, 1, 2; -1 none)
+    who: i64 = -1,
     // --screen learn: Learn's page; --screen steps --set walk|king|take: First steps' set at
     // --step's level (from 1), its taps on its board
     set: i64 = -1,
@@ -264,6 +267,9 @@ fn parse(argv: u8[:][>..]) -> Flags {
                        else if v == "steps" { shell::FIRST_STEPS }
                        else { shell::HOME };
             if v == "ask" { f.ask = true; }
+            if v == "players" { f.who = 0; }
+            if v == "sheet" { f.who = 1; }
+            if v == "new-player" { f.who = 2; }
             if v == "friend" || v == "computer" || v == "setup" { f.setup = home::NEW_GAME; }
             if v == "friend" { f.friend = 1; }
             if v == "computer" { f.friend = 0; }

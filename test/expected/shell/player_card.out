@@ -8,7 +8,7 @@ typed, Return: 'Mia', the question; 1 fox, *2 owl Mia; season -1, game 10 after 
 I know how: closed; 1 fox, *2 owl Mia; season -1, game 10 after 0, won false, home's how to play row true
 the fox's face: closed; *1 fox, 2 owl Mia; season -1, game 10 after 0, changed true
 the pencil: who's playing (editing); *1 fox, 2 owl Mia; season -1, game 10 after 0
-Mia's face: the sheet (editing); *1 fox, 2 owl Mia; season -1, game 10 after 0, the sheet's tiles 11
+Mia's face: the sheet (editing); *1 fox, 2 owl Mia; season -1, game 10 after 0, the sheet's tiles 21
 start again, let go early:
   held 0.5 s: animating while held true, after true
   the sheet (editing); *1 fox, 2 owl Mia; season -1, game 10 after 0
@@ -21,66 +21,66 @@ remove, let go early:
 remove, held:
   held 1.6 s: animating while held true, after false
   who's playing (editing); *1 fox; season -1, game 10 after 0
-the last player's sheet: the sheet (editing); *1 fox; season -1, game 10 after 0, tiles 10
+the last player's sheet: the sheet (editing); *1 fox; season -1, game 10 after 0, tiles 20
 back: who's playing (editing); *1 fox; season -1, game 10 after 0
 back: closed (editing); *1 fox; season -1, game 10 after 0
 a tap outside the card: closed; *1 fox; season -1, game 10 after 0
-first run: the sheet; *1 fox; season -1, game 10 after 0, tiles 9
+first run: the sheet; *1 fox; season -1, game 10 after 0, tiles 19
 home's pieces over the sheet: 0
 a frog, done: the question; *1 frog; season -1, game 10 after 0, changed true
 show me: screen 7 (how to play 7), step 0 of 10, won false
 back: screen 0, home's how to play row true
 en:
   tablet landscape, 1 players, who's playing: 4 tiles, the card centred, all in place
-  tablet landscape, a new player: 9 tiles, the card centred, all in place
-  tablet landscape, typing: 9 tiles, the card at the top, all in place
-  tablet landscape, 4 players, who's playing: 6 tiles, the card centred, all in place
-  tablet landscape, a sheet: 11 tiles, the card centred, all in place
-  tablet landscape, typing: 11 tiles, the card at the top, all in place
+  tablet landscape, a new player: 19 tiles, the card centred, all in place
+  tablet landscape, typing: 19 tiles, the card at the top, all in place
+  tablet landscape, 8 players, who's playing: 10 tiles, the card centred, all in place
+  tablet landscape, a sheet: 21 tiles, the card centred, all in place
+  tablet landscape, typing: 21 tiles, the card at the top, all in place
   tablet portrait, 1 players, who's playing: 4 tiles, the card centred, all in place
-  tablet portrait, a new player: 9 tiles, the card centred, all in place
-  tablet portrait, typing: 9 tiles, the card at the top, all in place
-  tablet portrait, 4 players, who's playing: 6 tiles, the card centred, all in place
-  tablet portrait, a sheet: 11 tiles, the card centred, all in place
-  tablet portrait, typing: 11 tiles, the card at the top, all in place
+  tablet portrait, a new player: 19 tiles, the card centred, all in place
+  tablet portrait, typing: 19 tiles, the card at the top, all in place
+  tablet portrait, 8 players, who's playing: 10 tiles, the card centred, all in place
+  tablet portrait, a sheet: 21 tiles, the card centred, all in place
+  tablet portrait, typing: 21 tiles, the card at the top, all in place
   phone landscape, 1 players, who's playing: 4 tiles, the card centred, all in place
-  phone landscape, a new player: 9 tiles, the card centred, all in place
+  phone landscape, a new player: 12 tiles, the card centred, all in place
   phone landscape, typing: 3 tiles, the card at the top, all in place
-  phone landscape, 4 players, who's playing: 6 tiles, the card centred, all in place
-  phone landscape, a sheet: 11 tiles, the card centred, all in place
+  phone landscape, 8 players, who's playing: 10 tiles, the card centred, all in place
+  phone landscape, a sheet: 14 tiles, the card centred, all in place
   phone landscape, typing: 3 tiles, the card at the top, all in place
   phone portrait, 1 players, who's playing: 4 tiles, the card centred, all in place
-  phone portrait, a new player: 9 tiles, the card centred, all in place
+  phone portrait, a new player: 13 tiles, the card centred, all in place
   phone portrait, typing: 3 tiles, the card at the top, all in place
-  phone portrait, 4 players, who's playing: 6 tiles, the card centred, all in place
-  phone portrait, a sheet: 11 tiles, the card centred, all in place
+  phone portrait, 8 players, who's playing: 10 tiles, the card centred, all in place
+  phone portrait, a sheet: 15 tiles, the card centred, all in place
   phone portrait, typing: 5 tiles, the card at the top, all in place
 et:
   tablet landscape, 1 players, who's playing: 4 tiles, the card centred, all in place
-  tablet landscape, a new player: 9 tiles, the card centred, all in place
-  tablet landscape, typing: 9 tiles, the card at the top, all in place
-  tablet landscape, 4 players, who's playing: 6 tiles, the card centred, all in place
-  tablet landscape, a sheet: 11 tiles, the card centred, all in place
-  tablet landscape, typing: 11 tiles, the card at the top, all in place
+  tablet landscape, a new player: 19 tiles, the card centred, all in place
+  tablet landscape, typing: 19 tiles, the card at the top, all in place
+  tablet landscape, 8 players, who's playing: 10 tiles, the card centred, all in place
+  tablet landscape, a sheet: 21 tiles, the card centred, all in place
+  tablet landscape, typing: 21 tiles, the card at the top, all in place
   tablet portrait, 1 players, who's playing: 4 tiles, the card centred, all in place
-  tablet portrait, a new player: 9 tiles, the card centred, all in place
-  tablet portrait, typing: 9 tiles, the card at the top, all in place
-  tablet portrait, 4 players, who's playing: 6 tiles, the card centred, all in place
-  tablet portrait, a sheet: 11 tiles, the card centred, all in place
-  tablet portrait, typing: 11 tiles, the card at the top, all in place
+  tablet portrait, a new player: 19 tiles, the card centred, all in place
+  tablet portrait, typing: 19 tiles, the card at the top, all in place
+  tablet portrait, 8 players, who's playing: 10 tiles, the card centred, all in place
+  tablet portrait, a sheet: 21 tiles, the card centred, all in place
+  tablet portrait, typing: 21 tiles, the card at the top, all in place
   phone landscape, 1 players, who's playing: 4 tiles, the card centred, all in place
-  phone landscape, a new player: 9 tiles, the card centred, all in place
+  phone landscape, a new player: 12 tiles, the card centred, all in place
   phone landscape, typing: 3 tiles, the card at the top, all in place
-  phone landscape, 4 players, who's playing: 6 tiles, the card centred, all in place
-  phone landscape, a sheet: 11 tiles, the card centred, all in place
+  phone landscape, 8 players, who's playing: 10 tiles, the card centred, all in place
+  phone landscape, a sheet: 14 tiles, the card centred, all in place
   phone landscape, typing: 3 tiles, the card at the top, all in place
   phone portrait, 1 players, who's playing: 4 tiles, the card centred, all in place
-  phone portrait, a new player: 9 tiles, the card centred, all in place
+  phone portrait, a new player: 13 tiles, the card centred, all in place
   phone portrait, typing: 3 tiles, the card at the top, all in place
-  phone portrait, 4 players, who's playing: 6 tiles, the card centred, all in place
-  phone portrait, a sheet: 11 tiles, the card centred, all in place
+  phone portrait, 8 players, who's playing: 10 tiles, the card centred, all in place
+  phone portrait, a sheet: 15 tiles, the card centred, all in place
   phone portrait, typing: 5 tiles, the card at the top, all in place
 desktop:
   small window, 1 players, who's playing: 4 tiles, the card centred a tap under 88 dp;
-  small window, a new player: 9 tiles, the card centred a tap under 88 dp;
-  small window, typing: 9 tiles, the card centred a tap under 88 dp;
+  small window, a new player: 19 tiles, the card centred a tap under 88 dp;
+  small window, typing: 19 tiles, the card centred a tap under 88 dp;
