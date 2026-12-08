@@ -32,8 +32,8 @@ goose: its gfx can present only what was drawn and then wait for an event (WAIT_
 which the app opens with),
 and samples ASTC where the GPU takes it (compressed-textures). SDL is the release's own libSDL3.a, which is goose_gfx's SDL submodule's commit.
 
-The copy is made once; delete build/mac/goose/ after the release changes. The release is
-build/goose-v2026.4-macos-arm64/, or GOOSE_RELEASE.
+The copy is made again when the release changes, with goose_gfx's gfx.goose. The release is
+build/goose-v2026.6-macos-arm64/, or GOOSE_RELEASE.
 """
 import argparse
 import json
@@ -49,7 +49,7 @@ from pathlib import Path
 import native
 import ngfx
 
-RELEASE = Path(os.environ.get("GOOSE_RELEASE", native.ROOT / "build/goose-v2026.4-macos-arm64"))
+RELEASE = Path(os.environ.get("GOOSE_RELEASE", native.ROOT / "build/goose-v2026.6-macos-arm64"))
 OUT = native.ROOT / "build/mac"
 
 

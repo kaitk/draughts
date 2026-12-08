@@ -15,8 +15,8 @@ git config --global --add safe.directory '*'
 git clone -q /src /work && cd /work
 git submodule update --init --recursive
 mkdir -p build && cd build
-curl -sLO https://github.com/aardappel/goose/releases/download/v2026.4/goose-v2026.4-linux-x64.tar.gz
-tar xzf goose-v2026.4-linux-x64.tar.gz && rm goose-v2026.4-linux-x64.tar.gz
+curl -sLO https://github.com/aardappel/goose/releases/download/v2026.6/goose-v2026.6-linux-x64.tar.gz
+tar xzf goose-v2026.6-linux-x64.tar.gz && rm goose-v2026.6-linux-x64.tar.gz
 curl -sLO https://github.com/shader-slang/slang/releases/download/v2026.18.2/slang-2026.18.2-linux-x86_64.tar.gz
 mkdir -p slang && tar xzf slang-2026.18.2-linux-x86_64.tar.gz -C slang && rm slang-2026.18.2-linux-x86_64.tar.gz
 curl -sLO https://github.com/Kitware/CMake/releases/download/v3.31.6/cmake-3.31.6-linux-x86_64.tar.gz

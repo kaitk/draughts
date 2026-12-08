@@ -22,8 +22,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p build && cd build
-          gh release download v2026.4 -R aardappel/goose -p 'goose-v2026.4-linux-x64.tar.gz'
-          tar -xzf goose-v2026.4-linux-x64.tar.gz && rm goose-v2026.4-linux-x64.tar.gz
+          gh release download v2026.6 -R aardappel/goose -p 'goose-v2026.6-linux-x64.tar.gz'
+          tar -xzf goose-v2026.6-linux-x64.tar.gz && rm goose-v2026.6-linux-x64.tar.gz
 
       # SDL's Wayland and X11 (both required), its audio, IME, and input backends, CMake for
       # it, and Clang 20 from apt.llvm.org, since 22.04's gcc 11 has no #embed.

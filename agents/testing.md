@@ -4,7 +4,7 @@ How to run everything: `docs/development.md`, "Test the rules". Run `scripts/tes
 before committing a change to `rules/`.
 
 - In a separate working tree, make `build/` a real directory holding only a symlink to
-  the main checkout's `build/goose-v2026.4-macos-arm64`, never a link to all of `build/`:
+  the main checkout's `build/goose-v2026.6-macos-arm64`, never a link to all of `build/`:
   tests and tools write `build/perft`, `build/test/`, and the like.
 - `scripts/test.sh` first runs `goose check` on the app, which compiles every shader its
   `embed_shader` calls reach (a GLSL error is a compile error) in half a second.
@@ -188,7 +188,7 @@ before committing a change to `rules/`.
   byte-identical checks, build a headless copy with a fixed clock (`host::time()` adding
   1/60 s a call) and `dirty = true;` heading the loop, so `--frames N` is N loops at the
   same moments. To compare two commits, `git archive` each into the scratchpad with
-  `third_party/goose_gfx` and `build/goose-v2026.4-macos-arm64` linked in and build each
+  `third_party/goose_gfx` and `build/goose-v2026.6-macos-arm64` linked in and build each
   from its `src/main` with `build/mac/goose/goose build`. Never commit such copies.
 - State with no flag (a daily puzzle, a scrolled list, the camera, a season mid-run, a
   held piece) is set from a temporary flag in the copy only, never committed.

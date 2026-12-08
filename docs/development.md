@@ -26,7 +26,7 @@ On the Mac:
 
 | Tool | Where | Version |
 | --- | --- | --- |
-| Goose | `build/goose-v2026.4-macos-arm64/`, from the [release](https://github.com/aardappel/goose/releases/tag/v2026.4); `GOOSE` overrides it | v2026.4, with gfx, ui, and audio built in |
+| Goose | `build/goose-v2026.6-macos-arm64/`, from the [release](https://github.com/aardappel/goose/releases/tag/v2026.6); `GOOSE` overrides it | v2026.6, with gfx, ui, and audio built in |
 | goose_gfx | `third_party/goose_gfx` submodule (the fork `kaitk/goose_gfx`), with SDL and Nuklear as its submodules | its `main` |
 | Android SDK | `~/Library/Android/sdk`; `ANDROID_HOME` overrides it | platform 36, build-tools 36.0.0, platform-tools |
 | Android NDK | `$ANDROID_HOME/ndk/29.0.14206865`; `ANDROID_NDK` overrides it | r29 |
@@ -44,8 +44,8 @@ Set up from a fresh clone:
 ```sh
 git submodule update --init --recursive --depth 1
 mkdir -p build && cd build
-gh release download v2026.4 -R aardappel/goose -p 'goose-v2026.4-macos-arm64.tar.gz'
-tar -xzf goose-v2026.4-macos-arm64.tar.gz && rm goose-v2026.4-macos-arm64.tar.gz
+gh release download v2026.6 -R aardappel/goose -p 'goose-v2026.6-macos-arm64.tar.gz'
+tar -xzf goose-v2026.6-macos-arm64.tar.gz && rm goose-v2026.6-macos-arm64.tar.gz
 gh release download 5.7.0 -R ARM-software/astc-encoder -p 'astcenc-5.7.0-macos-universal.zip'
 unzip -q astcenc-5.7.0-macos-universal.zip -d astcenc-5.7.0 && rm astcenc-5.7.0-macos-universal.zip
 cd ..
@@ -77,7 +77,10 @@ The app is built, not run through `goose run`, which refuses a program that star
 thread (the computer thinks on one, `src/app/think.goose`). `scripts/mac.py` builds
 goose_gfx from the submodule into a copy of the release (`build/mac/goose/`), as every
 platform's script does, then the program with that copy's `goose`, in about 13 s; the gfx sources are compiled
-again only when they, SDL's version, or their flags change. A plain
+again only when they, SDL's version, or their flags change. The copy takes goose_gfx's
+`gfx.goose` too, since goose reads a blessed package's Goose from its own `pkg/`, so the
+bindings match the C compiled with them; Android's and iOS's scripts translate through
+such a copy (`build/goose-fork/`). A plain
 `goose build` works too, but the release's gfx presents every frame, so at rest it spins
 at the display's rate ([rendering](architecture/rendering.md#frames-and-battery)).
 
@@ -152,15 +155,15 @@ or goose_gfx's build stops at a missing `SDL_version.h`.
 ```sh
 git submodule update --init --recursive --depth 1
 mkdir -p build && cd build
-curl -sLO https://github.com/aardappel/goose/releases/download/v2026.4/goose-v2026.4-windows-x64.zip
-unzip -q goose-v2026.4-windows-x64.zip && rm goose-v2026.4-windows-x64.zip
+curl -sLO https://github.com/aardappel/goose/releases/download/v2026.6/goose-v2026.6-windows-x64.zip
+unzip -q goose-v2026.6-windows-x64.zip && rm goose-v2026.6-windows-x64.zip
 cd ..
 python scripts/windows.py                 # build/windows/draughts_ngfx.exe
 python scripts/windows.py --run -- --board 3d --screen game
 ```
 
-The script builds goose_gfx into `build/windows/goose/` (delete it after the release
-changes); SDL is the release's, linked statically. The app draws through Vulkan; Direct3D
+The script builds goose_gfx into `build/windows/goose/`, a copy of the release made again
+when the release changes; SDL is the release's, linked statically. The app draws through Vulkan; Direct3D
 12 needs a patched Goose, built as the `direct3d12` branch's copy of this section says
 ([decision](decisions/README.md#the-stack)). `--rest`
 leaves the app running after its line, so close it; a `--bench` run quits by itself. The
@@ -176,8 +179,8 @@ loader, and, for SDL, CMake and the Wayland and X11 headers:
 ```sh
 git submodule update --init --recursive
 mkdir -p build && cd build
-curl -sLO https://github.com/aardappel/goose/releases/download/v2026.4/goose-v2026.4-linux-x64.tar.gz
-tar xzf goose-v2026.4-linux-x64.tar.gz && rm goose-v2026.4-linux-x64.tar.gz
+curl -sLO https://github.com/aardappel/goose/releases/download/v2026.6/goose-v2026.6-linux-x64.tar.gz
+tar xzf goose-v2026.6-linux-x64.tar.gz && rm goose-v2026.6-linux-x64.tar.gz
 cd ..
 scripts/linux.py                # build/linux/draughts
 scripts/linux.py --run -- --board 3d --screen game

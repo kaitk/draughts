@@ -66,7 +66,7 @@ pieces; the design boards still set the layout, glass, and controls.
 - Tuning a 3D look with sliders: the 3D prototype's panel (P, V or Print prints the
   values) no longer builds against `src/render3d/`, so run it from the tree it last built
   in: `git archive 29ae796^ | tar -x -C <scratch>`, link `third_party/goose_gfx`,
-  `third_party/smaa`, and `build/goose-v2026.4-macos-arm64` into it, copy the look's
+  `third_party/smaa`, and `build/goose-v2026.6-macos-arm64` into it, copy the look's
   current lines from `src/model3d/looks.goose` and the shader's in, then from its
   `poc/3d` `goose build -o board3d board3d.goose` and `board3d --theme summer --summer 6
   --panel` (the flags in its header). Its renderer is the older one, so carry back the

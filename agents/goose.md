@@ -1,7 +1,7 @@
 # Writing Goose
 
 What a session needs to write Goose here without rereading the language docs. The docs
-are the pinned release's `build/goose-v2026.4-macos-arm64/docs/`: `tutorial.md` (read
+are the pinned release's `build/goose-v2026.6-macos-arm64/docs/`: `tutorial.md` (read
 once, fully, before the first Goose of a session that has none of this in mind),
 `reference.md` (every feature with a compiling example), `goose_spec.md` (check before
 assuming a feature exists), `stdlib.md`. Add to this file what you had to look up or

@@ -26,9 +26,9 @@ draws only when something changed (WAIT_WHEN_IDLE, which the app opens with), an
 statically; patches/SDL are for Android and iOS. The app draws through Vulkan there, as on
 Android (src/native/display.c).
 
-The copy is made once; delete build/windows/goose/ after the release changes. clang-cl is
+The copy is made again when the release changes, with goose_gfx's gfx.goose. clang-cl is
 the one in Visual Studio (found with vswhere), or CLANG_CL; the release is
-build/goose-v2026.4-windows-x64/, or GOOSE_RELEASE.
+build/goose-v2026.6-windows-x64/, or GOOSE_RELEASE.
 """
 import argparse
 import os
@@ -42,7 +42,7 @@ from pathlib import Path
 import native
 import ngfx
 
-RELEASE = Path(os.environ.get("GOOSE_RELEASE", native.ROOT / "build/goose-v2026.4-windows-x64"))
+RELEASE = Path(os.environ.get("GOOSE_RELEASE", native.ROOT / "build/goose-v2026.6-windows-x64"))
 OUT = native.ROOT / "build/windows"
 
 

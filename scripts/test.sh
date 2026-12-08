@@ -20,9 +20,9 @@ set -e
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
 case $(uname -s) in
-    Darwin) release=goose-v2026.4-macos-arm64/goose ;;
-    Linux) release=goose-v2026.4-linux-x64/goose ;;
-    *) release=goose-v2026.4-windows-x64/goose.exe ;;
+    Darwin) release=goose-v2026.6-macos-arm64/goose ;;
+    Linux) release=goose-v2026.6-linux-x64/goose ;;
+    *) release=goose-v2026.6-windows-x64/goose.exe ;;
 esac
 GOOSE=${GOOSE:-$root/build/$release}
 export GOOSE
