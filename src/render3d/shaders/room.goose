@@ -3302,7 +3302,10 @@ let ROOM_FRAG = """
     #endif
     #endif
     #ifdef ROOM_WALLS
-        if (kind < 5.5) {
+    #ifndef WALLS_OAK
+        if (kind < 5.5)
+    #endif
+        {
             // The panelling: the wall's field at the piece's place,
             // the normal by the field's frame worked out from the derivatives.
             vec2 fuv = v_uv / place.w;
@@ -3334,7 +3337,9 @@ let ROOM_FRAG = """
             if (own > 0.925) {
                 albedo *= vec3(1.45, 1.38, 1.25);
                 rough *= 0.8;
-            } else if (own > 0.9005) {
+            }
+        #ifndef WALLS_OAK
+            else if (own > 0.9005) {
                 // The glazed bookcase (room_shell's glazed_case): its own wood, not the
                 // panelling's, under French polish (render3d::glazed_wood): the mahogany from
                 // its atlas, its normal the polish's; the walnuts' faces flat under the coat.
@@ -3357,6 +3362,7 @@ let ROOM_FRAG = """
                 coat_aa = 1.0;
             #endif
             }
+        #endif
             vec3 dpx = dFdx(p);
             vec3 dpy = dFdy(p);
             vec2 dux = dFdx(v_uv);
@@ -3368,7 +3374,7 @@ let ROOM_FRAG = """
             float k = inversesqrt(max(max(dot(tx, tx), dot(ty, ty)), 1e-12));
             vec2 t = n4.xy * 2.0 - 1.0;
             n = normalize(ng * sqrt(max(1.0 - dot(t, t), 0.0)) + (tx * t.x + ty * t.y) * k);
-        #ifdef PHYSICAL_COAT
+        #if defined(PHYSICAL_COAT) && !defined(WALLS_OAK)
             // The case's coat on its face softened where its mouldings turn fast (walnut_normal),
             // tilted by the polish's own undulations from the mahogany's map.
             if (coat_aa > 0.0) n_coat = normalize(walnut_normal(ng) + (n - ng * dot(n, ng)));
@@ -3376,7 +3382,9 @@ let ROOM_FRAG = """
             // Grime where the pieces meet, in the corners and grooves.
             albedo *= mix(0.55, 1.0, smoothstep(0.5, 1.0, ao));
             rough += 0.15 * (1.0 - ao);
-        } else if (kind < 6.5) {
+        }
+    #ifndef WALLS_OAK
+        else if (kind < 6.5) {
             // The wallpaper: its mask, tiled along the wall and up it (the image's top up),
             // from the ground to the gold print.
             float m = texture(paper_mask, vec2(v_uv.x, -v_uv.y) / tile.x).r;
@@ -3429,6 +3437,7 @@ let ROOM_FRAG = """
             albedo = srgb(lace_thread.rgb) * 0.40 * mix(0.91, 0.7 + 0.3 * strand, seen);
             rough = 0.9;
         }
+    #endif
     #endif
     #ifdef ROOM_PAINT
         // Old white oil paint on pine (room_shell's joinery, quiet): flat in colour, each
@@ -3885,7 +3894,9 @@ let ROOM_FRAG = """
         float diff = clamp(nol, 0.0, 1.0);
         // The panelling oak takes its own share of the sun, at its own saturation
         // (render3d::room_sun).
-    #ifdef ROOM_WALLS
+    #if defined(WALLS_OAK)
+        const bool oak = true;
+    #elif defined(ROOM_WALLS)
         bool oak = kind < 5.5;
     #else
         bool oak = false;
@@ -3948,7 +3959,9 @@ let ROOM_FRAG = """
         float diff = clamp(nol, 0.0, 1.0);
         // The panelling oak takes its own share of the sun, at its own saturation
         // (render3d::room_sun).
-    #ifdef ROOM_WALLS
+    #if defined(WALLS_OAK)
+        const bool oak = true;
+    #elif defined(ROOM_WALLS)
         bool oak = kind < 5.5;
     #else
         bool oak = false;
@@ -4058,7 +4071,11 @@ let ROOM_FRAG = """
         // The sun's broad sheen (sheen): a second, rougher lobe on the painted wood, the
         // paper (sheen.z of it) and the panelling's oak (room_sun.w of it), one Fresnel and
         // one light for both lobes.
+    #ifdef WALLS_OAK
+        float on = room_sun.w;
+    #else
         float on = kind > 5.5 && kind < 6.5 ? sheen.z : (oak ? room_sun.w : 0.0);
+    #endif
         float as = max(sheen.y * sheen.y, 0.06);
         lobes += on * sheen.x * d_ggx(noh, as) * v_smith(nov, nl, as);
     #endif
@@ -4514,6 +4531,10 @@ let ROOM_METALS = "#define ROOM_METALS 1\n";
 // With ROOM_METALS, the books alone (render3d::GROUP_BOOKS): the brass's and the windows'
 // hardware's code left out, which the books' registers spilled for, unused.
 let ROOM_BOOKS = "#define ROOM_BOOKS 1\n";
+// With ROOM_WALLS, the panelling's oak alone (render3d::GROUP_OAK: the hall's bookcases, the
+// wainscot, the thresholds): the paper's, the plaster's, the cord's and the glazed case's code
+// left out.
+let WALLS_OAK = "#define WALLS_OAK 1\n";
 let ROOM_STOVE = "#define ROOM_STOVE 1\n";
 let STOVE_PHYSICAL = "#define STOVE_PHYSICAL 1\n";
 let ROOM_GLASS = "#define ROOM_WINDOW 1\n#define ROOM_GLASS 1\n";
