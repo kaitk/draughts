@@ -1218,6 +1218,11 @@ var case_glass = float2 { 1.0, 1.0 };
 // --case-sharp, at the start, with case_glass 1,1): 1 a cubic B-spline, 0 one bilinear tap as
 // before.
 var case_sharp = 1;
+// The niches' sides in the walls', the oak's and the paint's reflection under the physical light
+// read from the room's reflection map instead of worked out (shaders::REFL_WALL_CHEAP, the light
+// tuner's --refl-wall cheap, at the start; with the window's map and the probe volumes): cheaper,
+// and a look of its own (task 155).
+var refl_wall_cheap = false;
 // Its glass's look under the physical light (ROOM_FRAG's CaseLook, task 146's second round; the
 // light tuner's --case-look and --case-refl): case_look x the windows' cylinder rolls' share
 // (round 1 0.25), y their seating tilt's and bow's (0.25), z the inner panes' dust's share of the

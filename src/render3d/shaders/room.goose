@@ -1491,7 +1491,13 @@ let ROOM_FRAG = """
         float fresnel = 0.04 + 0.96 * pow(1.0 - toward, 5.0);
         float pane = (1.0 - fresnel) * (1.0 - fresnel) / (0.96 * 0.96);
         vec3 seen = glass_all > 0.001 ? refl_at(p, g, alpha) * glass_all + view * (pane * pane) : vec3(0.0);
+    #ifdef REFL_WALL_CHEAP
+        // The light tuner's cheaper lining (render3d::refl_wall_cheap): the map where the lobe
+        // meets the niche's side, as the room's middle sees it, in place of its light worked out.
+        vec3 lining = lining_w > 0.001 ? refl_at(p, lining_at, alpha) * lining_w : vec3(0.0);
+    #else
         vec3 lining = lining_w > 0.001 ? niche_lining(lining_at, lining_n / max(length(lining_n), 1e-4), soft / metre) * lining_w : vec3(0.0);
+    #endif
         return base * (1.0 - in_all) + seen + lining;
     }
     // The share of the lace open square on (room_light's 1 - LACE_COVER).
@@ -4535,6 +4541,9 @@ let ROOM_BOOKS = "#define ROOM_BOOKS 1\n";
 // wainscot, the thresholds): the paper's, the plaster's, the cord's and the glazed case's code
 // left out.
 let WALLS_OAK = "#define WALLS_OAK 1\n";
+// The window wall's niches' sides in the walls', the oak's and the paint's reflection from the
+// room's reflection map, not worked out (render3d::refl_wall_cheap, the light tuner's option).
+let REFL_WALL_CHEAP = "#define REFL_WALL_CHEAP 1\n";
 let ROOM_STOVE = "#define ROOM_STOVE 1\n";
 let STOVE_PHYSICAL = "#define STOVE_PHYSICAL 1\n";
 let ROOM_GLASS = "#define ROOM_WINDOW 1\n#define ROOM_GLASS 1\n";
