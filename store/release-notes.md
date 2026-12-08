@@ -4,6 +4,68 @@ Each version's notes for the GitHub release (the desktop builds) and the stores'
 new": Play's in en-GB and et (500 characters each), the App Store's in en-GB alone (no
 App Store localization yet, `app-store.md`). Newest first.
 
+## 1.0.0 (date TBD)
+
+Practice moved under a theme's levels, and King shots and Safe move filled in for Russian
+and Brazilian draughts (tasks 113 and 097). Play users come from 0.9.5; the desktop
+builds too.
+
+### GitHub release
+
+```markdown
+Practice under a theme's levels, and puzzles for every theme in Russian and Brazilian draughts.
+
+Draughts is open source, under the MIT or Apache 2.0 licence: the code is here, at [github.com/kaitk/draughts](https://github.com/kaitk/draughts). No ads, no tracking, no accounts; it works offline.
+
+**New**
+
+- **King shots and Safe move in Russian and Brazilian draughts** now have Practice and a place in today's puzzles: about 155 more king shots and 45 more safe moves in each library, where there had been none beyond the course.
+
+**Better**
+
+- **Practice** sits right under a theme's levels, as one more row after the hardest, with its line beside a single tile, so the player reads down the levels to the one at their level; it was a panel at the side.
+- Russian and Brazilian draughts' libraries also gain the Crowning and Captures puzzles they lacked at their easiest level. (check)
+- Practice's line in Estonian reads "Veel ülesandeid sinu tasemel", more puzzles at your level.
+- The toolchain moves to Goose v2026.6.
+
+**Windows** (64-bit, Windows 10 or 11): download `Draughts-1.0.0-windows-x64-setup.exe` and run it (no administrator needed; it adds Draughts to the Start menu, and Settings › Apps removes it), or download `Draughts-1.0.0-windows-x64.zip`, extract it, and run `Draughts.exe`. Your graphics driver must support Vulkan, which current NVIDIA, AMD, and Intel drivers do. The app is not signed, so Windows shows "Windows protected your PC" once: choose **More info**, then **Run anyway**.
+
+**macOS** (Apple silicon, macOS 13.3 or later): download `Draughts-1.0.0-macos-arm64.dmg`, open it, and drag Draughts to Applications. It is signed and notarized.
+
+**Linux** (64-bit, glibc 2.35 or later: Ubuntu 22.04, Debian 12, Fedora 36, SteamOS, and their successors): download `Draughts-1.0.0-linux-x64.tar.gz`, extract it, and run `Draughts/draughts`. To add it to your applications menu, run `Draughts/install.sh` (`install.sh --remove` takes it away). Your graphics driver must support Vulkan, which Mesa and NVIDIA's driver do. Draughts draws through SDL_GPU (Vulkan) here; `Draughts/draughts --renderer ngfx` tries [NoGraphicsAPI](https://github.com/sebbbi/NoGraphicsAPI) instead, which needs `VK_EXT_descriptor_heap` (Mesa RADV 26.2 or later, or NVIDIA's driver).
+
+**Android and iPhone/iPad:** from Google Play and the App Store.
+
+SHA-256:
+- `Draughts-1.0.0-windows-x64-setup.exe`: `TBD`
+- `Draughts-1.0.0-windows-x64.zip`: `TBD`
+- `Draughts-1.0.0-macos-arm64.dmg`: `TBD`
+- `Draughts-1.0.0-linux-x64.tar.gz`: `TBD`
+```
+
+### Play, en-GB (230 of 500)
+
+```text
+• King shots and Safe move in Russian and Brazilian draughts now have Practice and show up in today's puzzles
+• Practice sits right under a theme's levels, as one more row after the hardest
+• Open source: github.com/kaitk/draughts
+```
+
+### Play, et (220 of 500)
+
+```text
+• Tammi löögid ja Ohutu käik on nüüd ka vene ja Brasiilia kabes, koos Harjutamise ja tänaste ülesannetega
+• Harjuta asub teema tasemete all, viimase taseme järel eraldi reana
+• Avatud lähtekood: github.com/kaitk/draughts
+```
+
+### App Store, en-GB
+
+```text
+• King shots and Safe move in Russian and Brazilian draughts now have Practice and show up in today's puzzles: about 155 more king shots and 45 more safe moves in each.
+• Practice sits right under a theme's levels, as one more row after the hardest, so you read down to the one at your level.
+```
+
 ## 0.9.5 (2026-12-06)
 
 Learn, the mini-games, and Practice (task 113). Play users come from 0.9.4; the desktop
