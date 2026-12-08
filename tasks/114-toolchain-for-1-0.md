@@ -83,6 +83,50 @@ about 40 to 50 MB on both. Not chased here: which change since `1448009b` (the p
 materials of task 094, the table, the marks) added the GPU time; a bisect with
 `device_perf.sh` on the test package would tell.
 
+## Windows (gfx)
+
+2026-12-08, the RTX 4090 PC (2560 × 1440, 165 Hz): `build/windows/draughts.exe` from
+`src/main/draughts.goose` on Goose v2026.6 and goose_gfx `d02b2b40` (the app's source as
+at `57aef682`), full screen, Russian, wood, the start, `DRAUGHTS_DATA` a scratch folder
+(the app's defaults, 4× MSAA on the 3D board). `tools/perf/windows_perf.py 1000` (fixed
+here: PresentMon writes the 8th as `2026-12-8`), and `--rest 25` five times each,
+medians. Windows counts CPU time in 15.6 ms ticks, 0.06% of 25 s each, so a rest figure
+moves a tick or two run to run.
+
+| | Before | Now |
+| --- | --- | --- |
+| Flat at 165 Hz, PresentMon (2026-11-10, `da102fff`) | 165 / 165 fps, 6.1 / 6.1 ms, none dropped | 165 / 165 fps, 6.1 / 6.1 ms, 0 of 973 dropped, independent flip |
+| 3D at 165 Hz | 165 / 165 fps, 6.1 / 6.1 ms, none dropped | the same, 0 of 973 dropped |
+| Flat bench, waited P50 / P99 | | 5.91 / 9.70 ms, CPU 0.027 ms a frame, GPU busy 0.73 / 4.62 ms |
+| 3D bench, waited P50 / P99 (2026-12-08 above, 1280 × 800) | 5.03 / 8.61 ms | 5.72 / 9.32 ms at 2560 × 1440, CPU 0.036 ms, GPU busy 0.86 / 4.83 ms |
+| Rest, home (3D) (rendering.md) | 0.06% | 0.24% (0.12 to 0.36) |
+| Rest, a game, flat | 0.06 to 0.18% | 0.12% (0.06 to 0.18) |
+| Rest, a game, 3D | 0.06 to 0.18% | 0.24% (0.18 to 0.36) |
+| Private bytes at rest, flat / 3D (2026-11-10) | 258 / 477 MB | 270 / 542 MB |
+| Peak private bytes through the bench, flat / 3D | | 370 / 652 MB |
+
+Every rest run: 27 loop turns in 25 s and no frame drawn. The flat board's rest is where
+it was; the 3D board's (home shows it by default) costs one or two ticks more, about
+0.03 s in 25 s, in line with the tablet's 3D board costing more a wakeup than before.
+
+Uncapped (`FLAGS=--no-vsync REST=0`, `--bench 1000`, three rounds, medians) against task
+065/02's gfx of 2026-11-12 (goose_gfx `d9645b2`, Goose v2026.4):
+
+| | fps avg / 1% low | CPU ms | GPU busy P50 / P99 |
+| --- | --- | --- | --- |
+| Flat, 2026-11-12 | 2,422 / 1,781 | 0.020 | 0.39 / 0.52 ms |
+| Flat, now | 2,078 / 424 | 0.020 | 0.38 / 2.21 ms |
+| 3D 4× MSAA, 2026-11-12 | 1,976 / 1,434 | 0.030 | 0.50 / 0.56 ms |
+| 3D 4× MSAA, now | 1,447 / 444 | 0.036 | 0.55 / 2.10 to 2.26 ms |
+
+The median GPU time a frame is the same flat and 10% more in 3D, but one frame in 10 or
+so now takes about 2 ms of GPU (54 to 78 of ~700 presents held over a refresh, against
+none before), which pulls the averages and the 1% lows down. Flat shows it too, so it is
+not the 3D board's added work. Not chased: whether it is the GPU's clocks moving at this
+load, something else using the GPU on the PC at the time, or the drawing (a trace with
+Nsight or PresentMon's per-frame GPU times against the frame's content would tell). At
+165 Hz none of it shows: every frame on time on both boards.
+
 ## Acceptance criteria
 
 - [ ] Every build on Goose v2026.6, its pins and docs updated
