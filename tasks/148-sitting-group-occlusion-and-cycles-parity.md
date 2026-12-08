@@ -1,6 +1,6 @@
 # 148: The sitting group's contact AO and reflection blockers, and Cycles' materials brought up to the app
 
-Status: in-progress
+Status: done (on the suite-occlusion branch, 2026-12-08)
 
 Follow-up to task 143, which gave the glazed bookcase `corner_map` boxes and a reflection
 blocker (`glazed_between`, commit 81765f19) and put the sitting group in the bake's blocker
@@ -46,9 +46,9 @@ Compare the app with Cycles at `--fov 60` (`--plan-eye` defaults to 55 degrees).
   and corner) and ngfx.
 - [x] Cycles' defaults and the bookcases' materials decided on measured render cost;
   `tools/blender/README.md` updated.
-- [ ] Before, after and Cycles (with real maps) for the four views on one page in
+- [x] Before, after and Cycles (with real maps) for the four views on one page in
   `build/notes/`.
-- [ ] `goose format`, `scripts/check_roots.py`, `scripts/test.sh ui` (with NGFX) pass;
+- [x] `goose format`, `scripts/check_roots.py`, `scripts/test.sh ui` (with NGFX) pass;
   `docs/decisions/rendering.md` and `docs/architecture/rendering.md` updated.
 
 ## Results: steps 1 and 2 (2026-12-08)
@@ -149,3 +149,6 @@ Shots: `build/shots/148/cycles/` (new defaults) and `cycles-before/` (the old: t
 and the old `scene.py`), `sofa`, `side`, `room`, `hall`: `.png` (AgX at EV 0), `-app.png`
 (through the tuner's camera), `.exr`, `-combined.npy`; the tuner's shots and logs in
 `cycles/tuner/` (this worktree's tuner, without steps 1 and 2).
+
+The merged branch passes `goose format`, `scripts/check_roots.py` and `scripts/test.sh ui`
+(100 tests, with NGFX). The page: `build/notes/148-suite-occlusion/index.html`.
