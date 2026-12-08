@@ -1360,9 +1360,9 @@ let BAKE_FRAG = """
     const float CASE_RIBBON = 0.224;
     const float CASE_SLOPE = 8.0;
     // The polish's colour over the wood (linear): its dark figure, its middle, its gold.
-    const vec3 CASE_DARK = vec3(0.019, 0.0062, 0.0036);
-    const vec3 CASE_MID = vec3(0.0976, 0.0296, 0.0144);
-    const vec3 CASE_LIGHT = vec3(0.2423, 0.0802, 0.0343);
+    const vec3 CASE_DARK = vec3(0.022, 0.0054, 0.0030);
+    const vec3 CASE_MID = vec3(0.112, 0.0265, 0.0122);
+    const vec3 CASE_LIGHT = vec3(0.270, 0.0720, 0.0295);
 
     // Value noise repeating every `per` cells (whole numbers).
     float pnoise(vec2 p, vec2 per) {
@@ -1394,39 +1394,57 @@ let BAKE_FRAG = """
         float pore;
         float ripple;
         if (p.y < CASE_LEAF_TOP) {
-            // Crotch-figured flame mahogany, as cut through a fork and laid book-matched: the
-            // grain's lines rising in chevrons out from the seam (phi), their bands and streaks
-            // warped twice as the table's flame (table_over's, tables::flame()), giving way
-            // toward the leaf's edges to the table's flame along it; a darker stem up the
-            // seam; finer fibre and the pores along the grain.
-            vec2 q = vec2(abs(p.x - CASE_GUTTER), p.y - CASE_GUTTER);
-            vec2 f = q * 9.0;
-            vec2 w1 = vec2(fbm(f * 0.35 + 1.7), fbm(f * 0.35 + 9.2));
-            vec2 w2 = vec2(fbm(f * 0.7 + w1 * 2.0 + 4.1), fbm(f * 0.7 + w1 * 2.0 + 7.3));
-            float phi = f.y - 1.3 * pow(f.x + 0.03, 0.8) * (1.0 - 0.3 * smoothstep(0.0, 3.5, f.y)) + 0.55 * (w2.x - 0.5)
-                      + 0.3 * (w1.y - 0.5);
-            // (With case_veneer the flame toward the edges wavers less: it read as marble.)
-            float flow = f.x + (light_fig.z > 0.5 ? 0.8 : 1.22) * (w2.x - 0.5) + 0.073 * (w1.y - 0.5) * f.y;
-            float out_ = smoothstep(1.3, 2.9, f.x);
-            float band = mix(fbm(vec2(phi * 2.4, f.x * 0.6 + 1.5 * w2.y)), fbm(vec2(flow * 1.6, f.y * 0.18 + 1.5 * w2.y)), out_);
-            float streak = mix(vnoise(vec2(phi * 40.0, f.x * 1.2)), vnoise(vec2(flow * 22.0, f.y * 1.4)), out_) - 0.5;
-            float grain = mix(phi, flow, out_);
-            float fibre = vnoise(vec2(grain * 110.0, mix(f.x, f.y, out_) * 5.0)) - 0.5;
-            float stem = exp(-f.x * f.x / 0.04) * (1.0 - out_);
-            a = light_sq.x * (2.4 * (band - 0.5) + 0.8 * streak - 0.3 * stem) + 0.35 * fibre;
-            w.own = 0.0;
             if (light_fig.z > 0.5) {
-                // The feathers: finer chevrons between the broad bands, which carry less.
-                float feather = fbm(vec2(phi * 6.0, f.x * 1.5 + 2.0 * w1.x)) - 0.5;
-                // Streaks and fibres along the chevrons and along the flame each, crossfaded:
-                // the lines of the two's mix (grain) curve across both as arcs.
-                w.own = mix(vnoise(vec2(phi * 40.0 + 31.7, f.x * 1.3 + 5.1)), vnoise(vec2(flow * 22.0 + 31.7, f.y * 1.3 + 5.1)), out_) - 0.5;
-                fibre = mix(vnoise(vec2(phi * 110.0, f.x * 5.0)), vnoise(vec2(flow * 110.0, f.y * 5.0)), out_) - 0.5;
-                a = 0.85 * light_sq.x * (1.45 * (band - 0.5) + 0.9 * streak + 0.45 * (1.0 - out_) * feather - 0.22 * stem) + 0.35 * fibre;
+                // One continuous sheet of calm, upright flame mahogany across the leaf area
+                // (no book-match mirror seam, no strong diagonal slant): gentle vertical flow
+                // with soft velvety cloudy swells, subtle silky vertical bands and feathering,
+                // and fine filled pores.
+                vec2 q = p - CASE_GUTTER;
+                vec2 span = vec2(size.z - 2.0 * CASE_GUTTER, CASE_LEAF_TOP - 2.0 * CASE_GUTTER);
+                vec2 u = q / span;
+                vec2 f = u * vec2(4.2, 2.8);
+                // Gentle two-stage domain warp keeping the grain mostly upright and organic.
+                vec2 w1 = vec2(fbm(f * 0.55 + vec2(1.7, 3.1)), fbm(f * 0.55 + vec2(9.2, 5.4))) - 0.5;
+                vec2 w2 = vec2(fbm(f * 1.1 + w1 * 1.4 + vec2(4.1, 2.3)), fbm(f * 1.1 + w1 * 1.4 + vec2(7.3, 8.9))) - 0.5;
+                // Streamline coordinates: s across the upright fibers, g along them.
+                float s = f.x + 0.65 * w1.x + 0.30 * w2.x;
+                float g = f.y + 0.45 * w1.y + 0.25 * w2.y;
+                // Soft velvety chatoyant swells, muted vertical bands, subtle feathers & streaks.
+                float plume = fbm(vec2(s * 1.2, g * 0.45) + 0.55 * w2);
+                float band = fbm(vec2(s * 3.2, g * 0.40) + 0.35 * w1);
+                float feather = fbm(vec2(s * 7.5, g * 0.80 + 0.6 * w2.x)) - 0.5;
+                float streak = vnoise(vec2(s * 24.0, g * 1.4 + 0.3 * w1.y)) - 0.5;
+                float fibre = vnoise(vec2(s * 95.0, g * 4.2)) - 0.5;
+                a = light_sq.x * (0.62 * (plume - 0.5) + 0.48 * (band - 0.5) + 0.24 * feather + 0.22 * streak) + 0.16 * fibre;
+                pore = smoothstep(0.72, 0.90, vnoise(vec2(s * 280.0, g * 18.0)));
+                w.tilt = clamp(1.2 * (plume - 0.5) + 0.9 * (band - 0.5) + 0.5 * streak, -1.0, 1.0);
+                w.own = vnoise(vec2(s * 22.0 + 31.7, g * 1.3 + 5.1)) - 0.5;
+                ripple = fbm(q * vec2(45.0, 30.0) + 5.0) - 0.5;
+            } else {
+                // Crotch-figured flame mahogany, as cut through a fork and laid book-matched: the
+                // grain's lines rising in chevrons out from the seam (phi), their bands and streaks
+                // warped twice as the table's flame (table_over's, tables::flame()), giving way
+                // toward the leaf's edges to the table's flame along it; a darker stem up the
+                // seam; finer fibre and the pores along the grain.
+                vec2 q = vec2(abs(p.x - CASE_GUTTER), p.y - CASE_GUTTER);
+                vec2 f = q * 9.0;
+                vec2 w1 = vec2(fbm(f * 0.35 + 1.7), fbm(f * 0.35 + 9.2));
+                vec2 w2 = vec2(fbm(f * 0.7 + w1 * 2.0 + 4.1), fbm(f * 0.7 + w1 * 2.0 + 7.3));
+                float phi = f.y - 1.3 * pow(f.x + 0.03, 0.8) * (1.0 - 0.3 * smoothstep(0.0, 3.5, f.y)) + 0.55 * (w2.x - 0.5)
+                          + 0.3 * (w1.y - 0.5);
+                float flow = f.x + 1.22 * (w2.x - 0.5) + 0.073 * (w1.y - 0.5) * f.y;
+                float out_ = smoothstep(1.3, 2.9, f.x);
+                float band = mix(fbm(vec2(phi * 2.4, f.x * 0.6 + 1.5 * w2.y)), fbm(vec2(flow * 1.6, f.y * 0.18 + 1.5 * w2.y)), out_);
+                float streak = mix(vnoise(vec2(phi * 40.0, f.x * 1.2)), vnoise(vec2(flow * 22.0, f.y * 1.4)), out_) - 0.5;
+                float grain = mix(phi, flow, out_);
+                float fibre = vnoise(vec2(grain * 110.0, mix(f.x, f.y, out_) * 5.0)) - 0.5;
+                float stem = exp(-f.x * f.x / 0.04) * (1.0 - out_);
+                a = light_sq.x * (2.4 * (band - 0.5) + 0.8 * streak - 0.3 * stem) + 0.35 * fibre;
+                w.own = 0.0;
+                pore = smoothstep(0.7, 0.9, vnoise(vec2(grain * 330.0, mix(f.x, f.y, out_) * 22.0)));
+                w.tilt = clamp(2.0 * (band - 0.5) + 1.5 * streak, -1.0, 1.0);
+                ripple = fbm(q * vec2(45.0, 30.0) + 5.0) - 0.5;
             }
-            pore = smoothstep(0.7, 0.9, vnoise(vec2(grain * 330.0, mix(f.x, f.y, out_) * 22.0)));
-            w.tilt = clamp(2.0 * (band - 0.5) + 1.5 * streak, -1.0, 1.0);
-            ripple = fbm(q * vec2(45.0, 30.0) + 5.0) - 0.5;
         } else {
             // Quartered mahogany, ribbon-striped: the interlocked grain's bands, their fibres
             // leaning one way and the next the other, about 9 mm a pair, nearly straight,

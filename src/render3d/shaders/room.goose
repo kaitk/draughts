@@ -2228,15 +2228,13 @@ let ROOM_FRAG = """
     const float LEAF_PERIOD = 32.0;
     // How much steeper the atlas keeps the polish's slopes with case_veneer (BAKE_FRAG's).
     const float CASE_SLOPE = 8.0;
-    // Each field's leaves in the atlas (render3d::case_veneer), by its seam's multiple of
-    // LEAF_PERIOD (room_shell::veneer_map: the doors 1 and 3, the drawers 2 and 4): their scale
-    // across and up, their foot up the atlas's leaf (metres), their waves' phase. Consecutive
-    // leaves of one log, alike and not the same: the doors' figure spread a little differently,
-    // the drawers' from lower and higher in the crotch. A door's field starts 4 cm up its map
-    // (its raised panel's bevel) and rises 34 cm, as high as the atlas's leaf with its foot's
-    // offset: the doors' leaves are read shorter and lower, inside the leaf.
-    const vec4 CASE_LEAVES[4] = vec4[4](vec4(1.0, 0.93, -0.035, 0.0), vec4(1.0, 1.0, 0.1, 1.3),
-                                        vec4(1.1, 0.88, -0.02, 2.9), vec4(0.95, 1.05, 0.2, 4.4));
+    // Each field's crop of the continuous flame leaf in the atlas (render3d::case_veneer), by
+    // its multiple of LEAF_PERIOD (room_shell::veneer_map: the doors 1 and 3, the drawers 2
+    // and 4): signed scale across and up (no horizontal mirroring across the pair), and
+    // origin (metres) in the usable leaf area. Each door and drawer reads an independent
+    // un-mirrored region of the continuous upright mahogany sheet.
+    const vec4 CASE_LEAVES[4] = vec4[4](vec4(0.74, 0.72, 0.200, 0.015), vec4(0.68, 0.80, 0.235, 0.030),
+                                        vec4(0.76, -0.74, 0.295, 0.370), vec4(0.66, 0.80, 0.265, 0.220));
 
     float fbm4(vec2 q) {
         float s = 0.0;
@@ -2319,42 +2317,41 @@ let ROOM_FRAG = """
         vec2 gx = dFdx(fm) / CASE_ATLAS;
         vec2 gy = dFdy(fm) / CASE_ATLAS;
         vec2 uv;
-        float flip = 1.0;
-        float apart = 0.0;
+        vec2 flip = vec2(1.0);
+        float panel_var = 0.0;
         bool leaves = figured && wood_oak[4].y < 2.25;
         if (figured) {
             float d = mod(f.x + 0.5 * LEAF_PERIOD, LEAF_PERIOD) - 0.5 * LEAF_PERIOD;
-            flip = d < 0.0 ? -1.0 : 1.0;
-            // Metres out from the seam and up from the leaf's foot.
-            vec2 q = vec2(abs(d), mod(f.y, LEAF_PERIOD)) / m;
             if (leaves) {
-                // This field's leaves, consecutive slices: they meet stripe for stripe at the
-                // seam, and away from it (apart) the left one's is a little apart from the right
-                // one's: a shade wider or narrower, a millimetre or two higher or lower, and
-                // wandering by a few millimetres (slow waves), so the streaks don't mirror.
-                vec4 leaf = CASE_LEAVES[int(clamp(floor((f.x + 0.5 * LEAF_PERIOD) / LEAF_PERIOD) - 1.0, 0.0, 3.0))];
-                apart = smoothstep(0.0, 0.08, q.x) * flip;
-                float ph = leaf.w + (flip < 0.0 ? 2.1 : 0.0);
-                vec2 k = leaf.xy * (1.0 + 0.015 * vec2(flip, apart));
-                q = q * k + vec2(0.002 * abs(apart) * sin(17.0 * q.y + 3.1 * ph),
-                                 leaf.z + 0.004 * sin(13.0 * q.y + 7.0 * q.x + leaf.w)
-                                 + apart * (0.0015 + 0.003 * sin(29.0 * q.y - 11.0 * q.x + 1.7 * leaf.w)));
-                gx *= k;
-                gy *= k;
+                // One continuous un-seamed sheet per panel: distinct crop and whole-panel flip.
+                int id = int(clamp(floor((f.x + 0.5 * LEAF_PERIOD) / LEAF_PERIOD) - 1.0, 0.0, 3.0));
+                vec4 leaf = CASE_LEAVES[id];
+                vec2 q = leaf.zw + vec2(d, mod(f.y, LEAF_PERIOD)) / m * leaf.xy;
+                vec2 span = vec2(CASE_ATLAS.x - 2.0 * CASE_GUTTER, CASE_LEAF_TOP - 2.0 * CASE_GUTTER);
+                q = clamp(q, vec2(0.0), span);
+                flip = vec2(leaf.x < 0.0 ? -1.0 : 1.0, leaf.y < 0.0 ? -1.0 : 1.0);
+                panel_var = (id == 0 || id == 3) ? 0.22 : -0.22;
+                gx *= abs(leaf.xy);
+                gy *= abs(leaf.xy);
+                uv = (CASE_GUTTER + q) / CASE_ATLAS;
+            } else {
+                flip.x = d < 0.0 ? -1.0 : 1.0;
+                // Metres out from the seam and up from the leaf's foot.
+                vec2 q = vec2(abs(d), mod(f.y, LEAF_PERIOD)) / m;
+                uv = (CASE_GUTTER + q) / CASE_ATLAS;
             }
-            uv = (CASE_GUTTER + q) / CASE_ATLAS;
         } else {
             uv = vec2(fm.x, CASE_LEAF_TOP + CASE_GUTTER + mod(fm.y, CASE_RIBBON)) / CASE_ATLAS;
         }
-        gx.x *= flip;
-        gy.x *= flip;
+        gx *= flip;
+        gy *= flip;
         vec4 a4 = textureGrad(case_albedo, uv, gx, gy);
         vec4 n4 = textureGrad(case_normal, uv, gx, gy);
         // With case_veneer the slopes are kept CASE_SLOPE times steeper: at 8 bits the
         // polish's undulations (a few thousandths) were rounded to one step either way, which
         // broke the room's reflection into blocks.
-        slope = (n4.xy * 2.0 - 1.0) * vec2(flip, 1.0) / (wood_oak[4].y < 2.25 ? CASE_SLOPE : 1.0);
-        float tilt = n4.z * 2.0 - 1.0;
+        slope = (n4.xy * 2.0 - 1.0) * flip / (wood_oak[4].y < 2.25 ? CASE_SLOPE : 1.0);
+        float tilt = (n4.z * 2.0 - 1.0) * flip.y;
         // The grain's direction in the world, and the half way between the eye and the
         // windows' side (with the sky's height in it).
         vec3 dpx = dFdx(p);
@@ -2367,10 +2364,7 @@ let ROOM_FRAG = """
         float lean = clamp(3.0 * dot(h, along), -1.0, 1.0);
         vec3 a = a4.rgb * (1.0 + 0.3 * tilt * lean);
         if (leaves) {
-            // The left leaf was turned over to match the right one: a little lighter or darker
-            // whole as the eye moves, and away from the seam streaks of its own (the atlas's
-            // fourth channel, laid on one half and taken off the other).
-            a *= (1.0 + 0.04 * flip * lean) * (1.0 + 0.35 * apart * (n4.w - 0.5));
+            a *= 1.0 + panel_var * (n4.w - 0.5);
         }
         // Each piece a shade of its own, a little redder or browner.
         a *= (1.0 + 0.16 * (tone - 0.5)) * vec3(1.0 + 0.08 * (tone - 0.5), 1.0, 1.0 - 0.08 * (tone - 0.5));
