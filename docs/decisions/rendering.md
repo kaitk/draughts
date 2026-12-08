@@ -2994,6 +2994,17 @@ to be is in tasks 042, 059, 071, 081, and 086.
   compared through the tuner's own camera (`tools/blender/app_camera.py`), so only the light
   differs. The grade stays a light camera touch, not where the colour comes from. Replaces
   fitting the grade to a repaint, which had to carry the colour the light lacked.
+- Cycles renders the room with its real maps and finished woods by default (2026-12-08, task
+  148): `blender_export` bakes the surfaces' maps unless `--maps off`, and `scene.py` takes
+  `--wood ours` unless `--wood off`, so the reference shows the floor, the panelling and open
+  bookcases, the wallpaper, the glazed case's mahogany, the books' spines and the table as the
+  tuner's `--light physical --woods ours` does. The cost is modest against a reference render
+  (taken as: the export's once, and a render at most about a quarter slower): the export 21 s
+  against 0.9 s, once per export; at 1920 × 1080 and 512 samples on an M1 Pro a render 9 to 26%
+  slower than the flat one (15 to 30 s on 102 to 185 s), most of it the books' atlas and the
+  woods' normals (the maps and stains alone cost 2% at 960 × 540). Replaces the flat default, which put mean albedos on these surfaces and made a reference
+  whose wood and paper looked unlike the app's. Rejected: reusing cached maps by default (they
+  go stale when a surface changes; `--maps off` still reuses what is there).
 - The season's air (2026-11-27, task 122): the sun and the light from outside come from one
   input, Blender's sky model (multiple scattering) at an aerosol density per season. Autumn
   takes 40: the sun 0.13 of the clear sun at about 3000 K, a bright warm sky round it. The
@@ -3398,6 +3409,28 @@ to be is in tasks 042, 059, 071, 081, and 086.
   testing every blocker on every ray without the side masks (+225 ms a bake); and the open
   bookcases and the sitting group in the reflection test (their shelves are open and the
   suite stands low, away from the walls' grazing view of the windows).
+- **The sitting group in the corners' map and in the walls' reflection test** (2026-12-08,
+  task 148; `src/model3d/sitting_group.goose`, `corner_map.goose`, `room_light.goose`,
+  `src/render3d/render3d.goose`, `shaders/room.goose`): the suite's boxes live in one table,
+  `mesh::suite_boxes()` (each piece's seat with its arms and its backrest, the sofa table's top
+  and, for the corners' map alone, its X-stretcher weighed 0.3), placed from its plan places
+  and turns; the light's bake takes the solid ones as before (unchanged). Where the chairs
+  stand, `corner_map` shades the shell's texels within its 0.4 m reach of the suite by each
+  box's faces in the box's own frame, a face square to the surface as `plane_hides`, one
+  facing it as a facing plane's share within the reach, both by the share of the face seen:
+  the panelling behind the settee and beside the right armchair and the parquet round the
+  suite take the contact shade Cycles shows, the probes still leaving the suite out. The map
+  bakes in about 444 ms instead of 416 on the Mac. In `ROOM_FRAG`'s physical desktop tier
+  `suite_between` tests a reflection toward the window wall against one box round the group,
+  then the settee's two boxes and each armchair's two turned into its frame, as
+  `glazed_between` does the glazed case's; the window's gleam behind the right armchair and
+  past the settee's ends goes. Frame time at 4K: room 26.05 → 25.52 ms, corner 29.90 → 29.75
+  (noise). This replaces the 2026-12-07 entry's rejection of the sitting group in the
+  reflection test: from beside the suite the wainscot's grazing view of the windows does pass
+  through it. The shader's numbers are checked against the table by
+  `test/model3d/suite.goose`. Rejected: the sofa table's top in the reflection test (it stands
+  in the room's middle, away from the walls) and its legs as boxes (thin; the stretcher's slab
+  stands for them).
 - Open: at rest the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3 (task 042).
 

@@ -225,6 +225,73 @@ fn wall_boxes(c: Planes&, q: float3, qn: float3, half_w: f32, cases: bool, s: f3
     return r;
 }
 
+// The sitting group's boxes (mesh::suite_boxes) for the bake when it stands (suite_on, set
+// before bake), and their bounds in the plan grown by the reach (metres), made at each bake.
+var suite_on = false;
+var suite: mesh::SuiteBox[mesh::SUITE_BOXES];
+var suite_low = float3_0;
+var suite_high = float3_0;
+
+fn make_suite(reach: f32) {
+    suite = mesh::suite_boxes();
+    suite_low = float3 { 1e9, 1e9, 0.0 };
+    suite_high = float3 { -1e9, -1e9, 0.0 };
+    for b in suite {
+        let right = float2 { b.fwd.y, -b.fwd.x };
+        for c in 4 {
+            let u = if c % 2 == 0 { b.lo.x } else { b.hi.x };
+            let v = if c / 2 == 0 { b.lo.y } else { b.hi.y };
+            let q = b.at + right * u + b.fwd * v;
+            suite_low = float3 { min(suite_low.x, q.x - reach), min(suite_low.y, q.y - reach), -1.0 };
+            suite_high = float3 { max(suite_high.x, q.x + reach), max(suite_high.y, q.y + reach), max(suite_high.z, b.hi.z + reach) };
+        }
+    }
+}
+
+// What one face of a box hides from a point a in front of it (metres; within TOUCH_M behind it
+// counts as on it), `toward` the point's normal along the face's outward one: square to the
+// face, as plane_hides; facing it, the share of the cosine-weighted sky whose lines meet the
+// face within reach (1 - (a / reach)^2, the facing plane's); either by the share of the face
+// the point sees along its two axes (span_seen; q, the face's extent, the normal's part).
+fn face_hides(a: f32, toward: f32, q1: f32, lo1: f32, hi1: f32, c1: f32, q2: f32, lo2: f32, hi2: f32, c2: f32, reach: f32) -> f32 {
+    if a <= -TOUCH_M || a >= reach { return 0.0; }
+    let facing = step_up(0.3, 0.7, -toward);
+    let square = 1.0 - step_up(0.3, 0.7, abs(toward));
+    if facing + square <= 0.0 { return 0.0; }
+    let d = max(a, 0.0);
+    let k = d / reach;
+    let hides = square * plane_hides(d, reach) + facing * (1.0 - k * k);
+    return hides * span_seen(q1, lo1, hi1, d, c1) * span_seen(q2, lo2, hi2, d, c2);
+}
+
+// How much light the sitting group's boxes leave a point p, normal n, in the plan (metres from
+// the stove's end and the hall wall, and up): each box's six faces in its own frame, each
+// weighed by how solid the box is, fading out as the point's distance to the box nears reach,
+// as box_hides'. Strength s, reach in metres.
+fn suite_lit(p: float3, n: float3, s: f32, reach: f32) -> f32 {
+    var lit: f32 = 1.0;
+    for b in suite {
+        let right = float2 { b.fwd.y, -b.fwd.x };
+        let rel = float2 { p.x, p.y } - b.at;
+        let q = float3 { dot(right, rel), dot(b.fwd, rel), p.z };
+        let qn = float3 { dot(right, float2 { n.x, n.y }), dot(b.fwd, float2 { n.x, n.y }), n.z };
+        let lo = b.lo;
+        let hi = b.hi;
+        let out_of = float3 { max(max(lo.x - q.x, q.x - hi.x), 0.0), max(max(lo.y - q.y, q.y - hi.y), 0.0),
+                              max(max(lo.z - q.z, q.z - hi.z), 0.0) };
+        let far = length(out_of);
+        guard far < reach else { continue; }
+        let k = s * b.solid * (1.0 - step_up(0.6 * reach, reach, far));
+        lit *= 1.0 - k * face_hides(lo.x - q.x, -qn.x, q.y, lo.y, hi.y, qn.y, q.z, lo.z, hi.z, qn.z, reach);
+        lit *= 1.0 - k * face_hides(q.x - hi.x, qn.x, q.y, lo.y, hi.y, qn.y, q.z, lo.z, hi.z, qn.z, reach);
+        lit *= 1.0 - k * face_hides(lo.y - q.y, -qn.y, q.x, lo.x, hi.x, qn.x, q.z, lo.z, hi.z, qn.z, reach);
+        lit *= 1.0 - k * face_hides(q.y - hi.y, qn.y, q.x, lo.x, hi.x, qn.x, q.z, lo.z, hi.z, qn.z, reach);
+        lit *= 1.0 - k * face_hides(lo.z - q.z, -qn.z, q.x, lo.x, hi.x, qn.x, q.y, lo.y, hi.y, qn.y, reach);
+        lit *= 1.0 - k * face_hides(q.z - hi.z, qn.z, q.x, lo.x, hi.x, qn.x, q.y, lo.y, hi.y, qn.y, reach);
+    }
+    return lit;
+}
+
 // The shell's corners and edges, for its indirect light only: the room is a box of known
 // planes, so a point's distance to each plane square to its surface says how much of the
 // room's light that plane hides (plane_hides): the floor along the walls, the walls into
@@ -321,6 +388,15 @@ fn shade(c: Planes&, lp: float3, ln: float3) -> f32 {
                              float3 { x1 - inset, room_shell::GLAZED_TOP * m, z0 + room_shell::GLAZED_UPPER_D * m }, s, reach);
         stove_hides = max(stove_hides, max(low.x, high.x));
         lit *= low.y * high.y;
+    }
+    // The sitting group, where it stands (suite_on): the wall behind the settee and beside the
+    // armchairs, the floor under and round them.
+    if suite_on {
+        let plan = float3 { d_stove, d_hall, floor_up } * (1.0 / m);
+        if plan.x > suite_low.x && plan.y > suite_low.y && plan.z > suite_low.z && plan.x < suite_high.x && plan.y < suite_high.y
+           && plan.z < suite_high.z {
+            lit *= suite_lit(plan, float3 { -ln.x, -ln.z, ln.y }, s, reach / m);
+        }
     }
     // The window wall: the nearest niche a hole in its face, open to the sky.
     let window_hides = holed_wall(float3 { wx, floor_up, d_window }, ln, proud, half_w, niche_at.y * m,
@@ -603,6 +679,7 @@ fn nearest_weights(p: float2, a: float2, b: float2, c: float2) -> float3 {
 // texels no tap reaches 1.
 fn bake(c: Planes&, verts: mesh::Vertex[>..]&, indices: u32[>..]&) {
     for i in WIDTH * rows { atlas[i] = 255; }
+    if suite_on { make_suite(c.corners.y / c.shell.w); }
     let nt = indices.len / 3;
     // The triangles of each chart, by a count and a fill.
     var first: i32[>..] = [];

@@ -36,6 +36,36 @@ let SUITE_ARM_R_PLAN = float2 { 8.38, 2.26 };       // right front, facing -107Â
 let SUITE_ARM_L_TURN: f32 = -52.0;
 let SUITE_ARM_R_TURN: f32 = -107.0;
 
+// The sitting group as boxes, each in its piece's own frame (across, along its front, up;
+// metres; its right is (fwd.y, -fwd.x)) for the piece standing at `at` in the plan facing
+// `fwd`: each armchair's and the settee's seat with its arms and its backrest, and the sofa
+// table's top, which the light's bake meets (room_light::add_suite), and the table's
+// X-stretcher, `solid` 0.3 as it is mostly open, which only the corners' shade takes
+// (corner_map), with the rest.
+struct SuiteBox { at: float2, fwd: float2, lo: float3, hi: float3, solid: f32 }
+let SUITE_BOXES = 8;
+fn suite_boxes() -> SuiteBox[SUITE_BOXES] {
+    let a_l = radians(SUITE_ARM_L_TURN);
+    let a_r = radians(SUITE_ARM_R_TURN);
+    let l = float2 { cos(a_l), sin(a_l) };
+    let r = float2 { cos(a_r), sin(a_r) };
+    let ahead = float2 { 0.0, 1.0 };
+    let seat_lo = float3 { -0.335, -0.30, 0.22 };
+    let seat_hi = float3 { 0.335, 0.32, 0.63 };
+    let back_lo = float3 { -0.30, -0.36, 0.37 };
+    let back_hi = float3 { 0.30, -0.18, 1.03 };
+    return [
+        SuiteBox { SUITE_ARM_L_PLAN, l, seat_lo, seat_hi, 1.0 },
+        SuiteBox { SUITE_ARM_L_PLAN, l, back_lo, back_hi, 1.0 },
+        SuiteBox { SUITE_ARM_R_PLAN, r, seat_lo, seat_hi, 1.0 },
+        SuiteBox { SUITE_ARM_R_PLAN, r, back_lo, back_hi, 1.0 },
+        SuiteBox { SUITE_SETTEE_PLAN, ahead, float3 { -0.71, -0.28, 0.22 }, float3 { 0.71, 0.34, 0.63 }, 1.0 },
+        SuiteBox { SUITE_SETTEE_PLAN, ahead, float3 { -0.68, -0.345, 0.37 }, float3 { 0.68, -0.16, 1.01 }, 1.0 },
+        SuiteBox { SUITE_TABLE_PLAN, ahead, float3 { -0.49, -0.34, 0.60 }, float3 { 0.49, 0.34, 0.69 }, 1.0 },
+        SuiteBox { SUITE_TABLE_PLAN, ahead, float3 { -0.38, -0.24, 0.12 }, float3 { 0.38, 0.24, 0.22 }, 0.3 },
+    ];
+}
+
 // Builds the whole sitting group into `verts` and `indices` at `floor_y` (bare parquet),
 // placed in the board's world frame from library plan coordinates via `along` and `into`
 // (render3d::Gpu.room_frame) and `table_plan` (room_shell::LIBRARY.table).

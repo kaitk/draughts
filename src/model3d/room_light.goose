@@ -860,21 +860,13 @@ fn add_glazed() {
 }
 
 // The sitting group (sitting_group.goose): the settee's and each armchair's seat with its arms
-// and its backrest, and the sofa table's top, as boxes in each piece's own frame (across,
-// along its front, up; metres); its legs are chair_seats' rings.
+// and its backrest, and the sofa table's top, its solid boxes (mesh::suite_boxes); its legs are
+// chair_seats' rings.
 fn add_suite() {
-    let ahead = float2 { 0.0, 1.0 };
-    let a_l = radians(mesh::SUITE_ARM_L_TURN);
-    let a_r = radians(mesh::SUITE_ARM_R_TURN);
-    let turned: float2[2] = [float2 { cos(a_l), sin(a_l) }, float2 { cos(a_r), sin(a_r) }];
-    let places: float2[2] = [mesh::SUITE_ARM_L_PLAN, mesh::SUITE_ARM_R_PLAN];
-    for k in 2 {
-        add_turned(places[k], turned[k], float3 { -0.335, -0.30, 0.22 }, float3 { 0.335, 0.32, 0.63 });
-        add_turned(places[k], turned[k], float3 { -0.30, -0.36, 0.37 }, float3 { 0.30, -0.18, 1.03 });
+    for b in mesh::suite_boxes() {
+        guard b.solid >= 1.0 else { continue; }
+        add_turned(b.at, b.fwd, b.lo, b.hi);
     }
-    add_turned(mesh::SUITE_SETTEE_PLAN, ahead, float3 { -0.71, -0.28, 0.22 }, float3 { 0.71, 0.34, 0.63 });
-    add_turned(mesh::SUITE_SETTEE_PLAN, ahead, float3 { -0.68, -0.345, 0.37 }, float3 { 0.68, -0.16, 1.01 });
-    add_turned(mesh::SUITE_TABLE_PLAN, ahead, float3 { -0.49, -0.34, 0.60 }, float3 { 0.49, 0.34, 0.69 });
 }
 
 // An upright box from lo to hi in the plan; one standing on the floor needs no bottom.

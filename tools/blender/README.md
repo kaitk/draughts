@@ -11,10 +11,25 @@ From the repository's root:
 
 ```sh
 python3 scripts/mac.py tools/blender_export.goose -o build/blender/export   # render3d needs the patched goose_gfx
-GOOSE_GFX_HEADLESS=1 build/blender/export --maps on   # room.obj, scene.json and the table's maps
+GOOSE_GFX_HEADLESS=1 build/blender/export   # room.obj, scene.json and the surfaces' maps
 /Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 \
     --python tools/blender/scene.py -- --view close --samples 512
 ```
+
+By default (task 148) the export bakes the surfaces' maps (`--maps on`) and `scene.py`
+finishes the woods as the tuner's `--woods ours` (`--wood ours`), so Cycles draws the floor,
+the panelling and the open bookcases, the wallpaper, the glazed case, the books and the table
+as the app's `--light physical --season autumn --woods ours` does. On an M1 Pro the maps cost
+the export about 20 s (21 s against 0.9 s). At 960 × 540 and 512 samples (the room view
+before task 148's books and normals) a render took 67 s flat, 67 s with the maps and 68 s
+with the finished woods (69, 70 and 74 s from start to end: `--wood ours` reads the stains'
+ranges from the maps). At 1920 × 1080 and 512 samples, the defaults now against the flat
+room in task 148's four views: 147 / 117 s, 119 / 102 s, 185 / 168 s and 173 / 158 s. The fast flat export is `--maps off`: no maps are written, and
+`scene.py` then draws the room's surfaces and woods at their mean albedos, for the light alone
+(`--textures off` makes everything matte as well). `--maps off` leaves maps already in the
+directory, which `scene.py` then reuses (a cache, if the room's surfaces haven't changed);
+export into an empty directory for a flat room. `scene.py --wood off` keeps the maps
+unfinished (the panelling's field and the table's maps unstained).
 
 `scene.py` writes `build/blender/<view>.png` (AgX), `.exr` (multilayer: the combined
 image and the diffuse passes), `-light.png` (the diffuse light alone, direct and
@@ -25,9 +40,9 @@ indirect without the albedo: the light the app's shading puts on a white surface
 `--device gpu|cpu`, `--pano X,Y,H` (an equirectangular panorama from that plan point in place of a view, 1024 × 512, the window wall in the middle: the truth for the tuner's `--env-pano`), `--save-blend` (a `.blend` beside the render, to open in Blender),
 `--caustics on|off` (the glazed case's panes' caustics, on; see Materials),
 `--paper physical|look` (the wallpaper as the app's `--light physical` draws it, the default,
-with its engraved mask, `--paper-mask engraved|today`), `--wood ours|picks|SPEC.json` (the
-panelling, the table and chairs, and the floor as finished woods, as the tuner's `--woods`;
-the specs in `woods/`).
+with its engraved mask, `--paper-mask engraved|today`), `--wood ours|picks|SPEC.json|off` (the
+panelling and the open bookcases, the table and chairs, and the floor as finished woods, as
+the tuner's `--woods`; the specs in `woods/`; ours by default, off the maps unfinished).
 Hold the GPU lock while rendering (`agents/perf.md`).
 
 The exporter's flags set the room as the tuner's do: `--table-at X,Y`, `--sun AZ,HEIGHT`,
@@ -40,7 +55,7 @@ shell (`rooms::shell_tree`, culled to what the windows show or cast through, at 
 (the tubes, and the twigs' ribbons at their true width turned to the house) and `tree_leaves` (the
 flat cards, uv into `leaf_atlas.png`, written beside room.obj at the leaves' mean tint, each leaf's
 own tint over it in the vertex colour); `scene.py` gives the bark `TREE_WOOD_FRAG`'s colour and the
-leaves the atlas, cut at half its alpha, `--tree-through` (0.35) of their light on through. `--maps on` also makes, on the GPU with the app's own code, the pictures the
+leaves the atlas, cut at half its alpha, `--tree-through` (0.35) of their light on through. `--maps on` (the default) also makes, on the GPU with the app's own code, the pictures the
 surfaces read (the defaults are the tuner's at its default placement, less-turned):
 
 - `table_albedo.png` (sRGB, the polish's roughness in alpha) and `table_normal.png` (the
@@ -156,6 +171,13 @@ the sky caustics lights (Cycles' shadow caustics, MNEE, flags on `.cycles` since
 set where they exist), and keeps Cycles' reflective and refractive caustics on; `off` leaves
 all of it off, as before. The first render after the flags change compiles Metal's kernels,
 two minutes or so.
+The books (task 148) as `ROOM_FRAG` colours them from `design/materials/books_atlas.png`
+(`book_spines`): each book's code in the vertex colour's g (`books::material`), its cover and
+label from `scene.json`'s `book_cover` and `book_label` (`books::COVER`, `LABEL`, sRGB) and
+its fade by `book_fade`; on the spine the atlas's tone, gilt or ink, label and wear mixed in
+sRGB as the shader does, the gilt a metal at 0.8 (ink matte), the boards' sides the cover at
+0.8, the page edges plain or sprinkled, then a 2.2 power. Cycles' samples average the
+atlas over a pixel, as its mips do in the app.
 `--textures off` gives every surface its mean albedo, matte, for the light alone; with
 textures on, `-light.png` takes off the gloss passes, which are not denoised.
 
@@ -191,9 +213,7 @@ The view `door-handle` frames it.
 ## Left to do
 
 - The procedural surfaces still flat: the limewash (`plaster_tone.png`), the limestone
-  sills, the books' spines
-  (`books_atlas.png` and `book_cells.goose`), the stove's glaze, the lace's pattern
-  (`lace_f3.png`). Each needs its uv as the shader takes it.
+  sills, the stove's glaze. Each needs its uv as the shader takes it.
 - The board and the pieces.
 - The floor's wax per board (`PLANAR_FLOOR`'s `wax`: each board's own, none in the joints,
   thinner where worn), and the sheen lobes on the oak and the paper.

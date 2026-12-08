@@ -1288,6 +1288,53 @@ let ROOM_FRAG = """
         float len = length(d);
         return vec2(smoothstep(0.0, 0.01 + alpha * enter * len, inside * len), enter);
     }
+    // The sitting group (mesh::suite_boxes, checked by test/model3d/suite.goose), in plan metres
+    // as GLAZED_*: SUITE_LO to SUITE_HI the bounds round it; SETTEE_SEAT and SETTEE_BACK the
+    // settee's seat with its arms and its backrest in the plan (x0, y0, x1, y1), SETTEE_UP their
+    // feet and tops (seat, back); SUITE_ARMS the armchairs' places (left xy, right zw),
+    // SUITE_TURNS their facings (cos, sin), SUITE_SEAT and SUITE_BACK an armchair's seat and
+    // backrest in its own frame (across and along its facing: lo, hi), SUITE_UP as SETTEE_UP.
+    const vec3 SUITE_LO = vec3(6.49, 0.09, 0.22);
+    const vec3 SUITE_HI = vec3(8.8, 2.7, 1.03);
+    const vec4 SETTEE_SEAT = vec4(7.05, 0.165, 8.47, 0.785);
+    const vec4 SETTEE_BACK = vec4(7.08, 0.1, 8.44, 0.285);
+    const vec4 SETTEE_UP = vec4(0.22, 0.63, 0.37, 1.01);
+    const vec4 SUITE_ARMS = vec4(6.96, 2.04, 8.38, 2.26);
+    const vec4 SUITE_TURNS = vec4(0.615661, -0.788011, -0.292372, -0.956305);
+    const vec4 SUITE_SEAT = vec4(-0.335, -0.3, 0.335, 0.32);
+    const vec4 SUITE_BACK = vec4(-0.3, -0.36, 0.3, -0.18);
+    const vec4 SUITE_UP = vec4(0.22, 0.63, 0.37, 1.03);
+    // As glazed_between, for the sitting group where it stands: the settee's and the armchairs'
+    // seats and backrests (task 148). The panelling and the paper behind the settee and beside
+    // the armchairs otherwise showed the window through them at a slant.
+    vec2 suite_between(vec3 p, vec3 e, float alpha) {
+        if (shell_ends.w < 1.5) return vec2(0.0);
+        float m = shell.w;
+        vec3 a = vec3(room_box.y - dot(p.xz, axes.xy), room_box.w - dot(p.xz, axes.zw), p.y - shell.z) / m;
+        vec3 b = vec3(room_box.y - dot(e.xz, axes.xy), room_box.w - dot(e.xz, axes.zw), e.y - shell.z) / m;
+        vec3 d = b - a;
+        vec3 inv = vec3(abs(d.x) < 1e-5 ? 1e5 : 1.0 / d.x, abs(d.y) < 1e-5 ? 1e5 : 1.0 / d.y, abs(d.z) < 1e-5 ? 1e5 : 1.0 / d.z);
+        if (box_chord(a, inv, SUITE_LO, SUITE_HI, 1.0).x <= 0.0) return vec2(0.0);
+        vec2 c0 = box_chord(a, inv, vec3(SETTEE_SEAT.xy, SETTEE_UP.x), vec3(SETTEE_SEAT.zw, SETTEE_UP.y), 1.0);
+        vec2 c1 = box_chord(a, inv, vec3(SETTEE_BACK.xy, SETTEE_UP.z), vec3(SETTEE_BACK.zw, SETTEE_UP.w), 1.0);
+        float inside = c0.x + c1.x;
+        float enter = min(c0.x > 0.0 ? c0.y : 1.0, c1.x > 0.0 ? c1.y : 1.0);
+        for (int i = 0; i < 2; i++) {
+            vec2 f = i == 0 ? SUITE_TURNS.xy : SUITE_TURNS.zw;
+            vec2 across = vec2(f.y, -f.x);
+            vec2 rel = a.xy - (i == 0 ? SUITE_ARMS.xy : SUITE_ARMS.zw);
+            vec3 q = vec3(dot(across, rel), dot(f, rel), a.z);
+            vec2 dl = vec2(dot(across, d.xy), dot(f, d.xy));
+            vec3 il = vec3(abs(dl.x) < 1e-5 ? 1e5 : 1.0 / dl.x, abs(dl.y) < 1e-5 ? 1e5 : 1.0 / dl.y, inv.z);
+            vec2 s0 = box_chord(q, il, vec3(SUITE_SEAT.xy, SUITE_UP.x), vec3(SUITE_SEAT.zw, SUITE_UP.y), 1.0);
+            vec2 s1 = box_chord(q, il, vec3(SUITE_BACK.xy, SUITE_UP.z), vec3(SUITE_BACK.zw, SUITE_UP.w), 1.0);
+            inside += s0.x + s1.x;
+            enter = min(enter, min(s0.x > 0.0 ? s0.y : 1.0, s1.x > 0.0 ? s1.y : 1.0));
+        }
+        if (inside <= 0.0) return vec2(0.0);
+        float len = length(d);
+        return vec2(smoothstep(0.0, 0.01 + alpha * enter * len, inside * len), enter);
+    }
     // What r from p sees where its lobe meets the window wall, `base` the map where r meets the
     // room's box: the niche goes on behind the face, so the share of the lobe's footprint inside
     // a niche's outline reaches the glass (the map there and the view out) or first meets a
@@ -1444,10 +1491,12 @@ let ROOM_FRAG = """
         // the ceiling.
         if (window_wall && lr.z < 0.0 && shell.x > 0.5) {
             vec3 seen = refl_lace(p, r, alpha, refl_wall(p, r, refl_at(p, p + r * t, alpha), alpha));
-            // Where the glazed case stands before the wall, the lobe meets the case there, as the
-            // map shows it, and not the window or the lace past it. The map's probe sees the
-            // case from elsewhere, so the case only ever darkens what r sees.
+            // Where the glazed case or the sitting group stands before the wall, the lobe meets it
+            // there, as the map shows it, and not the window or the lace past it. The map's probe
+            // sees the furniture from elsewhere, so it only ever darkens what r sees.
             vec2 kept = glazed_between(p, p + r * t, alpha);
+            vec2 by_suite = suite_between(p, p + r * t, alpha);
+            if (by_suite.x > kept.x) kept = by_suite;
             return kept.x > 0.0 ? mix(seen, min(seen, refl_at(p, p + r * (t * kept.y), alpha)), kept.x) : seen;
         }
     #endif
