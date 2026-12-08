@@ -150,10 +150,13 @@ def frames(board, n, work):
     # "2026-11-10 12:05:01.123456789", to the microsecond for Python. PresentMon 2.6's
     # date is whole hours off local time here (its time zone), so its clock is put to the
     # app's launch, its first present a few seconds after it, by the nearest quarter hour.
-    # Its hour has no leading zero before 10 ("2026-11-11 3:38:57.356"): pad it.
+    # Its hour, month, and day have no leading zero before 10 ("2026-12-8 3:38:57.356"):
+    # pad them.
     def when(r):
         day, clock = r["CPUStartDateTime"].split(" ")
-        return datetime.datetime.fromisoformat(f"{day} {clock.zfill(len(clock) + (clock.index(':') == 1))}"[:26])
+        y, m, d = day.split("-")
+        return datetime.datetime.fromisoformat(
+            f"{y}-{m.zfill(2)}-{d.zfill(2)} {clock.zfill(len(clock) + (clock.index(':') == 1))}"[:26])
     if not every:
         sys.exit("PresentMon counted no presents")
     off = datetime.timedelta(minutes=15 * round((when(every[0]) - launched).total_seconds() / 900))
