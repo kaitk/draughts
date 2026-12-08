@@ -108,3 +108,33 @@ Found, not changed (each changes what a player meets, so the user's call):
   panel's pair of pieces runs into the lookout's eye beside it (`panel.goose`, the column
   layout's `p.spot` narrowed by the eye only for one piece). Hiding the eye once the game
   has ended, or the pair narrower, would clear it.
+
+## Fixed (2026-12-08)
+
+The three found on the tablet, and two the Windows tester found, on main, checked on
+Windows with the gfx build (`--fen`, `--card`, `--keys`, screenshots) and in
+`test/shell/draw_offer` and `test/ai/offer`; not yet on the tablet.
+
+- **A score never searched**: `Game.score` is `offer::NO_SCORE` from a game's start,
+  start over, and play from here, and after a reply the computer didn't search (its only
+  move); then `accepts_draw` and `offers_draw` go by `dead_draw` alone. A score kept
+  across undo still answers. Rejected: a short search for the answer, which waits on the
+  worker (`docs/decisions/ai.md`). On Windows from `W:WKc1,Kh2:BKa7,Kb8,Kd8,Kf8` Offer
+  draw before the computer's first move is refused; after its forced capture from
+  `B:WKc3,Kh2:BKa7,Kb8,Kb2,Ke5` (four kings against one) no offer shows.
+- **Undo after a draw agreed before a move**: undo move dims once the game has ended
+  with nothing take back would take (`game::can_take_back`), as it is dimmed at a
+  mini-game's end; after a clock ran out too, where undo already did nothing. After an end
+  with moves to take back it stays lit and takes them back, as before.
+- **The pair over the eye**: the landscape panel keeps the eye and makes room beside it
+  for the draw's pair, smaller where the room is short (`column_play`), as the rest of the
+  panel stays and dims at an end rather than going. Clear at 1920×1200 (3D), 1280×800 and
+  1100×700 (flat).
+- **The first key on a card in the middle** (Give up?, No draw, Draw?) went to the side
+  panel's back, and Enter left the game: the lit answer is now the screen's primary
+  (`gui::mark_primary`, as the board, the sheet, and home's Continue are), so it is Keep
+  playing, Continue, and Draw. The end's cards (win, draw, given up) have none and still
+  give the first key to the panel's back, which goes home as their own back does: left.
+- **The given-up card's piece** is the winner's king in the board's own king look, a
+  stack on the 3D board and a crown on the flat one, as each board's kings are; not a
+  slip, left.
