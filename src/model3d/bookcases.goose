@@ -193,10 +193,10 @@ fn bookcase(verts: mesh::Vertex[>..]&, indices: u32[>..]&, wb: surfaces::Builder
         let out_face = if i == 0 { FACE_LEFT } else { FACE_RIGHT };
         let in_face = if i == 0 { FACE_RIGHT } else { FACE_LEFT };
         oak_box(verts, indices, b, float3 { e.x, CASE_PLINTH, 0.0 }, float3 { e.y, LEDGE_LOW, base }, out_face, 0.9, 0.9, seed);
-        oak_box(verts, indices, b, float3 { e.x, floor_in, 0.0 }, float3 { e.y, LEDGE_LOW, base - 0.01 }, in_face, AO_SIDE, AO_SIDE, seed);
+        oak_box(verts, indices, b, float3 { e.x, floor_in, 0.0 }, float3 { e.y, LEDGE_LOW, base }, in_face, AO_SIDE, AO_SIDE, seed);
         sunk_front(verts, indices, b, e.x, e.y, CASE_PLINTH, LEDGE_LOW - 0.012, base, seed);
         oak_box(verts, indices, b, float3 { e.x, ledge_top, 0.0 }, float3 { e.y, CORNICE_FOOT, upper }, out_face, 0.9, 0.9, seed);
-        oak_box(verts, indices, b, float3 { e.x, upper_in, 0.0 }, float3 { e.y, top_in, upper - 0.01 }, in_face, AO_SIDE, AO_SIDE, seed);
+        oak_box(verts, indices, b, float3 { e.x, upper_in, 0.0 }, float3 { e.y, top_in, upper }, in_face, AO_SIDE, AO_SIDE, seed);
         sunk_front(verts, indices, b, e.x, e.y, ledge_top, CORNICE_FOOT, upper, seed);
     }
     let in0 = CASE_END;

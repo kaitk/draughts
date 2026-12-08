@@ -347,6 +347,9 @@ Local IRL Estonian October reference photographs stay in `design/manor/outside/r
   target. Change the covers in `books.py` and keep its `colour()` the shader's; a case's
   inside is darkened by the books' and the case's vertex occlusion and `case_shade`
   (the cases' heights repeated in `ROOM_FRAG`: change them with `bookcases.goose`).
+  A thin light line in the dark that holds one flat colour down its length, the same with
+  `--refl off`, is a slit in the mesh, not the polish; find it by the columns brighter than
+  both neighbours 3 px off, counted over rows, before and after (task 154).
 - The doors' and windows' painted wood (`room_shell`'s `joinery.goose`, `relief.goose`):
   `--paint-relief K` (the tile, 1 as made; the panel's Wainscot section). A door in the sun
   close up: `--plan-eye 0.7,2.8,1.3 --plan-at 0.0,2.8,1.2 --fov 30`; the casement's meeting
