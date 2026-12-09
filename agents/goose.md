@@ -278,7 +278,8 @@ language (a Finnish or Estonian programmer), who should never need the body to k
   the game's shot by 7 levels: a tuner-only switch goes in shaders the tuner embeds itself
   (`render3d_gpu::tuned_frags`).
   Moving code about in it (one call site in a loop, work done earlier) made it slower, not
-  faster; what paid was drawing the triangles that need a path with a pipeline of their
+  faster (again 2026-12-09: the sun's trace before the groups' materials, as `TABLE_FRAG`'s,
+  case +0.6 ms and corner +0.4 at 2318 × 1932, the floor's alone no change); what paid was drawing the triangles that need a path with a pipeline of their
   own. The room is now one pipeline a material group (`render3d::room_group`: floor, walls,
   paint, sills, metals, glass), each shader with only its group's code by defines (`shaders::ROOM_FLOOR`
   ..), its mesh sorted into the groups' index ranges. A new material goes in a group, or a
