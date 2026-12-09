@@ -862,7 +862,9 @@ board's light:
   pipeline without `SHARP_BOX`, with the stove's horizon fade on the specular occlusion: the
   room's own sun patches stay, the glazed case's warm glints go. Those were the sharp box's sun
   (`box_sun`) at the shade's floor, `1 - room.y` of the full sun on every sun-facing face, a
-  light the room's own surfaces drop under the physical light (`shade_fill` 0). Glass
+  light the room's own surfaces drop under the physical light (`shade_fill` 0); the box now
+  drops it too there. Under `GILT_MAP` the glazed case doesn't hide the room from its own gilt
+  (`glazed_between`), which otherwise read one flat colour toward the window wall. Glass
   and lace have separate
   index ranges in the window mesh. Both renderers blend glass first and lace second after
   the opaque surfaces in the room and floor mirror. The lace writes no depth, so it is

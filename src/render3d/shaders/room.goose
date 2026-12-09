@@ -1149,7 +1149,10 @@ let ROOM_FRAG = """
         if (nol <= 0.0) return vec3(0.0);
         float open;
     #ifdef SHELL_WINDOWS
-        if (room.y > 0.0 && shell.x > 0.5) open = mix(1.0 - room.y, 1.0, shell_open_soft(hw, blur));
+        // The shade's floor only where the room keeps one (render3d::shade_fill): under the
+        // physical light none, so the box is as dark as the room draws it there.
+        float lift = room_baked.x > 0.5 && room_baked.y <= 0.0 ? 0.0 : 1.0 - room.y;
+        if (room.y > 0.0 && shell.x > 0.5) open = mix(lift, 1.0, shell_open_soft(hw, blur));
         else open = window_light(hw);
     #else
         open = window_light(hw);
@@ -1417,6 +1420,10 @@ let ROOM_FRAG = """
         float inside = c0.x + c1.x + c2.x;
         if (inside <= 0.0) return vec2(0.0);
         float enter = min(min(c0.x > 0.0 ? c0.y : 1.0, c1.x > 0.0 ? c1.y : 1.0), c2.x > 0.0 ? c2.y : 1.0);
+    #ifdef GILT_MAP
+        // The gilt inside the case looks out through its glass: the case doesn't hide the room.
+        if (enter <= 0.0) return vec2(0.0);
+    #endif
         float len = length(d);
         return vec2(smoothstep(0.0, 0.01 + alpha * enter * len, inside * len), enter);
     }

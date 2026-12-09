@@ -19,6 +19,7 @@ tuner flag, and asks where the glints come from and whether the map keeps them.
 - [ ] Spill bytes: the trace's events didn't come reliably (below)
 - [x] ngfx builds (it draws the books with the metals' pipeline, no physical light: unchanged);
   the phone tier untouched
+- [x] Round 2: the box's floor off under the physical light; the map's dull gilt found and fixed
 - [ ] The user's choice
 
 ## What changed
@@ -94,8 +95,90 @@ only the props' 48 and 80 for the main pass, with either flag. Why is open.
 
 Page: `build/notes/gilt-map/index.html` in the main checkout.
 
+## Round 2 (2026-12-09)
+
+The user agreed the box's 10% floor should go, but found sunfill's gilt (the box without it)
+much nicer than the map's: "The map is dull and similar colour throughout."
+
+### The box's floor removed under the physical light
+
+`box_sun` keeps the shade's floor only where the room keeps one (`room_baked.y`, i.e.
+`render3d::shade_fill` over 0): none under the physical light, the non-physical light as before.
+Default, not behind a flag. 3840 × 2160, the pinned flags, before against after (pixels differing
+/ over 8 / the largest, levels):
+
+| View | Change |
+|---|---|
+| Glazed close-up (gilt) | 125,687 / 74,528 / 114 (as round 1's sunfill) |
+| Hall case close-up | 26,033 / 9,366 / 69 |
+| Case | 12,214 / 4,868 / 100 |
+| Room | 96 / 13 / 22 (the books) |
+| Door handle close-up | 7 / 0 / 1 |
+| Curtains' brass close-up (on the map since task 129) | 4 / 0 / 1 |
+| Floor in the room view (its map; `--planar 0` the same) | 96 / 13 / 22 (the books) |
+| Floor on the box (`--refl off`) | 1,350,746 / 382 / 54 |
+| Stove close-up, cream glaze (on the map) | 4 / 0 / 1 |
+| Stove close-up, `--stove-glaze old` | 1,070,238 / 197,340 / 108 |
+| Stove close-up, `--stove-glaze new` | 1,063,803 / 199,892 / 111 |
+
+The old and new glazes lose some sheen on their shaded front; the door handle and the curtains'
+brass don't see the box's sun at all.
+
+### Why the map's gilt was dull
+
+Measured on the glazed close-up's gilt (a mask of the gilt's pixels from two debug outputs, 247,809
+pixels), along its two bands across four spines (x 2300–2727, the 300% crop), luminance in
+levels per column:
+
+| | upper band, a spine's range | p5–p95 | lower band | p5–p95 |
+|---|---|---|---|---|
+| sunfill | 13–62 … 15–75 | 17.0–61.3 | 13–61 … 16–70 | 18.1–62.9 |
+| map | 14–42 … 16–45 | 23.6–35.8 | 15–37 … 17–38 | 22.9–33.2 |
+| map, fixed | 14–68 … 16–79 | 23.7–66.6 | 15–63 … 17–76 | 23.3–65.2 |
+
+The candidates, one at a time (debug builds, not in the tree):
+
+- The map's level: the gilt's alpha (0.144) at 0, a quarter and a half. At 0 the band's p95/p5 was
+  the same 4.4×. Not the cause (the level matches GGX: level l holds alpha (l/5)²).
+- The range: the map is 16-bit float (`RGBA16F`); nothing clips. Not the cause.
+- The stove's horizon fade on spec_ao: off, at most 6 levels in 3,911 pixels, none over 8. Not
+  the cause.
+- The box projection: the panoramas from the gilt showed it. Toward the window wall the map gave
+  one flat brown, the glazed case itself: `glazed_between` (task 143) takes the case as standing
+  before the wall, and from a point inside the case the chord starts at once (`enter` 0), so
+  `refl_look` took `min(seen, refl_at(p, p))`, the map at the gilt's own place, for every such
+  direction. The cause.
+
+The fix, under `GILT_MAP` only: a point inside the case skips it (it looks out through its glass).
+The gilt over the whole close-up: mean 36.3 levels sunfill, 32.7 the map, 38.9 fixed; p95 68.5,
+55.0, 72.0; pixels over 60: 20,920, 9,214, 26,219. The fixed map is a little less warm (R/B 8.0–8.5
+along the bands against sunfill's 11–12): its brightest part is the window's light through the lace,
+which the box draws as a plain rectangle.
+
+Fixed map against sunfill (pixels / over 8 / largest): glazed 219,119 / 69,353 / 61; hall
+36,824 / 7,370 / 79; case 17,178 / 3,761 / 50; room 147 / 24 / 15.
+
+The same skip for every pipeline also changes the glazed case's shelves' fronts, which then catch
+the window wall (glazed close-up 91,373 pixels over 8, up to 43 levels). Not taken: the user's.
+
+### Timing (round 2)
+
+`tools/perf/mac_room_bench.py`, 3840 × 2160, three rounds alternated, the pinned flags, nothing
+else rendering; the median, ms a frame:
+
+| View | sharp (before) | sunfill (default now) | map, fixed |
+|---|---|---|---|
+| Case | 16.70 (29.40, 16.60, 16.70) | 16.70 (16.70, 16.60, 16.70) | 16.40 (16.50, 16.40, 16.40) |
+| Room | 16.30 | 16.30 | 16.30 |
+| Corner | 17.30 | 17.30 | 17.20 (17.20, 17.25, 17.15) |
+
+The floor's removal costs nothing; the fixed map is 0.3 ms less in the case view.
+
+Page: `build/notes/gilt-map/index.html`, "Round 2".
+
 ## Open
 
 - The user's choice: the map (cheaper, as the room is lit), or keep the box's glints.
-- The sharp box's shade floor also lights what the brass, the floor without the mirror and the
-  old stove glaze see under the physical light. Not changed here.
+- The user's choice between the box without its floor (sunfill, default) and the fixed map
+  (`--books-gilt map`) for the gilt.
+- The inside-the-case skip for the glazed case's shelves too.

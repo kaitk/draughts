@@ -3993,6 +3993,24 @@ to be is in tasks 042, 059, 071, 081, and 086.
   the same. No sun term in the map's bake or sun-only lookup was needed. At 4K the case view
   16.80 to 16.50 ms, the room and corner views within noise (task 158's loop took most of task
   155's 0.8 ms).
+- The sharp box's sun keeps the shade's floor only where the room keeps one (2026-12-09, task
+  161, round 2; the user agreed the 10% floor should go): `box_sun` lights the box's shadowed
+  faces with `1 - room.y` of the sun only while `render3d::shade_fill` is over 0, so under the
+  physical light the box is as dark there as the room draws it, and the non-physical light keeps
+  its fill. It replaces the box's floor everywhere. The glazed case's gilt (sharp) loses its warm
+  glints (75k pixels over 8 levels in its close-up); the brass, the cream stove glaze and the
+  floor with its map don't change; the old and new stove glazes lose some sheen on their shaded
+  faces (a close-up: 200k pixels over 8, up to 111 levels), the floor on the box (`--refl off`)
+  a little (382 over 8).
+- Proposed, waiting for the user (2026-12-09, task 161, round 2): the gilt on the map, fixed.
+  The map's gilt in the glazed case was dull because `glazed_between` took the case itself as
+  standing before the window wall: from inside it the chord starts at once, so every direction
+  toward the window wall read the map at the gilt's own place (the case seen from the probe), one
+  flat brown. Under `GILT_MAP` a point inside the case now skips it (it looks out through its
+  glass). The band's range across a spine went from 14–45 levels to 14–79, sunfill's 13–75;
+  neither the map's level (alpha 0: the same 4.4× range), its range (16-bit float), nor the
+  horizon fade (at most 6 levels) was the cause. The same skip for the case's shelves (their
+  fronts catch the window wall, up to 43 levels) is left for the user.
 - Open: at rest the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3 (task 042).
 
