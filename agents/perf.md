@@ -84,6 +84,10 @@ nothing in headless shots: frame with `--plan-eye`/`--plan-at` (plan metres) ins
   made a flat colour. Code that never runs still spills (the floor's analytic box: 432–496
   bytes, twice the floor's time); reachable code that spills needs a design change, such as
   a pipeline of its own or a pass at a reduced size (task 131).
+- A function inlined twice (`box_face_seen` in `room_seen_parts`) doubles its registers: the
+  compiler overlaps the copies. A loop of two compiles it once (task 158: the metals 624 to 176
+  bytes). To read a trace's spills: `graphics-compiler-spill-events` joined by command buffer;
+  a pipeline that doesn't spill raises no event, so a new event or a missing one shows whose.
 - Delete every trace export (`build/perf/trace/`, XML) once read: the disk filled once.
 - A branch around code that stays compiled saves little on the Mac (`agents/goose.md`,
   "Speed"): leave code out with a define or a separate pipeline, and measure both.

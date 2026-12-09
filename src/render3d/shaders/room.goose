@@ -1821,20 +1821,32 @@ let ROOM_FRAG = """
                 rect = 0.0;
             }
         }
-        vec3 c = box_face_seen(h, hw, nl, soft_w, t * spread);
-        // The edge to the next face the ray would meet (a corner, the ceiling's or floor's
-        // edge), as soft as the rest: within soft of it, half of each face's light at the edge.
-        float t2 = max(min(max(tx, ty), min(max(ty, tz), max(tx, tz))), 0.0);
-        if (t2 < big) {
+        // The face met, then the edge to the next face the ray would meet (a corner, the
+        // ceiling's or floor's edge), as soft as the rest: within soft of it, half of each
+        // face's light at the edge. A loop, so box_face_seen is compiled once: twice, it
+        // spilled the gilt's registers (task 158).
+        vec3 c = vec3(0.0);
+        vec3 face_h = h;
+        vec3 face_hw = hw;
+        vec3 face_nl = nl;
+        float face_t = t;
+        float share = 1.0;
+        for (int face = 0; face < 2; face++) {
+            c = mix(c, box_face_seen(face_h, face_hw, face_nl, soft_w, face_t * spread), share);
+            if (face == 1) break;
+            float t2 = max(min(max(tx, ty), min(max(ty, tz), max(tx, tz))), 0.0);
+            if (!(t2 < big)) break;
             vec3 nl2 = t2 == ty && t != ty ? vec3(0.0, lr.y > 0.0 ? -1.0 : 1.0, 0.0)
                      : (t2 == tx && t != tx ? vec3(lr.x > 0.0 ? -1.0 : 1.0, 0.0, 0.0) : vec3(0.0, 0.0, lr.z > 0.0 ? -1.0 : 1.0));
             vec3 h2 = lp + lr * t2;
             float d = abs(dot(h2 - h, abs(nl2)));
             float s = nl.y != 0.0 || nl2.y != 0.0 ? soft_w.y : soft_w.x;
-            if (d < s) {
-                vec3 c2 = box_face_seen(h2, p + r * t2, nl2, soft_w, t2 * spread);
-                c = mix(c, c2, 0.5 - 0.5 * smoothstep(0.0, s, d));
-            }
+            if (!(d < s)) break;
+            face_h = h2;
+            face_hw = p + r * t2;
+            face_nl = nl2;
+            face_t = t2;
+            share = 0.5 - 0.5 * smoothstep(0.0, s, d);
         }
         if (rect == 0.0) win = c;
         return c;
