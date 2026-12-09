@@ -682,7 +682,9 @@ fn pictures_paged(w: PlayerCard&, ps: players::Players&, g: gui::Gui&, left: flo
     let x = if pg.count == 1 { left.x } else if pg.below { left.x + 0.5 * (left.z - grid_w * u) }
             else { left.x + 0.5 * (left.z - col_w * u) + (tap - ARROW_IN) * u };
     let view = float4 { x, left.y, grid_w * u, grid_h * u };
-    let shift = swipe(w, g, view, pg, step);
+    // Under half a pixel off is at rest: the pages beside it show only while clipped.
+    var shift = swipe(w, g, view, pg, step);
+    if abs(shift) < 0.5 { shift = 0.0; }
     // A slide just ended: this frame, at rest, must draw, though nothing else changed.
     if w.slide_at >= 0.0 && g.now >= w.slide_at + SLIDE {
         w.slide_at = -1.0;
