@@ -271,7 +271,11 @@ let CASE_ALBEDO = float3 { 0.066, 0.039, 0.022 };
 // planes behind it, as the bookcases' fronts aren't (2026-11-24), its crest's too.
 let STOVE_ALBEDO = float3 { 0.44, 0.58, 0.46 };
 let STOVE_ALBEDO_OLD = float3 { 0.53, 0.58, 0.45 };
-fn stove_albedo() -> float3 { if room_shell::stove_glaze_old { STOVE_ALBEDO_OLD } else { STOVE_ALBEDO } }
+let STOVE_ALBEDO_CREAM = float3 { 0.61, 0.58, 0.48 };
+fn stove_albedo() -> float3 {
+    if room_shell::stove_glaze_cream { return STOVE_ALBEDO_CREAM; }
+    return if room_shell::stove_glaze_old { STOVE_ALBEDO_OLD } else { STOVE_ALBEDO };
+}
 // The ceiling's and the cornice's limewash, surfaces::LOOK's two ends' mean, linear.
 let CEILING_ALBEDO = float3 { 0.446, 0.383, 0.279 };
 // The ceiling's tint under the light tuner's --light physical (lightness, saturation), which

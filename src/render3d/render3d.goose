@@ -2814,13 +2814,13 @@ fn room_textures(g: Gpu&, group_drawn: i64, ssao: bool, planar: bool, mirror: bo
             add_texture(t, shell_map_or_stand_in(g), g.compare);
         }
         if group == GROUP_METALS { add_texture(t, if g.brass_tile.id != 0 { g.brass_tile } else { g.crown_map }, g.aniso); }
-        if group == GROUP_STOVE && !planar && !mirror && box_map_on && window_map_on && g.box_map.id != 0 {
+        if group == GROUP_STOVE && !planar && !mirror && !stove_probe() && box_map_on && window_map_on && g.box_map.id != 0 {
             add_texture(t, g.box_map, g.linear);
         }
     }
-    // The room's reflection on the floor, walls, paint, metals, and antique glass under the
-    // physical light (refl_map), else a stand-in.
-    if (group == GROUP_FLOOR || group == GROUP_WALLS || group == GROUP_PAINT || group == GROUP_METALS || glass_group(group)) && ssao && !planar && !mirror && physical_coat {
+    // The room's reflection on the floor, walls, paint, metals, antique glass and the c. 1890
+    // glaze under the physical light (refl_map), else a stand-in.
+    if (group == GROUP_FLOOR || group == GROUP_WALLS || group == GROUP_PAINT || group == GROUP_METALS || glass_group(group) || (group == GROUP_STOVE && stove_probe())) && ssao && !planar && !mirror && physical_coat {
         add_texture(t, if g.refl_map.id != 0 { g.refl_map } else { g.crown_map }, g.planar_sampler);
         // The floor's view out: FLOOR_REFL's floor its map (view), the others the outside's.
         let v = if view { g.floor_view } else { g.outside_map };
@@ -3986,7 +3986,7 @@ struct SurfacesBlock {
     window_metal:  float4,         // room_shell::window_metal, last so room_fixed's spans stay
     env_pano:      float4[3],      // the light tuner's panoramas (env_pano)
     refl:          float4,         // the room's reflection: its probe (world), its levels (0 none)
-    stove:         float4,         // x 1 the stove's glaze before 2026-12-05 (room_shell::stove_glaze_old)
+    stove:         float4,         // x the stove's glaze: 0 the celadon, 1 before 2026-12-05 (room_shell::stove_glaze_old), 2 c. 1890's (stove_glaze_cream); y 1 with the stove; z 1 with the panel pilasters
     suite_map:     float4[3],      // the sitting group's tile rows in table_map (table_map[3].y 1 when active)
     shell_map:     float4[4],      // the prebaked static interior shadow map's rows (shell_map[3].x 1 when active)
 }
@@ -4095,7 +4095,7 @@ fn room_block(g: Gpu&) -> SurfacesBlock {
                     table_map_shown(g),
                     books::COVER, books::LABEL, wood_rows(g, WOOD_OAK), wood_rows(g, WOOD_FLOOR),
                     room_shell::window_metal, env_pano, float4_0,
-                    float4 { if room_shell::stove_glaze_old { 1.0 } else { 0.0 }, if room_shell::stove_on { 1.0 } else { 0.0 }, 0.0, 0.0 },
+                    float4 { stove_glaze_code(), if room_shell::stove_on { 1.0 } else { 0.0 }, if room_shell::stove_pilaster_new { 1.0 } else { 0.0 }, 0.0 },
                     suite_map_shown(g), shell_map_shown(g) }
 }
 
@@ -4471,6 +4471,10 @@ var lace_back_mean = float3_0;
 // The stove's glaze's albedo over its own (ROOM_FRAG's STOVE_GLAZE), 0 as made (the light
 // tuner's --stove-glaze, --light physical only).
 var stove_glaze: f32 = 0.0;
+fn stove_glaze_code() -> f32 { if room_shell::stove_glaze_cream { 2.0 } else if room_shell::stove_glaze_old { 1.0 } else { 0.0 } }
+// The stove's pipeline under the physical light sees the room's baked reflection (shaders::STOVE_PROBE)
+// with the c. 1890 glaze, the sharp box before it.
+fn stove_probe() -> bool { physical_coat && room_shell::stove_glaze_cream }
 fn probes_on_lace() {
     let s = room_shell::LIBRARY;
     let face = s.walls[room_shell::WINDOW_WALL].a.y - room_shell::LACE_MIDDLE[0].y;

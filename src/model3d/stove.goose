@@ -94,6 +94,12 @@ var stove_door_on = false;
 // reflection's least spread 0.01, no crazing (render3d's SurfacesBlock.stove). False gives the
 // crazed celadon (the tuner's --stove-glaze new or K); it fit the room less well (2026-12-07).
 var stove_glaze_old = true;
+// stove_glaze_cream true (the tuner's --stove-glaze cream, task 156, proposed) gives a c. 1890
+// tin glaze: warm cream-white, rougher and gently undulating, crazed, seeing the room's baked
+// reflection under the physical light. stove_pilaster_new true (--stove-pilaster new) gives
+// the framed panel pilasters (stove_panel_pilaster) for the reeded ones.
+var stove_glaze_cream = false;
+var stove_pilaster_new = false;
 
 // A point of the outline: where it is in the plan, its normal there, and its u.
 struct StovePoint { at: float2, normal: float2, u: f32 }
@@ -489,6 +495,190 @@ fn stove_pilaster(verts: mesh::Vertex[>..]&, indices: u32[>..]&, s: Shell, p: fl
     stove_block(verts, indices, s, p, along, out, -0.088, 0.088, 0.0, 0.018, h0 - 0.01, h0);
 }
 
+// The framed panel pilaster (task 156, --stove-pilaster new): a shaft 17 cm wide and 16 mm
+// proud, its arrises rounded 6 mm, a frame 18 mm wide round a panel sunk 8 mm by an ovolo
+// and a chamfer; on an attic base (a plinth, a torus, a fillet and a cavetto) standing on
+// the waist, under a capital (a bead, an ovolo and an abacus) up to the cornice. Its few
+// broad faces and rounded steps replace the reeds, whose turns under a pixel shimmered.
+let PIL_HALF:  f32 = 0.085;  // the shaft's half width
+let PIL_PROUD: f32 = 0.016;
+let PIL_ROUND: f32 = 0.006;  // the arrises' radius
+let PIL_FRAME: f32 = 0.061;  // the panel's edge from the middle, inside the frame
+let PIL_RAIL:  f32 = 0.03;   // the frame's rails over and under the panel
+let PIL_SUNK:  f32 = 0.008;  // the panel's face out of the side
+let PIL_LOW:   f32 = 1.446;  // the shaft's foot, on the base
+let PIL_HIGH:  f32 = 2.92;   // its head, under the capital
+
+// A pilaster's point: s along the side from its middle, z out of it, h up (metres); and a
+// normal in the same terms.
+fn pil_at(s: Shell, p: float2, along: float2, out: float2, q: float3) -> float3 { stove_world(s, p + along * q.x + out * q.y, q.z) }
+fn pil_normal(along: float2, out: float2, n: float3) -> float3 { stove_normal(along * n.x + out * n.y, float2 { 1.0, n.z }) }
+
+// A quad of pilaster points q (s, z, h), each with its normal and occlusion, in bare glaze.
+fn pil_quad(verts: mesh::Vertex[>..]&, indices: u32[>..]&, s: Shell, p: float2, along: float2, out: float2, q: float3[4],
+            n: float3[4], ao: f32[4]) {
+    let mat = glaze(GLAZE_BARE);
+    let base = verts.len as u32;
+    for i in 4 { verts.push(mesh::Vertex { pil_at(s, p, along, out, q[i]), pil_normal(along, out, n[i]), float2 { q[i].x + q[i].y, q[i].z }, ao[i], mat }); }
+    if dot(cross(q[1] - q[0], q[2] - q[0]), n[0] + n[1] + n[2] + n[3]) < 0.0 { indices.append([base, base + 1, base + 2, base, base + 2, base + 3]); }
+    else { indices.append([base, base + 3, base + 2, base, base + 2, base + 1]); }
+}
+
+// A profile's points (x, y, occlusion) and each segment's normals at its ends: its own,
+// turned to its neighbour's mean where they meet at less than surfaces::CREASE.
+type PilProfile = float3[..32];
+fn pput(p: PilProfile&, x: f32, y: f32, ao: f32) { p.push(float3 { x, y, ao }); }
+fn pswell(p: PilProfile&, x0: f32, y0: f32, x1: f32, y1: f32, bulge: f32, steps: i64, ao: f32) {
+    for i in 1..steps + 1 {
+        let a: f32 = PI * ((i as f32) / steps - 0.5);
+        let f = 0.5 + 0.5 * sin(a);
+        pput(p, x0 + (x1 - x0) * f + bulge * cos(a), y0 + (y1 - y0) * f, ao);
+    }
+}
+fn seg_normal(prof: const float3[:], k: i64) -> float2 {
+    guard k >= 1 && k < prof.len else { return float2_0; }
+    return profile_normal(float2 { prof[k - 1].x, prof[k - 1].y }, float2 { prof[k].x, prof[k].y });
+}
+fn seg_ends(prof: const float3[:], k: i64) -> float2, float2 {
+    let n = seg_normal(prof, k);
+    return smooth2(n, seg_normal(prof, k - 1)), smooth2(n, seg_normal(prof, k + 1));
+}
+
+// A profile (s, z) across the shaft swept up from h0 to h1.
+fn pil_extrude(verts: mesh::Vertex[>..]&, indices: u32[>..]&, s: Shell, p: float2, along: float2, out: float2, prof: const float3[:],
+               h0: f32, h1: f32) {
+    for k in 1..prof.len {
+        let na, nc = seg_ends(prof, k);
+        let a = prof[k - 1];
+        let c = prof[k];
+        pil_quad(verts, indices, s, p, along, out, [float3 { a.x, a.y, h0 }, float3 { c.x, c.y, h0 }, float3 { c.x, c.y, h1 }, float3 { a.x, a.y, h1 }],
+                 [float3 { na.x, na.y, 0.0 }, float3 { nc.x, nc.y, 0.0 }, float3 { nc.x, nc.y, 0.0 }, float3 { na.x, na.y, 0.0 }],
+                 [a.z, c.z, c.z, a.z]);
+    }
+}
+
+// A profile (inset, z) swept round the panel's edge, the rectangle s within ±half, h within
+// mid ± high, inward from it, the corners mitred.
+fn pil_frame(verts: mesh::Vertex[>..]&, indices: u32[>..]&, s: Shell, p: float2, along: float2, out: float2, prof: const float3[:],
+             half: f32, mid: f32, high: f32) {
+    // Each side: where its run starts and ends at inset 0, the way in, and along it.
+    let starts: float2[4] = [float2 { -half, mid - high }, float2 { half, mid + high }, float2 { half, mid - high }, float2 { -half, mid + high }];
+    let ins:    float2[4] = [float2 { 1.0, 0.0 }, float2 { -1.0, 0.0 }, float2 { 0.0, 1.0 }, float2 { 0.0, -1.0 }];
+    let runs:   float2[4] = [float2 { 0.0, 1.0 }, float2 { 0.0, -1.0 }, float2 { -1.0, 0.0 }, float2 { 1.0, 0.0 }];
+    let lens:   f32[4]    = [2.0 * high, 2.0 * high, 2.0 * half, 2.0 * half];
+    for side in 4 {
+        let w = ins[side];
+        for k in 1..prof.len {
+            let na, nc = seg_ends(prof, k);
+            let a = prof[k - 1];
+            let c = prof[k];
+            let a0 = starts[side] + w * a.x + runs[side] * a.x;
+            let a1 = starts[side] + w * a.x + runs[side] * (lens[side] - a.x);
+            let c0 = starts[side] + w * c.x + runs[side] * c.x;
+            let c1 = starts[side] + w * c.x + runs[side] * (lens[side] - c.x);
+            let wa = float3 { w.x * na.x, na.y, w.y * na.x };
+            let wc = float3 { w.x * nc.x, nc.y, w.y * nc.x };
+            pil_quad(verts, indices, s, p, along, out, [float3 { a0.x, a.y, a0.y }, float3 { a1.x, a.y, a1.y }, float3 { c1.x, c.y, c1.y }, float3 { c0.x, c.y, c0.y }],
+                     [wa, wa, wc, wc], [a.z, a.z, c.z, c.z]);
+        }
+    }
+}
+
+// A profile (offset, h) swept round the shaft's foot or head: its two ends and its front,
+// the front's corners mitred, each end dying into the side.
+fn pil_ring(verts: mesh::Vertex[>..]&, indices: u32[>..]&, s: Shell, p: float2, along: float2, out: float2, prof: const float3[:]) {
+    for k in 1..prof.len {
+        let na, nc = seg_ends(prof, k);
+        let a = prof[k - 1];
+        let c = prof[k];
+        let wa = PIL_HALF + a.x;
+        let wc = PIL_HALF + c.x;
+        let za = PIL_PROUD + a.x;
+        let zc = PIL_PROUD + c.x;
+        // The left end, the front and the right end, each from its start to its end at both rows.
+        let faces: float3[3] = [float3 { -1.0, 0.0, 0.0 }, float3 { 0.0, 1.0, 0.0 }, float3 { 1.0, 0.0, 0.0 }];
+        let qa: float2[4] = [float2 { -wa, 0.0 }, float2 { -wa, za }, float2 { wa, za }, float2 { wa, 0.0 }];
+        let qc: float2[4] = [float2 { -wc, 0.0 }, float2 { -wc, zc }, float2 { wc, zc }, float2 { wc, 0.0 }];
+        for f in 3 {
+            let o = faces[f];
+            let ma = float3 { o.x * na.x, o.y * na.x, na.y };
+            let mc = float3 { o.x * nc.x, o.y * nc.x, nc.y };
+            pil_quad(verts, indices, s, p, along, out,
+                     [float3 { qa[f].x, qa[f].y, a.y }, float3 { qa[f + 1].x, qa[f + 1].y, a.y }, float3 { qc[f + 1].x, qc[f + 1].y, c.y }, float3 { qc[f].x, qc[f].y, c.y }],
+                     [ma, ma, mc, mc], [a.z, a.z, c.z, c.z]);
+        }
+    }
+}
+
+fn stove_panel_pilaster(verts: mesh::Vertex[>..]&, indices: u32[>..]&, s: Shell, p: float2, along: float2, out: float2) {
+    let w = PIL_HALF;
+    let r = PIL_ROUND;
+    let top = PIL_PROUD;
+    let h0 = PIL_LOW - 0.004;
+    let h1 = PIL_HIGH + 0.004;
+    // The shaft's sides and rounded arrises, the left one from the frame down to the side.
+    var left: PilProfile = [float3 { -w + r, top, 1.0 }];
+    for i in 1..5 {
+        let a: f32 = 0.5 * PI * (1.0 + i / 4.0);
+        pput(left, -w + r + r * cos(a), top - r + r * sin(a), 1.0);
+    }
+    pput(left, -w, 0.0, 0.7);
+    pil_extrude(verts, indices, s, p, along, out, left[..], h0, h1);
+    var right: PilProfile = [];
+    for i in left.len { let q = left[left.len - 1 - i]; pput(right, -q.x, q.y, q.z); }
+    pil_extrude(verts, indices, s, p, along, out, right[..], h0, h1);
+    // The frame's flat: its stiles full height, its rails over and under the panel.
+    let f = PIL_FRAME;
+    let flat = float3 { 0.0, 1.0, 0.0 };
+    let ups: float3[4] = [flat, flat, flat, flat];
+    let lit: f32[4] = [1.0, 1.0, 1.0, 1.0];
+    let lo = PIL_LOW + PIL_RAIL;
+    let hi = PIL_HIGH - PIL_RAIL;
+    pil_quad(verts, indices, s, p, along, out, [float3 { -w + r, top, h0 }, float3 { -f, top, h0 }, float3 { -f, top, h1 }, float3 { -w + r, top, h1 }], ups, lit);
+    pil_quad(verts, indices, s, p, along, out, [float3 { f, top, h0 }, float3 { w - r, top, h0 }, float3 { w - r, top, h1 }, float3 { f, top, h1 }], ups, lit);
+    pil_quad(verts, indices, s, p, along, out, [float3 { -f, top, h0 }, float3 { f, top, h0 }, float3 { f, top, lo }, float3 { -f, top, lo }], ups, lit);
+    pil_quad(verts, indices, s, p, along, out, [float3 { -f, top, hi }, float3 { f, top, hi }, float3 { f, top, h1 }, float3 { -f, top, h1 }], ups, lit);
+    // The panel sunk: from its flat band (its occlusion rising out of the step) up a
+    // chamfer and the ovolo to the frame, swept round it; and the panel's middle.
+    let band: f32 = 0.02;
+    var step: PilProfile = [float3 { band, PIL_SUNK, 1.0 }];
+    pput(step, 0.0075, PIL_SUNK, 0.8);
+    pput(step, 0.006, top - 0.006, 0.88);
+    for i in 1..7 {
+        let a: f32 = 0.5 * PI * (i / 6.0);
+        pput(step, 0.006 * cos(a), top - 0.006 + 0.006 * sin(a), 1.0);
+    }
+    let mid = 0.5 * (lo + hi);
+    let high = 0.5 * (hi - lo);
+    pil_frame(verts, indices, s, p, along, out, step[..], f, mid, high);
+    pil_quad(verts, indices, s, p, along, out, [float3 { -f + band, PIL_SUNK, lo + band }, float3 { f - band, PIL_SUNK, lo + band },
+             float3 { f - band, PIL_SUNK, hi - band }, float3 { -f + band, PIL_SUNK, hi - band }], ups, lit);
+    // The base on the waist: a plinth, a torus, a fillet and a cavetto into the shaft.
+    var foot: PilProfile = [float3 { 0.018, WAIST_HIGH, 0.72 }];
+    pput(foot, 0.018, WAIST_HIGH + 0.026, 0.95);
+    pput(foot, 0.0165, WAIST_HIGH + 0.028, 1.0);
+    pput(foot, 0.014, WAIST_HIGH + 0.028, 0.85);
+    pswell(foot, 0.014, WAIST_HIGH + 0.028, 0.010, WAIST_HIGH + 0.054, 0.004, 8, 1.0);
+    pput(foot, 0.006, WAIST_HIGH + 0.054, 0.8);
+    pput(foot, 0.006, WAIST_HIGH + 0.058, 0.85);
+    pswell(foot, 0.006, WAIST_HIGH + 0.058, 0.0, PIL_LOW, -0.004, 6, 0.9);
+    pil_ring(verts, indices, s, p, along, out, foot[..]);
+    // The capital up to the cornice: a fillet, a bead, a neck, an ovolo and the abacus, its
+    // arris rounded, its top back to the side.
+    var head: PilProfile = [float3 { 0.0, PIL_HIGH, 0.9 }];
+    pput(head, 0.003, PIL_HIGH, 0.85);
+    pswell(head, 0.003, PIL_HIGH, 0.003, PIL_HIGH + 0.012, 0.004, 6, 1.0);
+    pput(head, 0.004, PIL_HIGH + 0.012, 0.85);
+    pput(head, 0.004, PIL_HIGH + 0.016, 0.85);
+    pswell(head, 0.004, PIL_HIGH + 0.016, 0.016, PIL_HIGH + 0.046, 0.004, 8, 1.0);
+    pput(head, 0.018, PIL_HIGH + 0.046, 0.9);
+    pput(head, 0.018, 3.002, 0.95);
+    pput(head, 0.016, 3.006, 0.95);
+    pput(head, 0.012, 3.01, 0.8);
+    pput(head, -PIL_PROUD, 3.01, 0.8);
+    pil_ring(verts, indices, s, p, along, out, head[..]);
+}
+
 // A builder on the plan's point p, s along `along` and z out along `out` (plan directions).
 fn plan_builder(s: Shell, p: float2, along: float2, out: float2) -> surfaces::Builder {
     return surfaces::Builder { room_of(s, p), float2 { -along.x, -along.y }, float2 { -out.x, -out.y } };
@@ -542,7 +732,8 @@ fn stove(verts: mesh::Vertex[>..]&, indices: u32[>..]&, s: Shell) {
         let a = lines_meet(STOVE_LINES[f - 1], STOVE_LINES[f], 0.0);
         let c = lines_meet(STOVE_LINES[f], STOVE_LINES[f + 1], 0.0);
         let out = float2 { STOVE_LINES[f].x, STOVE_LINES[f].y };
-        stove_pilaster(verts, indices, s, 0.5 * (a + c), normalize(c - a), out);
+        if stove_pilaster_new { stove_panel_pilaster(verts, indices, s, 0.5 * (a + c), normalize(c - a), out); }
+        else { stove_pilaster(verts, indices, s, 0.5 * (a + c), normalize(c - a), out); }
     }
     // The crest's bar, two pieces set back 4 cm on the ledge, 0.86 m over the front, and the
     // crest on it.
