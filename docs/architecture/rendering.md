@@ -1124,9 +1124,9 @@ bent cracks and a finer net inside it, as signed distances, with each piece's ow
 Each tile reads it turned, scaled (cracks 12 to 28 mm apart) and moved by its own, in one
 tap. The cracks are fine lines stained a little darker, and each piece between them is
 turned its own way, so the windows' images jog at the cracks. This crazed celadon is not
-the default: the stove shows the glaze before it, a white #cdd5be with roughness 0.08,
-softer images and no crazing (`room_shell::stove_glaze_old`, true by default; the light
-tuner's `--stove-glaze new` gives the celadon), one uniform and the bake's albedo.
+the default, nor is the white #cdd5be before it (roughness 0.08, softer images, no crazing:
+`room_shell::stove_glaze_old`, the tuner's `--stove-glaze old`); the light tuner's
+`--stove-glaze new` gives the celadon. One uniform and the bake's albedo.
 The bands in relief are the same profiles, their segments coded per band: the small and
 large egg-and-darts, the small eggs under the frieze, the frieze (a wave stem with a
 rosette in each 0.32 m repeat, an acanthus spray on the sides) and the waist's running
@@ -1167,7 +1167,7 @@ up to its top (`room_light::strip_albedo`). The light tuner's `--stove off` leav
 `--stove-door on` adds the door, `--stove-crest off` leaves the crest off its bar, and
 `--strip-tone K` sets the strips' mix.
 
-Two options wait on the user's choice (task 156). `--stove-glaze cream`
+The stove's defaults since 2026-12-09 (task 156). `--stove-glaze cream`
 (`room_shell::stove_glaze_cream`, the stove uniform's x 2) gives a warm cream-white c. 1890
 tin glaze, roughness 0.12 and 0.16, whose thickness swells over 7 cm a tile; under the
 physical light its pipeline (`shaders::STOVE_PROBE`, `render3d::stove_probe`) reads the
@@ -1175,6 +1175,7 @@ room's reflection map (`refl_seen`) at binding 8 instead of the sharp box, with 
 fade where the turned normal reflects under its own face. `--stove-pilaster new`
 (`stove_panel_pilaster`) gives framed panel pilasters with an attic base on the waist and a
 moulded capital under the cornice, in place of the reeded strips and plain blocks.
+`--stove-glaze old` and `--stove-pilaster old` bring the earlier look back.
 
 ### The stove wall's glazed bookcase
 

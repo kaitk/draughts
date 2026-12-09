@@ -1,12 +1,12 @@
 # 156: The stove's pilasters and a c. 1890 glaze
 
-Status: in-progress
+Status: done
 
 The stove's glaze read mirror-like: under the physical light it saw the room through the
 analytic sharp box, so the windows stamped sharp rectangles on the tiles, even in shade. Its
 side pilasters' 24 reeded strips shimmered at grazing angles, and their plain two-step blocks
-looked boxy. Two options for the user, each behind a light tuner flag, off by default until
-approved. Review page: `build/notes/stove-pilasters-glaze/` (main checkout).
+looked boxy. Two options for the user, each behind a light tuner flag; approved and made the defaults
+on 2026-12-09. Review page: `build/notes/stove-pilasters-glaze/` (main checkout).
 
 ## Acceptance criteria
 
@@ -15,8 +15,8 @@ approved. Review page: `build/notes/stove-pilasters-glaze/` (main checkout).
   131 step 4 for the stove
 - [x] `--stove-pilaster new`: framed panel pilasters with moulded bases and capitals
 - [x] Shots, flicker, spills and frame times before and after on the review page
-- [ ] The user's choice of glaze and pilaster; the defaults switched and the old code
-  removed or kept as they decide
+- [x] The user's choice of glaze and pilaster (2026-12-09: both); the defaults switched, the
+  old code kept behind `--stove-glaze old` and `--stove-pilaster old`
 
 ## What changed
 
@@ -63,3 +63,16 @@ corner 17.90 → 17.85 (round 2; round 1's 32.3 a cold start), room 16.85 → 16
 17.95 → 17.90, crown 16.05 → 15.50, craze 12.85 → 14.43. The craze view's +1.6 ms is the
 crazing, which the old white glaze lacks, and the swell's two noises, with the tiles filling
 the screen at 0.45 m; nothing from 1.5 m off.
+
+## Open, to judge in the tuner later
+
+From `build/notes/stove-pilasters-glaze/blind-review.md`. The user hasn't accepted these as
+they stand and will look at them in the tuner first. Things to check:
+
+- The gloss is more matte than the concepts.
+- The cream turns red-brown in deep shade.
+- The pilaster fades at room distance.
+- The capital is a boxy slab that runs into the frieze.
+- The base has stair-step edges, and the plinth's left end stops abruptly.
+- The crazing cells are too large and soft, with jagged bright pieces.
+- There is a stray bright speck on the shaded tiles.

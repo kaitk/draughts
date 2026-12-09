@@ -89,17 +89,18 @@ fn glaze(code: i64) -> f32 { surfaces::MAT_TILE + (code + 0.5) / 16.0 }
 // its niche reached from the hall, the room's front all tiles.
 var stove_on = true;
 var stove_door_on = false;
-// stove_glaze_old true, the default, gives the glaze as it was before 2026-12-05: option A's
-// white colour and its bake albedo, roughness 0.08, no cushion, a 10 mm roll, the sharp
-// reflection's least spread 0.01, no crazing (render3d's SurfacesBlock.stove). False gives the
-// crazed celadon (the tuner's --stove-glaze new or K); it fit the room less well (2026-12-07).
-var stove_glaze_old = true;
-// stove_glaze_cream true (the tuner's --stove-glaze cream, task 156, proposed) gives a c. 1890
-// tin glaze: warm cream-white, rougher and gently undulating, crazed, seeing the room's baked
-// reflection under the physical light. stove_pilaster_new true (--stove-pilaster new) gives
-// the framed panel pilasters (stove_panel_pilaster) for the reeded ones.
-var stove_glaze_cream = false;
-var stove_pilaster_new = false;
+// stove_glaze_cream true, the default (task 156, 2026-12-09), gives a c. 1890 tin glaze:
+// warm cream-white, rougher and gently undulating, crazed, seeing the room's baked reflection
+// under the physical light. With it false, stove_glaze_old true gives the glaze as it was
+// before 2026-12-05 (the tuner's --stove-glaze old): option A's white colour and its bake
+// albedo, roughness 0.08, no cushion, a 10 mm roll, the sharp reflection's least spread 0.01,
+// no crazing (render3d's SurfacesBlock.stove); both false gives the crazed celadon (the
+// tuner's --stove-glaze new or K), which fit the room less well (2026-12-07).
+// stove_pilaster_new true, the default, gives the framed panel pilasters
+// (stove_panel_pilaster); false the reeded ones (--stove-pilaster old).
+var stove_glaze_old = false;
+var stove_glaze_cream = true;
+var stove_pilaster_new = true;
 
 // A point of the outline: where it is in the plan, its normal there, and its u.
 struct StovePoint { at: float2, normal: float2, u: f32 }
