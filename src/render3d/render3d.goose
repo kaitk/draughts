@@ -1282,8 +1282,9 @@ fn sun_vis_wanted(g: Gpu&) -> bool {
 // (round 1 0.25), y their seating tilt's and bow's (0.25), z the inner panes' dust's share of the
 // outer panes' (0.3), w the view out in its reflection from the park's own pictures (outside_pano),
 // 0 from the outside's grid (outside_map, round 1); case_refl x its two faces' reflection's share
-// of their Fresnel (0.8), y its most.
-var case_look = float4 { 0.04, 0.25, 0.2, 1.0 };
+// of their Fresnel (0.8), y its most, z the faint film's share, w the level the room's reflection
+// is read at (task 157).
+var case_look = float4 { 0.04, 0.25, 0.05, 1.0 };
 var case_refl = float4 { 1.0, 0.4, 0.0, 0.0 };
 struct CaseLookBlock { look: float4, refl: float4 }
 fn case_look_block() -> CaseLookBlock { CaseLookBlock { case_look, case_refl } }
@@ -1292,6 +1293,10 @@ fn case_look_block() -> CaseLookBlock { CaseLookBlock { case_look, case_refl } }
 // colours; the polish's undulations' depth (mm), the fibres' lean. The light tuner's
 // --case-wood and --case-polish.
 var case_wood: float4[2] = [float4 { 3.5, 1.5, 0.25, 0.36 }, float4 { 0.03, 1.0, 0.0, 0.0 }];
+// The mahogany's colours under its polish (BAKE_FRAG's case_ramp, linear): its dark figure, its
+// middle, its gold (the light tuner's --case-dark, --case-mid, --case-light).
+var case_colours: float4[3] = [float4 { 0.013, 0.0072, 0.0042, 0.0 }, float4 { 0.14, 0.034, 0.013, 0.0 },
+                               float4 { 0.50, 0.095, 0.014, 0.0 }];
 // Its French polish (ROOM_FRAG's coat on it): its weight and roughness, the light tuner's
 // --case-polish (1, 0.08 before task 146's second pass).
 var case_coat = float2 { 0.7, 0.17 };
@@ -1300,17 +1305,23 @@ var case_coat = float2 { 0.7, 0.17 };
 // read from a place and at a scale of their own, the two halves of each a little apart, the
 // facing leaf turned over and with streaks of its own, the broad bands softer; 0 one half-leaf
 // mirrored alike on all four.
-var case_veneer: f32 = 1.0;
+var case_veneer: f32 = 2.0;
+// The turned leaf's figure (case_veneer 2, task 157's round 3: the grain along the wall, wavy and
+// mottled, its darks near CASE_DARK, small flecks of CASE_LIGHT): x how near CASE_DARK its darkest
+// streaks go (0 as the upright leaf's, 1 all the way), y the flecks' share, z the waves' sway, w the
+// broad bands' contrast against the fine streaks' (the light tuner's --case-figure).
+var case_figure = float4 { 0.5, 0.05, 1.0, 0.85 };
 // The rows a shader reads for wood `k`: its way 2 only with its picture there, else 1. The
 // panelling's carry the glazed case's wood in its tile's y (glazed_wood, and a half more for
-// the mahogany's leaves as before, case_veneer 0), its polish in z and w (case_coat).
+// the mahogany's leaves as before, case_veneer 0, a quarter less for the turned leaf, case_veneer 2), its
+// polish in z and w (case_coat).
 fn wood_rows(g: Gpu&, k: i64) -> float4[5] {
     let w = woods[k];
     var way = w.light.w;
     if way == WOOD_PICTURE as f32 && g.wood_pictures[2 * k].id == 0 { way = WOOD_STAINED as f32; }
     var tile = w.tile;
     if k == WOOD_OAK {
-        tile.y = glazed_wood as f32 + (if case_veneer < 0.5 { 0.5 } else { 0.0 });
+        tile.y = glazed_wood as f32 + (if case_veneer < 0.5 { 0.5 } else if case_veneer > 1.5 { -0.25 } else { 0.0 });
         tile.z = case_coat.x;
         tile.w = case_coat.y;
     }
@@ -2814,13 +2825,13 @@ fn room_textures(g: Gpu&, group_drawn: i64, ssao: bool, planar: bool, mirror: bo
             add_texture(t, shell_map_or_stand_in(g), g.compare);
         }
         if group == GROUP_METALS { add_texture(t, if g.brass_tile.id != 0 { g.brass_tile } else { g.crown_map }, g.aniso); }
-        if group == GROUP_STOVE && !planar && !mirror && box_map_on && window_map_on && g.box_map.id != 0 {
+        if group == GROUP_STOVE && !planar && !mirror && !stove_probe() && box_map_on && window_map_on && g.box_map.id != 0 {
             add_texture(t, g.box_map, g.linear);
         }
     }
-    // The room's reflection on the floor, walls, paint, metals, and antique glass under the
-    // physical light (refl_map), else a stand-in.
-    if (group == GROUP_FLOOR || group == GROUP_WALLS || group == GROUP_PAINT || group == GROUP_METALS || glass_group(group)) && ssao && !planar && !mirror && physical_coat {
+    // The room's reflection on the floor, walls, paint, metals, antique glass and the c. 1890
+    // glaze under the physical light (refl_map), else a stand-in.
+    if (group == GROUP_FLOOR || group == GROUP_WALLS || group == GROUP_PAINT || group == GROUP_METALS || glass_group(group) || (group == GROUP_STOVE && stove_probe())) && ssao && !planar && !mirror && physical_coat {
         add_texture(t, if g.refl_map.id != 0 { g.refl_map } else { g.crown_map }, g.planar_sampler);
         // The floor's view out: FLOOR_REFL's floor its map (view), the others the outside's.
         let v = if view { g.floor_view } else { g.outside_map };
@@ -2862,6 +2873,10 @@ fn bake_case<O>(o: O&, g: Gpu&, half: bool) {
     var t = look(g, max(g.look, 0));
     t.light_sq = case_wood[0];
     t.light_fig = float4 { case_wood[1].x, case_wood[1].y, case_veneer, 0.0 };
+    t.dark_sq = float4 { case_colours[0].x, case_colours[0].y, case_colours[0].z, case_figure.x };
+    t.dark_fig = float4 { case_colours[1].x, case_colours[1].y, case_colours[1].z, case_figure.y };
+    t.inlay = float4 { case_colours[2].x, case_colours[2].y, case_colours[2].z, case_figure.z };
+    t.light_fig.w = case_figure.w;
     o.bake(g, g.case_albedo, g.case_normal, w, h, 6.0, float2 { CASE_TEXELS.x * CASE_TEXEL, CASE_TEXELS.y * CASE_TEXEL }, t, 0, -1,
            true, fine);
     o.gpu_flush();
@@ -3986,7 +4001,7 @@ struct SurfacesBlock {
     window_metal:  float4,         // room_shell::window_metal, last so room_fixed's spans stay
     env_pano:      float4[3],      // the light tuner's panoramas (env_pano)
     refl:          float4,         // the room's reflection: its probe (world), its levels (0 none)
-    stove:         float4,         // x 1 the stove's glaze before 2026-12-05 (room_shell::stove_glaze_old)
+    stove:         float4,         // x the stove's glaze: 0 the celadon, 1 before 2026-12-05 (room_shell::stove_glaze_old), 2 c. 1890's (stove_glaze_cream); y 1 with the stove; z 1 with the panel pilasters
     suite_map:     float4[3],      // the sitting group's tile rows in table_map (table_map[3].y 1 when active)
     shell_map:     float4[4],      // the prebaked static interior shadow map's rows (shell_map[3].x 1 when active)
 }
@@ -4095,7 +4110,7 @@ fn room_block(g: Gpu&) -> SurfacesBlock {
                     table_map_shown(g),
                     books::COVER, books::LABEL, wood_rows(g, WOOD_OAK), wood_rows(g, WOOD_FLOOR),
                     room_shell::window_metal, env_pano, float4_0,
-                    float4 { if room_shell::stove_glaze_old { 1.0 } else { 0.0 }, if room_shell::stove_on { 1.0 } else { 0.0 }, 0.0, 0.0 },
+                    float4 { stove_glaze_code(), if room_shell::stove_on { 1.0 } else { 0.0 }, if room_shell::stove_pilaster_new { 1.0 } else { 0.0 }, 0.0 },
                     suite_map_shown(g), shell_map_shown(g) }
 }
 
@@ -4471,6 +4486,10 @@ var lace_back_mean = float3_0;
 // The stove's glaze's albedo over its own (ROOM_FRAG's STOVE_GLAZE), 0 as made (the light
 // tuner's --stove-glaze, --light physical only).
 var stove_glaze: f32 = 0.0;
+fn stove_glaze_code() -> f32 { if room_shell::stove_glaze_cream { 2.0 } else if room_shell::stove_glaze_old { 1.0 } else { 0.0 } }
+// The stove's pipeline under the physical light sees the room's baked reflection (shaders::STOVE_PROBE)
+// with the c. 1890 glaze, the sharp box before it.
+fn stove_probe() -> bool { physical_coat && room_shell::stove_glaze_cream }
 fn probes_on_lace() {
     let s = room_shell::LIBRARY;
     let face = s.walls[room_shell::WINDOW_WALL].a.y - room_shell::LACE_MIDDLE[0].y;

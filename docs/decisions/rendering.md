@@ -1020,9 +1020,9 @@ to be is in tasks 042, 059, 071, 081, and 086.
   user, who may use it or go back to it): #cdd5be and its bake albedo 0.53, 0.58, 0.45,
   roughness 0.08 on the tiles and the relief, no cushion, the 10 mm roll, the least spread
   0.01, and no crazing; the crest stays in the bake. It is one uniform (`SurfacesBlock`'s
-  `stove`) and a constant in the bake, not a second shader. The old white glaze is the default
+  `stove`) and a constant in the bake, not a second shader. The old white glaze was the default
   again (2026-12-07, the user: the celadon may be more accurate, but the white fits the room
-  better); the celadon stays behind the tuner's `--stove-glaze new` (or a number under
+  better; replaced 2026-12-09 by the cream glaze below); the celadon stays behind the tuner's `--stove-glaze new` (or a number under
   `--light physical`).
 - The glaze's crazing is a tiling cell of the ornament atlas, read once a pixel, and fades
   out from 1 to 1.5 m off as well as past 1.6 mm a pixel (2026-12-05, task 107's measuring,
@@ -1043,6 +1043,23 @@ to be is in tasks 042, 059, 071, 081, and 086.
   without it was no faster. Rejected: a texture of its own (a new binding in every
   metals layout, in both renderers), and coverage stored instead of distance (soft lines
   0.8 mm wide up close).
+- The stove's c. 1890 tin glaze and framed panel pilasters are the defaults (2026-12-09,
+  task 156, the user approved both on `build/notes/stove-pilasters-glaze/`; replaces the
+  2026-12-07 entry above that made the old white glaze the default, which stays behind
+  `--stove-glaze old`, as the reeds stay behind `--stove-pilaster old`). The glaze (`--stove-glaze cream`, `room_shell::stove_glaze_cream`, now the default) is a warm
+  cream-white, sRGB 0.855, 0.835, 0.770 (the bake's albedo 0.61, 0.58, 0.48), as rough as a
+  hand-dipped glaze (0.12 on the tiles, 0.16 on the relief), its thickness swelling over 7 cm
+  (slopes up to 1.1°), with the celadon's cushion and crazing and the old white's 10 mm roll.
+  Under the physical light it sees the room's baked reflection map (`refl_seen`, task 131's
+  step 4 for the stove) in a pipeline without the sharp box (`STOVE_PROBE`), so the windows'
+  images soften across a tile instead of stamping sharp rectangles on the shaded tiles.
+  The pilasters (`--stove-pilaster new`, the default) replace the 24-strip reeds and the two plain blocks
+  a side with a 17 cm shaft, its arrises rounded, a frame round a sunk panel, an attic base
+  and a moulded capital: the reeds' turns under a pixel shimmered as the eye moved (the far
+  view's pilaster 0.17 levels a frame, 0.07 with both options). With both the
+  mesh's own normals' spread widens the glaze's lobe, as the paint's. Rejected: the cream
+  glaze on the sharp box (it keeps the crisp rectangles the glaze is meant to lose) and the
+  probe for the old glazes (it would change their look without asking).
 - The stove wall's bookcase is a freestanding glazed mahogany case, as the concepts
   library-autumn-02 and style-01 have it (2026-12-04, task 138, the user's choice over the
   2026-11-25 plan's built-in oak case; `room_shell::glazed_case`, `glazed_case.goose`): 1.6 m
@@ -1371,6 +1388,24 @@ to be is in tasks 042, 059, 071, 081, and 086.
     keyholes at 0.337 m. The arrises' worn polish shows its paler wood mildly (1.3 times,
     from 1.6, in fewer patches): on the pilasters' 6 mm chamfers, a pixel or two wide, it
     showed as gold flecks.
+- The glazed case's books, glass and mahogany (2026-12-09, task 157, the user approved
+  rounds 2 and 3, `build/notes/room-perf/case-look/round-2.html` and `round-3.html`). They
+  are the defaults and replace the 2026-12-08 entry's colours, its upright leaf and its
+  glass's film and dust above; its coat (weight 0.7, roughness 0.17) stays. Round 2's
+  sharper coat (0.95, 0.08) was rejected. The old values stay behind the light tuner's
+  flags.
+  - The books' spines see the room past the boards over and under them (`books::spines_seen`;
+    `--case-spines painted` for the hall cases' painted 0.25 to 0.75, which halved the
+    light the probes in front of the glass gave).
+  - The upper storey hollow in the bake (`room_light::glazed_hollow`; `--case-hollow off`).
+    No cost in a frame, 5 ms more in the bake.
+  - The glass without its faint film, read from the reflection's sharpest level, its dust at
+    a quarter (`--case-refl 1,0.4,0,0`, `--case-look 0.04,0.25,0.05,1`): the darkest glass
+    falls to the darkest wood's level, as in both concepts.
+  - The mahogany browner and warmer, after library-autumn-02 and the ChatGPT image the user
+    picked: `--case-dark 0.013,0.0072,0.0042`, `--case-mid 0.14,0.034,0.013`, `--case-light
+    0.50,0.095,0.014`, and the doors' and drawers' leaf turned, its grain along the wall,
+    wavy and mottled (`--case-veneer 2`, `--case-figure 0.5,0.05,1,0.85`).
 - The games table's chairs are oval medallion side chairs of the 1860s (2026-11-25, task
   107, `build/notes/chairs-2/` and `-build/`, the user's choice of its six
   recommendations; `mesh::chairs`), as `library-autumn-02` has them, measured from ChatGPT's

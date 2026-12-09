@@ -939,7 +939,10 @@ light differs (`tools/blender/README.md`).
   its faces look and a band of height, and a cell a way that carries their light on into the
   bounce (`room_light::stove_met`). Each
   ray tests only the pieces whose boxes it can cross, picked by which side of each box its
-  two ends lie on. A probe inside the glazed case moves just past its nearest face; one
+  two ends lie on. A probe inside the glazed case moves just past its nearest face (its upper storey is hollow
+  instead, `room_light::glazed_hollow`: its back, sides, boards, shelves and the doors' frame, so
+  a probe among its books keeps its place and takes the room's light through its compartment's
+  panes; `--case-hollow off` for the solid box); one
   inside the stove's or an open bookcase's block keeps its place and sees out, as its books
   and tiles do. The sitting group hides light from the cells and the sun but not the
   probes, whose light its own pieces take through their occlusion baked per vertex; by the
@@ -1124,9 +1127,9 @@ bent cracks and a finer net inside it, as signed distances, with each piece's ow
 Each tile reads it turned, scaled (cracks 12 to 28 mm apart) and moved by its own, in one
 tap. The cracks are fine lines stained a little darker, and each piece between them is
 turned its own way, so the windows' images jog at the cracks. This crazed celadon is not
-the default: the stove shows the glaze before it, a white #cdd5be with roughness 0.08,
-softer images and no crazing (`room_shell::stove_glaze_old`, true by default; the light
-tuner's `--stove-glaze new` gives the celadon), one uniform and the bake's albedo.
+the default, nor is the white #cdd5be before it (roughness 0.08, softer images, no crazing:
+`room_shell::stove_glaze_old`, the tuner's `--stove-glaze old`); the light tuner's
+`--stove-glaze new` gives the celadon. One uniform and the bake's albedo.
 The bands in relief are the same profiles, their segments coded per band: the small and
 large egg-and-darts, the small eggs under the frieze, the frieze (a wave stem with a
 rosette in each 0.32 m repeat, an acanthus spray on the sides) and the waist's running
@@ -1166,6 +1169,16 @@ The bake reads the strips beside the stove with the same mix,
 up to its top (`room_light::strip_albedo`). The light tuner's `--stove off` leaves the stove out,
 `--stove-door on` adds the door, `--stove-crest off` leaves the crest off its bar, and
 `--strip-tone K` sets the strips' mix.
+
+The stove's defaults since 2026-12-09 (task 156). `--stove-glaze cream`
+(`room_shell::stove_glaze_cream`, the stove uniform's x 2) gives a warm cream-white c. 1890
+tin glaze, roughness 0.12 and 0.16, whose thickness swells over 7 cm a tile; under the
+physical light its pipeline (`shaders::STOVE_PROBE`, `render3d::stove_probe`) reads the
+room's reflection map (`refl_seen`) at binding 8 instead of the sharp box, with a horizon
+fade where the turned normal reflects under its own face. `--stove-pilaster new`
+(`stove_panel_pilaster`) gives framed panel pilasters with an attic base on the waist and a
+moulded capital under the cornice, in place of the reeded strips and plain blocks.
+`--stove-glaze old` and `--stove-pilaster old` bring the earlier look back.
 
 ### The stove wall's glazed bookcase
 
@@ -1211,8 +1224,14 @@ normal faded toward the case's face where the pilasters' chamfers, the beads and
 arrises turn within a pixel, its lobe and its look into the room widened by their spread,
 so they don't break into bright dashes.
 The light tuner's `--glazed-wood today|new` shows the two walnuts it replaced (`walnut`,
-`walnut_new`), its `--case-wood` and `--case-polish` the atlas's and the polish's knobs, and
-`--case-veneer 0` the one half leaf mirrored alike on every field, as before.
+`walnut_new`), its `--case-wood` and `--case-polish` the atlas's and the polish's knobs,
+`--case-dark`, `--case-mid` and `--case-light` the atlas's three colours
+(`render3d::case_colours`, browner since task 157), `--case-veneer 1` the leaves as task 146
+laid them and `0` the one half leaf mirrored alike on every field; the default 2 turns the
+leaf, its grain along the wall, wavy and mottled (`--case-figure`). Each book's spine in its
+shelves takes the share of the room before it that the boards over and under it leave
+(`books::spines_seen`, in two dimensions, the ramp up the spine fitted to its two halves'
+means); `--case-spines painted` gives the occlusion painted for the hall's cases.
 
 The panes are a material group of their own (`GROUP_CASE_GLASS`) in the window mesh, drawn
 blended before the windows' glass with a `CASE_GLASS` pipeline per tier. They reflect the
@@ -1224,8 +1243,10 @@ out drawn from the room's probe in 512 × 512 views into a 512 × 512 octahedral
 units by `pano_pass`, 2.1 MB, drawn again only when the view out or its light changes), and the lace
 panels before the window show their cloth from the map and let 0.59 of the view through. Each pane is tilted a little and waves a little, so the reflection
 breaks pane by pane; under the physical light it is near-flat plate glass (the windows' seating
-tilt and bow at a quarter, their rolls at 0.04), keeps a little dust along its putty and in its
-corners, and reflects its two faces' Fresnel, at most 0.4. The reflection map is baked from
+tilt and bow at a quarter, their rolls at 0.04), keeps a little dust (a quarter of the first version's) along its putty and in its
+corners, and reflects its two faces' Fresnel, at most 0.4, the room's reflection read at
+level 0 and no film (`render3d::case_refl`'s z and w, 1 and 0.3 before task 157; the
+light tuner's `--case-refl`). The reflection map is baked from
 1024 × 1024 views into a 1024 × 1024 octahedral map with six levels (22 MB with the filter's source, the
 views made for the bake and released after, about 25 ms to bake on the Mac). The views are drawn about twice as dense as
 the map, and each map texel takes the views at four places inside it (a rotated grid,

@@ -108,9 +108,12 @@
 //       [--lace-light described|old (--light physical with --lace-fill probes: the lace's light as model3d's
 //       room_light describes it, task 124, room_light::lace_described; or as before; described)]
 //       [--lace-fill probes|old (--light physical: the lace's room side lit by the probes' light before it,
-//       render3d::lace_probed, or the old harmonics and even bounce; probes)] [--stove-glaze old|new|K (any light: the white
-//       glaze before 2026-12-05, room_shell::stove_glaze_old, the default; new, the crazed celadon; K, --light
-//       physical: the celadon's albedo over its own, render3d::stove_glaze, PHYSICAL_STOVE_GLAZE 1 as made; old)]
+//       render3d::lace_probed, or the old harmonics and even bounce; probes)] [--stove-glaze old|new|cream|K (any light: the white
+//       glaze before 2026-12-05, room_shell::stove_glaze_old; new, the crazed celadon; cream, the c. 1890
+//       tin glaze, under --light physical with the room's baked reflection, room_shell::stove_glaze_cream (task 156),
+//       the default; K, --light physical: the celadon's albedo over its own, render3d::stove_glaze, PHYSICAL_STOVE_GLAZE
+//       1 as made; cream)] [--stove-pilaster old|new (the reeded pilasters or the framed panel ones,
+//       room_shell::stove_pilaster_new, task 156; new)]
 //       [--coat on|off (--light physical: the varnish and the wax as clear coats on the walls and floor,
 //       render3d::physical_coat; on)] [--paper-metal on|off (with the coat: physical ochre-binder plus
 //       bronze-dust wallpaper over a matt ground; on)] [--paper-metallic K (with --paper-metal: the
@@ -139,13 +142,22 @@
 //       pores' darkness, the figure's middle on its colours; render3d::case_wood; 3.5,1.5,0.25,0.36)] [--case-polish WEIGHT,ROUGH,DEPTH,LEAN (its polish:
 //       the coat's weight and roughness, its undulations' depth in mm, the fibres' lean; render3d::case_coat, case_wood;
 //       0.7,0.17,0.03,1, before task 146's second pass 1,0.08,0.03,1)] [--case-veneer 1|0 (its doors' and drawers' leaves,
-//       at the start: 1 each field's own and the halves apart, 0 one half-leaf mirrored alike; render3d::case_veneer; 1)]
+//       at the start: 1 each field's own and the halves apart, 0 one half-leaf mirrored alike, 2 turned, its grain along
+//       the wall, wavy and mottled; render3d::case_veneer; 2, round 2's 1)] [--case-figure DARKS,FLECKS,SWAY,BANDS (the turned leaf's:
+//       how near CASE_DARK its darkest streaks go, the flecks' share, the waves' sway, the broad bands' contrast;
+//       render3d::case_figure; 0.5,0.05,1,0.85, round 3's first 0.85,0.04,1,1)]
 //       [--case-glass WINDOWS,GLASS (its glass under --light physical, 1 task 146's and 0 as before:
 //       the windows in its reflection, its waves, dust and Fresnel; render3d::case_glass; 1,1)]
 //       [--case-look ROLLS,SEAT,DUST,VIEW (its glass's look: the windows' cylinder rolls' share, their seating tilt's and
 //       bow's, the inner panes' dust's, 1 the view out from the park's pictures, 0 from the outside's grid;
-//       render3d::case_look; 0.04,0.25,0.2,1, round 1 0.25,0.25,0.3,0)] [--case-refl SHARE,MOST (its reflection's
-//       share of the two faces' Fresnel and most; render3d::case_refl; 1,0.4, round 1 0.8,0.4)]
+//       render3d::case_look; 0.04,0.25,0.05,1, round 2's first 0.04,0.25,0.2,1, round 1 0.25,0.25,0.3,0)] [--case-refl SHARE,MOST,FILM,LEVEL (its reflection's
+//       share of the two faces' Fresnel and most, the faint film's share, the level the room's reflection is read at;
+//       render3d::case_refl; 1,0.4,0,0, round 2's first 1,0.4,1,0.3, round 1 0.8,0.4)]
+//       [--case-dark R,G,B --case-mid R,G,B --case-light R,G,B (the mahogany's colours under its polish, linear, at the start;
+//       render3d::case_colours; 0.013,0.0072,0.0042 0.14,0.034,0.013 0.5,0.095,0.014, before task 157 0.022,0.0054,0.003 0.112,0.0265,0.0122 0.27,0.072,0.0295)]
+//       [--case-hollow on|off (the glazed case's upper storey hollow in the bake, the probes among its books lit through
+//       its panes; room_light::glazed_hollow; on)] [--case-spines seen|painted (its books' spines' occlusion: their
+//       view past the boards over and under them, or painted as the hall's; books::spines_seen_on; seen)]
 //       [--pano-face N --pano-size N (the view out's panorama's view side and its map's, for the case's glass;
 //       render3d::pano_face, pano_size; 512, 512, before task 146's antialiased pass 256, 512)]
 //       [--refl-face N --refl-size N (the room's reflection's view side and its map's; render3d::refl_face, refl_size;
@@ -1829,8 +1841,11 @@ fn tune<O>(r3d: O&) {
     render3d::lace_probed = physical && !(flag_value(argv, "--lace-fill") > 0 && argv[flag_value(argv, "--lace-fill")] == "old");
     room_light::lace_described = render3d::lace_probed && !(flag_value(argv, "--lace-light") > 0 && argv[flag_value(argv, "--lace-light")] == "old");
     let glaze_at = flag_value(argv, "--stove-glaze");
-    room_shell::stove_glaze_old = glaze_at < 0 || argv[glaze_at] == "old";
-    render3d::stove_glaze = if physical && !room_shell::stove_glaze_old && argv[glaze_at] != "new" { number(argv, "--stove-glaze", PHYSICAL_STOVE_GLAZE) }
+    room_shell::stove_glaze_old = glaze_at > 0 && argv[glaze_at] == "old";
+    room_shell::stove_glaze_cream = glaze_at < 0 || argv[glaze_at] == "cream";
+    let pilaster_at = flag_value(argv, "--stove-pilaster");
+    room_shell::stove_pilaster_new = pilaster_at < 0 || argv[pilaster_at] != "old";
+    render3d::stove_glaze = if physical && !room_shell::stove_glaze_old && !room_shell::stove_glaze_cream && argv[glaze_at] != "new" { number(argv, "--stove-glaze", PHYSICAL_STOVE_GLAZE) }
                             else if physical { PHYSICAL_STOVE_GLAZE } else { 0.0 };
     render3d::paper_metal = render3d::physical_coat && !(flag_value(argv, "--paper-metal") > 0 && argv[flag_value(argv, "--paper-metal")] == "off");
     render3d::paper_metallic = if render3d::paper_metal { number(argv, "--paper-metallic", PHYSICAL_PAPER_METALLIC) } else { 0.0 };
@@ -2035,8 +2050,14 @@ fn tune<O>(r3d: O&) {
     room_shell::glazed_on = !(flag_value(argv, "--glazed-case") > 0 && argv[flag_value(argv, "--glazed-case")] == "off");
     // Its wood (task 139): the mahogany, or the walnuts before it.
     render3d::glazed_wood = pick(argv, "--glazed-wood", GLAZED_WOODS, 2);
+    books::spines_seen_on = !(flag_value(argv, "--case-spines") > 0 && argv[flag_value(argv, "--case-spines")] == "painted");
+    room_light::glazed_hollow = !(flag_value(argv, "--case-hollow") > 0 && argv[flag_value(argv, "--case-hollow")] == "off");
     render3d::case_wood[0] = four(argv, "--case-wood", render3d::case_wood[0]);
     render3d::case_veneer = number(argv, "--case-veneer", render3d::case_veneer);
+    render3d::case_figure = four(argv, "--case-figure", render3d::case_figure);
+    render3d::case_colours[0] = four(argv, "--case-dark", render3d::case_colours[0]);
+    render3d::case_colours[1] = four(argv, "--case-mid", render3d::case_colours[1]);
+    render3d::case_colours[2] = four(argv, "--case-light", render3d::case_colours[2]);
     let polish = four(argv, "--case-polish", float4 { render3d::case_coat.x, render3d::case_coat.y, render3d::case_wood[1].x,
                                                       render3d::case_wood[1].y });
     render3d::case_coat = float2 { polish.x, polish.y };
@@ -3024,6 +3045,7 @@ fn tune<O>(r3d: O&) {
                 flag_four(line, "--case-polish", float4 { render3d::case_coat.x, render3d::case_coat.y, render3d::case_wood[1].x,
                                                          render3d::case_wood[1].y });
                 flag_one(line, "--case-veneer", render3d::case_veneer);
+                if render3d::case_veneer > 1.5 { flag_four(line, "--case-figure", render3d::case_figure); }
             }
             if room_shell::box_window_on { flag_four(line, "--window-metal", room_shell::window_metal); }
             if st.halo.x > 0.0 || st.halo.y > 0.0 { format(line, " --halo ", st.halo.x, " --halo-reach ", st.halo.y); }

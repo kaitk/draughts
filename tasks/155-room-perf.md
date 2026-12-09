@@ -204,6 +204,7 @@ not stale.
 - The books' pipeline split by material (leather, gilt, the rest), judged justified by the
   user: the next step for the books' spill (about 432 B with the sun moved out, `probe2.1`).
 - The metals still spill about 592 B and the stove about 304 B with the sun moved out. The
-  stove's is odd for what it draws: find what makes it costly when it is redesigned.
+  stove's is odd for what it draws: find what makes it costly when it is redesigned. (Task 156: the stove's event is its non-physical pipeline, made but not drawn under the
+  physical light; the physical stove spills nothing.)
 - The gilt's sharp box, about 0.8 ms in the case view (above); the wide light is not the way.
 - Half precision (fp16) in the shaders waits on upstream (`docs/goose-findings.md`).
