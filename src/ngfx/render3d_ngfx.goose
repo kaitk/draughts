@@ -156,9 +156,7 @@ fn shell_map_pass(own: Own&, g: Gpu&, place: Mat) {
 // The props' pipeline for a run's kind (render3d::PROPS_FULL..), the full one where the kind's
 // isn't made.
 fn props_pipeline(h: render3d::HdrPipelines&, kind: i64) -> nx::Pipeline {
-    let p = if kind == render3d::PROPS_IN_SHADE { h.table_shade }
-            else if kind == render3d::PROPS_ON_SEAT { h.table_seat }
-            else { h.table };
+    let p = if kind == render3d::PROPS_ON_SEAT { h.table_seat } else { h.table };
     return if p.id != 0 { p } else { h.table };
 }
 
@@ -169,6 +167,8 @@ fn board_pass(own: Own&, g: Gpu&, target: Texture, size: int2, backdrop: bool, o
     let k = scale(own, g);
     g.frame.screen = float4 { size.x * k, size.y * k, g.frame.screen.z, 0.0 };
     let f = frame_addr(own, g);
+    let sun_vis = g.hdr && g.hdr_pipes.sun_vis;
+    if sun_vis { sun_vis_pass(own, g, f, table_covers); }
     let clear = if backdrop { float4 { 0.11, 0.078, 0.063, 1.0 } } else { float4_0 };
     var pass = nx::PassDesc { depth: g.depth, color_value: clear };
     // With HDR and SMAA the pass draws into the HDR image, and SMAA runs after the
@@ -201,35 +201,11 @@ fn board_pass(own: Own&, g: Gpu&, target: Texture, size: int2, backdrop: bool, o
     // The table under the board, after it, so what the board covers fails the depth test.
     if render3d::table_shown(g) {
         nx::bind(if g.hdr { h.table } else if render3d::table_in_room(g) { g.table_room } else { g.table_lit });
-        var t = no_root();
-        t.frame = f;
-        let room_table = g.hdr || render3d::table_in_room(g);
-        // The props' light (shaders::PROPS_LIGHT): their bake a vertex, the room's probes.
-        let props = (g.hdr && h.props_light) || (!g.hdr && render3d::table_in_room(g) && g.room_props);
-        t.u = table_u(g, render3d::table_block(g), room_table, props);
-        t.verts = nx::address(g.table_vb);
-        let ta, tn = render3d::wood_maps(g, render3d::WOOD_TABLE, g.table_albedo, g.table_normal);
-        slot(t, 0, ta, g.aniso);
-        slot(t, 1, tn, g.aniso);
-        slot(t, 2, g.frame_albedo, g.aniso);
-        slot(t, 3, g.table_wear, g.aniso);
-        slot(t, 4, g.table_wear_n, g.aniso);
-        slot(t, 5, render3d::tree_or_stand_in(g), g.linear);
-        slot(t, 6, g.shadow_map, g.compare);
-        slot(t, 7, render3d::table_map_or_stand_in(g), g.compare);
-        if room_table {
-            slot(t, 8, render3d::tapestry_or_stand_in(g), g.aniso);
-            slot(t, 9, render3d::carving_or_stand_in(g), g.aniso);
-        }
-        if room_table && (g.hdr || g.room_ssao) { slot(t, 10, render3d::ssao_or_stand_in(g), g.linear); }
-        if room_table { slot(t, if g.hdr || g.room_ssao { 11 } else { 10 }, render3d::lace_or_stand_in(g), g.linear); }
-        if props {
-            t.buf0 = nx::address(g.props_open);
-            slot(t, 12, render3d::props_probes_or_stand_in(g), g.linear);
-        }
+        var t = table_root(g, f);
+        if sun_vis { slot(t, 13, g.sun_vis, g.linear); }
         if g.hdr && render3d::props_cut(g) {
-            // The top, then the props in their runs (render3d::props_by_sun): those the sun
-            // can't light without the windows' trace, the tapestry without the wood's code.
+            // The top, then the props in their runs (render3d::props_seat_runs): the tapestry
+            // without the wood's code.
             nx::draw_indexed(ngfx::root(t), g.table_ib, 4, g.table_top_count);
             var at = g.table_top_count;
             for k in g.sun.props_cut_n + 1 {
@@ -325,12 +301,91 @@ fn board_pass(own: Own&, g: Gpu&, target: Texture, size: int2, backdrop: bool, o
     if !smaa_later { antialias(own, g, target, size); }
 }
 
+// The table's root, as its pipelines in the board's pass read it; the sun's visibility's pass
+// draws it with it too.
+fn table_root(g: Gpu&, f: u64) -> Root {
+    let h .= g.hdr_pipes;
+    var t = no_root();
+    t.frame = f;
+    let room_table = g.hdr || render3d::table_in_room(g);
+    // The props' light (shaders::PROPS_LIGHT): their bake a vertex, the room's probes.
+    let props = (g.hdr && h.props_light) || (!g.hdr && render3d::table_in_room(g) && g.room_props);
+    t.u = table_u(g, render3d::table_block(g), room_table, props);
+    t.verts = nx::address(g.table_vb);
+    let ta, tn = render3d::wood_maps(g, render3d::WOOD_TABLE, g.table_albedo, g.table_normal);
+    slot(t, 0, ta, g.aniso);
+    slot(t, 1, tn, g.aniso);
+    slot(t, 2, g.frame_albedo, g.aniso);
+    slot(t, 3, g.table_wear, g.aniso);
+    slot(t, 4, g.table_wear_n, g.aniso);
+    slot(t, 5, render3d::tree_or_stand_in(g), g.linear);
+    slot(t, 6, g.shadow_map, g.compare);
+    slot(t, 7, render3d::table_map_or_stand_in(g), g.compare);
+    if room_table {
+        slot(t, 8, render3d::tapestry_or_stand_in(g), g.aniso);
+        slot(t, 9, render3d::carving_or_stand_in(g), g.aniso);
+    }
+    if room_table && (g.hdr || g.room_ssao) { slot(t, 10, render3d::ssao_or_stand_in(g), g.linear); }
+    if room_table { slot(t, if g.hdr || g.room_ssao { 11 } else { 10 }, render3d::lace_or_stand_in(g), g.linear); }
+    if props {
+        t.buf0 = nx::address(g.props_open);
+        slot(t, 12, render3d::props_probes_or_stand_in(g), g.linear);
+    }
+    return t;
+}
+
+// The sun's visibility (render3d::sun_vis_on), as gfx's sun_vis_pass: before the main pass and
+// over its depth, the table and the room's opaque groups drawn with shaders that only trace the
+// sun, open times kept into g.sun_vis, which the main pass's variants for those read.
+fn sun_vis_pass(own: Own&, g: Gpu&, f: u64, table_covers: bool) {
+    let h .= g.hdr_pipes;
+    var pass = nx::PassDesc { depth: g.depth, color_value: float4_0 };
+    pass.color[0] = g.sun_vis;
+    nx::begin_pass(pass);
+    if render3d::table_shown(g) {
+        nx::bind(h.sun_vis_base);
+        nx::draw_indexed(ngfx::root(table_root(g, f)), g.table_ib, 4, g.table_count);
+    }
+    if render3d::room_shown(g) && !table_covers {
+        let rb: render3d::SurfacesBlock[1] = [render3d::surfaces_block(g)];
+        var r = no_root();
+        r.frame = f;
+        r.u = ngfx::frame_data(bytes_of(rb));
+        let t = render3d::room_textures(g, render3d::GROUP_SILL, true, false);
+        for i in t.count { slot(r, i, t.tex[i], t.smp[i]); }
+        // The floor first, in its pieces where the main pass draws them so, each kind as its
+        // shader there has the sun; then the other groups.
+        if render3d::floor_pieces_on(g) {
+            r.verts = nx::address(g.sun.pieces_vb);
+            for kind in render3d::FLOOR_KINDS {
+                let count = g.sun.count[kind];
+                guard count > 0 else { continue; }
+                nx::bind(if kind == render3d::FLOOR_TABLE { h.sun_vis_room } else { h.sun_vis_kinds[kind] });
+                nx::draw_indexed(ngfx::root(r), g.sun.pieces_ib, 4, count, g.sun.first[kind]);
+            }
+        }
+        nx::bind(h.sun_vis_room);
+        r.verts = nx::address(g.room_vb);
+        let root = ngfx::root(r);
+        for group in [render3d::GROUP_FLOOR, render3d::GROUP_WALLS, render3d::GROUP_OAK, render3d::GROUP_SILL, render3d::GROUP_PAINT,
+                      render3d::GROUP_METALS, render3d::GROUP_BOOKS, render3d::GROUP_STOVE] {
+            guard group != render3d::GROUP_FLOOR || !render3d::floor_pieces_on(g) else { continue; }
+            let first, count = render3d::room_index_range(g, group);
+            if count > 0 { nx::draw_indexed(root, g.room_ib, 4, count, first); }
+        }
+    }
+    ngfx::end_pass();
+    barrier_between_passes();
+}
+
 // The window's light map (render3d::window_map): not baked here, so the room's shaders trace
 // the shell's windows a pixel (shell_open) and the lace keeps its slot.
 fn window_map_pass(own: Own&, g: Gpu&) {}
 fn box_map_pass(own: Own&, g: Gpu&) {}
 // The room's reflection (render3d::refl_map): not yet on ngfx (task 131's step 5).
 fn refl_pass(own: Own&, g: Gpu&) {}
+// The niches' maps (render3d::niche_map_on), read only with the room's reflection: none here.
+fn niche_map_pass(own: Own&, g: Gpu&) {}
 fn pano_pass(own: Own&, g: Gpu&) {}
 
 // The dust's pipeline and seeds (render3d::Dust), made the first time they are wanted,
@@ -382,6 +437,7 @@ fn draw_room_group(g: Gpu&, f: u64, u: u64, p: nx::Pipeline, group: i64, ssao: b
     r.verts = nx::address(if window { g.window_vb } else { g.room_vb });
     let t = render3d::room_textures(g, group, ssao, planar);
     for i in t.count { slot(r, i, t.tex[i], t.smp[i]); }
+    if g.hdr && g.hdr_pipes.sun_vis && !planar && !mirror && group < render3d::ROOM_GROUPS { slot(r, t.shell_slot, g.sun_vis, g.linear); }
     if zoned {
         let base = group * render3d::ROOM_ZONES;
         let root = ngfx::root(r);
@@ -410,11 +466,14 @@ fn draw_floor_pieces(g: Gpu&, f: u64, u: u64, h: render3d::HdrPipelines&, ssao: 
     r.verts = nx::address(g.sun.pieces_vb);
     let t = render3d::room_textures(g, render3d::GROUP_FLOOR, ssao, planar);
     for i in t.count { slot(r, i, t.tex[i], t.smp[i]); }
+    let reads = g.hdr_pipes.sun_vis && !planar;
     for kind in render3d::FLOOR_KINDS {
         let count = g.sun.count[kind];
         guard count > 0 else { continue; }
         let full = if planar { h.planar } else { h.floor };
         nx::bind(if kind == render3d::FLOOR_TABLE { full } else if planar { h.planar_kinds[kind] } else { h.floor_kinds[kind] });
+        // The kinds that read the sun's visibility in the shell map's slot (sun_vis_pass).
+        if reads && kind != render3d::FLOOR_SHADE { slot(r, t.shell_slot, g.sun_vis, g.linear); }
         nx::draw_indexed(ngfx::root(r), g.sun.pieces_ib, 4, count, g.sun.first[kind]);
     }
 }
@@ -821,8 +880,11 @@ fn make_hdr(own: Own&, g: Gpu&) {
     let volumes = room_light::volumes_on;
     let coat = render3d::physical_coat;
     let board_probes = render3d::board_probes && props;
+    // The sun's visibility (sun_vis_pass): its pass's pipelines, and the reading variants in place of
+    // the physical light's for the opaque room and the table.
+    let sun_vis = render3d::sun_vis_wanted(g);
     guard h.tone.id == 0 || h.pieces != g.pieces || h.props_light != props || h.volumes != volumes || h.coat != coat
-          || h.board_probes != board_probes
+          || h.board_probes != board_probes || h.sun_vis != sun_vis
     else { return; }
     if h.tone.id != 0 { release_hdr(own, g); }
     h.pieces = g.pieces;
@@ -830,33 +892,42 @@ fn make_hdr(own: Own&, g: Gpu&) {
     h.volumes = volumes;
     h.coat = coat;
     h.board_probes = board_probes;
+    h.sun_vis = sun_vis;
     let lit = lit_hdr_blob(g.pieces, board_probes);
     h.lit = nx::pipeline(lit, ngfx::PipelineDesc { cull: ngfx::CULL_BACK, depth_test: true, depth_write: true });
     h.fading = nx::pipeline(lit, ngfx::PipelineDesc { cull: ngfx::CULL_BACK, depth_test: true, blend: ngfx::BLEND_ALPHA });
     let table_desc = ngfx::PipelineDesc { cull: ngfx::CULL_BACK, depth_test: true, depth_write: true, blend: ngfx::BLEND_PREMULTIPLIED };
-    h.table = if props { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_table_props.blob"), table_desc) }
+    h.table = if sun_vis { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_table_props_sunvis.blob"), table_desc) } else if props { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_table_props.blob"), table_desc) }
               else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_table.blob"), table_desc) };
-    if props && render3d::props_shade_runs() { h.table_shade = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_table_shade.blob"), table_desc); }
-    if props && render3d::props_seat { h.table_seat = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_table_seat.blob"), table_desc); }
+    if props && render3d::props_seat {
+        h.table_seat = if sun_vis { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_table_seat_sunvis.blob"), table_desc) }
+                       else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_table_seat.blob"), table_desc) };
+    }
     let opaque = ngfx::PipelineDesc { depth_test: true, depth_write: true };
-    h.floor = (if coat { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_floor_coat.blob"), opaque) } else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_floor.blob"), opaque) });
+    h.floor = (if sun_vis { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_floor_coat_sunvis.blob"), opaque) } else if coat { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_floor_coat.blob"), opaque) } else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_floor.blob"), opaque) });
     h.planar = (if coat { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_planar_coat.blob"), opaque) } else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_planar.blob"), opaque) });
     h.floor_kinds = [(if coat { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_floor_shade_coat.blob"), opaque) } else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_floor_shade.blob"), opaque) }),
-                     (if coat { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_floor_no_table_coat.blob"), opaque) } else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_floor_no_table.blob"), opaque) })];
+                     (if sun_vis { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_floor_no_table_coat_sunvis.blob"), opaque) } else if coat { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_floor_no_table_coat.blob"), opaque) } else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_floor_no_table.blob"), opaque) })];
     h.planar_kinds = [(if coat { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_planar_shade_coat.blob"), opaque) } else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_planar_shade.blob"), opaque) }),
                       (if coat { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_planar_no_table_coat.blob"), opaque) } else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_planar_no_table.blob"), opaque) })];
-    h.walls = (if coat { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_walls_coat.blob"), opaque) } else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_walls.blob"), opaque) });
+    h.walls = (if sun_vis { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_walls_coat_sunvis.blob"), opaque) } else if coat { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_walls_coat.blob"), opaque) } else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_walls.blob"), opaque) });
     h.paint = if volumes { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_paint_volumes.blob"), opaque) }
               else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_paint.blob"), opaque) };
     if coat {
-        h.paint_physical = if volumes { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_paint_physical_volumes.blob"), opaque) }
+        h.paint_physical = if sun_vis { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_paint_physical_volumes_sunvis.blob"), opaque) } else if volumes { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_paint_physical_volumes.blob"), opaque) }
                            else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_paint_physical.blob"), opaque) };
     }
-    h.sill = if volumes { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_sill_volumes.blob"), opaque) }
+    h.sill = if sun_vis { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_sill_volumes_sunvis.blob"), opaque) } else if volumes { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_sill_volumes.blob"), opaque) }
              else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_sill.blob"), opaque) };
-    h.metals = if volumes { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_metals_volumes.blob"), opaque) }
+    h.metals = if sun_vis { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_metals_volumes_sunvis.blob"), opaque) } else if volumes { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_metals_volumes.blob"), opaque) }
                else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_metals.blob"), opaque) };
-    h.stove = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_stove.blob"), opaque);
+    h.stove = if sun_vis { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_stove_sunvis.blob"), opaque) } else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_stove.blob"), opaque) };
+    // The sun's visibility's pass (sun_vis_pass), as gfx's.
+    if sun_vis {
+        h.sun_vis_room = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_sunvis_room.blob"), opaque);
+        h.sun_vis_kinds = [nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_sunvis_floor_shade.blob"), opaque), nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_sunvis_floor_lit.blob"), opaque)];
+        h.sun_vis_base = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_sunvis_table.blob"), ngfx::PipelineDesc { cull: ngfx::CULL_BACK, depth_test: true, depth_write: true });
+    }
     h.glass = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_glass.blob"),
                            ngfx::PipelineDesc { depth_test: true, blend: ngfx::BLEND_PREMULTIPLIED });
     h.case_glass = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_case_glass.blob"),
@@ -883,9 +954,10 @@ fn make_hdr(own: Own&, g: Gpu&) {
 // The HDR target's pipelines given back (make_hdr, release).
 fn release_hdr(own: Own&, g: Gpu&) {
     let h = g.hdr_pipes;
-    for p in [h.lit, h.fading, h.table, h.table_shade, h.table_seat, h.floor, h.planar, h.walls, h.paint, h.paint_physical, h.sill, h.metals, h.stove, h.glass, h.case_glass, h.lace, h.outside, h.motes, h.tone,
+    for p in [h.lit, h.fading, h.table, h.table_seat, h.floor, h.planar, h.walls, h.paint, h.paint_physical, h.sill, h.metals, h.stove, h.glass, h.case_glass, h.lace, h.outside, h.motes, h.tone,
               h.glow_first, h.glow_down, h.glow_up, h.adapt_first, h.adapt_down, h.haze_cross, h.haze, h.haze_full, h.haze_add,
-              h.floor_kinds[0], h.floor_kinds[1], h.planar_kinds[0], h.planar_kinds[1]] {
+              h.floor_kinds[0], h.floor_kinds[1], h.planar_kinds[0], h.planar_kinds[1], h.sun_vis_room, h.sun_vis_kinds[0], h.sun_vis_kinds[1],
+              h.sun_vis_base] {
         if p.id != 0 { nx::release(p); }
     }
     g.hdr_pipes = default<render3d::HdrPipelines>();
@@ -1597,6 +1669,8 @@ struct MipRoot { src: u32, level: u32, pad0: u32, pad1: u32 }
 // The pass's target (at twice the size for AA_SSAA, 4× for AA_MSAA) and its depth, and
 // SMAA's, at g.size, made for a draw after release_targets() gave them back.
 fn pass_targets(own: Own&, g: Gpu&) {
+    // The sun's visibility's (sun_vis_pass), also where its pipelines come after the rest.
+    if g.hdr && g.hdr_pipes.sun_vis && g.sun_vis.id == 0 { g.sun_vis = nx::render_target(g.size.x, g.size.y, ngfx::R16F); }
     guard g.depth.id == 0 else { return; }
     let size = g.size;
     let k = scale(own, g);
@@ -1664,7 +1738,6 @@ fn depth_target(size: int2) -> nx::Texture {
 fn setup(own: Own&, g: Gpu&, samples: i32 = SAMPLES, look: i32 = render3d::SHADOW_9) {
     let aa: i32 = AA;
     g.aa = aa;
-    render3d::sunless_split = false;   // its pipelines are the gfx renderer's
     g.wood = model3d::WOOD_MODEL;
     g.finish = looks::finish(model3d::WOOD_MODEL);
     g.marble = looks::MARBLE;
@@ -2017,7 +2090,7 @@ fn release(own: Own&, g: Gpu&) {
                     g.floor_normal, g.floor_noise, g.scratch_tile, g.wall_albedo, g.wall_normal, g.case_albedo, g.case_normal, g.paper_mask, g.plaster_tone, g.lace_mask,
                     g.outside_band, g.outside_oak, g.light_volume, g.props_probes, g.outside_map, g.bloom_a, g.bloom_b, g.book_atlas, g.rug_map, g.tapestry_map, g.carving_map, g.stove_relief, g.corner_map, g.table_map, g.shell_map,
                     g.pre_place, g.pre_facing, g.pre_depth, g.ssao_raw, g.ssao_map, g.planar_color, g.planar_depth,
-                    g.planar_map, g.scene_image];
+                    g.planar_map, g.scene_image, g.sun_vis];
     for t in textures { if t.id != 0 { nx::release(t); } }
     let buffers = [g.board_vb, g.board_ib, g.piece_vb, g.piece_ib, g.table_vb, g.table_ib, g.instances, g.squares, g.marks,
                    g.glows, g.mote_seeds, g.room_vb, g.room_ib, g.window_vb, g.window_ib, g.outside_vb, g.outside_ib, g.haze_panes, g.props_open];

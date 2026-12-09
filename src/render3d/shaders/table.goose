@@ -16,11 +16,7 @@ let TABLE_BASE_ONLY = "#define TABLE_BASE_ONLY 1\n";
 // With PROPS_LIGHT under the physical light: the polish's turned parts see the view out by
 // direction (outside_map) in the windows, as the walls' coat does (props_seen_at).
 let TABLE_VIEW_OUT = "#define TABLE_VIEW_OUT 1\n";
-// With PROPS_LIGHT and TABLE_BASE_ONLY: the props' triangles the sun can't light, out of its
-// beams through the windows or facing away (render3d::props_by_sun), drawn without
-// window_open and the table's map.
-let PROPS_SHADE = "#define PROPS_SHADE 1\n";
-// With PROPS_LIGHT: the chairs' tapestry and braid alone (render3d::props_by_sun's seat runs),
+// With PROPS_LIGHT: the chairs' tapestry and braid alone (render3d::props_seat_runs),
 // without the wood's, the carving's and the polish's code.
 let PROPS_SEAT = "#define PROPS_SEAT 1\n";
 
@@ -55,6 +51,15 @@ let TABLE_SHELL = """
     #ifdef TABLE_VIEW_OUT
     // The outside's radiance by direction through the glazing (render3d::outside_map).
     layout(set = 2, binding = 13) uniform sampler2D outside_map;
+    #endif
+    #ifdef SUN_VIS
+    // The sun's visibility from its own pass (render3d_gpu::sun_vis_pass), at the pixel: after
+    // the view out, or in its slot in ngfx's, which has none.
+    #ifdef TABLE_VIEW_OUT
+    layout(set = 2, binding = 14) uniform sampler2D sun_vis;
+    #else
+    layout(set = 2, binding = 13) uniform sampler2D sun_vis;
+    #endif
     #endif
     """;
 
@@ -659,20 +664,26 @@ let TABLE_FRAG = """
         // elsewhere both are 0 whatever it says.
         vec3 sun_vn = normalize(v_normal);
         float sun_nl = dot(sun_vn, light_dir.xyz);
-    #ifdef PROPS_SHADE
-        // The props' triangles the sun can't light (render3d::props_by_sun): none traced.
-        bool sunward = false;
-    #else
     #ifdef PROPS_LIGHT
         bool sunward = top || carved || sun_nl > -max(props_look.y, 0.0);
     #else
         bool sunward = top || carved || sun_nl > -0.2;
     #endif
-    #endif
+    #ifdef SUN_VIS
+        // From the sun's visibility pass, open times own: with the table's map, the only way
+        // they are read below.
+        float open = 1.0;
+        float own = texelFetch(sun_vis, ivec2(gl_FragCoord.xy), 0).r;
+    #else
         float open = sunward ? window_open(p) : 0.0;
         // In the room the table's own map shades all but the top: the base and the frieze under
         // the top, the legs one another.
         float own = top || !sunward || table_map[3].x < 0.5 ? 1.0 : table_map_at(p + sun_vn * (0.03 + 0.1 * (1.0 - clamp(sun_nl, 0.0, 1.0))));
+    #endif
+    #ifdef SUN_VIS_PASS
+        result = vec4(open * own, 0.0, 0.0, 1.0);
+        return;
+    #endif
         vec2 out_dir = p.xz - vec2(0.0, TABLE_Z);
         float from_mid = max(length(out_dir), 1e-3);
         vec2 uv = top ? out_dir / (2.0 * TABLE_MAP_R) + 0.5

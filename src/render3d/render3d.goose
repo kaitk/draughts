@@ -408,7 +408,6 @@ struct Gpu {
     room_from:          i64[ROOM_GROUPS], // where each material group's indices start (by_group)
     room_zone_first:    i64[ROOM_GROUP_ZONES],
     room_zone_count:    i64[ROOM_GROUP_ZONES],
-    room_zone_sunless:  i64[ROOM_GROUP_ZONES], // of its count, how many at its start never take the sun (by_group)
     room_zone_lo:       float3[ROOM_GROUP_ZONES],
     room_zone_hi:       float3[ROOM_GROUP_ZONES],
     glass_lo:           float3,
@@ -439,6 +438,10 @@ struct Gpu {
     box_map_for:  float4[BOX_MAP_KEY],
     box_map_bake: Pipeline,
     room_boxed:   bool,
+    // The niches' maps (niche_map), RGBA16F, from the room's grid and from the probe volumes,
+    // and their bakes' pipelines.
+    niche_maps:  Texture[2],
+    niche_bakes: Pipeline[2],
     // The room's pipelines, one a material group (room_group), made when first wanted
     // (make_room) for the tier: room_ssao, with the screen's maps (ssao_allowed), or a
     // phone's without them. The floor here sees the room's box; room_planar the mirror.
@@ -658,6 +661,8 @@ struct Gpu {
     grove: GroveGpu,
     // The park's trees as the sun sees them, for the lawn's shadows (task 134).
     park_sun: ParkSunGpu,
+    // The sun's visibility, open times kept a pixel (render3d_gpu::sun_vis_pass), R16F at g.size.
+    sun_vis: Texture,
 }
 
 // The tree outside as geometry (task 107's T2 and T3; model3d's tree_mesh.goose), after the
@@ -991,12 +996,10 @@ struct HdrPipelines {
     fading:    Pipeline,
     table:     Pipeline,
     table_top: Pipeline,
-    // The props the sun can't light (props_by_sun, shaders::PROPS_SHADE), with the props' light;
-    // the chairs' tapestry (shaders::PROPS_SEAT).
-    table_shade:      Pipeline,
-    table_seat:       Pipeline,
-    floor:       Pipeline,
-    planar:      Pipeline,
+    // The chairs' tapestry (props_seat_runs, shaders::PROPS_SEAT), with the props' light.
+    table_seat: Pipeline,
+    floor:      Pipeline,
+    planar:     Pipeline,
     // The floor's pieces (SunDerived), by kind: without the sun, without the table's map.
     floor_kinds:  Pipeline[2],
     planar_kinds: Pipeline[2],
@@ -1015,13 +1018,8 @@ struct HdrPipelines {
     metals_physical: Pipeline,
     books_physical:  Pipeline,
     // The panelling's oak under the physical light (shaders::WALLS_OAK).
-    oak_physical:    Pipeline,
-    // The walls', the oak's and the paint's faces that never take the sun, under the physical
-    // light without the sun's terms (render3d::sunless_drawn, shaders::FLOOR_SHADE).
-    walls_sunless:   Pipeline,
-    oak_sunless:     Pipeline,
-    paint_sunless:   Pipeline,
-    stove:           Pipeline,
+    oak_physical: Pipeline,
+    stove:        Pipeline,
     // The stove under the physical light (shaders::STOVE_PHYSICAL).
     stove_physical: Pipeline,
     glass:          Pipeline,
@@ -1044,17 +1042,25 @@ struct HdrPipelines {
     adapt_down:  Pipeline,
     // The haze's (haze_pass): the beam's cross-section, the haze into its half-size target,
     // added straight into the picture, and that target added bilinear.
-    haze_cross:   Pipeline,
-    haze:         Pipeline,
-    haze_full:    Pipeline,
-    haze_add:     Pipeline,
-    pieces:       i32,
-    mapped:       bool,     // with the window's light map (window_map_on)
-    props_light:  bool,     // the table's with shaders::PROPS_LIGHT (props_light)
-    volumes:      bool,     // the paint's, sills' and metals' with shaders::PROBE_VOLUMES (room_light::volumes_on)
-    coat:         bool,     // the walls' and floor's with shaders::PHYSICAL_COAT (physical_coat)
-    board_probes: bool,     // the board's with shaders::PROPS_LIGHT (board_probes)
-    env_pano:     bool,     // the table's with shaders::TABLE_ENV_PANO (env_pano[0].w > 4.5)
+    haze_cross: Pipeline,
+    haze:       Pipeline,
+    haze_full:  Pipeline,
+    haze_add:   Pipeline,
+    // The sun's visibility pass's (render3d_gpu::sun_vis_pass, shaders::SUN_VIS_PASS): the room's
+    // groups in one pipeline, the floor's pieces' kinds as the main pass draws them (FLOOR_SHADE's,
+    // FLOOR_LIT's), the table's top and the rest.
+    sun_vis_room:  Pipeline,
+    sun_vis_kinds: Pipeline[2],
+    sun_vis_top:   Pipeline,
+    sun_vis_base:  Pipeline,
+    pieces:        i32,
+    mapped:        bool,    // with the window's light map (window_map_on)
+    props_light:   bool,    // the table's with shaders::PROPS_LIGHT (props_light)
+    volumes:       bool,    // the paint's, sills' and metals' with shaders::PROBE_VOLUMES (room_light::volumes_on)
+    coat:          bool,    // the walls' and floor's with shaders::PHYSICAL_COAT (physical_coat)
+    board_probes:  bool,    // the board's with shaders::PROPS_LIGHT (board_probes)
+    env_pano:      bool,    // the table's with shaders::TABLE_ENV_PANO (env_pano[0].w > 4.5)
+    sun_vis:       bool,    // the opaque room's and the table's reading the sun's visibility (sun_vis_wanted)
 }
 
 // The plain fade behind the 3D game: dimmed to 0.8, as the flat game's background is.
@@ -1243,12 +1249,34 @@ var case_sharp = 1;
 // tuner's --refl-wall cheap, at the start; with the window's map and the probe volumes): cheaper,
 // and a look of its own (task 155).
 var refl_wall_cheap = false;
-// The walls', the oak's and the paint's faces that never take the sun drawn first in each zone
-// with pipelines without the sun's terms (never_sunlit, sunless_drawn; the light tuner's
-// --sunless, on by default, at the start): cheaper away from the case, and where faces tie in
-// depth a few pixels change, as the order does (keep_ties keeps most). Drawn by the gfx
-// renderer only; ngfx's setup turns it off.
-var sunless_split = true;
+// The niches' linings' light in that reflection but the sun's from the niches' map
+// (render3d_gpu::niche_map_pass, shaders::NICHE_MAP): niche_lining's two probe lookups and its
+// Fresnel's steps a texel each centimetre on each window's reveals, sill and head, from the
+// room's grid (the walls, the oak) and from the probe volumes (the paint), baked with the room's
+// reflection (refl_map), so when the light or the sun changes; the sun on them worked out where
+// seen: cheaper, and a look of its own where the two faces meet, approved on 2026-12-09: on in
+// the light tuner (--niche-map off turns it off) and the app, all tiers but the phone's, which draws no HDR
+// (task 155). The phone's tier and ngfx draw no room's reflection.
+var niche_map_on = true;
+// The books' gilt under the physical light in the room's wide light (room_wide) instead of the room's
+// box seen sharply (room_reflection): cheaper, the gilt's glints dimmer (the light tuner's --books-gilt
+// wide, at the start; with the window's map; task 155).
+var books_gilt_wide = false;
+// The sun's visibility in a pass of its own (render3d_gpu::sun_vis_pass, the light tuner's
+// --sun-vis, task 155): before the main pass, over its depth, the room's opaque groups and the
+// props drawn with shaders that trace only the sun (shaders::SUN_VIS_PASS), open times kept into
+// an R16F target, which the main pass's shaders of those read at their pixel in place of the
+// trace (shaders::SUN_VIS). Its look approved on 2026-12-09: on in the light tuner (--sun-vis off
+// turns it off) and the app, as the phone draws no HDR.
+var sun_vis_on = true;
+// Whether the HDR pass draws it, as make_hdr makes its pipelines: SMAA, as a pixel's one read is
+// wrong on a multisampled edge; the physical light with the props' light and the probe volumes,
+// which its variants are made for; the table, whose map makes open times kept the only way the
+// shaders read the two (the table's shown with it from the first frame, its wood baked when it
+// comes). The gfx renderer also wants the window's map.
+fn sun_vis_wanted(g: Gpu&) -> bool {
+    sun_vis_on && g.aa == AA_SMAA && physical_coat && props_light && room_light::volumes_on && env_pano[0].w <= 4.5 && g.table
+}
 // Its glass's look under the physical light (ROOM_FRAG's CaseLook, task 146's second round; the
 // light tuner's --case-look and --case-refl): case_look x the windows' cylinder rolls' share
 // (round 1 0.25), y their seating tilt's and bow's (0.25), z the inner panes' dust's share of the
@@ -1817,7 +1845,7 @@ struct SunDerived {
     pieces_ib: Buffer,
     first:     i64[FLOOR_KINDS],
     count:     i64[FLOOR_KINDS],
-    // The props past the table's top in runs (props_by_sun): where in the table's indices each
+    // The props past the table's top in runs (props_seat_runs): where in the table's indices each
     // run after the first starts, each run's kind (PROPS_FULL..), how many cuts, what they were
     // cut for.
     props_cuts:  i64[PROPS_CUTS],
@@ -1870,7 +1898,7 @@ fn sun_key(g: Gpu&) -> float4[SUN_KEY] {
 // before the board's pass.
 fn sun_derived<O>(o: O&, g: Gpu&) {
     guard room_shown(g) else { return; }
-    props_by_sun(g);
+    props_seat_runs(g);
     let key = sun_key(g);
     var same = g.sun.pieces_vb.id != 0;
     for k in SUN_KEY { same = same && same4(key[k], g.sun.made_for[k]); }
@@ -2050,6 +2078,7 @@ fn refl_map<O>(o: O&, g: Gpu&) {
     o.refl_pass(g);
     o.gpu_flush();
     g.refl_ms = (clock() - t0) * 1000.0;
+    if niche_map_on { o.niche_map_pass(g); }
 }
 // The view out's panorama (outside_pano), under the physical light where the glazed case's glass
 // takes it (case_look.w): drawn again when the view out, its light or its exposure change, or the
@@ -2244,40 +2273,22 @@ fn map_across_span(row1: float4, e: float2, f: RoomFrame, j: f32, face: f32, spa
 }
 
 // The props past the table's top in runs (SunDerived's props_cuts), each of one kind
-// (PROPS_FULL..): a run of the mesh's triangles the sun can't light draws without the windows'
-// trace (shaders::PROPS_SHADE), a run of the chairs' tapestry without the wood's code
-// (shaders::PROPS_SEAT), a run of both with both.
-// It can't where TABLE_FRAG's sunward is false at every point (no carving, and no corner's
-// normal toward the sun past the wrap), or where shell_open's own test lets none through any
-// window's niche: the triangle's corners carried along the sun to the inner face, their box
-// against each outline widened by the penumbra at the farthest corner, as the floor's pieces
-// are cut. The mesh's order is kept, as its touching faces tie in depth: a run of the shade's
-// or the tapestry's is one of at least `least` triangles (a shorter one is drawn as its
+// (PROPS_FULL..): a run of the chairs' tapestry draws without the wood's code
+// (shaders::PROPS_SEAT). The mesh's order is kept, as its touching faces tie in depth: a run
+// of the tapestry's is one of at least `least` triangles (a shorter one is drawn as its
 // neighbours are), the least grown till the runs fit PROPS_CUTS. The mesh is made again as
 // table_mesh made it, on the CPU alone.
-let PROPS_KEY = 3;
+let PROPS_KEY = 1;
 let PROPS_CUTS = 32;
-// A run's kind: a bit for the sun's shade, one for the tapestry.
 let PROPS_FULL = 0;
-let PROPS_IN_SHADE = 1;
 let PROPS_ON_SEAT = 2;
-fn props_key(g: Gpu&) -> float4[PROPS_KEY] {
-    let b = shell_block(g);
-    let widen = if b.shell_sun.x > 0.0 { b.shell_sun.x } else { g.frame.room.z };
-    return [g.frame.light_dir, b.axes, float4 { g.table_vb.id, props_wrap, widen, g.room_vb.id }];
-}
-// Whether the props draw in those runs (the light tuner's --props-runs, off by default): their
-// shading is the same, but on the Mac the GPU's interpolation along the mesh's edges follows
-// how the draw is split, so a few hundred edge pixels move by a few levels.
-var props_runs = false;
+fn props_key(g: Gpu&) -> float4[PROPS_KEY] { return [float4 { g.table_vb.id, g.table_count, g.table_top_count, 0.0 }]; }
 // Whether the chairs' tapestry draws in runs of its own (the light tuner's --props-seat, on by
-// default), with the same few hundred edge pixels moved.
+// default): on the Mac the GPU's interpolation along the mesh's edges follows how the draw is
+// split, so a few hundred edge pixels move by a few levels.
 var props_seat = true;
-// Whether the sun's shade has runs: --props-runs, which gives way to the tapestry's, as both
-// need more cuts than PROPS_CUTS holds.
-fn props_shade_runs() -> bool { return props_runs && !props_seat; }
-fn props_by_sun(g: Gpu&) {
-    guard (props_shade_runs() || props_seat) && g.hdr && props_light && g.props_baked && g.table_count > g.table_top_count else { return; }
+fn props_seat_runs(g: Gpu&) {
+    guard props_seat && g.hdr && props_light && g.props_baked && g.table_count > g.table_top_count else { return; }
     let key = props_key(g);
     var same = true;
     for k in PROPS_KEY { same = same && same4(key[k], g.sun.props_for[k]); }
@@ -2288,22 +2299,20 @@ fn props_by_sun(g: Gpu&) {
     var indices: u32[>..]          = [];
     let top, _, suite_idx = table_geometry(verts, indices, g.table_edge, g.table_made_turn, g.chairs_made, g.chairs_rug_made, g.room_frame);
     guard indices.len == g.table_count && top == g.table_top_count && suite_idx == g.suite_idx_start else { return; }
-    let cut = SunCut { g.frame.light_dir, shell_block(g), key[2].z, max(props_wrap, 0.0) };
     var kinds: i64[>..] = [];
     for i in (top / 3)..(indices.len / 3) {
         let a = verts[indices[3 * i] as i64];
         let b = verts[indices[3 * i + 1] as i64];
         let c = verts[indices[3 * i + 2] as i64];
         // The tapestry and its braid: mesh::MAT_SEAT 6, MAT_TRIM 7 at every corner.
-        let seat = props_seat && min(a.mat, min(b.mat, c.mat)) > 5.5 && max(a.mat, max(b.mat, c.mat)) < 7.5;
-        let shade = props_shade_runs() && sun_cant_light(a, b, c, cut);
-        kinds.push((if seat { PROPS_ON_SEAT } else { 0 }) + (if shade { PROPS_IN_SHADE } else { 0 }));
+        let seat = min(a.mat, min(b.mat, c.mat)) > 5.5 && max(a.mat, max(b.mat, c.mat)) < 7.5;
+        kinds.push(if seat { PROPS_ON_SEAT } else { PROPS_FULL });
     }
     var starts: i64[>..] = [];
-    var runs: i64[>..] = [];
+    var runs:   i64[>..] = [];
     var least = 8;
     while least < kinds.len {
-        // The runs of one kind; a short one's shade dropped, then a short tapestry's.
+        // The runs of one kind; a short tapestry's drawn as its neighbours are.
         starts.resize(0);
         runs.resize(0);
         for i in kinds.len {
@@ -2312,20 +2321,18 @@ fn props_by_sun(g: Gpu&) {
                 runs.push(kinds[i]);
             }
         }
-        for drop in [PROPS_IN_SHADE, PROPS_ON_SEAT] {
-            var n = 0;
-            for k in runs.len {
-                let end = if k + 1 < runs.len { starts[k + 1] } else { kinds.len };
-                let kind = if end - starts[k] < least { runs[k] - (runs[k] & drop) } else { runs[k] };
-                if n == 0 || kind != runs[n - 1] {
-                    starts[n] = starts[k];
-                    runs[n] = kind;
-                    n += 1;
-                }
+        var n = 0;
+        for k in runs.len {
+            let end = if k + 1 < runs.len { starts[k + 1] } else { kinds.len };
+            let kind = if end - starts[k] < least { PROPS_FULL } else { runs[k] };
+            if n == 0 || kind != runs[n - 1] {
+                starts[n] = starts[k];
+                runs[n] = kind;
+                n += 1;
             }
-            starts.resize(n);
-            runs.resize(n);
         }
+        starts.resize(n);
+        runs.resize(n);
         if runs.len <= PROPS_CUTS + 1 {
             for k in runs.len {
                 if k > 0 { g.sun.props_cuts[k - 1] = top + 3 * starts[k]; }
@@ -2337,61 +2344,8 @@ fn props_by_sun(g: Gpu&) {
         least *= 4;
     }
 }
-// Whether the HDR pass draws the props in props_by_sun's runs: cut for this mesh, and the sun's
-// pattern on (Frame's room.y; else window_open is 1 and the cuts' test isn't its).
-fn props_cut(g: Gpu&) -> bool {
-    g.sun.props_cut_n > 0 && g.sun.props_for[2].x == g.table_vb.id && g.frame.room.y > 0.0
-}
-// What props_by_sun tests a triangle with: the key, the shell's block, the penumbra's widening
-// and the props' wrap.
-struct SunCut { l: float4, b: ShellBlock, widen: f32, wrap: f32 }
-fn sun_cant_light(a: mesh::Vertex&, c: mesh::Vertex&, d: mesh::Vertex&, s: SunCut&) -> bool {
-    let l = float3 { s.l.x, s.l.y, s.l.z };
-    let corners: float3[3] = [a.pos, c.pos, d.pos];
-    let normals: float3[3] = [a.normal, c.normal, d.normal];
-    // Facing away: TABLE_FRAG's n is the mesh's where no vertex is carved (MAT_CARVED 8, the
-    // tacks' 9 keep it).
-    let lo_mat = min(a.mat, min(c.mat, d.mat));
-    let hi_mat = max(a.mat, max(c.mat, d.mat));
-    if hi_mat < 7.4 || lo_mat > 8.6 {
-        var facing: f32 = -1.0;
-        for k in 3 {
-            let len = length(normals[k]);
-            facing = if len > 1e-6 { max(facing, dot(normals[k], l) / len) } else { 1.0 };
-        }
-        if facing < -s.wrap - 1e-3 { return true; }
-    }
-    // Out of every window's beam, by shell_open's outline test.
-    let b = s.b;
-    let nw = float2 { -b.axes.z, -b.axes.w };
-    let along = float2 { b.axes.x, b.axes.y };
-    let toward = l.x * nw.x + l.z * nw.y;
-    if toward < 0.0499 { return true; }
-    let metre = b.shell.w;
-    var u = float2 { 1e9, -1e9 };
-    var y = float2 { 1e9, -1e9 };
-    var t_far: f32 = 0.0;
-    for k in 3 {
-        let p = corners[k];
-        let t = (b.shell.y - (p.x * nw.x + p.z * nw.y)) / toward;
-        // At the face or past it shell_open clamps t: not cut here.
-        if t < 0.01 * metre { return false; }
-        let q = p + l * t;
-        let qu = q.x * along.x + q.z * along.y;
-        u = float2 { min(u.x, qu), max(u.y, qu) };
-        y = float2 { min(y.x, q.y - b.shell.z), max(y.y, q.y - b.shell.z) };
-        t_far = max(t_far, t);
-    }
-    let soft = (0.03 + s.widen * t_far) / metre + SUN_CUT_SPARE;
-    let mids: f32[3] = [b.shell_mids.x, b.shell_mids.y, b.shell_mids.z];
-    let top = b.shell_niche.y + b.shell_niche.z + b.shell_niche.w;
-    for i in min(b.shell.x as i64, 3) {
-        let in_x = (u.y - mids[i]) / metre > -b.shell_niche.x - soft && (u.x - mids[i]) / metre < b.shell_niche.x + soft;
-        let in_y = y.y / metre > b.shell_niche.y - soft && y.x / metre < top + soft;
-        if in_x && in_y { return false; }
-    }
-    return true;
-}
+// Whether the HDR pass draws the props in props_seat_runs' runs: cut for this mesh.
+fn props_cut(g: Gpu&) -> bool { g.sun.props_cut_n > 0 && g.sun.props_for[0].x == g.table_vb.id }
 
 // The cuts in increasing order (insertion: at most SUN_CUTS).
 fn sort_cuts(c: f32[SUN_CUTS]&, n: i64) {
@@ -2557,141 +2511,47 @@ fn room_zone_of(c: float3) -> i64 {
     return 4;
 }
 
-// Whether a normal in the room's frame (x along the window wall, z into the room) can never
-// face the sun, which reaches the room only through the window wall from above: it faces the
-// window wall's way or down, with nothing along the wall (sunless_drawn checks the sun).
-let SUNLESS_ALONG: f32 = 0.001;
-fn never_sunlit(n: float3) -> bool { abs(n.x) <= SUNLESS_ALONG && n.z >= 0.0 && n.y <= 0.0 }
-
-// Whether the zones' faces that never take the sun (never_sunlit) are drawn without the sun's
-// terms, with their groups' sunless pipelines in the HDR target: the sun above the room and
-// outside the window wall, so that none of them faces it (each its kept 0, as ROOM_FRAG has it).
-fn sunless_drawn(g: Gpu&) -> bool {
-    let f = g.room_frame;
-    let l = g.frame.light_dir;
-    let lu = l.x * f.along.x + l.z * f.along.y;
-    let toward = -(l.x * f.into.x + l.z * f.into.y);
-    g.hdr && toward > 0.0 && l.y > 0.0 && SUNLESS_ALONG * abs(lu) < 0.99 * min(toward, l.y)
-}
-
-// A triangle's plane in its zone: its normal's line rounded, its offset, its place in the mesh,
-// and its box.
-struct TiePlane { zone: i64, nx: i64, ny: i64, nz: i64, d: f32, t: i64, lo: float3, hi: float3 }
-
-// The room is drawn without culling, and where two faces tie in depth the first drawn stays. A
-// face that never takes the sun is drawn before its zone's lit ones, so it goes back among them
-// (slots' odd half) where it lies within TIE_GAP of the plane of a lit one before it in the mesh
-// and their boxes meet.
-let TIE_GAP: f32 = 0.005 * surfaces::METRE;
-fn keep_ties(room: corner_map::RoomVertex[>..]&, indices: u32[>..]&, slots: i64[>..]&) {
-    var planes: TiePlane[>..] = [];
-    for t in slots.len {
-        let a = room[indices[3 * t] as i64].pos;
-        let b = room[indices[3 * t + 1] as i64].pos;
-        let c = room[indices[3 * t + 2] as i64].pos;
-        var n = cross(b - a, c - a);
-        guard length(n) > 1e-9 else { continue; }
-        n = n * (1.0 / length(n));
-        let big = if abs(n.x) >= abs(n.y) && abs(n.x) >= abs(n.z) { n.x } else if abs(n.y) >= abs(n.z) { n.y } else { n.z };
-        if big < 0.0 { n = n * -1.0; }
-        let lo = float3 { min(a.x, min(b.x, c.x)), min(a.y, min(b.y, c.y)), min(a.z, min(b.z, c.z)) } - float3 { TIE_GAP, TIE_GAP, TIE_GAP };
-        let hi = float3 { max(a.x, max(b.x, c.x)), max(a.y, max(b.y, c.y)), max(a.z, max(b.z, c.z)) } + float3 { TIE_GAP, TIE_GAP, TIE_GAP };
-        planes.push(TiePlane { slots[t] / 2, round(n.x * 100.0) as i64, round(n.y * 100.0) as i64, round(n.z * 100.0) as i64,
-                               dot(n, a), t, lo, hi });
-    }
-    sort(planes[..planes.len]) { a, b => a.zone < b.zone || (a.zone == b.zone && (a.nx < b.nx || (a.nx == b.nx && (a.ny < b.ny
-        || (a.ny == b.ny && (a.nz < b.nz || (a.nz == b.nz && a.d < b.d))))))) };
-    var changed = true;
-    while changed {
-        changed = false;
-        for k in planes.len {
-            let p = planes[k];
-            guard slots[p.t] % 2 == 0 else { continue; }
-            var j = k + 1;
-            while j < planes.len && !tie_breaks(planes[j], p) {
-                let q = planes[j];
-                if q.d - p.d > TIE_GAP { break; }
-                if slots[q.t] % 2 == 1 && q.t < p.t && boxes_meet(p, q) {
-                    slots[p.t] += 1;
-                    changed = true;
-                    break;
-                }
-                j += 1;
-            }
-            guard slots[p.t] % 2 == 0 else { continue; }
-            j = k - 1;
-            while j >= 0 && !tie_breaks(planes[j], p) {
-                let q = planes[j];
-                if p.d - q.d > TIE_GAP { break; }
-                if slots[q.t] % 2 == 1 && q.t < p.t && boxes_meet(p, q) {
-                    slots[p.t] += 1;
-                    changed = true;
-                    break;
-                }
-                j -= 1;
-            }
-        }
-    }
-}
-
-fn tie_breaks(a: TiePlane, b: TiePlane) -> bool { a.zone != b.zone || a.nx != b.nx || a.ny != b.ny || a.nz != b.nz }
-
-fn boxes_meet(a: TiePlane, b: TiePlane) -> bool {
-    a.lo.x < b.hi.x && b.lo.x < a.hi.x && a.lo.y < b.hi.y && b.lo.y < a.hi.y && a.lo.z < b.hi.z && b.lo.z < a.hi.z
-}
-
-// The room's triangles sorted by group (room_group), within each group by spatial zone
-// (room_zone_of), and within each zone those whose normals never face the sun (never_sunlit)
-// first, recording each zone's index range, how many of it never take the sun, and its tight
+// The room's triangles sorted by group (room_group) and within each group by spatial zone
+// (room_zone_of), each in the mesh's order, recording each zone's index range and its tight
 // padded room-frame AABB.
 fn by_group(g: Gpu&, room: corner_map::RoomVertex[>..]&, indices: u32[>..]&) -> i64[ROOM_GROUPS] {
-    var slots:  i64[>..]          = [];
-    var counts: i64[ROOM_GROUP_ZONES * 2] = [0; ROOM_GROUP_ZONES * 2];
+    var slots:  i64[>..]              = [];
+    var counts: i64[ROOM_GROUP_ZONES] = [0; ROOM_GROUP_ZONES];
     var i = 0;
     while i < indices.len {
         let i0 = indices[i] as i64;
-        let i1 = indices[i + 1] as i64;
-        let i2 = indices[i + 2] as i64;
-        let mid = (room[i0].pos + room[i1].pos + room[i2].pos) * (1.0 / 3.0);
-        let group = room_group(room[i0].mat);
-        let split = sunless_split && (group == GROUP_WALLS || group == GROUP_OAK || group == GROUP_PAINT);
-        let lit = !(split && never_sunlit(room[i0].normal) && never_sunlit(room[i1].normal) && never_sunlit(room[i2].normal));
-        let slot = (group * ROOM_ZONES + room_zone_of(mid)) * 2 + (if lit { 1 } else { 0 });
+        let mid = (room[i0].pos + room[indices[i + 1] as i64].pos + room[indices[i + 2] as i64].pos) * (1.0 / 3.0);
+        let slot = room_group(room[i0].mat) * ROOM_ZONES + room_zone_of(mid);
         slots.push(slot);
+        counts[slot] += 3;
         i += 3;
     }
-    keep_ties(room, indices, slots);
-    for slot in slots { counts[slot] += 3; }
-    var at: i64[ROOM_GROUP_ZONES * 2] = [0; ROOM_GROUP_ZONES * 2];
+    var at: i64[ROOM_GROUP_ZONES] = [0; ROOM_GROUP_ZONES];
     var next = 0;
-    for k in ROOM_GROUP_ZONES * 2 {
-        at[k] = next;
-        next += counts[k];
-    }
-    var from: i64[ROOM_GROUPS] = [0; ROOM_GROUPS];
     let margin = 0.02 * surfaces::METRE;
     for slot in ROOM_GROUP_ZONES {
-        g.room_zone_first[slot] = at[2 * slot];
-        g.room_zone_count[slot] = counts[2 * slot] + counts[2 * slot + 1];
-        g.room_zone_sunless[slot] = counts[2 * slot];
+        at[slot] = next;
+        next += counts[slot];
+        g.room_zone_first[slot] = at[slot];
+        g.room_zone_count[slot] = counts[slot];
         g.room_zone_lo[slot] = float3 { 1e9, 1e9, 1e9 };
         g.room_zone_hi[slot] = float3 { -1e9, -1e9, -1e9 };
     }
-    for k in ROOM_GROUPS { from[k] = at[2 * k * ROOM_ZONES]; }
+    var from: i64[ROOM_GROUPS] = [0; ROOM_GROUPS];
+    for k in ROOM_GROUPS { from[k] = at[k * ROOM_ZONES]; }
     var sorted: u32[>..] = [];
     for j in indices.len { sorted.push(0); }
     for t in slots.len {
         let slot = slots[t];
-        let zone = slot / 2;
         for j in 0..3 {
             let idx = indices[3 * t + j];
             sorted[at[slot]] = idx;
             at[slot] += 1;
             let p = room[idx as i64].pos;
-            let lo = g.room_zone_lo[zone];
-            let hi = g.room_zone_hi[zone];
-            g.room_zone_lo[zone] = float3 { min(lo.x, p.x), min(lo.y, p.y), min(lo.z, p.z) };
-            g.room_zone_hi[zone] = float3 { max(hi.x, p.x), max(hi.y, p.y), max(hi.z, p.z) };
+            let lo = g.room_zone_lo[slot];
+            let hi = g.room_zone_hi[slot];
+            g.room_zone_lo[slot] = float3 { min(lo.x, p.x), min(lo.y, p.y), min(lo.z, p.z) };
+            g.room_zone_hi[slot] = float3 { max(hi.x, p.x), max(hi.y, p.y), max(hi.z, p.z) };
         }
     }
     for slot in ROOM_GROUP_ZONES {
@@ -2898,8 +2758,9 @@ fn room_index_range(g: Gpu&, group: i64) -> i64, i64 {
 
 // The textures a group's shader reads, in its slots (shaders::ROOM_HEAD): the tree's
 // and lace's maps, the light's, the group's own, the screen's maps (ssao), and the mirror.
+// shell_slot: the shell's map's, which the sun's visibility takes in a variant that reads it.
 let ROOM_TEXTURES = 16;
-struct RoomTextures { tex: Texture[ROOM_TEXTURES], smp: Sampler[ROOM_TEXTURES], count: i64 }
+struct RoomTextures { tex: Texture[ROOM_TEXTURES], smp: Sampler[ROOM_TEXTURES], count: i64, shell_slot: i64 }
 fn add_texture(t: RoomTextures&, tex: Texture, smp: Sampler) {
     t.tex[t.count] = tex;
     t.smp[t.count] = smp;
@@ -2948,7 +2809,10 @@ fn room_textures(g: Gpu&, group_drawn: i64, ssao: bool, planar: bool, mirror: bo
     if glass_group(group) { add_texture(t, if g.glass_tile.id != 0 { g.glass_tile } else { g.crown_map }, g.aniso); }
     if ssao {
         add_texture(t, ssao_or_stand_in(g), g.linear);
-        if !window_group(group) { add_texture(t, shell_map_or_stand_in(g), g.compare); }
+        if !window_group(group) {
+            t.shell_slot = t.count;
+            add_texture(t, shell_map_or_stand_in(g), g.compare);
+        }
         if group == GROUP_METALS { add_texture(t, if g.brass_tile.id != 0 { g.brass_tile } else { g.crown_map }, g.aniso); }
         if group == GROUP_STOVE && !planar && !mirror && box_map_on && window_map_on && g.box_map.id != 0 {
             add_texture(t, g.box_map, g.linear);
@@ -2971,6 +2835,12 @@ fn room_textures(g: Gpu&, group_drawn: i64, ssao: bool, planar: bool, mirror: bo
     if group == GROUP_WALLS {
         add_texture(t, if g.case_albedo.id != 0 { g.case_albedo } else { g.crown_map }, g.aniso);
         add_texture(t, if g.case_normal.id != 0 { g.case_normal } else { g.crown_map }, g.aniso);
+    }
+    // The niches' map after the walls' and the paint's others (niche_map): the paint's from the
+    // probe volumes.
+    if (group == GROUP_WALLS || group == GROUP_PAINT) && ssao && !planar && !mirror && physical_coat {
+        let m = g.niche_maps[if group == GROUP_PAINT && g.hdr_pipes.volumes { 1 } else { 0 }];
+        add_texture(t, if m.id != 0 { m } else { g.crown_map }, g.linear);
     }
     if planar { add_texture(t, g.planar_map, g.planar_sampler); }
     return t;
@@ -4868,10 +4738,11 @@ fn release_targets<O>(o: O&, g: Gpu&) {
 
 // What release_targets() releases, also before a resize's new targets.
 fn give_back<O>(o: O&, g: Gpu&) {
-    let held = [g.color, g.depth, g.edges, g.weights, g.kept_depth, g.kept_backdrop, g.scene_image, g.hdr_image, g.scene_depth];
+    let held = [g.color, g.depth, g.edges, g.weights, g.kept_depth, g.kept_backdrop, g.scene_image, g.hdr_image, g.scene_depth, g.sun_vis];
     for t in held { if t.id != 0 { o.gpu_release(t); } }
     g.scene_image = Texture { 0 };
     g.hdr_image = Texture { 0 };
+    g.sun_vis = Texture { 0 };
     g.scene_depth = Texture { 0 };
     for k in GLOW_LEVELS {
         if g.glow_levels[k].id != 0 { o.gpu_release(g.glow_levels[k]); }
@@ -4899,7 +4770,7 @@ fn give_back<O>(o: O&, g: Gpu&) {
 // Whether release_targets() has anything to give back.
 fn resting(g: Gpu&) -> bool {
     return g.color.id == 0 && g.depth.id == 0 && g.edges.id == 0 && g.weights.id == 0 && g.kept_depth.id == 0
-           && g.kept_backdrop.id == 0 && g.scene_image.id == 0 && g.hdr_image.id == 0 && g.scene_depth.id == 0;
+           && g.kept_backdrop.id == 0 && g.scene_image.id == 0 && g.hdr_image.id == 0 && g.scene_depth.id == 0 && g.sun_vis.id == 0;
 }
 
 // Puts a theme on the board (looks::AUTUMN..), its surfaces baked for n squares a side,

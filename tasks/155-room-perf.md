@@ -103,13 +103,18 @@ Pages in the main checkout's `build/notes/room-perf/options/`.
 | Flag | Commit | ms (off → on) | Look | Page |
 |---|---|---|---|---|
 | `--refl-wall cheap` | 06dd197c | case 15.2 → 12.4 | the niches' sides in the walls' gloss flatter, darker: up to 42 levels, room 5471 px over 8 | `refl-wall-cheap/` |
-| `--props-runs on` | 8d6bd7ee | chair 16.85 → 15.2, menu 15.9 → 14.95 | 250 to 700 edge pixels, up to 12 levels, 3 over 8 | `props-runs/` |
-| `--sunless on` (made the default 2026-12-09 at the user's choice) | 56eed1ec | corner 21.6 → 20.6, room 17.85 → 16.3 | single pixels along thin frames, up to 33 levels, 103 over 8 | `sunless/` |
+| `--props-runs on` (retired 2026-12-09: with `--props-seat` on it did nothing, and the sun's visibility pass took the trace it skipped) | 8d6bd7ee | chair 16.85 → 15.2, menu 15.9 → 14.95 | 250 to 700 edge pixels, up to 12 levels, 3 over 8 | `props-runs/` |
+| `--sunless on` (made the default 2026-12-09 at the user's choice; retired the same day: with the sun's visibility pass on, off was no slower, corner 11.65 → 11.5, case 9.5 → 9.4) | 56eed1ec | corner 21.6 → 20.6, room 17.85 → 16.3 | single pixels along thin frames, up to 33 levels, 103 over 8 | `sunless/` |
 | `--props-seat on` (made the default 2026-12-09 at the user's choice) | f85d989a | chair 16.9 → 11.7, corner 20.7 → 19.8, menu 15.8 → 15.0 | about 530 edge pixels, up to 7 levels, none over 8 in the chair | `props-seat/` |
+| `--niche-map on` (made the default 2026-12-09 at the user's choice) | a2b4de4a | case 14.85 → 12.95, corner 19.35 → 16.75, room 16.35 → 14.3; corner 29.6 → 26.4 at 3840 × 2160 | the niches' sides in the walls' gloss: single edge pixels, up to 40 levels, room 18 over 8; a window's close-up up to 32 levels, 257 over 8 | `niche-bake/` |
+| `--sun-vis on` (made the default 2026-12-09 at the user's choice) | rp-sunvis | corner 17.95 → 11.55 (10.8 with the niches' map), case 13.95 → 9.5 (8.95), chair 7.85 → 6.75 (6.6), down 10.45 → 7.7 (7.65); corner 28.05 → 19.15 (17.9) at 3840 × 2160 | about 1 level in the sun's patches; single edge pixels, down up to 23 levels, 158 over 8, corner 28 over 8 | `sun-visibility/` |
 
-`--props-runs` and `--props-seat` together need more cuts than the runs hold: with both on the seat runs win and `--props-runs` does nothing.
 `--props-window-map` was dropped (`props-window-map/`): slower than the trace once the trace
 moved to the shader's start.
+`--books-gilt wide` stays off: the gilt's warm glints are worth keeping. The gilt's sharp box
+costs about 0.8 ms in the case view: a target for later, by another way than the wide light.
+The standard tier has the sun's visibility pass and the niches' map on, untimed on devices
+until the room is complete.
 
 ## Closing bench (2026-12-09, 78c8295c against 20b0c15c)
 
@@ -132,3 +137,73 @@ fixes are in the props and the bookcases, which those views barely show.
 What is left is the uber-shaders' register pressure: the room's groups spill 176 to 560
 bytes, and the props spill 320. Splitting them further by material is a look change on the
 Mac, as the options show.
+
+## Final bench (2026-12-09, room-perf 6e11eaa2 against b9ebb1c9)
+
+Headless, SMAA, `--light physical --season autumn --woods ours`; the base with `--props-seat on
+--sunless on` (its pinned flags), room-perf on its defaults (the sun's visibility pass, the niches'
+map, `--props-seat`; `--sunless` and `--props-runs` are gone). Two rounds alternated, GPU
+quiet (ioreg 3 % before). Close views at 2318 × 1932, frame ms (round 1, round 2):
+
+| View | b9ebb1c9 | room-perf | Change |
+|---|---|---|---|
+| Down | 10.4, 10.4 | 7.6, 7.6 | −2.8 (−27%) |
+| Chair | 7.7, 7.7 | 6.5, 6.5 | −1.2 (−16%) |
+| Case | 14.1, 14.1 | 8.9, 8.9 | −5.2 (−37%) |
+| Corner | 17.8, 17.7 | 10.7, 10.6 | −7.1 (−40%) |
+
+`tools/perf/mac_room_bench.py --full` (mean ms, spread between rounds):
+
+| View | Size | b9ebb1c9 | room-perf | Change |
+|---|---|---|---|---|
+| Down | 3840 × 2160 | 18.25 (±0.05) | 13.78 (±0.08) | −4.47 (−24%) |
+| Corner | 3840 × 2160 | 30.25 (±2.45) | 17.62 (±0.12) | −12.62 (−42%) |
+| Room | 3840 × 2160 | 24.05 (±0.25) | 16.45 (±0.05) | −7.60 (−32%) |
+| Menu | 3840 × 2160 | 27.42 (±0.22) | 18.40 (±0.75) | −9.02 (−33%) |
+| Down | 5120 × 2880 | 41.55 (±0.85) | 46.65 (±1.85) | +5.10 (+12%) |
+| Corner | 5120 × 2880 | 47.62 (±0.78) | 51.25 (±2.15) | +3.62 (+8%) |
+| Room | 5120 × 2880 | 43.45 (±1.75) | 52.35 (±1.25) | +8.90 (+20%) |
+| Menu | 5120 × 2880 | 45.73 (±0.02) | 50.95 (±1.65) | +5.23 (+11%) |
+
+**At 5120 × 2880 the headless bench measures memory, not the pass** (2026-12-09). Headless,
+no swapchain holds the CPU back, so about 60 frames queue on the GPU (Metal's queue takes 64
+command buffers), each with its own copies of the cleared full-size targets (SDL cycles a target
+still in use). At 5K the GPU's allocation (ioreg's `Alloc system memory`) reaches 28 GB with the
+pass off and 32 GB with it on, the Mac's whole memory: the pass's R16F target and the depth's
+second copy are 59 MB a frame, 4 GB over the queue. The runs then slow and scatter by up to
+20 ms within a run; at 3840 × 2160 the queue holds 21 GB and the runs are steady. The first
+second of each 5K run, before the queue fills, has the pass ahead: room 34–37 ms against 39
+without it and 40–44 for the base. Timed with `--fps-wait` (each frame waited for, as a window's
+swapchain limits it to two in flight), room-perf is faster at 5K too:
+
+| View at 5120 × 2880, `--fps-wait` | b9ebb1c9 | room-perf | room-perf `--sun-vis off` |
+|---|---|---|---|
+| Room | 55.1, 54.5 | 45.6, 48.1 | 50.7, 50.7 |
+| Corner | 61.4 | 47.1 | – |
+
+No change to the pass. The windowed app keeps two frames in flight, so this never reaches it.
+`agents/perf.md` says how to time 5K. Unexplained: under `--fps-wait` the allocation still grows
+(to about 100 GB of address space, 10 GB in use) and every build's frame drifts from about 42 to
+50 ms over a run.
+
+Spills, one Metal System Trace of the corner view at 2318 × 1932, bytes a pipeline in the
+frame's order (the shader compiler's events carry no pipeline name):
+
+| | Spill events, bytes | Total |
+|---|---|---|
+| b9ebb1c9 | 48, 448, 320 × 17, 32, 32, 224, 176, 320, 560, 448, 272, 32 | 8032 |
+| room-perf | 48, 80, 64 × 17, 624, 448, 224, 32 | 2544 |
+
+The 17 early passes fell from 320 to 64 B and the events between them and the main pass from
+32, 32, 224, 176, 320 to nothing; the main pass's own (not attributed by name) 624 and 448 B
+remain. Trace and export deleted. Phone tier: `room_fixed.goose` checked,
+not stale.
+
+## Follow-up targets
+
+- The books' pipeline split by material (leather, gilt, the rest), judged justified by the
+  user: the next step for the books' spill (about 432 B with the sun moved out, `probe2.1`).
+- The metals still spill about 592 B and the stove about 304 B with the sun moved out. The
+  stove's is odd for what it draws: find what makes it costly when it is redesigned.
+- The gilt's sharp box, about 0.8 ms in the case view (above); the wide light is not the way.
+- Half precision (fp16) in the shaders waits on upstream (`docs/goose-findings.md`).
