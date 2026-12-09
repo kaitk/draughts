@@ -16,6 +16,13 @@ let TABLE_BASE_ONLY = "#define TABLE_BASE_ONLY 1\n";
 // With PROPS_LIGHT under the physical light: the polish's turned parts see the view out by
 // direction (outside_map) in the windows, as the walls' coat does (props_seen_at).
 let TABLE_VIEW_OUT = "#define TABLE_VIEW_OUT 1\n";
+// With PROPS_LIGHT and TABLE_BASE_ONLY: the props' triangles the sun can't light, out of its
+// beams through the windows or facing away (render3d::props_by_sun), drawn without
+// window_open and the table's map.
+let PROPS_SHADE = "#define PROPS_SHADE 1\n";
+// With PROPS_LIGHT: the chairs' tapestry and braid alone (render3d::props_by_sun's seat runs),
+// without the wood's, the carving's and the polish's code.
+let PROPS_SEAT = "#define PROPS_SEAT 1\n";
 
 let TABLE_SHELL = """
     #ifdef NO_SSAO
@@ -608,7 +615,15 @@ let TABLE_FRAG = """
         // across it, a whole number of the map's repeats round, so it meets itself. The
         // base (mesh::MAT_TABLE_BASE) cut from the same wood, its grain along the column
         // and the legs (its v).
-    #ifdef TABLE_TOP_ONLY
+    #if defined(PROPS_SEAT)
+        bool base = true;
+        bool chair = true;
+        bool tack = false;
+        bool carved = false;
+        bool seat = true;
+        bool at_top = false;
+        bool top = false;
+    #elif defined(TABLE_TOP_ONLY)
         bool base = false;
         bool chair = false;
         bool tack = false;
@@ -616,8 +631,7 @@ let TABLE_FRAG = """
         bool seat = false;
         bool at_top = p.y > TABLE_TOP - 0.01;
         bool top = v_normal.y > 0.999 && at_top;
-    #else
-    #ifdef TABLE_BASE_ONLY
+    #elif defined(TABLE_BASE_ONLY)
         bool base = true;
         bool chair = v_mat > 4.5;
         bool tack = v_mat > 8.5;
@@ -639,7 +653,26 @@ let TABLE_FRAG = """
         bool at_top = p.y > TABLE_TOP - 0.01 && !chair;
         bool top = v_normal.y > 0.999 && at_top && !base;
     #endif
+        // The sun through the windows and past the table's own map first, while little else is
+        // live (as the floor's shaders trace it first). Traced where the wood's wrapped light or
+        // the polish may take the sun (a carved or the top's normal may turn toward it):
+        // elsewhere both are 0 whatever it says.
+        vec3 sun_vn = normalize(v_normal);
+        float sun_nl = dot(sun_vn, light_dir.xyz);
+    #ifdef PROPS_SHADE
+        // The props' triangles the sun can't light (render3d::props_by_sun): none traced.
+        bool sunward = false;
+    #else
+    #ifdef PROPS_LIGHT
+        bool sunward = top || carved || sun_nl > -max(props_look.y, 0.0);
+    #else
+        bool sunward = top || carved || sun_nl > -0.2;
     #endif
+    #endif
+        float open = sunward ? window_open(p) : 0.0;
+        // In the room the table's own map shades all but the top: the base and the frieze under
+        // the top, the legs one another.
+        float own = top || !sunward || table_map[3].x < 0.5 ? 1.0 : table_map_at(p + sun_vn * (0.03 + 0.1 * (1.0 - clamp(sun_nl, 0.0, 1.0))));
         vec2 out_dir = p.xz - vec2(0.0, TABLE_Z);
         float from_mid = max(length(out_dir), 1e-3);
         vec2 uv = top ? out_dir / (2.0 * TABLE_MAP_R) + 0.5
@@ -850,15 +883,12 @@ let TABLE_FRAG = """
             hidden = vis;
             vis = mix(1.0, vis, room.x);
         }
-        // Diffuse and the polish share the same ray through the windows and tree.
-        float open = window_open(p);
+        // Diffuse and the polish share the same ray through the windows and tree (open).
         float pattern = room.y <= 0.0 ? 1.0 : mix(1.0 - room.y, 1.0, open);
         float sun_in = pattern;
         if (table_map[3].x > 0.5) {
-            // In the room the table's own map shades all but the top: the base and the
-            // frieze under the top, the legs one another; the highlight takes the sun only
-            // where it comes through the window (window_open), as the room's does.
-            float own = top ? 1.0 : table_map_at(p + vn * (0.03 + 0.1 * (1.0 - clamp(dot(vn, l), 0.0, 1.0))));
+            // The highlight takes the sun only where it comes through the window
+            // (window_open), as the room's does.
             pattern *= own;
             sun_in = open * own;
         #ifdef TABLE_ROOM
@@ -997,7 +1027,8 @@ let TABLE_FRAG = """
         // hides r's windows (under_top): the box doesn't know it, and the frieze's foot showed a
         // dotted line of them.
         float by_direction = top || carved ? 0.0 : (chair || p.y > TABLE_TOP - 0.01 ? 1.0 : under_top(p, r));
-        env = props_reflection_with(p, r, env, coat_a, rx, ry, nov, chair, by_direction);
+        // The tapestry has no polish (strength 0): its reflection would be thrown away.
+        if (!seat) env = props_reflection_with(p, r, env, coat_a, rx, ry, nov, chair, by_direction);
     #else
         // In the room the polish sees the room's surfaces: the light on them toward r by
         // their mean albedo (0.2), as ROOM_FRAG's rough reflections take it.

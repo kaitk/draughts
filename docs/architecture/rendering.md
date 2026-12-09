@@ -790,6 +790,31 @@ board's light:
   `case_shade`, or the furniture shadow taps, `FLOOR_NO_TABLE` without the furniture shadow
   taps. Elsewhere the floor is one quad with the full shader. The floor shaders trace
   the sun before they work out the view direction, light colour and occlusion.
+  In `TABLE_FRAG` a face traces the windows and the table's map first, as the floor's do,
+  and only where the wood's wrapped light or the polish can take the sun. An option, the light tuner's `--props-runs
+  on` (`props_by_sun`, off): past the games table's top, the table's base, the chairs and
+  the sitting group are cut, in their mesh's order, into runs the sun may light and runs it
+  can't, a triangle that can't being one out of every window's beam (`shell_open`'s outline
+  test on its corners carried along the sun, widened by the penumbra) or facing away from
+  the sun past the wrap, its wood not carved. The HDR pass draws the second kind with the
+  pipeline `table_shade` (`PROPS_SHADE`), without `window_open` and the table's map; a run
+  of it is long enough that the runs fit `PROPS_CUTS` (32 flips). The mesh is made again on
+  the CPU when the sun changes, about 10 ms. Its shading is the same, but splitting the draw
+  at all moves a few hundred pixels along the mesh's edges by a few levels on the Mac.
+  By default (`props_seat`, on since 2026-12-09; the light tuner's `--props-seat off` turns it
+  off) the chairs' tapestry and braid are cut into runs of their own the same way, drawn with
+  `table_seat` (`PROPS_SEAT`), which leaves out the wood's, the carving's and the polish's code.
+  It applies wherever the HDR pass draws the props with their light (`props_light`); the phone
+  tier draws the table in one piece, without that pass, and is as before. With the seat runs
+  on, `--props-runs` does nothing: both need more cuts than `PROPS_CUTS` holds. Each run has its
+  kind (`PROPS_FULL`..), and a short run is drawn as its neighbours are.
+  By default (`sunless_split`, on since 2026-12-09; the light tuner's `--sunless off` turns it
+  off) the gfx renderer does the like for the walls, the oak and the paint under the physical
+  light (the ngfx renderer draws them as before): their faces that can never face the sun (facing the window wall or down,
+  `never_sunlit`) are drawn first in each zone with `FLOOR_SHADE`, while the sun is above the
+  room and outside the window wall (`sunless_drawn`). Faces that tie in depth with a lit one
+  drawn before them keep their place (`keep_ties`), but a few pixels where faces meet still
+  change with the order (task 155).
 - **The window's light map** (`render3d::window_map`, baked by `window_map_pass`): the sun
   through the shell's windows, baked in the window wall's inner face and projected along the
   sun. RGBA8, 2048 × 832 with its mips, over the strip that holds the three windows and
@@ -819,7 +844,13 @@ board's light:
 - **The room's shaders**: one pipeline a material group (`render3d::room_group`), each
   with only its group's code (`ROOM_FRAG` under `ROOM_FLOOR`, `ROOM_WALLS`, `ROOM_PAINT`,
   `ROOM_SILL`, `ROOM_METALS`, `ROOM_STOVE`, `ROOM_GLASS`, `ROOM_LACE`). The floor, walls,
-  painted wood, stone, metals, and stove have index ranges in the opaque room mesh. Glass
+  painted wood, stone, metals, stove, books and panelling oak have index ranges in the opaque
+  room mesh. The books are drawn with the metals' pipeline and textures, and the panelling's
+  oak (the wainscot, the hall's bookcases, the doors' thresholds) with the walls', but under
+  the physical light each with one of their own (`ROOM_BOOKS`, `render3d::GROUP_BOOKS`;
+  `WALLS_OAK`, `GROUP_OAK`) without the code the rest of the group needs (the brass and the
+  windows' hardware; the paper, the plaster, the cord and the glazed case's mahogany), which
+  spilled their registers unused (task 155). Glass
   and lace have separate
   index ranges in the window mesh. Both renderers blend glass first and lace second after
   the opaque surfaces in the room and floor mirror. The lace writes no depth, so it is
@@ -965,7 +996,10 @@ light differs (`tools/blender/README.md`).
   direction through both panes at the ray's incidence. The niche's lining is lit by the shares of its view the glass, the
   niche's mouth and the lining across fill (`niche_lining`): the window's light through
   both panes at the glass's angle and past the box window's cavity, the room's from the
-  probe at the mouth, and the sun through both casements as the point sees it. On the coated floor the view's light
+  probe at the mouth, and the sun through both casements as the point sees it. The light
+  tuner's `--refl-wall cheap` (an option, off) reads the lining from the reflection map where
+  the lobe meets it instead (`REFL_WALL_CHEAP`, on the walls, the oak and the paint): 2.8 ms
+  less facing a hall bookcase at 2318 × 1932, a look of its own by the niches (task 155). On the coated floor the view's light
   is the outside's by direction (`render3d::outside_map`: `model3d::outside_light` through
   the glazing, the casements' members hiding more of it at a slant, the lower sash's and the
   upper lights' apart, less what the maple hides of each window's sky), over the glass each floor point sees through each niche past the

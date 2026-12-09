@@ -153,6 +153,15 @@ fn shell_map_pass(own: Own&, g: Gpu&, place: Mat) {
     barrier_between_passes();
 }
 
+// The props' pipeline for a run's kind (render3d::PROPS_FULL..), the full one where the kind's
+// isn't made.
+fn props_pipeline(h: render3d::HdrPipelines&, kind: i64) -> nx::Pipeline {
+    let p = if kind == render3d::PROPS_IN_SHADE { h.table_shade }
+            else if kind == render3d::PROPS_ON_SEAT { h.table_seat }
+            else { h.table };
+    return if p.id != 0 { p } else { h.table };
+}
+
 // draw()'s one pass, at the scale antialiasing draws it at, then antialiased into
 // `target` of `size`.
 fn board_pass(own: Own&, g: Gpu&, target: Texture, size: int2, backdrop: bool, outside: bool, table_covers: bool) {
@@ -218,7 +227,22 @@ fn board_pass(own: Own&, g: Gpu&, target: Texture, size: int2, backdrop: bool, o
             t.buf0 = nx::address(g.props_open);
             slot(t, 12, render3d::props_probes_or_stand_in(g), g.linear);
         }
-        nx::draw_indexed(ngfx::root(t), g.table_ib, 4, g.table_count);
+        if g.hdr && render3d::props_cut(g) {
+            // The top, then the props in their runs (render3d::props_by_sun): those the sun
+            // can't light without the windows' trace, the tapestry without the wood's code.
+            nx::draw_indexed(ngfx::root(t), g.table_ib, 4, g.table_top_count);
+            var at = g.table_top_count;
+            for k in g.sun.props_cut_n + 1 {
+                let end = if k < g.sun.props_cut_n { g.sun.props_cuts[k] } else { g.table_count };
+                if end > at {
+                    nx::bind(props_pipeline(h, g.sun.props_kinds[k]));
+                    nx::draw_indexed(ngfx::root(t), g.table_ib, 4, end - at, at);
+                }
+                at = end;
+            }
+        } else {
+            nx::draw_indexed(ngfx::root(t), g.table_ib, 4, g.table_count);
+        }
     }
 
     // The room round the table, behind what stands in it: each material group with its own
@@ -236,9 +260,11 @@ fn board_pass(own: Own&, g: Gpu&, target: Texture, size: int2, backdrop: bool, o
                 else { draw_room_group(g, f, u, if planar { h.planar } else { h.floor }, render3d::GROUP_FLOOR, ssao, planar); }
             }
             draw_room_group(g, f, u, h.walls, render3d::GROUP_WALLS, ssao, false);
+            draw_room_group(g, f, u, h.walls, render3d::GROUP_OAK, ssao, false);
             draw_room_group(g, f, u, h.sill, render3d::GROUP_SILL, ssao, false);
             draw_room_group(g, f, u, if h.coat { h.paint_physical } else { h.paint }, render3d::GROUP_PAINT, ssao, false);
             draw_room_group(g, f, u, h.metals, render3d::GROUP_METALS, ssao, false);
+            draw_room_group(g, f, u, h.metals, render3d::GROUP_BOOKS, ssao, false);
             draw_room_group(g, f, u, h.stove, render3d::GROUP_STOVE, ssao, false);
             if outside_vis && !table_covers {
                 draw_outside(own, g, f);
@@ -253,9 +279,11 @@ fn board_pass(own: Own&, g: Gpu&, target: Texture, size: int2, backdrop: bool, o
                 draw_room_group(g, f, u, if planar { g.room_planar } else { g.room_floor }, render3d::GROUP_FLOOR, ssao, planar);
             }
             draw_room_group(g, f, u, g.room_walls, render3d::GROUP_WALLS, ssao, false);
+            draw_room_group(g, f, u, g.room_walls, render3d::GROUP_OAK, ssao, false);
             draw_room_group(g, f, u, g.room_sill, render3d::GROUP_SILL, ssao, false);
             draw_room_group(g, f, u, g.room_paint, render3d::GROUP_PAINT, ssao, false);
             draw_room_group(g, f, u, g.room_metals, render3d::GROUP_METALS, ssao, false);
+            draw_room_group(g, f, u, g.room_metals, render3d::GROUP_BOOKS, ssao, false);
             draw_room_group(g, f, u, g.room_stove, render3d::GROUP_STOVE, ssao, false);
             if outside_vis && !table_covers {
                 draw_outside(own, g, f);
@@ -542,9 +570,11 @@ fn planar_pass(own: Own&, g: Gpu&, size: int2, clip: render3d::Frame, plain: ren
     let rb: render3d::SurfacesBlock[1] = [render3d::mirror_surfaces_block(g)];
     let u = ngfx::frame_data(bytes_of(rb));
     draw_room_group(g, f, u, g.planar_walls, render3d::GROUP_WALLS, false, false, float4_0, true);
+    draw_room_group(g, f, u, g.planar_walls, render3d::GROUP_OAK, false, false, float4_0, true);
     draw_room_group(g, f, u, g.planar_sill, render3d::GROUP_SILL, false, false, float4_0, true);
     draw_room_group(g, f, u, g.planar_paint, render3d::GROUP_PAINT, false, false, float4_0, true);
     draw_room_group(g, f, u, g.planar_metals, render3d::GROUP_METALS, false, false, float4_0, true);
+    draw_room_group(g, f, u, g.planar_metals, render3d::GROUP_BOOKS, false, false, float4_0, true);
     draw_room_group(g, f, u, g.planar_stove, render3d::GROUP_STOVE, false, false, float4_0, true);
     if render3d::outside_shown(g) {
         let two: render3d::Frame[1] = [plain];
@@ -806,6 +836,8 @@ fn make_hdr(own: Own&, g: Gpu&) {
     let table_desc = ngfx::PipelineDesc { cull: ngfx::CULL_BACK, depth_test: true, depth_write: true, blend: ngfx::BLEND_PREMULTIPLIED };
     h.table = if props { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_table_props.blob"), table_desc) }
               else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_table.blob"), table_desc) };
+    if props && render3d::props_shade_runs() { h.table_shade = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_table_shade.blob"), table_desc); }
+    if props && render3d::props_seat { h.table_seat = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_table_seat.blob"), table_desc); }
     let opaque = ngfx::PipelineDesc { depth_test: true, depth_write: true };
     h.floor = (if coat { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_floor_coat.blob"), opaque) } else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_floor.blob"), opaque) });
     h.planar = (if coat { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_planar_coat.blob"), opaque) } else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_planar.blob"), opaque) });
@@ -851,7 +883,7 @@ fn make_hdr(own: Own&, g: Gpu&) {
 // The HDR target's pipelines given back (make_hdr, release).
 fn release_hdr(own: Own&, g: Gpu&) {
     let h = g.hdr_pipes;
-    for p in [h.lit, h.fading, h.table, h.floor, h.planar, h.walls, h.paint, h.paint_physical, h.sill, h.metals, h.stove, h.glass, h.case_glass, h.lace, h.outside, h.motes, h.tone,
+    for p in [h.lit, h.fading, h.table, h.table_shade, h.table_seat, h.floor, h.planar, h.walls, h.paint, h.paint_physical, h.sill, h.metals, h.stove, h.glass, h.case_glass, h.lace, h.outside, h.motes, h.tone,
               h.glow_first, h.glow_down, h.glow_up, h.adapt_first, h.adapt_down, h.haze_cross, h.haze, h.haze_full, h.haze_add,
               h.floor_kinds[0], h.floor_kinds[1], h.planar_kinds[0], h.planar_kinds[1]] {
         if p.id != 0 { nx::release(p); }
@@ -1632,6 +1664,7 @@ fn depth_target(size: int2) -> nx::Texture {
 fn setup(own: Own&, g: Gpu&, samples: i32 = SAMPLES, look: i32 = render3d::SHADOW_9) {
     let aa: i32 = AA;
     g.aa = aa;
+    render3d::sunless_split = false;   // its pipelines are the gfx renderer's
     g.wood = model3d::WOOD_MODEL;
     g.finish = looks::finish(model3d::WOOD_MODEL);
     g.marble = looks::MARBLE;

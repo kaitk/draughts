@@ -153,6 +153,11 @@
 //       map's texel its pack and the panorama's read the views at: a rotated grid, or 1 its middle as before;
 //       render3d::refl_taps; 4)] [--case-sharp 1|0 (the case's glass's sharp lookups in the room's reflection: 1 a cubic
 //       B-spline, 0 one bilinear tap as before; render3d::case_sharp; 1)]
+//       [--refl-wall full|cheap (--light physical: the window wall's niches' sides in the walls', the oak's and the
+//       paint's reflection worked out, or read from the room's reflection map, cheaper; render3d::refl_wall_cheap; full)]
+//       [--sunless on|off (--light physical: the walls', the oak's and the paint's faces that never take the sun drawn
+//       first with pipelines without its terms, cheaper, a few pixels changed where faces tie; render3d::sunless_split;
+//       on)]
 //       [--volumes on|off (--light physical: the probe volumes, room_light::volumes_on, the windows' spaces between
 //       the panes; on)] [--cavity-up N --cavity-across N (their probes up and across, room_light::cavity_up and
 //       cavity_across; 20, 7)] [--niche-light on|off (--light physical: the niche's light, room_light::niche_light, the
@@ -226,6 +231,11 @@
 //       off traces it a pixel as before; on)] [--phone-leaves static|off (the phone's tier's leaves baked into the
 //       map at one phase of the wind, or none; static)] [--leaves-moving on (the desktop's leaves lit a pixel, not
 //       baked, in a shot too)]
+//       [--props-runs on|off (the props past the table's top drawn in runs by the sun, those it can't light without
+//       the windows' trace, render3d::props_runs; a few hundred edge pixels move a few levels; off; with
+//       --props-seat on, the default, the tapestry's runs win and this does nothing)]
+//       [--props-seat on|off (the chairs' tapestry drawn in runs of its own, without the wood's code,
+//       render3d::props_seat; a few hundred edge pixels move a few levels; on, off draws it with the wood)]
 //   On a tablet: scripts/android.py tools/light_tune.goose --run (its own app id, beside the app's);
 //   flags by adb shell am start -n io.github.kaitk.draughts.light_tune/.DraughtsActivity --es args '"--scene-scale 0.75"'
 //   On an iPhone: scripts/ios.py --device tools/light_tune.goose --console --args "--fps-seconds 30"
@@ -1803,6 +1813,8 @@ fn tune<O>(r3d: O&) {
     room_light::furniture_in_bake = physical && !(flag_value(argv, "--furniture-shade") > 0 && argv[flag_value(argv, "--furniture-shade")] == "off");
     room_light::faces_at_wall = physical;
     room_light::table_sides = physical && !(flag_value(argv, "--table-sides") > 0 && argv[flag_value(argv, "--table-sides")] == "off");
+    render3d::props_runs = flag_value(argv, "--props-runs") > 0 && argv[flag_value(argv, "--props-runs")] == "on";
+    render3d::props_seat = !(flag_value(argv, "--props-seat") > 0 && argv[flag_value(argv, "--props-seat")] == "off");
     render3d::props_seen = physical && !(flag_value(argv, "--props-seen") > 0 && argv[flag_value(argv, "--props-seen")] == "off");
     render3d::board_probes = physical && !(flag_value(argv, "--board-probes") > 0 && argv[flag_value(argv, "--board-probes")] == "off");
     room_light::sill_settle = physical;
@@ -1857,6 +1869,8 @@ fn tune<O>(r3d: O&) {
     render3d::refl_size = whole(argv, "--refl-size", render3d::refl_size);
     render3d::refl_taps = whole(argv, "--refl-taps", render3d::refl_taps);
     render3d::case_sharp = whole(argv, "--case-sharp", render3d::case_sharp);
+    render3d::refl_wall_cheap = flag_value(argv, "--refl-wall") > 0 && argv[flag_value(argv, "--refl-wall")] == "cheap";
+    render3d::sunless_split = !(flag_value(argv, "--sunless") > 0 && argv[flag_value(argv, "--sunless")] == "off");
     let case_glass = four(argv, "--case-glass", float4 { 1.0, 1.0, 0.0, 0.0 });
     render3d::case_glass = float2 { case_glass.x, case_glass.y };
     render3d::case_look = four(argv, "--case-look", render3d::case_look);

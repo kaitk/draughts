@@ -1491,7 +1491,13 @@ let ROOM_FRAG = """
         float fresnel = 0.04 + 0.96 * pow(1.0 - toward, 5.0);
         float pane = (1.0 - fresnel) * (1.0 - fresnel) / (0.96 * 0.96);
         vec3 seen = glass_all > 0.001 ? refl_at(p, g, alpha) * glass_all + view * (pane * pane) : vec3(0.0);
+    #ifdef REFL_WALL_CHEAP
+        // The light tuner's cheaper lining (render3d::refl_wall_cheap): the map where the lobe
+        // meets the niche's side, as the room's middle sees it, in place of its light worked out.
+        vec3 lining = lining_w > 0.001 ? refl_at(p, lining_at, alpha) * lining_w : vec3(0.0);
+    #else
         vec3 lining = lining_w > 0.001 ? niche_lining(lining_at, lining_n / max(length(lining_n), 1e-4), soft / metre) * lining_w : vec3(0.0);
+    #endif
         return base * (1.0 - in_all) + seen + lining;
     }
     // The share of the lace open square on (room_light's 1 - LACE_COVER).
@@ -2838,7 +2844,11 @@ let ROOM_FRAG = """
         float kind = floor(v_extra.y + 0.001);
         float own = v_extra.y - kind;
         // The windows' hardware: brass with its fraction about a half (room_shell::WINDOW_HARDWARE).
+    #ifdef ROOM_BOOKS
+        const bool window_hw = false;
+    #else
         bool window_hw = kind > 11.5 && kind < 12.5 && own > 0.25;
+    #endif
         // ao: what the mesh and the analytic terms know of the indirect light hidden; fine:
         // the surface's own narrow lines (the floor's joints, the plinth's lip), which the
         // half-size occlusion can't see; screen_ao: the screen's occlusion (SSAO_FN).
@@ -3298,7 +3308,10 @@ let ROOM_FRAG = """
     #endif
     #endif
     #ifdef ROOM_WALLS
-        if (kind < 5.5) {
+    #ifndef WALLS_OAK
+        if (kind < 5.5)
+    #endif
+        {
             // The panelling: the wall's field at the piece's place,
             // the normal by the field's frame worked out from the derivatives.
             vec2 fuv = v_uv / place.w;
@@ -3330,7 +3343,9 @@ let ROOM_FRAG = """
             if (own > 0.925) {
                 albedo *= vec3(1.45, 1.38, 1.25);
                 rough *= 0.8;
-            } else if (own > 0.9005) {
+            }
+        #ifndef WALLS_OAK
+            else if (own > 0.9005) {
                 // The glazed bookcase (room_shell's glazed_case): its own wood, not the
                 // panelling's, under French polish (render3d::glazed_wood): the mahogany from
                 // its atlas, its normal the polish's; the walnuts' faces flat under the coat.
@@ -3353,6 +3368,7 @@ let ROOM_FRAG = """
                 coat_aa = 1.0;
             #endif
             }
+        #endif
             vec3 dpx = dFdx(p);
             vec3 dpy = dFdy(p);
             vec2 dux = dFdx(v_uv);
@@ -3364,7 +3380,7 @@ let ROOM_FRAG = """
             float k = inversesqrt(max(max(dot(tx, tx), dot(ty, ty)), 1e-12));
             vec2 t = n4.xy * 2.0 - 1.0;
             n = normalize(ng * sqrt(max(1.0 - dot(t, t), 0.0)) + (tx * t.x + ty * t.y) * k);
-        #ifdef PHYSICAL_COAT
+        #if defined(PHYSICAL_COAT) && !defined(WALLS_OAK)
             // The case's coat on its face softened where its mouldings turn fast (walnut_normal),
             // tilted by the polish's own undulations from the mahogany's map.
             if (coat_aa > 0.0) n_coat = normalize(walnut_normal(ng) + (n - ng * dot(n, ng)));
@@ -3372,7 +3388,9 @@ let ROOM_FRAG = """
             // Grime where the pieces meet, in the corners and grooves.
             albedo *= mix(0.55, 1.0, smoothstep(0.5, 1.0, ao));
             rough += 0.15 * (1.0 - ao);
-        } else if (kind < 6.5) {
+        }
+    #ifndef WALLS_OAK
+        else if (kind < 6.5) {
             // The wallpaper: its mask, tiled along the wall and up it (the image's top up),
             // from the ground to the gold print.
             float m = texture(paper_mask, vec2(v_uv.x, -v_uv.y) / tile.x).r;
@@ -3425,6 +3443,7 @@ let ROOM_FRAG = """
             albedo = srgb(lace_thread.rgb) * 0.40 * mix(0.91, 0.7 + 0.3 * strand, seen);
             rough = 0.9;
         }
+    #endif
     #endif
     #ifdef ROOM_PAINT
         // Old white oil paint on pine (room_shell's joinery, quiet): flat in colour, each
@@ -3718,7 +3737,10 @@ let ROOM_FRAG = """
             rough = mix(glaze_old ? 0.08 : (code > 3.5 ? STOVE_RELIEF_ROUGH : STOVE_ROUGH), 0.9, grout);
     #endif
     #ifdef ROOM_METALS
-        if (kind > 13.5) {
+    #ifndef ROOM_BOOKS
+        if (kind > 13.5)
+    #endif
+        {
             // A book (model3d::books): its code in its fraction, the cover (32), the label
             // (4), ink rather than gilt, its fade. The spine's mask colours it as
             // tools/materials/books.py's colour() does, in sRGB: the label over the cover,
@@ -3750,7 +3772,9 @@ let ROOM_FRAG = """
             float lum = dot(c, vec3(0.3, 0.59, 0.11));
             c = mix(c, lum * vec3(1.08, 0.98, 0.82) + 0.06, fade * (1.0 - 0.6 * g));
             albedo = srgb(clamp(c, 0.0, 1.0));
-        } else {
+        }
+    #ifndef ROOM_BOOKS
+        else {
             // The curtains' brass, a metal; the windows' hardware (its material's fraction a
             // half) the darker, rougher brass of the box window's specification.
             bool dark = own > 0.25;
@@ -3867,6 +3891,7 @@ let ROOM_FRAG = """
             }
         }
     #endif
+    #endif
 
         vec3 l = light_dir.xyz;
     #ifndef ROOM_FLOOR
@@ -3875,7 +3900,9 @@ let ROOM_FRAG = """
         float diff = clamp(nol, 0.0, 1.0);
         // The panelling oak takes its own share of the sun, at its own saturation
         // (render3d::room_sun).
-    #ifdef ROOM_WALLS
+    #if defined(WALLS_OAK)
+        const bool oak = true;
+    #elif defined(ROOM_WALLS)
         bool oak = kind < 5.5;
     #else
         bool oak = false;
@@ -3887,7 +3914,7 @@ let ROOM_FRAG = """
         // occlusion only where it finds more than these know, so the box's planes and the
         // cases' shelves aren't darkened twice.
         float corner = 1.0;
-    #ifndef ROOM_STOVE
+    #if !defined(ROOM_STOVE) && !defined(ROOM_BOOKS)
         if (kind < 13.5 && shell.x > 0.5) {
             vec2 size = vec2(textureSize(corner_map, 0));
             vec2 lo = vec2(mod(v_box.x, 4096.0), floor(v_box.x / 4096.0)) + 0.5;
@@ -3938,7 +3965,9 @@ let ROOM_FRAG = """
         float diff = clamp(nol, 0.0, 1.0);
         // The panelling oak takes its own share of the sun, at its own saturation
         // (render3d::room_sun).
-    #ifdef ROOM_WALLS
+    #if defined(WALLS_OAK)
+        const bool oak = true;
+    #elif defined(ROOM_WALLS)
         bool oak = kind < 5.5;
     #else
         bool oak = false;
@@ -4048,7 +4077,11 @@ let ROOM_FRAG = """
         // The sun's broad sheen (sheen): a second, rougher lobe on the painted wood, the
         // paper (sheen.z of it) and the panelling's oak (room_sun.w of it), one Fresnel and
         // one light for both lobes.
+    #ifdef WALLS_OAK
+        float on = room_sun.w;
+    #else
         float on = kind > 5.5 && kind < 6.5 ? sheen.z : (oak ? room_sun.w : 0.0);
+    #endif
         float as = max(sheen.y * sheen.y, 0.06);
         lobes += on * sheen.x * d_ggx(noh, as) * v_smith(nov, nl, as);
     #endif
@@ -4130,6 +4163,8 @@ let ROOM_FRAG = """
         // over a quarter.
     #ifdef ROOM_STOVE
         float px = max(0.5 * length(fwidth(rv)), 2.0 * sqrt(relief_var));
+    #elif defined(ROOM_BOOKS)
+        float px = metal > 0.5 ? 0.25 * length(fwidth(rv)) : 1.0;
     #else
         float px = metal > 0.5 ? (metal > 0.9 ? 0.5 : 0.25) * length(fwidth(rv)) : 1.0;
     #endif
@@ -4151,7 +4186,7 @@ let ROOM_FRAG = """
         env = room_baked.x > 0.5 ? room_reflection(p, v_local, rv, ar_env, nov, px, stove.x < 0.5 ? STOVE_LEAST : 0.01)
                                  : sh_eval(rv) * params.z;
     #else
-    #ifdef METAL_PHYSICAL
+    #if defined(METAL_PHYSICAL) && !defined(ROOM_BOOKS)
         // The brass under the physical light (the curtains' and the windows' hardware): the
         // room as baked along its reflection, the radiance Cycles' metal reflects.
         if (kind > 11.5 && kind < 12.5 && room_baked.x > 0.5 && refl.w > 0.5) {
@@ -4166,7 +4201,9 @@ let ROOM_FRAG = """
             }
         } else
     #endif
-    #if defined(ROOM_METALS) && defined(SHELL_WINDOWS)
+    #if defined(ROOM_BOOKS)
+        env = room_baked.x > 0.5 ? room_reflection(p, v_local, rv, ar_env, nov, px, 0.01) : sh_eval(rv) * params.z;
+    #elif defined(ROOM_METALS) && defined(SHELL_WINDOWS)
         env = room_baked.x > 0.5 ? (window_hw ? niche_seen(p, v_local, rv, ar, spread) : room_reflection(p, v_local, rv, ar_env, nov, px, 0.01))
                                  : sh_eval(rv) * params.z;
     #else
@@ -4191,7 +4228,7 @@ let ROOM_FRAG = """
     #endif
         vec3 fc = env_brdf(f0, sqrt(ar), nov);
     #endif
-    #ifdef METAL_PHYSICAL
+    #if defined(METAL_PHYSICAL) && !defined(ROOM_BOOKS)
         // Energy-conserving coloured multiscatter GGX for brass (Fdez-Agüera): multiple
         // microfacet bounces multiply by f_avg (enriching gold chroma instead of boosting white
         // grazing Fresnel). On window hardware, conductor grazing tint keeps edges warm gold.
@@ -4218,7 +4255,7 @@ let ROOM_FRAG = """
             }
         }
     #endif
-    #ifdef ROOM_METALS
+    #if defined(ROOM_METALS) && !defined(ROOM_BOOKS)
         // Brass in a window's niche (the shutters' hinges) sees the window and the lit reveals
         // the way it faces out, not the room's box behind the glass; the windows' own hardware
         // (its fraction a half) sees the panes beside it (niche_seen).
@@ -4497,6 +4534,16 @@ let ROOM_WALLS = "#define ROOM_WALLS 1\n";
 let ROOM_PAINT = "#define ROOM_PAINT 1\n";
 let ROOM_SILL = "#define ROOM_SILL 1\n";
 let ROOM_METALS = "#define ROOM_METALS 1\n";
+// With ROOM_METALS, the books alone (render3d::GROUP_BOOKS): the brass's and the windows'
+// hardware's code left out, which the books' registers spilled for, unused.
+let ROOM_BOOKS = "#define ROOM_BOOKS 1\n";
+// With ROOM_WALLS, the panelling's oak alone (render3d::GROUP_OAK: the hall's bookcases, the
+// wainscot, the thresholds): the paper's, the plaster's, the cord's and the glazed case's code
+// left out.
+let WALLS_OAK = "#define WALLS_OAK 1\n";
+// The window wall's niches' sides in the walls', the oak's and the paint's reflection from the
+// room's reflection map, not worked out (render3d::refl_wall_cheap, the light tuner's option).
+let REFL_WALL_CHEAP = "#define REFL_WALL_CHEAP 1\n";
 let ROOM_STOVE = "#define ROOM_STOVE 1\n";
 let STOVE_PHYSICAL = "#define STOVE_PHYSICAL 1\n";
 let ROOM_GLASS = "#define ROOM_WINDOW 1\n#define ROOM_GLASS 1\n";

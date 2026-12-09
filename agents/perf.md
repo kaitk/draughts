@@ -91,6 +91,18 @@ nothing in headless shots: frame with `--plan-eye`/`--plan-at` (plan metres) ins
   default off, with shots for the user, and ask.
 - Check motion where it matters: two shots 1 cm apart (`--plan-eye`) or two `--wind-time`
   values.
+- The table-window menu view (`--view table-window`) differs by itself between two runs of
+  one build: about 25 pixels up to 14 levels, at the lace top right. Compare it with the
+  base's own noise, not with 0.
+- On the Mac, cutting one draw of a curved mesh into several, even with the same pipeline and
+  the triangles in their order, moves a few hundred pixels along its inner edges by a few
+  levels (up to 17 in the props, 2026-12-09): the GPU's screen derivatives there (`dFdx`, a
+  texture's mip) follow how the draw is cut, wherever the cuts fall (8 to 1024 triangles
+  apart). A probe shader writing only the position's derivatives differed in thousands of edge
+  pixels, one writing only the position in none: not the blending, a depth tie or the vertex
+  stage. SMAA's edge test turns some into several levels. Such a split is a look change. The
+  books' and the oak's groups split off the room's without a change, but the glazed case's
+  wood drawn apart from the walls moved 228 pixels by up to 8 levels: shoot each split.
 
 ## Results page
 
