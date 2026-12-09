@@ -105,9 +105,9 @@ Pages in the main checkout's `build/notes/room-perf/options/`.
 | `--refl-wall cheap` | 06dd197c | case 15.2 → 12.4 | the niches' sides in the walls' gloss flatter, darker: up to 42 levels, room 5471 px over 8 | `refl-wall-cheap/` |
 | `--props-runs on` | 8d6bd7ee | chair 16.85 → 15.2, menu 15.9 → 14.95 | 250 to 700 edge pixels, up to 12 levels, 3 over 8 | `props-runs/` |
 | `--sunless on` | 56eed1ec | corner 21.6 → 20.6, room 17.85 → 16.3 | single pixels along thin frames, up to 33 levels, 103 over 8 | `sunless/` |
-| `--props-seat on` | f85d989a | chair 16.9 → 11.7, corner 20.7 → 19.8, menu 15.8 → 15.0 | about 530 edge pixels, up to 7 levels, none over 8 in the chair | `props-seat/` |
+| `--props-seat on` (made the default 2026-12-09 at the user's choice) | f85d989a | chair 16.9 → 11.7, corner 20.7 → 19.8, menu 15.8 → 15.0 | about 530 edge pixels, up to 7 levels, none over 8 in the chair | `props-seat/` |
 
-`--props-runs` and `--props-seat` together need more cuts than the runs hold: use one.
+`--props-runs` and `--props-seat` together need more cuts than the runs hold: with both on the seat runs win and `--props-runs` does nothing.
 `--props-window-map` was dropped (`props-window-map/`): slower than the trace once the trace
 moved to the shader's start.
 

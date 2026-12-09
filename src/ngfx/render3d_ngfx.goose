@@ -158,7 +158,6 @@ fn shell_map_pass(own: Own&, g: Gpu&, place: Mat) {
 fn props_pipeline(h: render3d::HdrPipelines&, kind: i64) -> nx::Pipeline {
     let p = if kind == render3d::PROPS_IN_SHADE { h.table_shade }
             else if kind == render3d::PROPS_ON_SEAT { h.table_seat }
-            else if kind == render3d::PROPS_ON_SEAT + render3d::PROPS_IN_SHADE { h.table_seat_shade }
             else { h.table };
     return if p.id != 0 { p } else { h.table };
 }
@@ -837,9 +836,8 @@ fn make_hdr(own: Own&, g: Gpu&) {
     let table_desc = ngfx::PipelineDesc { cull: ngfx::CULL_BACK, depth_test: true, depth_write: true, blend: ngfx::BLEND_PREMULTIPLIED };
     h.table = if props { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_table_props.blob"), table_desc) }
               else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_table.blob"), table_desc) };
-    if props && render3d::props_runs { h.table_shade = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_table_shade.blob"), table_desc); }
+    if props && render3d::props_shade_runs() { h.table_shade = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_table_shade.blob"), table_desc); }
     if props && render3d::props_seat { h.table_seat = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_table_seat.blob"), table_desc); }
-    if props && render3d::props_runs && render3d::props_seat { h.table_seat_shade = nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_table_seat_shade.blob"), table_desc); }
     let opaque = ngfx::PipelineDesc { depth_test: true, depth_write: true };
     h.floor = (if coat { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_floor_coat.blob"), opaque) } else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_floor.blob"), opaque) });
     h.planar = (if coat { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_planar_coat.blob"), opaque) } else { nx::pipeline(embed_file("../../build/ngfx/blobs/r3d_hdr_planar.blob"), opaque) });
@@ -885,7 +883,7 @@ fn make_hdr(own: Own&, g: Gpu&) {
 // The HDR target's pipelines given back (make_hdr, release).
 fn release_hdr(own: Own&, g: Gpu&) {
     let h = g.hdr_pipes;
-    for p in [h.lit, h.fading, h.table, h.table_shade, h.table_seat, h.table_seat_shade, h.floor, h.planar, h.walls, h.paint, h.paint_physical, h.sill, h.metals, h.stove, h.glass, h.case_glass, h.lace, h.outside, h.motes, h.tone,
+    for p in [h.lit, h.fading, h.table, h.table_shade, h.table_seat, h.floor, h.planar, h.walls, h.paint, h.paint_physical, h.sill, h.metals, h.stove, h.glass, h.case_glass, h.lace, h.outside, h.motes, h.tone,
               h.glow_first, h.glow_down, h.glow_up, h.adapt_first, h.adapt_down, h.haze_cross, h.haze, h.haze_full, h.haze_add,
               h.floor_kinds[0], h.floor_kinds[1], h.planar_kinds[0], h.planar_kinds[1]] {
         if p.id != 0 { nx::release(p); }

@@ -992,10 +992,9 @@ struct HdrPipelines {
     table:     Pipeline,
     table_top: Pipeline,
     // The props the sun can't light (props_by_sun, shaders::PROPS_SHADE), with the props' light;
-    // the chairs' tapestry (shaders::PROPS_SEAT), out of the sun and in it.
+    // the chairs' tapestry (shaders::PROPS_SEAT).
     table_shade:      Pipeline,
     table_seat:       Pipeline,
-    table_seat_shade: Pipeline,
     floor:       Pipeline,
     planar:      Pipeline,
     // The floor's pieces (SunDerived), by kind: without the sun, without the table's map.
@@ -2270,11 +2269,14 @@ fn props_key(g: Gpu&) -> float4[PROPS_KEY] {
 // shading is the same, but on the Mac the GPU's interpolation along the mesh's edges follows
 // how the draw is split, so a few hundred edge pixels move by a few levels.
 var props_runs = false;
-// Whether the chairs' tapestry draws in runs of its own (the light tuner's --props-seat, off by
+// Whether the chairs' tapestry draws in runs of its own (the light tuner's --props-seat, on by
 // default), with the same few hundred edge pixels moved.
-var props_seat = false;
+var props_seat = true;
+// Whether the sun's shade has runs: --props-runs, which gives way to the tapestry's, as both
+// need more cuts than PROPS_CUTS holds.
+fn props_shade_runs() -> bool { return props_runs && !props_seat; }
 fn props_by_sun(g: Gpu&) {
-    guard (props_runs || props_seat) && props_light && g.props_baked && g.table_count > g.table_top_count else { return; }
+    guard (props_shade_runs() || props_seat) && g.hdr && props_light && g.props_baked && g.table_count > g.table_top_count else { return; }
     let key = props_key(g);
     var same = true;
     for k in PROPS_KEY { same = same && same4(key[k], g.sun.props_for[k]); }
@@ -2293,7 +2295,7 @@ fn props_by_sun(g: Gpu&) {
         let c = verts[indices[3 * i + 2] as i64];
         // The tapestry and its braid: mesh::MAT_SEAT 6, MAT_TRIM 7 at every corner.
         let seat = props_seat && min(a.mat, min(b.mat, c.mat)) > 5.5 && max(a.mat, max(b.mat, c.mat)) < 7.5;
-        let shade = props_runs && sun_cant_light(a, b, c, cut);
+        let shade = props_shade_runs() && sun_cant_light(a, b, c, cut);
         kinds.push((if seat { PROPS_ON_SEAT } else { 0 }) + (if shade { PROPS_IN_SHADE } else { 0 }));
     }
     var starts: i64[>..] = [];
