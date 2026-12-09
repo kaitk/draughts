@@ -3935,19 +3935,18 @@ to be is in tasks 042, 059, 071, 081, and 086.
   RG16F to keep open and kept apart for the table-map-less case (the gate covers it); a read per
   sample for MSAA. The phone's tier has no HDR pass and keeps the trace; the standard tier's
   waits for a timing on a tablet. ngfx draws the same pass.
-- **The books in two pipelines, and the box's two faces in a loop** (2026-12-09, task 158):
-  the spines lettered in gilt (`render3d::GROUP_GILT`, `shaders::BOOKS_GILT`) keep the room's
-  box seen sharply; the rest (the inked spines, the boards' sides, the page edges), never metal,
-  take the room's wide light, which the sharp box gave them anyway, without its code. The gilt's
-  pipeline still spilled 448 bytes: `room_seen_parts` inlined `box_face_seen`, the box's sun
-  through the windows with it, twice (the face met, then the next one at a corner). Drawn once in
-  a loop of two, the gilt spills 80 bytes, the brass 176 instead of 624 and the stove 80 instead
-  of 224; the floor's and the props' are unchanged. The shots: the split moves edge pixels between
-  spines, as any cut of a draw does (`agents/perf.md`), and the loop's rounding a few pixels on the
-  brass's rims (the door handle: 6 pixels over 8 levels, up to 14). Rejected: the gilt's sharp box
-  worked out first, while little else is live (no gain once the loop is in); the gilt without the
-  box's sun or without the second face (each ends the spill, but the glints change: the close-up
-  case up to 109 and 62 levels). The leather and the cloth aren't split apart: their shader is one.
+- **The box's two faces in a loop** (2026-12-09, task 158): `room_seen_parts` inlined
+  `box_face_seen`, the box's sun through the windows with it, twice (the face met, then the next
+  one at a corner), and the compiler overlapped the copies: the books' pipeline spilled 448 bytes,
+  the brass 624, the stove 224. Drawn once in a loop of two faces, they spill 64 to 176 bytes; the
+  floor's and the props' are unchanged. The case view went 18.40 to 16.85 ms at 4K; the room and
+  corner views stayed within noise. The shots: a few pixels on the brass's rims round differently
+  (the door handle: 6 pixels over 8 levels, up to 14). Tried and rejected: splitting the books'
+  pipeline by material, the gilt's spines with the sharp box and the rest without it. It timed
+  the same as the loop alone, and only moved edge pixels between spines (as any cut of a draw
+  does, `agents/perf.md`). Also rejected: the gilt's sharp box worked out first, while little
+  else is live (no gain once the loop is in); the gilt without the box's sun or without the second
+  face (each ends the spill, but the glints change: the close-up case up to 109 and 62 levels).
 - Open: at rest the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3 (task 042).
 

@@ -1,6 +1,10 @@
 # 158: The books' pipeline split by material
 
-Status: done
+Status: done. The split was measured, then dropped (2026-12-09); only the loop stays.
+
+The split was measured, then dropped (2026-12-09). The loop alone timed the same as split plus
+loop: case view 18.40 to 16.85 ms at 4K, the room and corner views within noise. The split only
+moved edge pixels between spines. Its code is not in the tree; the tables below record it.
 
 Task 155's follow-up: the books' pipeline spilled about 448 bytes, and the gilt's sharp box
 cost about 0.8 ms facing the glazed case. Split the books' draw by material, each pipeline with
@@ -8,7 +12,7 @@ only its material's code, and make the gilt's sharp box cheaper without losing i
 
 ## Acceptance criteria
 
-- [x] The books drawn in pipelines by material, each with only the code it needs
+- [x] The books drawn in pipelines by material, each with only the code it needs (dropped, see above)
 - [x] The gilt's sharp box cheaper, its warm glints kept
 - [x] The shots against the base: only edge pixels moved
 - [x] Spill bytes and 4K timing before and after; the phone tier and ngfx checked

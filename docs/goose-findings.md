@@ -127,6 +127,8 @@ SPIR-V of the same size and the same MSL, where glslang decorates 383 ids. The M
 `half`, so Metal's compiler keeps every value 32-bit; for the Mac to gain, the Metal
 translation would have to print relaxed or 16-bit values as `half`.
 
+Checked against Goose v2026.6 and its main (cute_spirv v1.15), 2026-12-09, in the source and by compiling: `shaderc.c` has no precision handling, and cute_spirv only skips `mediump`, `lowp` and `highp` as keywords. `RelaxedPrecision` appears nowhere, the MSL printer never prints `half`, and `f16vec3` and `precision mediump float;` are still compile errors. `mediump` locals give the same SPIR-V as v2026.4 and an MSL with no `half`. The fix belongs in cute_spirv, which Goose vendors; retest when its next upgrade lands.
+
 - Here: nothing; task 081's fp16 step and task 155's fp16 pass wait for it. Check fp16's
   rounding on an Android device.
 - Upstream: `mediump`/`lowp` decorate the variable and the operations computed into it
@@ -482,7 +484,7 @@ same SPIR-V (no `RelaxedPrecision`) and MSL (no `half`) as without (2026-12-09).
 own `half` reaches the Metal IR, but the GLSL shared with gfx can't name it, and those
 locals made `half3`/`half` by text stay mostly 32-bit math: Slang widens `half` times a
 `float` constant or uniform to `float`, which left 9 `half` operations and 61 conversions
-in the IR.
+in the IR. Slang v2026.23.1 (2026-12-03) exists; its `mediump` handling is untested.
 
 - Here: nothing, as gfx (above).
 - Upstream: Slang to decorate `mediump` locals `RelaxedPrecision` in SPIR-V, as glslang
