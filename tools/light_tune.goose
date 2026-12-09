@@ -163,6 +163,9 @@
 //       [--sunless on|off (--light physical: the walls', the oak's and the paint's faces that never take the sun drawn
 //       first with pipelines without its terms, cheaper, a few pixels changed where faces tie; render3d::sunless_split;
 //       on)]
+//       [--sun-vis off|pass|on (--light physical, a prototype: the sun's visibility in a pass of its own, gfx only;
+//       pass draws it unread, its cost; on the room's and the props' shaders read it in place of their trace;
+//       render3d::sun_vis_mode; off)]
 //       [--volumes on|off (--light physical: the probe volumes, room_light::volumes_on, the windows' spaces between
 //       the panes; on)] [--cavity-up N --cavity-across N (their probes up and across, room_light::cavity_up and
 //       cavity_across; 20, 7)] [--niche-light on|off (--light physical: the niche's light, room_light::niche_light, the
@@ -1878,6 +1881,10 @@ fn tune<O>(r3d: O&) {
     render3d::niche_map_on = flag_value(argv, "--niche-map") > 0 && argv[flag_value(argv, "--niche-map")] == "on";
     render3d::books_gilt_wide = flag_value(argv, "--books-gilt") > 0 && argv[flag_value(argv, "--books-gilt")] == "wide";
     render3d::sunless_split = !(flag_value(argv, "--sunless") > 0 && argv[flag_value(argv, "--sunless")] == "off");
+    if flag_value(argv, "--sun-vis") > 0 {
+        let v = argv[flag_value(argv, "--sun-vis")];
+        render3d::sun_vis_mode = if v == "on" { 2 } else if v == "pass" { 1 } else { 0 };
+    }
     let case_glass = four(argv, "--case-glass", float4 { 1.0, 1.0, 0.0, 0.0 });
     render3d::case_glass = float2 { case_glass.x, case_glass.y };
     render3d::case_look = four(argv, "--case-look", render3d::case_look);

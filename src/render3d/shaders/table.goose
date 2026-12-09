@@ -55,6 +55,10 @@ let TABLE_SHELL = """
     #ifdef TABLE_VIEW_OUT
     // The outside's radiance by direction through the glazing (render3d::outside_map).
     layout(set = 2, binding = 13) uniform sampler2D outside_map;
+    #ifdef SUN_VIS
+    // The sun's visibility from its own pass (render3d_gpu::sun_vis_pass), at the pixel.
+    layout(set = 2, binding = 14) uniform sampler2D sun_vis;
+    #endif
     #endif
     """;
 
@@ -669,10 +673,21 @@ let TABLE_FRAG = """
         bool sunward = top || carved || sun_nl > -0.2;
     #endif
     #endif
+    #ifdef SUN_VIS
+        // From the sun's visibility pass, open times own: with the table's map, the only way
+        // they are read below.
+        float open = 1.0;
+        float own = texelFetch(sun_vis, ivec2(gl_FragCoord.xy), 0).r;
+    #else
         float open = sunward ? window_open(p) : 0.0;
         // In the room the table's own map shades all but the top: the base and the frieze under
         // the top, the legs one another.
         float own = top || !sunward || table_map[3].x < 0.5 ? 1.0 : table_map_at(p + sun_vn * (0.03 + 0.1 * (1.0 - clamp(sun_nl, 0.0, 1.0))));
+    #endif
+    #ifdef SUN_VIS_PASS
+        result = vec4(open * own, 0.0, 0.0, 1.0);
+        return;
+    #endif
         vec2 out_dir = p.xz - vec2(0.0, TABLE_Z);
         float from_mid = max(length(out_dir), 1e-3);
         vec2 uv = top ? out_dir / (2.0 * TABLE_MAP_R) + 0.5

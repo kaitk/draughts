@@ -662,6 +662,8 @@ struct Gpu {
     grove: GroveGpu,
     // The park's trees as the sun sees them, for the lawn's shadows (task 134).
     park_sun: ParkSunGpu,
+    // The sun's visibility in a pass of its own (sun_vis_mode, a prototype; gfx only).
+    sun_vis: SunVis,
 }
 
 // The tree outside as geometry (task 107's T2 and T3; model3d's tree_mesh.goose), after the
@@ -1266,6 +1268,38 @@ var books_gilt_wide = false;
 // depth a few pixels change, as the order does (keep_ties keeps most). Drawn by the gfx
 // renderer only; ngfx's setup turns it off.
 var sunless_split = true;
+// The sun's visibility in a pass of its own (the light tuner's --sun-vis, a prototype, task 155,
+// gfx only): 0 off; 1 the pass drawn and nothing reading it (its cost alone); 2 the room's and the
+// props' shaders reading it at the pixel in place of their trace (shaders::SUN_VIS). Under the
+// physical light with the table's map, in the HDR pass with SMAA.
+var sun_vis_mode = 0;
+// Its target and pipelines (render3d_gpu::sun_vis_pass): open times kept a pixel in R16F at the
+// pass's size, drawn over the main pass's depth before it; the room's groups in one pipeline,
+// the floor's pieces as the main pass draws them (room_kinds: FLOOR_SHADE's, FLOOR_LIT's), the
+// table's top and the rest in two (SUN_VIS_PASS); the reading variants of the HDR pass's
+// pipelines (SUN_VIS), swapped into hdr_pipes for the main pass (saved holds the others).
+struct SunVis {
+    target:     Texture,
+    size:       int2,
+    room:       Pipeline,
+    room_kinds: Pipeline[2],
+    table_top:  Pipeline,
+    table_base: Pipeline,
+    floor:      Pipeline,
+    floor_refl: Pipeline,
+    walls:      Pipeline,
+    oak:        Pipeline,
+    sill:       Pipeline,
+    paint:      Pipeline,
+    metals:     Pipeline,
+    books:      Pipeline,
+    stove:      Pipeline,
+    table:      Pipeline,
+    top:        Pipeline,
+    seat:       Pipeline,
+    saved:      HdrPipelines,
+    read:       bool,
+}
 // Its glass's look under the physical light (ROOM_FRAG's CaseLook, task 146's second round; the
 // light tuner's --case-look and --case-refl): case_look x the windows' cylinder rolls' share
 // (round 1 0.25), y their seating tilt's and bow's (0.25), z the inner panes' dust's share of the
@@ -2917,7 +2951,7 @@ fn room_index_range(g: Gpu&, group: i64) -> i64, i64 {
 // The textures a group's shader reads, in its slots (shaders::ROOM_HEAD): the tree's
 // and lace's maps, the light's, the group's own, the screen's maps (ssao), and the mirror.
 let ROOM_TEXTURES = 16;
-struct RoomTextures { tex: Texture[ROOM_TEXTURES], smp: Sampler[ROOM_TEXTURES], count: i64 }
+struct RoomTextures { tex: Texture[ROOM_TEXTURES], smp: Sampler[ROOM_TEXTURES], count: i64, shell_slot: i64 }
 fn add_texture(t: RoomTextures&, tex: Texture, smp: Sampler) {
     t.tex[t.count] = tex;
     t.smp[t.count] = smp;
@@ -2966,7 +3000,10 @@ fn room_textures(g: Gpu&, group_drawn: i64, ssao: bool, planar: bool, mirror: bo
     if glass_group(group) { add_texture(t, if g.glass_tile.id != 0 { g.glass_tile } else { g.crown_map }, g.aniso); }
     if ssao {
         add_texture(t, ssao_or_stand_in(g), g.linear);
-        if !window_group(group) { add_texture(t, shell_map_or_stand_in(g), g.compare); }
+        if !window_group(group) {
+            t.shell_slot = t.count;
+            add_texture(t, shell_map_or_stand_in(g), g.compare);
+        }
         if group == GROUP_METALS { add_texture(t, if g.brass_tile.id != 0 { g.brass_tile } else { g.crown_map }, g.aniso); }
         if group == GROUP_STOVE && !planar && !mirror && box_map_on && window_map_on && g.box_map.id != 0 {
             add_texture(t, g.box_map, g.linear);

@@ -233,7 +233,11 @@ let ROOM_HEAD = """
     #endif
     #ifndef NO_SSAO
     layout(set = 2, binding = 10) uniform sampler2D ssao_map;
+    #ifdef SUN_VIS
+    layout(set = 2, binding = 11) uniform sampler2D sun_vis;
+    #else
     layout(set = 2, binding = 11) uniform sampler2DShadow shell_depth;
+    #endif
     #endif
     #if defined(PHYSICAL_COAT) && defined(SHARP_BOX) && !defined(NO_SSAO) && !defined(PLANAR_FLOOR)
     // The room's reflection (render3d::refl_pass, task 131): the room from its probe in an
@@ -265,7 +269,11 @@ let ROOM_HEAD = """
     layout(set = 2, binding = 8) uniform sampler2D plaster_tone;
     #ifndef NO_SSAO
     layout(set = 2, binding = 9) uniform sampler2D ssao_map;
+    #ifdef SUN_VIS
+    layout(set = 2, binding = 10) uniform sampler2D sun_vis;
+    #else
     layout(set = 2, binding = 10) uniform sampler2DShadow shell_depth;
+    #endif
     #ifdef PHYSICAL_COAT
     // The room's reflection (render3d::refl_pass), as the floor's: what the wallpaper's print
     // and the panelling's coat see, the lit lace and the sunlit floor in it.
@@ -300,7 +308,11 @@ let ROOM_HEAD = """
     layout(set = 2, binding = 5) uniform sampler2D paint_tile;
     #ifndef NO_SSAO
     layout(set = 2, binding = 6) uniform sampler2D ssao_map;
+    #ifdef SUN_VIS
+    layout(set = 2, binding = 7) uniform sampler2D sun_vis;
+    #else
     layout(set = 2, binding = 7) uniform sampler2DShadow shell_depth;
+    #endif
     #ifdef PAINT_PHYSICAL
     // The room's reflection and the view out past the glass, as the walls' (refl_wall).
     #define REFL_MAP 1
@@ -320,7 +332,11 @@ let ROOM_HEAD = """
     layout(set = 2, binding = 5) uniform sampler2D stone_tile;
     #ifndef NO_SSAO
     layout(set = 2, binding = 6) uniform sampler2D ssao_map;
+    #ifdef SUN_VIS
+    layout(set = 2, binding = 7) uniform sampler2D sun_vis;
+    #else
     layout(set = 2, binding = 7) uniform sampler2DShadow shell_depth;
+    #endif
     #endif
     #endif
     #ifdef ROOM_METALS
@@ -333,7 +349,11 @@ let ROOM_HEAD = """
     #endif
     #ifndef NO_SSAO
     layout(set = 2, binding = 7) uniform sampler2D ssao_map;
+    #ifdef SUN_VIS
+    layout(set = 2, binding = 8) uniform sampler2D sun_vis;
+    #else
     layout(set = 2, binding = 8) uniform sampler2DShadow shell_depth;
+    #endif
     // The window hardware's antique brass (room_shell::brass_tile): the rank, the pits; not on
     // the phone's tier, which takes its mean.
     layout(set = 2, binding = 9) uniform sampler2D brass_tile;
@@ -352,7 +372,11 @@ let ROOM_HEAD = """
     #endif
     #ifndef NO_SSAO
     layout(set = 2, binding = 6) uniform sampler2D ssao_map;
+    #ifdef SUN_VIS
+    layout(set = 2, binding = 7) uniform sampler2D sun_vis;
+    #else
     layout(set = 2, binding = 7) uniform sampler2DShadow shell_depth;
+    #endif
     #ifdef BOX_MAP
     layout(set = 2, binding = 8) uniform sampler2D box_map;
     #endif
@@ -2470,6 +2494,7 @@ let ROOM_FRAG = """
 
     #ifndef NO_SSAO
     #ifndef ROOM_WINDOW
+    #ifndef SUN_VIS
     // Prebaked static interior shadow map (render3d::shell_map): doors, architraves,
     // wainscot panelling, brass handles, open/glazed bookcases, and tiled stove. A 5 × 5
     // texel box in 9 hardware PCF taps, clamped 0.5 texels inside the map edges.
@@ -2498,6 +2523,7 @@ let ROOM_FRAG = """
         }
         return sum * (1.0 / 144.0);
     }
+    #endif
     #endif
     #endif
 
@@ -2908,6 +2934,27 @@ let ROOM_FRAG = """
     #endif
         vec3 p = v_world;
         vec3 ng = normalize(v_normal);
+    #ifdef SUN_VIS_PASS
+        {
+            // The sun's visibility pass (render3d_gpu::sun_vis_pass): the sun block below,
+            // open times kept, nothing else; the floor's pieces as their own shaders have it.
+    #ifdef FLOOR_SHADE
+            result = vec4(0.0, 0.0, 0.0, 1.0);
+            return;
+    #endif
+            vec3 l = light_dir.xyz;
+    #ifdef FLOOR_NO_TABLE
+            float table_kept = 1.0;
+    #else
+            float table_kept = table_map[3].x > 0.5 ? table_map_at(p + ng * 0.06) : table_shade(p, l);
+    #endif
+            float kept = dot(ng, l) > 0.0 ? table_kept : 0.0;
+            float open = kept > 0.0 ? window_open(p) : 0.0;
+            if (open * kept > 0.0) kept *= shell_map_at(p + ng * (0.06 + 0.08 * (1.0 - clamp(dot(ng, l), 0.0, 1.0))));
+            result = vec4(open * kept, 0.0, 0.0, 1.0);
+            return;
+        }
+    #endif
         float kind = floor(v_extra.y + 0.001);
         float own = v_extra.y - kind;
         // The windows' hardware: brass with its fraction about a half (room_shell::WINDOW_HARDWARE).
@@ -4007,6 +4054,12 @@ let ROOM_FRAG = """
         float kept = 0.0;
         float open = 0.0;
     #else
+    #ifdef SUN_VIS
+        // The sun's visibility from its own pass (render3d_gpu::sun_vis_pass), open times kept:
+        // with the table's map, the only way they are read below.
+        float kept = texelFetch(sun_vis, ivec2(gl_FragCoord.xy), 0).r;
+        float open = 1.0;
+    #else
     #ifdef FLOOR_NO_TABLE
         float table_kept = 1.0;
     #else
@@ -4023,6 +4076,7 @@ let ROOM_FRAG = """
             float shell_bias = 0.06 + 0.08 * (1.0 - clamp(dot(ng, l), 0.0, 1.0));
             kept *= shell_map_at(p + ng * shell_bias);
         }
+    #endif
     #endif
     #endif
     #ifdef ROOM_FLOOR
@@ -4660,6 +4714,12 @@ let PLANAR_FLOOR = "#define PLANAR_FLOOR 1\n";
 // there.
 let FLOOR_SHADE = "#define FLOOR_SHADE 1\n";
 let FLOOR_NO_TABLE = "#define FLOOR_NO_TABLE 1\n";
+// The sun's visibility in a pass of its own (the light tuner's --sun-vis, a prototype, task
+// 155): SUN_VIS_PASS writes ROOM_FRAG's or TABLE_FRAG's open times kept and returns; SUN_VIS
+// reads it back at the pixel in place of the trace (sun_vis in the shell map's slot, or the
+// table's slot 14).
+let SUN_VIS_PASS = "#define SUN_VIS_PASS 1\n";
+let SUN_VIS = "#define SUN_VIS 1\n";
 // The room's box seen sharply (room_reflection): the metals outside the mirror, and the
 // floor without the mirror. The rest takes room_wide, which room_reflection is for them (a
 // surface not a metal has px 1, so sharp 0).
