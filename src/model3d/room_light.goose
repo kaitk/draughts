@@ -856,7 +856,7 @@ fn make_lets(table: f32[:], boxes: room_shell::Member[..room_shell::MEMBERS]&, z
 // probe inside takes its light at its nearest face (out_of_furniture), so the wall behind its
 // 9.5 cm gap reads the light there and its doors the light before them.
 struct Blocker { planes: float4[6], count: i64, lo: float3, hi: float3, passes_inside: bool }
-let BLOCKERS = 20;
+let BLOCKERS = 32;
 var blockers: Blocker[..BLOCKERS] = [];
 // The pieces of furniture: their bounds over their blockers', first .. first + count of them,
 // so a line misses a whole piece at one test.
@@ -944,8 +944,41 @@ fn add_glazed() {
     for c in room_shell::GLAZED_CORNICE_P { proud = max(proud, c.x); }
     let cornice = room_shell::GLAZED_UPPER_D + proud * 0.01 * room_shell::GLAZED_SIZE;
     add_box(float3 { x0, y.x, 0.0 }, float3 { x0 + room_shell::GLAZED_BASE_D, y.y, room_shell::BASE_TOP }, false);
-    add_box(float3 { x0, y.x + inset, room_shell::BASE_TOP }, float3 { x0 + room_shell::GLAZED_UPPER_D, y.y - inset, room_shell::CORNICE_LOW }, false);
+    if glazed_hollow {
+        add_glazed_upper(x0);
+    } else {
+        add_box(float3 { x0, y.x + inset, room_shell::BASE_TOP }, float3 { x0 + room_shell::GLAZED_UPPER_D, y.y - inset, room_shell::CORNICE_LOW }, false);
+    }
     add_box(float3 { x0, y.x, room_shell::CORNICE_LOW }, float3 { x0 + cornice, y.y, room_shell::GLAZED_TOP }, false);
+}
+// The glazed case's upper storey hollow (glazed_hollow): its back, sides, bottom and top boards
+// and shelves, and its doors' frame round the panes, so a probe among its books stays there
+// and takes the room's light through the panes of its own compartment.
+var glazed_hollow = false;
+fn add_glazed_upper(x0: f32) {
+    let v, tops = room_shell::glazed_shade_numbers();
+    let mid = room_shell::GLAZED_MID;
+    let side = v[0].z - v[0].w;
+    let inner = v[3].w;
+    let deep = x0 + room_shell::GLAZED_UPPER_D;
+    let low = room_shell::BASE_TOP;
+    let high = room_shell::CORNICE_LOW;
+    add_box(float3 { x0, mid - side, low }, float3 { x0 + room_shell::CASE_BACK, mid + side, high }, false);
+    add_box(float3 { x0, mid - side, low }, float3 { deep, mid - inner, high }, false);
+    add_box(float3 { x0, mid + inner, low }, float3 { deep, mid + side, high }, false);
+    add_box(float3 { x0, mid - inner, low }, float3 { deep, mid + inner, tops[0] }, false);
+    add_box(float3 { x0, mid - inner, tops[5] }, float3 { deep, mid + inner, high }, false);
+    for k in 1..5 {
+        add_box(float3 { x0, mid - inner, tops[k] }, float3 { x0 + room_shell::GLAZED_SHELF, mid + inner, tops[k] + room_shell::CASE_BOARD }, false);
+    }
+    // The doors' frame in front of the glass: the outer stiles, the meeting stiles, the rails.
+    let glass = x0 + room_shell::GLAZED_GLASS;
+    let pane = v[4];
+    add_box(float3 { glass, mid - inner, low }, float3 { deep, mid - pane.y, high }, false);
+    add_box(float3 { glass, mid + pane.y, low }, float3 { deep, mid + inner, high }, false);
+    add_box(float3 { glass, mid - pane.x, low }, float3 { deep, mid + pane.x, high }, false);
+    add_box(float3 { glass, mid - inner, low }, float3 { deep, mid + inner, pane.z }, false);
+    add_box(float3 { glass, mid - inner, pane.w }, float3 { deep, mid + inner, high }, false);
 }
 
 // The sitting group (sitting_group.goose): the settee's and each armchair's seat with its arms

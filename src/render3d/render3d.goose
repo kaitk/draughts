@@ -1282,9 +1282,10 @@ fn sun_vis_wanted(g: Gpu&) -> bool {
 // (round 1 0.25), y their seating tilt's and bow's (0.25), z the inner panes' dust's share of the
 // outer panes' (0.3), w the view out in its reflection from the park's own pictures (outside_pano),
 // 0 from the outside's grid (outside_map, round 1); case_refl x its two faces' reflection's share
-// of their Fresnel (0.8), y its most.
+// of their Fresnel (0.8), y its most, z the faint film's share, w the level the room's reflection
+// is read at (task 157).
 var case_look = float4 { 0.04, 0.25, 0.2, 1.0 };
-var case_refl = float4 { 1.0, 0.4, 0.0, 0.0 };
+var case_refl = float4 { 1.0, 0.4, 1.0, 0.3 };
 struct CaseLookBlock { look: float4, refl: float4 }
 fn case_look_block() -> CaseLookBlock { CaseLookBlock { case_look, case_refl } }
 // The mahogany atlas's knobs (BAKE_FRAG's case_at: light_sq, light_fig): the figure's contrast
@@ -1292,6 +1293,10 @@ fn case_look_block() -> CaseLookBlock { CaseLookBlock { case_look, case_refl } }
 // colours; the polish's undulations' depth (mm), the fibres' lean. The light tuner's
 // --case-wood and --case-polish.
 var case_wood: float4[2] = [float4 { 3.5, 1.5, 0.25, 0.36 }, float4 { 0.03, 1.0, 0.0, 0.0 }];
+// The mahogany's colours under its polish (BAKE_FRAG's case_ramp, linear): its dark figure, its
+// middle, its gold (the light tuner's --case-dark, --case-mid, --case-light).
+var case_colours: float4[3] = [float4 { 0.022, 0.0054, 0.0030, 0.0 }, float4 { 0.112, 0.0265, 0.0122, 0.0 },
+                               float4 { 0.270, 0.0720, 0.0295, 0.0 }];
 // Its French polish (ROOM_FRAG's coat on it): its weight and roughness, the light tuner's
 // --case-polish (1, 0.08 before task 146's second pass).
 var case_coat = float2 { 0.7, 0.17 };
@@ -2862,6 +2867,9 @@ fn bake_case<O>(o: O&, g: Gpu&, half: bool) {
     var t = look(g, max(g.look, 0));
     t.light_sq = case_wood[0];
     t.light_fig = float4 { case_wood[1].x, case_wood[1].y, case_veneer, 0.0 };
+    t.dark_sq = case_colours[0];
+    t.dark_fig = case_colours[1];
+    t.inlay = case_colours[2];
     o.bake(g, g.case_albedo, g.case_normal, w, h, 6.0, float2 { CASE_TEXELS.x * CASE_TEXEL, CASE_TEXELS.y * CASE_TEXEL }, t, 0, -1,
            true, fine);
     o.gpu_flush();

@@ -400,7 +400,7 @@ let ROOM_HEAD = """
     // (render3d::case_look_block): case_look x the windows' cylinder rolls' share, y their seating
     // tilt's and bow's, z the inner panes' dust's share of the outer panes', w 1 the view out from
     // outside_pano, 0 from outside_map; case_refl x the two faces' reflection's share of their
-    // Fresnel, y its most, z 1 the lace before the windows by its pattern, 0 one open share.
+    // Fresnel, y its most, z the faint film's share, w the room's reflection's level (lod).
     layout(set = 2, binding = 6) uniform sampler2D outside_pano;
     layout(set = 3, binding = 2) uniform CaseLook { vec4 case_look; vec4 case_refl; };
     #endif
@@ -2678,9 +2678,9 @@ let ROOM_FRAG = """
         float ty = abs(lr.y) < 1e-4 ? big : ((lr.y > 0.0 ? room_heights.x : shell.z) - lp.y) / lr.y;
         float t = max(min(tx, min(ty, tz)), 0.0);
     #if defined(CASE_SHARP)
-        vec3 c = case_refl_sharp(glass_octa_uv((p + r * t) - refl.xyz), 0.3);
+        vec3 c = case_refl_sharp(glass_octa_uv((p + r * t) - refl.xyz), case_refl.w);
     #elif defined(GLASS_PHYSICAL)
-        vec3 c = textureLod(refl_map, glass_octa_uv((p + r * t) - refl.xyz), 0.3).rgb;
+        vec3 c = textureLod(refl_map, glass_octa_uv((p + r * t) - refl.xyz), case_refl.w).rgb;
     #else
         // No map: the surface the ray meets, lit by the room's light on it (facing back along
         // the ray) times its albedo: the ceiling's paint, the floor's oak, or the walls'
@@ -2760,9 +2760,9 @@ let ROOM_FRAG = """
             if (on > 0.001) {
                 vec2 uv = glass_octa_uv(hl - refl.xyz);
     #ifdef CASE_SHARP
-                c = mix(c, case_refl_sharp(uv, 0.3) + c * CASE_LACE_OPEN, on);
+                c = mix(c, case_refl_sharp(uv, case_refl.w) + c * CASE_LACE_OPEN, on);
     #else
-                c = mix(c, textureLod(refl_map, uv, 0.3).rgb + c * CASE_LACE_OPEN, on);
+                c = mix(c, textureLod(refl_map, uv, case_refl.w).rgb + c * CASE_LACE_OPEN, on);
     #endif
             }
         }
@@ -3044,7 +3044,7 @@ let ROOM_FRAG = """
             vec3 dust_col = vec3(0.86, 0.80, 0.70) * sh_eval(nf) * params.z;
             float through = (1.0 - refl_r) * (1.0 - dust_a) * 0.965;
             a = 1.0 - through;
-            vec3 film = 0.004 * sh_eval(nf) * params.z;
+            vec3 film = 0.004 * case_refl.z * sh_eval(nf) * params.z;
             c = (case_glass_seen(p, r) * refl_r + dust_col * dust_a * (1.0 - refl_r) + film) / a;
     #endif
         }

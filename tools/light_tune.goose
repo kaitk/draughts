@@ -144,8 +144,14 @@
 //       the windows in its reflection, its waves, dust and Fresnel; render3d::case_glass; 1,1)]
 //       [--case-look ROLLS,SEAT,DUST,VIEW (its glass's look: the windows' cylinder rolls' share, their seating tilt's and
 //       bow's, the inner panes' dust's, 1 the view out from the park's pictures, 0 from the outside's grid;
-//       render3d::case_look; 0.04,0.25,0.2,1, round 1 0.25,0.25,0.3,0)] [--case-refl SHARE,MOST (its reflection's
-//       share of the two faces' Fresnel and most; render3d::case_refl; 1,0.4, round 1 0.8,0.4)]
+//       render3d::case_look; 0.04,0.25,0.2,1, round 1 0.25,0.25,0.3,0)] [--case-refl SHARE,MOST,FILM,LEVEL (its reflection's
+//       share of the two faces' Fresnel and most, the faint film's share, the level the room's reflection is read at;
+//       render3d::case_refl; 1,0.4,1,0.3, round 1 0.8,0.4)]
+//       [--case-dark R,G,B --case-mid R,G,B --case-light R,G,B (the mahogany's colours under its polish, linear, at the start;
+//       render3d::case_colours; 0.022,0.0054,0.003 0.112,0.0265,0.0122 0.27,0.072,0.0295)]
+//       [--case-hollow on|off (the glazed case's upper storey hollow in the bake, the probes among its books lit through
+//       its panes; room_light::glazed_hollow; off)] [--case-spines seen|painted (its books' spines' occlusion: their
+//       view past the boards over and under them, or painted as the hall's; books::spines_seen_on; painted)]
 //       [--pano-face N --pano-size N (the view out's panorama's view side and its map's, for the case's glass;
 //       render3d::pano_face, pano_size; 512, 512, before task 146's antialiased pass 256, 512)]
 //       [--refl-face N --refl-size N (the room's reflection's view side and its map's; render3d::refl_face, refl_size;
@@ -2035,8 +2041,13 @@ fn tune<O>(r3d: O&) {
     room_shell::glazed_on = !(flag_value(argv, "--glazed-case") > 0 && argv[flag_value(argv, "--glazed-case")] == "off");
     // Its wood (task 139): the mahogany, or the walnuts before it.
     render3d::glazed_wood = pick(argv, "--glazed-wood", GLAZED_WOODS, 2);
+    books::spines_seen_on = flag_value(argv, "--case-spines") > 0 && argv[flag_value(argv, "--case-spines")] == "seen";
+    room_light::glazed_hollow = flag_value(argv, "--case-hollow") > 0 && argv[flag_value(argv, "--case-hollow")] == "on";
     render3d::case_wood[0] = four(argv, "--case-wood", render3d::case_wood[0]);
     render3d::case_veneer = number(argv, "--case-veneer", render3d::case_veneer);
+    render3d::case_colours[0] = four(argv, "--case-dark", render3d::case_colours[0]);
+    render3d::case_colours[1] = four(argv, "--case-mid", render3d::case_colours[1]);
+    render3d::case_colours[2] = four(argv, "--case-light", render3d::case_colours[2]);
     let polish = four(argv, "--case-polish", float4 { render3d::case_coat.x, render3d::case_coat.y, render3d::case_wood[1].x,
                                                       render3d::case_wood[1].y });
     render3d::case_coat = float2 { polish.x, polish.y };

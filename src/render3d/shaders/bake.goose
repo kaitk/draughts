@@ -1359,10 +1359,11 @@ let BAKE_FRAG = """
     const float CASE_LEAF_TOP = 0.40;
     const float CASE_RIBBON = 0.224;
     const float CASE_SLOPE = 8.0;
-    // The polish's colour over the wood (linear): its dark figure, its middle, its gold.
-    const vec3 CASE_DARK = vec3(0.022, 0.0054, 0.0030);
-    const vec3 CASE_MID = vec3(0.112, 0.0265, 0.0122);
-    const vec3 CASE_LIGHT = vec3(0.270, 0.0720, 0.0295);
+    // The polish's colour over the wood (linear; render3d::case_colours): its dark figure, its
+    // middle, its gold, in the theme's rows the case's bake reads nothing else from.
+    #define CASE_DARK dark_sq.rgb
+    #define CASE_MID dark_fig.rgb
+    #define CASE_LIGHT inlay.rgb
 
     // Value noise repeating every `per` cells (whole numbers).
     float pnoise(vec2 p, vec2 per) {
