@@ -137,3 +137,61 @@ fixes are in the props and the bookcases, which those views barely show.
 What is left is the uber-shaders' register pressure: the room's groups spill 176 to 560
 bytes, and the props spill 320. Splitting them further by material is a look change on the
 Mac, as the options show.
+
+## Final bench (2026-12-09, room-perf 6e11eaa2 against b9ebb1c9)
+
+Headless, SMAA, `--light physical --season autumn --woods ours`; the base with `--props-seat on
+--sunless on` (its pinned flags), room-perf on its defaults (the sun's visibility pass, the niches'
+map, `--props-seat`; `--sunless` and `--props-runs` are gone). Two rounds alternated, GPU
+quiet (ioreg 3 % before). Close views at 2318 × 1932, frame ms (round 1, round 2):
+
+| View | b9ebb1c9 | room-perf | Change |
+|---|---|---|---|
+| Down | 10.4, 10.4 | 7.6, 7.6 | −2.8 (−27%) |
+| Chair | 7.7, 7.7 | 6.5, 6.5 | −1.2 (−16%) |
+| Case | 14.1, 14.1 | 8.9, 8.9 | −5.2 (−37%) |
+| Corner | 17.8, 17.7 | 10.7, 10.6 | −7.1 (−40%) |
+
+`tools/perf/mac_room_bench.py --full` (mean ms, spread between rounds):
+
+| View | Size | b9ebb1c9 | room-perf | Change |
+|---|---|---|---|---|
+| Down | 3840 × 2160 | 18.25 (±0.05) | 13.78 (±0.08) | −4.47 (−24%) |
+| Corner | 3840 × 2160 | 30.25 (±2.45) | 17.62 (±0.12) | −12.62 (−42%) |
+| Room | 3840 × 2160 | 24.05 (±0.25) | 16.45 (±0.05) | −7.60 (−32%) |
+| Menu | 3840 × 2160 | 27.42 (±0.22) | 18.40 (±0.75) | −9.02 (−33%) |
+| Down | 5120 × 2880 | 41.55 (±0.85) | 46.65 (±1.85) | +5.10 (+12%) |
+| Corner | 5120 × 2880 | 47.62 (±0.78) | 51.25 (±2.15) | +3.62 (+8%) |
+| Room | 5120 × 2880 | 43.45 (±1.75) | 52.35 (±1.25) | +8.90 (+20%) |
+| Menu | 5120 × 2880 | 45.73 (±0.02) | 50.95 (±1.65) | +5.23 (+11%) |
+
+**At 5120 × 2880 room-perf is slower than the base.** A check of the room view there, two
+rounds, room-perf's flags (ms): default 48.9, 53.7; `--sun-vis off` 41.7, 41.55; `--niche-map
+off` 50.0, 51.95; both off 44.4, 43.9; the base 43.2, 41.8. So the sun's visibility pass costs
+about 7 to 12 ms at 5K (its full-size R16F target, 29.5 MB, and its second draw of the room's
+groups), more than the trace it saves there; the niches' map saves about 2.5. Open: gate the
+pass by the target's size, or make it cheaper at that size (a half-size target, a depth-only
+second draw).
+
+Spills, one Metal System Trace of the corner view at 2318 × 1932, bytes a pipeline in the
+frame's order (the shader compiler's events carry no pipeline name):
+
+| | Spill events, bytes | Total |
+|---|---|---|
+| b9ebb1c9 | 48, 448, 320 × 17, 32, 32, 224, 176, 320, 560, 448, 272, 32 | 8032 |
+| room-perf | 48, 80, 64 × 17, 624, 448, 224, 32 | 2544 |
+
+The 17 early passes fell from 320 to 64 B and the events between them and the main pass from
+32, 32, 224, 176, 320 to nothing; the main pass's own (not attributed by name) 624 and 448 B
+remain. Trace and export deleted. Phone tier: `room_fixed.goose` checked,
+not stale.
+
+## Follow-up targets
+
+- The books' pipeline split by material (leather, gilt, the rest), judged justified by the
+  user: the next step for the books' spill (about 432 B with the sun moved out, `probe2.1`).
+- The metals still spill about 592 B and the stove about 304 B with the sun moved out. The
+  stove's is odd for what it draws: find what makes it costly when it is redesigned.
+- The gilt's sharp box, about 0.8 ms in the case view (above); the wide light is not the way.
+- The sun's visibility pass at 5120 × 2880 (above).
+- Half precision (fp16) in the shaders waits on upstream (`docs/goose-findings.md`).
