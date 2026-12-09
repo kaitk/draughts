@@ -958,7 +958,7 @@ fn add_glazed() {
 // The glazed case's upper storey hollow (glazed_hollow): its back, sides, bottom and top boards
 // and shelves, and its doors' frame round the panes, so a probe among its books stays there
 // and takes the room's light through the panes of its own compartment.
-var glazed_hollow = false;
+var glazed_hollow = true;
 fn add_glazed_upper(x0: f32) {
     let v, tops = room_shell::glazed_shade_numbers();
     let mid = room_shell::GLAZED_MID;

@@ -1284,8 +1284,8 @@ fn sun_vis_wanted(g: Gpu&) -> bool {
 // 0 from the outside's grid (outside_map, round 1); case_refl x its two faces' reflection's share
 // of their Fresnel (0.8), y its most, z the faint film's share, w the level the room's reflection
 // is read at (task 157).
-var case_look = float4 { 0.04, 0.25, 0.2, 1.0 };
-var case_refl = float4 { 1.0, 0.4, 1.0, 0.3 };
+var case_look = float4 { 0.04, 0.25, 0.05, 1.0 };
+var case_refl = float4 { 1.0, 0.4, 0.0, 0.0 };
 struct CaseLookBlock { look: float4, refl: float4 }
 fn case_look_block() -> CaseLookBlock { CaseLookBlock { case_look, case_refl } }
 // The mahogany atlas's knobs (BAKE_FRAG's case_at: light_sq, light_fig): the figure's contrast
@@ -1295,8 +1295,8 @@ fn case_look_block() -> CaseLookBlock { CaseLookBlock { case_look, case_refl } }
 var case_wood: float4[2] = [float4 { 3.5, 1.5, 0.25, 0.36 }, float4 { 0.03, 1.0, 0.0, 0.0 }];
 // The mahogany's colours under its polish (BAKE_FRAG's case_ramp, linear): its dark figure, its
 // middle, its gold (the light tuner's --case-dark, --case-mid, --case-light).
-var case_colours: float4[3] = [float4 { 0.022, 0.0054, 0.0030, 0.0 }, float4 { 0.112, 0.0265, 0.0122, 0.0 },
-                               float4 { 0.270, 0.0720, 0.0295, 0.0 }];
+var case_colours: float4[3] = [float4 { 0.013, 0.0072, 0.0042, 0.0 }, float4 { 0.14, 0.034, 0.013, 0.0 },
+                               float4 { 0.50, 0.095, 0.014, 0.0 }];
 // Its French polish (ROOM_FRAG's coat on it): its weight and roughness, the light tuner's
 // --case-polish (1, 0.08 before task 146's second pass).
 var case_coat = float2 { 0.7, 0.17 };
@@ -1305,12 +1305,12 @@ var case_coat = float2 { 0.7, 0.17 };
 // read from a place and at a scale of their own, the two halves of each a little apart, the
 // facing leaf turned over and with streaks of its own, the broad bands softer; 0 one half-leaf
 // mirrored alike on all four.
-var case_veneer: f32 = 1.0;
+var case_veneer: f32 = 2.0;
 // The turned leaf's figure (case_veneer 2, task 157's round 3: the grain along the wall, wavy and
 // mottled, its darks near CASE_DARK, small flecks of CASE_LIGHT): x how near CASE_DARK its darkest
 // streaks go (0 as the upright leaf's, 1 all the way), y the flecks' share, z the waves' sway, w the
 // broad bands' contrast against the fine streaks' (the light tuner's --case-figure).
-var case_figure = float4 { 0.85, 0.04, 1.0, 1.0 };
+var case_figure = float4 { 0.5, 0.05, 1.0, 0.85 };
 // The rows a shader reads for wood `k`: its way 2 only with its picture there, else 1. The
 // panelling's carry the glazed case's wood in its tile's y (glazed_wood, and a half more for
 // the mahogany's leaves as before, case_veneer 0, a quarter less for the turned leaf, case_veneer 2), its

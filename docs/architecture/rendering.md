@@ -939,10 +939,10 @@ light differs (`tools/blender/README.md`).
   its faces look and a band of height, and a cell a way that carries their light on into the
   bounce (`room_light::stove_met`). Each
   ray tests only the pieces whose boxes it can cross, picked by which side of each box its
-  two ends lie on. A probe inside the glazed case moves just past its nearest face (with the
-  light tuner's `--case-hollow on` its upper storey is hollow instead: its back, sides, boards,
-  shelves and the doors' frame, so a probe among its books keeps its place and takes the room's
-  light through its compartment's panes); one
+  two ends lie on. A probe inside the glazed case moves just past its nearest face (its upper storey is hollow
+  instead, `room_light::glazed_hollow`: its back, sides, boards, shelves and the doors' frame, so
+  a probe among its books keeps its place and takes the room's light through its compartment's
+  panes; `--case-hollow off` for the solid box); one
   inside the stove's or an open bookcase's block keeps its place and sees out, as its books
   and tiles do. The sitting group hides light from the cells and the sun but not the
   probes, whose light its own pieces take through their occlusion baked per vertex; by the
@@ -1226,11 +1226,12 @@ so they don't break into bright dashes.
 The light tuner's `--glazed-wood today|new` shows the two walnuts it replaced (`walnut`,
 `walnut_new`), its `--case-wood` and `--case-polish` the atlas's and the polish's knobs,
 `--case-dark`, `--case-mid` and `--case-light` the atlas's three colours
-(`render3d::case_colours`), and `--case-veneer 0` the one half leaf mirrored alike on every
-field, as before. The books' spines in its shelves take the occlusion painted for the hall's
-cases; with `--case-spines seen` each spine takes the share of the room before it that the
-boards over and under it leave (`books::spines_seen`, in two dimensions, the ramp up the spine
-fitted to its two halves' means).
+(`render3d::case_colours`, browner since task 157), `--case-veneer 1` the leaves as task 146
+laid them and `0` the one half leaf mirrored alike on every field; the default 2 turns the
+leaf, its grain along the wall, wavy and mottled (`--case-figure`). Each book's spine in its
+shelves takes the share of the room before it that the boards over and under it leave
+(`books::spines_seen`, in two dimensions, the ramp up the spine fitted to its two halves'
+means); `--case-spines painted` gives the occlusion painted for the hall's cases.
 
 The panes are a material group of their own (`GROUP_CASE_GLASS`) in the window mesh, drawn
 blended before the windows' glass with a `CASE_GLASS` pipeline per tier. They reflect the
@@ -1242,9 +1243,9 @@ out drawn from the room's probe in 512 × 512 views into a 512 × 512 octahedral
 units by `pano_pass`, 2.1 MB, drawn again only when the view out or its light changes), and the lace
 panels before the window show their cloth from the map and let 0.59 of the view through. Each pane is tilted a little and waves a little, so the reflection
 breaks pane by pane; under the physical light it is near-flat plate glass (the windows' seating
-tilt and bow at a quarter, their rolls at 0.04), keeps a little dust along its putty and in its
+tilt and bow at a quarter, their rolls at 0.04), keeps a little dust (a quarter of the first version's) along its putty and in its
 corners, and reflects its two faces' Fresnel, at most 0.4, the room's reflection read at
-level 0.3 and a faint film of the room's light added (`render3d::case_refl`'s z and w; the
+level 0 and no film (`render3d::case_refl`'s z and w, 1 and 0.3 before task 157; the
 light tuner's `--case-refl`). The reflection map is baked from
 1024 × 1024 views into a 1024 × 1024 octahedral map with six levels (22 MB with the filter's source, the
 views made for the bake and released after, about 25 ms to bake on the Mac). The views are drawn about twice as dense as

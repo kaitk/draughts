@@ -349,7 +349,7 @@ fn turned_normal(r: float4, n: float3) -> float3 { float3 { n.x * r.z - n.y * r.
 // deep). The foot's and the top's values make a ramp whose lower and upper halves have the
 // true halves' means, as the spine's one strip up interpolates them (glazed_case's shelves
 // with spines_seen_on, task 157).
-var spines_seen_on = false;
+var spines_seen_on = true;
 fn spines_seen(h: f32, over: f32, d: f32) -> float2 {
     var halves = float2_0;
     let steps = 8;

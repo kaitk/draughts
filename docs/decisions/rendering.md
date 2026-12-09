@@ -1388,34 +1388,24 @@ to be is in tasks 042, 059, 071, 081, and 086.
     keyholes at 0.337 m. The arrises' worn polish shows its paler wood mildly (1.3 times,
     from 1.6, in fewer patches): on the pilasters' 6 mm chamfers, a pixel or two wide, it
     showed as gold flecks.
-- Proposed, not yet the default (2026-12-09, task 157, `build/notes/room-perf/case-look/round-2.html`):
-  the glazed case's books, glass and mahogany, each behind a light tuner flag for the user's
-  choice. Measured in the room view against the 2026-12-09 analysis
-  (`build/notes/room-perf/case-look/`).
-  - The books' spines see the room past the boards over and under them (`--case-spines
-    seen`, `books::spines_seen`), not the hall cases' painted 0.25 to 0.75. The books in
-    the glazed case read the probes in front of the glass (a spine's lookup lies half a
-    cell out), so the probes' light was never starved; the painted occlusion halved it.
-  - The upper storey hollow in the bake (`--case-hollow on`, `room_light::glazed_hollow`):
-    its back, sides, boards, shelves and the doors' frame as blockers, so the probes among
-    the books stay there and see out through the panes. It is the physics the solid box
-    stood in for, at no cost in a frame and 5 ms more in the bake, but it changes at most 15
-    levels in a few thousand pixels, as no spine reads those probes: kept in the proposal,
-    not the books' fix.
-  - The glass without its faint film and read from the room's reflection's sharpest level
-    (`--case-refl 1,0.4,0,0`), its dust at a quarter (`--case-look 0.04,0.25,0.05,1`): the
-    darkest glass falls to the darkest wood's level, as in both concepts. The cap of 0.4 on
-    the faces' reflection never binds in the shots' views (1,1 gave the same pixels).
-  - A browner mahogany (`--case-dark`, `--case-mid`, `--case-light`, the atlas's colours,
-    a quarter lighter, blue and green raised). The concepts' wood measures a median HSV
-    saturation of 0.70 and 0.72; ours read 1.00, as does the room's own panelling oak beside
-    it, because the shade's light is orange and the grade steepens it. A near-grey albedo
-    still measured 0.77 to 0.91, so the proposal stops at 0.83 on the lower doors, a little
-    calmer than the panelling, as in library-autumn-02.
-  - Not proposed: the coat back to weight 0.95 and roughness 0.08. It reverses the
-    2026-12-08 entry above (the user saw 1.0 and 0.08 as a piano's polish, with crisp
-    blotches), and in the room view it changes nothing measurable; shown on the page for
-    the user to judge.
+- The glazed case's books, glass and mahogany (2026-12-09, task 157, the user approved
+  rounds 2 and 3, `build/notes/room-perf/case-look/round-2.html` and `round-3.html`). They
+  are the defaults and replace the 2026-12-08 entry's colours, its upright leaf and its
+  glass's film and dust above; its coat (weight 0.7, roughness 0.17) stays. Round 2's
+  sharper coat (0.95, 0.08) was rejected. The old values stay behind the light tuner's
+  flags.
+  - The books' spines see the room past the boards over and under them (`books::spines_seen`;
+    `--case-spines painted` for the hall cases' painted 0.25 to 0.75, which halved the
+    light the probes in front of the glass gave).
+  - The upper storey hollow in the bake (`room_light::glazed_hollow`; `--case-hollow off`).
+    No cost in a frame, 5 ms more in the bake.
+  - The glass without its faint film, read from the reflection's sharpest level, its dust at
+    a quarter (`--case-refl 1,0.4,0,0`, `--case-look 0.04,0.25,0.05,1`): the darkest glass
+    falls to the darkest wood's level, as in both concepts.
+  - The mahogany browner and warmer, after library-autumn-02 and the ChatGPT image the user
+    picked: `--case-dark 0.013,0.0072,0.0042`, `--case-mid 0.14,0.034,0.013`, `--case-light
+    0.50,0.095,0.014`, and the doors' and drawers' leaf turned, its grain along the wall,
+    wavy and mottled (`--case-veneer 2`, `--case-figure 0.5,0.05,1,0.85`).
 - The games table's chairs are oval medallion side chairs of the 1860s (2026-11-25, task
   107, `build/notes/chairs-2/` and `-build/`, the user's choice of its six
   recommendations; `mesh::chairs`), as `library-autumn-02` has them, measured from ChatGPT's

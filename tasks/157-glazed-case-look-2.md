@@ -1,6 +1,6 @@
 # 157: The glazed case's look, round 2
 
-Status: in-progress
+Status: done
 
 The glazed bookcase on the stove wall reads flat beside the games table and its chairs: the
 glass a grey veil, the books dull, the mahogany "red paint" (median HSV saturation 1.00
@@ -18,10 +18,11 @@ behind a light tuner flag, for the user to choose from
   browner proposal measured against the concepts
 - [x] The polish sharper (`--case-polish 0.95,0.08`) shown, with the pilasters' shimmer
 - [x] Frame time before and after
-- [ ] The user's choice made the defaults, `room_fixed` rewritten if the phone tier's
-  constants change, and the decision's entry no longer "proposed"
+- [x] The user's choice made the defaults (2026-12-09: rounds 2 and 3 approved, the coat
+  unchanged; `room_fixed` holds none of these constants, so it is unchanged), and the decision's
+  entry no longer "proposed"
 
-## The flags (light tuner, all off by default)
+## The flags (light tuner; the proposed column is now the default)
 
 | Flag | What | Proposed |
 |---|---|---|
