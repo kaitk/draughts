@@ -67,6 +67,12 @@ nothing in headless shots: frame with `--plan-eye`/`--plan-at` (plan metres) ins
   four views at both sizes, two rounds, about ten minutes. Copy each build to its own name
   first (`build/light_tune` is rebuilt in place). One build against itself agreed to 0.05
   ms; the chairs' round 2 showed as +0.5 ms in the table view (2026-11-25).
+- Headless at 5120 × 2880 on this 32 GB Mac, the plain `--fps-seconds` figure measures memory:
+  with no swapchain about 60 frames queue, each with SDL's copies of the cleared targets, and
+  ioreg's `Alloc system memory` reaches the whole memory (28–32 GB; 21 GB at 3840 × 2160). The
+  runs then slow and scatter by up to 20 ms, and a new full-size target looks like a 7–12 ms
+  cost (task 155, 2026-12-09). Time 5K with `--fps-wait` (one frame at a time) and compare
+  builds only so; the windowed app keeps two in flight.
 - Measure at the start and after each finished step, not after every edit; the full batch
   at longer intervals, when optimizing.
 - Where the time goes: Metal System Trace (`agents/testing.md`, "Frame pacing"), split by the

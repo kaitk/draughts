@@ -165,13 +165,26 @@ quiet (ioreg 3 % before). Close views at 2318 × 1932, frame ms (round 1, round 
 | Room | 5120 × 2880 | 43.45 (±1.75) | 52.35 (±1.25) | +8.90 (+20%) |
 | Menu | 5120 × 2880 | 45.73 (±0.02) | 50.95 (±1.65) | +5.23 (+11%) |
 
-**At 5120 × 2880 room-perf is slower than the base.** A check of the room view there, two
-rounds, room-perf's flags (ms): default 48.9, 53.7; `--sun-vis off` 41.7, 41.55; `--niche-map
-off` 50.0, 51.95; both off 44.4, 43.9; the base 43.2, 41.8. So the sun's visibility pass costs
-about 7 to 12 ms at 5K (its full-size R16F target, 29.5 MB, and its second draw of the room's
-groups), more than the trace it saves there; the niches' map saves about 2.5. Open: gate the
-pass by the target's size, or make it cheaper at that size (a half-size target, a depth-only
-second draw).
+**At 5120 × 2880 the headless bench measures memory, not the pass** (2026-12-09). Headless,
+no swapchain holds the CPU back, so about 60 frames queue on the GPU (Metal's queue takes 64
+command buffers), each with its own copies of the cleared full-size targets (SDL cycles a target
+still in use). At 5K the GPU's allocation (ioreg's `Alloc system memory`) reaches 28 GB with the
+pass off and 32 GB with it on, the Mac's whole memory: the pass's R16F target and the depth's
+second copy are 59 MB a frame, 4 GB over the queue. The runs then slow and scatter by up to
+20 ms within a run; at 3840 × 2160 the queue holds 21 GB and the runs are steady. The first
+second of each 5K run, before the queue fills, has the pass ahead: room 34–37 ms against 39
+without it and 40–44 for the base. Timed with `--fps-wait` (each frame waited for, as a window's
+swapchain limits it to two in flight), room-perf is faster at 5K too:
+
+| View at 5120 × 2880, `--fps-wait` | b9ebb1c9 | room-perf | room-perf `--sun-vis off` |
+|---|---|---|---|
+| Room | 55.1, 54.5 | 45.6, 48.1 | 50.7, 50.7 |
+| Corner | 61.4 | 47.1 | – |
+
+No change to the pass. The windowed app keeps two frames in flight, so this never reaches it.
+`agents/perf.md` says how to time 5K. Unexplained: under `--fps-wait` the allocation still grows
+(to about 100 GB of address space, 10 GB in use) and every build's frame drifts from about 42 to
+50 ms over a run.
 
 Spills, one Metal System Trace of the corner view at 2318 × 1932, bytes a pipeline in the
 frame's order (the shader compiler's events carry no pipeline name):
@@ -193,5 +206,4 @@ not stale.
 - The metals still spill about 592 B and the stove about 304 B with the sun moved out. The
   stove's is odd for what it draws: find what makes it costly when it is redesigned.
 - The gilt's sharp box, about 0.8 ms in the case view (above); the wide light is not the way.
-- The sun's visibility pass at 5120 × 2880 (above).
 - Half precision (fp16) in the shaders waits on upstream (`docs/goose-findings.md`).
