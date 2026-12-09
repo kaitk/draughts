@@ -73,13 +73,15 @@ let PIC_GAP = 10.0;
 let TITLE_H = 28.0;         // a dim name over the pictures and over the name
 let ROW_GAP = 10.0;
 // The pictures' pages: a picture LEAST_PIC (a tap) to MOST_PIC dp across, at most
-// PHONE_ROWS rows on a phone; a page's arrows each a tap across, reaching ARROW_IN dp
-// into the card's side, or in landscape ARROW_IN_WIDE into the gap before the name;
+// PHONE_ROWS rows on a phone, PAGE_MOST pictures to a page; a page's arrows each a tap
+// across, reaching ARROW_IN dp into the card's side, or in landscape ARROW_IN_WIDE into
+// the gap before the name;
 // PAGE_GAP dp between pages as they slide, SLIDE seconds; the page dots DOT dp across,
 // DOT_GAP apart. A swipe turns the page past a sixth of it, or a flick: FLICK dp in
 // FLICK_TIME seconds.
 let MOST_PIC = 112.0;
 let PHONE_ROWS = 3;
+let PAGE_MOST = 8;
 let ARROW_IN = 16.0;
 let ARROW_IN_WIDE = 24.0;
 let ARROW_ICON = 40.0;      // a chevron's room beside the page,
@@ -314,33 +316,45 @@ fn columns(room: f32, q: f32) -> i64 { floor((room + PIC_GAP) / (q + PIC_GAP)) a
 // side and, on a landscape phone (`wide`), into the gap before the name.
 fn arrows_cost(wide: bool) -> f32 { 2.0 * gui::tap_size() - ARROW_IN - (if wide { ARROW_IN_WIDE } else { ARROW_IN }) }
 
+// A page's grid of pictures `q` dp across in `cap` by `tall` dp: its columns, rows, and how
+// many it holds, a phone's (`phone`) no taller than PHONE_ROWS rows. It holds PAGE_MOST at
+// most, in two rows where its grid has more (4 x 2 on a tablet), or in a phone's three
+// rows with a gap at the end.
+fn shape(cap: f32, tall: f32, q: f32, phone: bool) -> i64, i64, i64 {
+    var rows = max(floor((tall + PIC_GAP) / (q + PIC_GAP)) as i64, 1);
+    if phone { rows = min(rows, PHONE_ROWS); }
+    var cols = max(columns(cap, q), 1);
+    let per = min(cols * rows, PAGE_MOST);
+    rows = min(rows, max(2, (per + cols - 1) / cols));
+    cols = min(cols, (per + rows - 1) / rows);
+    return cols, rows, per;
+}
+
 // The sheet's pictures in a column `full` dp wide at most, with `high` dp for the page
 // and the arrows under it: the size from a tap to MOST_PIC dp that takes the fewest
-// pages, the larger of equals, a phone's page (`phone`) no taller than PHONE_ROWS rows.
-// The arrows stand under the page where beside it they would cost a column (a portrait
-// phone), else beside it (a landscape phone, `wide`, always). Every animal on one page has
-// no arrows, its rows balanced.
+// pages, the larger of equals. The arrows stand under the page where beside it they would
+// cost a column (a portrait phone), else beside it (a tablet; a landscape phone, `wide`,
+// always). Every animal on one page has no arrows, its rows balanced.
 fn pages_in(full: f32, high: f32, phone: bool, wide: bool) -> Pages {
     let n = players::ANIMALS.len;
     let tap = gui::tap_size();
     let cost = arrows_cost(wide);
-    let below = !wide && columns(full, tap) > columns(full - cost, tap);
+    let under = high - tap - ROW_GAP;
+    let at_tap, unused_rows, unused_per = shape(full, under, tap, phone);
+    let below = !wide && at_tap > columns(full - cost, tap);
     let cap = if below { full } else { full - cost };
-    let tall = if below { high - tap - ROW_GAP } else { high };
+    let tall = if below { under } else { high };
     var best = Pages { below: below, .. };
     var fewest = n + 1;
     let steps = (MOST_PIC - tap) as i64 + 1;
     for k in steps {
         let q = MOST_PIC - k;
-        var rows = floor((tall + PIC_GAP) / (q + PIC_GAP)) as i64;
-        guard rows >= 1 || k == steps - 1 else { continue; }
-        rows = max(rows, 1);
-        if phone { rows = min(rows, PHONE_ROWS); }
-        let cols = max(columns(cap, q), 1);
-        let count = (n + cols * rows - 1) / (cols * rows);
+        guard (tall + PIC_GAP) / (q + PIC_GAP) >= 1.0 || k == steps - 1 else { continue; }
+        let cols, rows, per = shape(cap, tall, q, phone);
+        let count = (n + per - 1) / per;
         guard count < fewest else { continue; }
         fewest = count;
-        best = Pages { size: q, cols: cols, rows: rows, per: cols * rows, count: count, below: below };
+        best = Pages { size: q, cols: cols, rows: rows, per: per, count: count, below: below };
     }
     if best.count == 1 {
         best.rows = (n + best.cols - 1) / best.cols;

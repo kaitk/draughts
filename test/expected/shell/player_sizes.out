@@ -2,74 +2,74 @@ en:
 a tablet, landscape, 1280 x 800 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
-  the second player's sheet: 21 tiles, a page 8 x 2 at 112 dp, 1 page, arrows none, all in place
-  a new player's sheet: 19 tiles, a page 8 x 2 at 112 dp, 1 page, arrows none, all in place
-  typing: 21 tiles, all in place
+  the second player's sheet: 14 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  a new player's sheet: 12 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  typing: 14 tiles, all in place
 a tablet, portrait, 800 x 1280 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
-  the second player's sheet: 21 tiles, a page 4 x 4 at 112 dp, 1 page, arrows none, all in place
-  a new player's sheet: 19 tiles, a page 4 x 4 at 112 dp, 1 page, arrows none, all in place
-  typing: 21 tiles, all in place
+  the second player's sheet: 14 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  a new player's sheet: 12 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  typing: 14 tiles, all in place
 a foldable, landscape, 999 x 800 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
-  the second player's sheet: 21 tiles, a page 8 x 2 at 106 dp, 1 page, arrows none, all in place
-  a new player's sheet: 19 tiles, a page 6 x 3 at 108 dp, 1 page, arrows none, all in place
-  typing: 21 tiles, all in place
+  the second player's sheet: 14 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  a new player's sheet: 12 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  typing: 14 tiles, all in place
 a foldable, portrait, 800 x 999 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
-  the second player's sheet: 21 tiles, a page 6 x 3 at 111 dp, 1 page, arrows none, all in place
-  a new player's sheet: 19 tiles, a page 4 x 4 at 112 dp, 1 page, arrows none, all in place
-  typing: 21 tiles, all in place
+  the second player's sheet: 14 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  a new player's sheet: 12 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  typing: 14 tiles, all in place
 4:3, landscape, 1067 x 800 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
-  the second player's sheet: 21 tiles, a page 8 x 2 at 112 dp, 1 page, arrows none, all in place
-  a new player's sheet: 19 tiles, a page 8 x 2 at 112 dp, 1 page, arrows none, all in place
-  typing: 21 tiles, all in place
+  the second player's sheet: 14 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  a new player's sheet: 12 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  typing: 14 tiles, all in place
 4:3, portrait, 800 x 1067 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
-  the second player's sheet: 21 tiles, a page 4 x 4 at 112 dp, 1 page, arrows none, all in place
-  a new player's sheet: 19 tiles, a page 4 x 4 at 112 dp, 1 page, arrows none, all in place
-  typing: 21 tiles, all in place
+  the second player's sheet: 14 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  a new player's sheet: 12 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  typing: 14 tiles, all in place
 the tablet with its navigation bar, landscape, 1280 x 752 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
-  the second player's sheet: 21 tiles, a page 8 x 2 at 95 dp, 1 page, arrows none, all in place
-  a new player's sheet: 19 tiles, a page 8 x 2 at 112 dp, 1 page, arrows none, all in place
-  typing: 21 tiles, all in place
+  the second player's sheet: 14 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  a new player's sheet: 12 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  typing: 14 tiles, all in place
 the tablet with its navigation bar, portrait, 800 x 1232 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
-  the second player's sheet: 21 tiles, a page 4 x 4 at 112 dp, 1 page, arrows none, all in place
-  a new player's sheet: 19 tiles, a page 4 x 4 at 112 dp, 1 page, arrows none, all in place
-  typing: 21 tiles, all in place
+  the second player's sheet: 14 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  a new player's sheet: 12 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  typing: 14 tiles, all in place
 a 20:9 phone at 800 dp, landscape, 1778 x 800 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
-  the second player's sheet: 21 tiles, a page 8 x 2 at 112 dp, 1 page, arrows none, all in place
-  a new player's sheet: 19 tiles, a page 8 x 2 at 112 dp, 1 page, arrows none, all in place
-  typing: 21 tiles, all in place
+  the second player's sheet: 14 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  a new player's sheet: 12 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  typing: 14 tiles, all in place
 a 20:9 phone at 800 dp, portrait, 800 x 1778 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
-  the second player's sheet: 21 tiles, a page 4 x 4 at 112 dp, 1 page, arrows none, all in place
-  a new player's sheet: 19 tiles, a page 4 x 4 at 112 dp, 1 page, arrows none, all in place
-  typing: 21 tiles, all in place
+  the second player's sheet: 14 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  a new player's sheet: 12 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  typing: 14 tiles, all in place
 a 20:9 phone at 540 dp, landscape, 1200 x 540 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
-  the second player's sheet: 21 tiles, a page 6 x 3 at 96 dp, 1 page, arrows none, all in place
-  a new player's sheet: 19 tiles, a page 6 x 3 at 101 dp, 1 page, arrows none, all in place
+  the second player's sheet: 14 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  a new player's sheet: 12 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
   typing: 3 tiles, all in place
 a 20:9 phone at 540 dp, portrait, 540 x 1200 dp safe:
   who's playing, 8: 10 tiles, 3 a row in 3 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 3 a row in 3 rows, faces at 72%, all in place
-  the second player's sheet: 15 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
-  a new player's sheet: 13 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
+  the second player's sheet: 14 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
+  a new player's sheet: 12 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
   typing: 5 tiles, all in place
 a 20:9 phone at 480 dp, landscape, 1067 x 480 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
@@ -80,8 +80,8 @@ a 20:9 phone at 480 dp, landscape, 1067 x 480 dp safe:
 a 20:9 phone at 480 dp, portrait, 480 x 1067 dp safe:
   who's playing, 8: 10 tiles, 3 a row in 3 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 3 a row in 3 rows, faces at 72%, all in place
-  the second player's sheet: 15 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
-  a new player's sheet: 13 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
+  the second player's sheet: 14 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
+  a new player's sheet: 12 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
   typing: 5 tiles, all in place
 a 9:16 phone at 480 dp, landscape, 853 x 480 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
@@ -92,26 +92,26 @@ a 9:16 phone at 480 dp, landscape, 853 x 480 dp safe:
 a 9:16 phone at 480 dp, portrait, 480 x 853 dp safe:
   who's playing, 8: 10 tiles, 3 a row in 3 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 3 a row in 3 rows, faces at 72%, all in place
-  the second player's sheet: 15 tiles, a page 3 x 3 at 93 dp, 2 pages, arrows below, all in place
-  a new player's sheet: 13 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
+  the second player's sheet: 14 tiles, a page 3 x 3 at 93 dp, 2 pages, arrows below, all in place
+  a new player's sheet: 12 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
   typing: 5 tiles, all in place
 the Pixel at 540 dp, landscape, its camera at the left, 1141 x 498 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
   the second player's sheet: 14 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
-  a new player's sheet: 14 tiles, a page 5 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  a new player's sheet: 12 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
   typing: 3 tiles, all in place
 the Pixel at 540 dp, landscape, its camera at the right, 1141 x 498 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
   the second player's sheet: 14 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
-  a new player's sheet: 14 tiles, a page 5 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  a new player's sheet: 12 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
   typing: 3 tiles, all in place
 the Pixel at 540 dp, portrait, 540 x 1099 dp safe:
   who's playing, 8: 10 tiles, 3 a row in 3 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 3 a row in 3 rows, faces at 72%, all in place
-  the second player's sheet: 15 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
-  a new player's sheet: 13 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
+  the second player's sheet: 14 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
+  a new player's sheet: 12 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
   typing: 5 tiles, all in place
 the Pixel at 480 dp, landscape, its camera at the left, 1014 x 443 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 56%, all in place
@@ -128,8 +128,8 @@ the Pixel at 480 dp, landscape, its camera at the right, 1014 x 443 dp safe:
 the Pixel at 480 dp, portrait, 480 x 977 dp safe:
   who's playing, 8: 10 tiles, 3 a row in 3 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 3 a row in 3 rows, faces at 72%, all in place
-  the second player's sheet: 15 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
-  a new player's sheet: 13 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
+  the second player's sheet: 14 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
+  a new player's sheet: 12 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
   typing: 5 tiles, all in place
 a 9:16 phone at 480 dp with the Pixel's insets, landscape, 801 x 443 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 56%, all in place
@@ -141,7 +141,7 @@ a 9:16 phone at 480 dp with the Pixel's insets, portrait, 480 x 764 dp safe:
   who's playing, 8: 10 tiles, 3 a row in 3 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 3 a row in 3 rows, faces at 72%, all in place
   the second player's sheet: 14 tiles, a page 4 x 2 at 92 dp, 2 pages, arrows below, all in place
-  a new player's sheet: 13 tiles, a page 3 x 3 at 96 dp, 2 pages, arrows below, all in place
+  a new player's sheet: 12 tiles, a page 3 x 3 at 96 dp, 2 pages, arrows below, all in place
   typing: 5 tiles, all in place
 the iPhone mini, landscape, 949 x 470 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 68%, all in place
@@ -152,8 +152,8 @@ the iPhone mini, landscape, 949 x 470 dp safe:
 the iPhone mini, portrait, 500 x 971 dp safe:
   who's playing, 8: 10 tiles, 3 a row in 3 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 3 a row in 3 rows, faces at 72%, all in place
-  the second player's sheet: 15 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
-  a new player's sheet: 13 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
+  the second player's sheet: 14 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
+  a new player's sheet: 12 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
   typing: 5 tiles, all in place
 the iPad's smallest window, 499 x 645 dp safe:
   who's playing, 8: 10 tiles, 3 a row in 3 rows, faces at 72%, all in place
@@ -165,74 +165,74 @@ et:
 a tablet, landscape, 1280 x 800 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
-  the second player's sheet: 21 tiles, a page 8 x 2 at 112 dp, 1 page, arrows none, all in place
-  a new player's sheet: 19 tiles, a page 8 x 2 at 112 dp, 1 page, arrows none, all in place
-  typing: 21 tiles, all in place
+  the second player's sheet: 14 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  a new player's sheet: 12 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  typing: 14 tiles, all in place
 a tablet, portrait, 800 x 1280 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
-  the second player's sheet: 21 tiles, a page 4 x 4 at 112 dp, 1 page, arrows none, all in place
-  a new player's sheet: 19 tiles, a page 4 x 4 at 112 dp, 1 page, arrows none, all in place
-  typing: 21 tiles, all in place
+  the second player's sheet: 14 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  a new player's sheet: 12 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  typing: 14 tiles, all in place
 a foldable, landscape, 999 x 800 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
-  the second player's sheet: 21 tiles, a page 8 x 2 at 106 dp, 1 page, arrows none, all in place
-  a new player's sheet: 19 tiles, a page 6 x 3 at 108 dp, 1 page, arrows none, all in place
-  typing: 21 tiles, all in place
+  the second player's sheet: 14 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  a new player's sheet: 12 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  typing: 14 tiles, all in place
 a foldable, portrait, 800 x 999 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
-  the second player's sheet: 21 tiles, a page 6 x 3 at 111 dp, 1 page, arrows none, all in place
-  a new player's sheet: 19 tiles, a page 4 x 4 at 112 dp, 1 page, arrows none, all in place
-  typing: 21 tiles, all in place
+  the second player's sheet: 14 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  a new player's sheet: 12 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  typing: 14 tiles, all in place
 4:3, landscape, 1067 x 800 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
-  the second player's sheet: 21 tiles, a page 8 x 2 at 112 dp, 1 page, arrows none, all in place
-  a new player's sheet: 19 tiles, a page 8 x 2 at 112 dp, 1 page, arrows none, all in place
-  typing: 21 tiles, all in place
+  the second player's sheet: 14 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  a new player's sheet: 12 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  typing: 14 tiles, all in place
 4:3, portrait, 800 x 1067 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
-  the second player's sheet: 21 tiles, a page 4 x 4 at 112 dp, 1 page, arrows none, all in place
-  a new player's sheet: 19 tiles, a page 4 x 4 at 112 dp, 1 page, arrows none, all in place
-  typing: 21 tiles, all in place
+  the second player's sheet: 14 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  a new player's sheet: 12 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  typing: 14 tiles, all in place
 the tablet with its navigation bar, landscape, 1280 x 752 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
-  the second player's sheet: 21 tiles, a page 8 x 2 at 95 dp, 1 page, arrows none, all in place
-  a new player's sheet: 19 tiles, a page 8 x 2 at 112 dp, 1 page, arrows none, all in place
-  typing: 21 tiles, all in place
+  the second player's sheet: 14 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  a new player's sheet: 12 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  typing: 14 tiles, all in place
 the tablet with its navigation bar, portrait, 800 x 1232 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
-  the second player's sheet: 21 tiles, a page 4 x 4 at 112 dp, 1 page, arrows none, all in place
-  a new player's sheet: 19 tiles, a page 4 x 4 at 112 dp, 1 page, arrows none, all in place
-  typing: 21 tiles, all in place
+  the second player's sheet: 14 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  a new player's sheet: 12 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  typing: 14 tiles, all in place
 a 20:9 phone at 800 dp, landscape, 1778 x 800 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
-  the second player's sheet: 21 tiles, a page 8 x 2 at 112 dp, 1 page, arrows none, all in place
-  a new player's sheet: 19 tiles, a page 8 x 2 at 112 dp, 1 page, arrows none, all in place
-  typing: 21 tiles, all in place
+  the second player's sheet: 14 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  a new player's sheet: 12 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  typing: 14 tiles, all in place
 a 20:9 phone at 800 dp, portrait, 800 x 1778 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
-  the second player's sheet: 21 tiles, a page 4 x 4 at 112 dp, 1 page, arrows none, all in place
-  a new player's sheet: 19 tiles, a page 4 x 4 at 112 dp, 1 page, arrows none, all in place
-  typing: 21 tiles, all in place
+  the second player's sheet: 14 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  a new player's sheet: 12 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  typing: 14 tiles, all in place
 a 20:9 phone at 540 dp, landscape, 1200 x 540 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
-  the second player's sheet: 21 tiles, a page 6 x 3 at 91 dp, 1 page, arrows none, all in place
-  a new player's sheet: 19 tiles, a page 6 x 3 at 101 dp, 1 page, arrows none, all in place
+  the second player's sheet: 14 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  a new player's sheet: 12 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
   typing: 3 tiles, all in place
 a 20:9 phone at 540 dp, portrait, 540 x 1200 dp safe:
   who's playing, 8: 10 tiles, 3 a row in 3 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 3 a row in 3 rows, faces at 72%, all in place
-  the second player's sheet: 15 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
-  a new player's sheet: 13 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
+  the second player's sheet: 14 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
+  a new player's sheet: 12 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
   typing: 5 tiles, all in place
 a 20:9 phone at 480 dp, landscape, 1067 x 480 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
@@ -243,8 +243,8 @@ a 20:9 phone at 480 dp, landscape, 1067 x 480 dp safe:
 a 20:9 phone at 480 dp, portrait, 480 x 1067 dp safe:
   who's playing, 8: 10 tiles, 3 a row in 3 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 3 a row in 3 rows, faces at 72%, all in place
-  the second player's sheet: 15 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
-  a new player's sheet: 13 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
+  the second player's sheet: 14 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
+  a new player's sheet: 12 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
   typing: 5 tiles, all in place
 a 9:16 phone at 480 dp, landscape, 853 x 480 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
@@ -255,26 +255,26 @@ a 9:16 phone at 480 dp, landscape, 853 x 480 dp safe:
 a 9:16 phone at 480 dp, portrait, 480 x 853 dp safe:
   who's playing, 8: 10 tiles, 3 a row in 3 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 3 a row in 3 rows, faces at 72%, all in place
-  the second player's sheet: 15 tiles, a page 3 x 3 at 93 dp, 2 pages, arrows below, all in place
-  a new player's sheet: 13 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
+  the second player's sheet: 14 tiles, a page 3 x 3 at 93 dp, 2 pages, arrows below, all in place
+  a new player's sheet: 12 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
   typing: 5 tiles, all in place
 the Pixel at 540 dp, landscape, its camera at the left, 1141 x 498 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
   the second player's sheet: 14 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
-  a new player's sheet: 14 tiles, a page 5 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  a new player's sheet: 12 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
   typing: 3 tiles, all in place
 the Pixel at 540 dp, landscape, its camera at the right, 1141 x 498 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 4 a row in 2 rows, faces at 72%, all in place
   the second player's sheet: 14 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
-  a new player's sheet: 14 tiles, a page 5 x 2 at 112 dp, 2 pages, arrows beside, all in place
+  a new player's sheet: 12 tiles, a page 4 x 2 at 112 dp, 2 pages, arrows beside, all in place
   typing: 3 tiles, all in place
 the Pixel at 540 dp, portrait, 540 x 1099 dp safe:
   who's playing, 8: 10 tiles, 3 a row in 3 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 3 a row in 3 rows, faces at 72%, all in place
-  the second player's sheet: 15 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
-  a new player's sheet: 13 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
+  the second player's sheet: 14 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
+  a new player's sheet: 12 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
   typing: 5 tiles, all in place
 the Pixel at 480 dp, landscape, its camera at the left, 1014 x 443 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 56%, all in place
@@ -291,8 +291,8 @@ the Pixel at 480 dp, landscape, its camera at the right, 1014 x 443 dp safe:
 the Pixel at 480 dp, portrait, 480 x 977 dp safe:
   who's playing, 8: 10 tiles, 3 a row in 3 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 3 a row in 3 rows, faces at 72%, all in place
-  the second player's sheet: 15 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
-  a new player's sheet: 13 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
+  the second player's sheet: 14 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
+  a new player's sheet: 12 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
   typing: 5 tiles, all in place
 a 9:16 phone at 480 dp with the Pixel's insets, landscape, 801 x 443 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 56%, all in place
@@ -304,7 +304,7 @@ a 9:16 phone at 480 dp with the Pixel's insets, portrait, 480 x 764 dp safe:
   who's playing, 8: 10 tiles, 3 a row in 3 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 3 a row in 3 rows, faces at 72%, all in place
   the second player's sheet: 14 tiles, a page 4 x 2 at 92 dp, 2 pages, arrows below, all in place
-  a new player's sheet: 13 tiles, a page 3 x 3 at 96 dp, 2 pages, arrows below, all in place
+  a new player's sheet: 12 tiles, a page 3 x 3 at 96 dp, 2 pages, arrows below, all in place
   typing: 5 tiles, all in place
 the iPhone mini, landscape, 949 x 470 dp safe:
   who's playing, 8: 10 tiles, 4 a row in 2 rows, faces at 68%, all in place
@@ -315,8 +315,8 @@ the iPhone mini, landscape, 949 x 470 dp safe:
 the iPhone mini, portrait, 500 x 971 dp safe:
   who's playing, 8: 10 tiles, 3 a row in 3 rows, faces at 72%, all in place
   who's playing, 7: 10 tiles, 3 a row in 3 rows, faces at 72%, all in place
-  the second player's sheet: 15 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
-  a new player's sheet: 13 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
+  the second player's sheet: 14 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
+  a new player's sheet: 12 tiles, a page 3 x 3 at 112 dp, 2 pages, arrows below, all in place
   typing: 5 tiles, all in place
 the iPad's smallest window, 499 x 645 dp safe:
   who's playing, 8: 10 tiles, 3 a row in 3 rows, faces at 72%, all in place

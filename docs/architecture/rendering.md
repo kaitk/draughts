@@ -487,10 +487,10 @@ characters, SDL's text input) and offers start again and remove as 1.5 s holds, 
 dialogs. A new player is asked whether they know how to play.
 
 The sheet's sixteen pictures come in pages (`player_card::sheet_pages`): a page holds as
-many as fit without scrolling, the size from 88 to 112 dp that takes the fewest pages,
-three rows at most on a phone. All sixteen fit one page on tablets and foldables (8 × 2
-in landscape, 4 × 4 or 6 × 3 in portrait), with no arrows. A portrait phone takes 3 × 3,
-two pages, its arrows under the page either side of its dots (beside it they would cost a
+many as fit without scrolling up to eight, the size from 88 to 112 dp that takes the
+fewest pages, three rows at most on a phone. A tablet or foldable takes 4 × 2, two pages,
+a thin chevron each side of the page. A portrait phone takes 3 × 3 holding eight, two
+pages, its arrows under the page either side of its dots (beside it they would cost a
 column); a landscape phone 4 × 2 or so beside the name, a thin chevron each side of the
 page and its dots by the heading. Each arrow is a tap across, dim and taking no tap at the
 first and last page. The arrows, a swipe (past a sixth of the page, or a flick), or the

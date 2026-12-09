@@ -22,9 +22,9 @@
                       on the chosen animal's page. Where width is spare (a landscape
                       phone) a thin arrow at each side and the page's dots by the
                       heading; where side arrows would cost a column (a portrait phone)
-                      the arrows under the page, either side of its dots. Every animal on
-                      one page where they fit (tablets), no arrows. &per=N at most N to a
-                      page, to see a tablet paged
+                      the arrows under the page, either side of its dots. Eight to a page at
+                      most (4 x 2 on a tablet). &per=N at most N to a page instead
+                      (&per=16: every animal on one page on a tablet, no arrows)
        &pick=grid     the takes set aside: all of them, rows growing, scrolling down
        &pick=strip    where they don't fit; two rows scrolling sideways, with arrows
        &animals=20    twenty pictures, four stand-ins (mirrored) after the sixteen
@@ -116,7 +116,7 @@
   const N = num('n', 3, 1, MAX);
   const SHEET = P.get('view') === 'sheet', NEW = P.get('new') === '1';
   const TAKE = ['strip', 'grid'].includes(P.get('pick')) ? P.get('pick') : 'pages';
-  const PER = num('per', 99, 1, 99);
+  const PER = num('per', 8, 1, 99);
   const APP_RULE = P.get('rule') === 'app';
 
   // The animals: today's six, then task 115's ten as placeholders; four stand-ins
@@ -208,8 +208,12 @@
         if (r < 1 && q > TAP) continue;
         r = Math.max(1, r);
         if (Math.min(A.w, A.h) < 600) r = Math.min(r, 3);
-        while (c * r > PER) { if (r > 1) r--; else c--; }
-        if (Math.ceil(n / (c * r)) < fewest) { fewest = Math.ceil(n / (c * r)); per = c * r; p = q; cols = c; rows = r; }
+        // At most PER to a page, in two rows where the grid has more (4 x 2 on a tablet),
+        // or in a phone's three rows with a gap at the end.
+        const k = Math.min(c * r, PER);
+        r = Math.min(r, Math.max(2, Math.ceil(k / c)));
+        c = Math.min(c, Math.ceil(k / r));
+        if (Math.ceil(n / k) < fewest) { fewest = Math.ceil(n / k); per = k; p = q; cols = c; rows = r; }
       }
       pages = fewest;
       // Every animal on one page: a grid with no arrows, its rows balanced.

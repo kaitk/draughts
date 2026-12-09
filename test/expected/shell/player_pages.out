@@ -1,21 +1,22 @@
 the players' 16 animals are the badges': ok, up to 8 players
 a portrait phone at 480 dp:
-  the lynx's sheet: page 2: wolf beaver lynx stoat stork; arrows back, animating false
+  the lynx's sheet: page 2: boar wolf beaver lynx stoat stork; arrows back, animating false
   a picture 112 dp, the arrows under the page: ok, 88 x 88 dp
   the wolf tapped: wolf
-  back a page: page 1: frog hedgehog moose boar; arrows on; drawing while it slides true, at rest false
+  back a page: page 1: frog hedgehog moose; arrows on; drawing while it slides true, at rest false
   back again, at the first page: takes a tap false
-  swiped 120 dp left: page 2: wolf beaver lynx stoat stork; arrows back, the picture still wolf; drawing while it slides true, at rest false
-  swiped 30 dp right, slowly: page 2: wolf beaver lynx stoat stork; arrows back; drawing while it slides true, at rest false
-  flicked 40 dp right: page 1: frog hedgehog moose boar; arrows on; drawing while it slides true, at rest false
-  the keys: frog, hedgehog (1), stoat (2), stoat (2)
-  and left: hedgehog (1) frog (1) frog (1) frog (1)
+  swiped 120 dp left: page 2: boar wolf beaver lynx stoat stork; arrows back, the picture still wolf; drawing while it slides true, at rest false
+  swiped 30 dp right, slowly: page 2: boar wolf beaver lynx stoat stork; arrows back; drawing while it slides true, at rest false
+  flicked 40 dp right: page 1: frog hedgehog moose; arrows on; drawing while it slides true, at rest false
+  the keys: frog, hedgehog (1), lynx (2), stoat (2)
+  and left: lynx (2) hedgehog (1) frog (1) frog (1)
   every free animal reached with the keys: yes, a taken one: none
-  a new player's sheet: page 1: frog hedgehog moose boar; arrows on, the picture frog
+  a new player's sheet: page 1: frog hedgehog moose; arrows on, the picture frog
 a landscape phone at 480 dp:
   the lynx's sheet: page 2: boar wolf beaver lynx stoat stork; arrows back
   the arrows beside the page: ok, the arrow 88 x 234 dp
   the keys: back a page, boar (2), wolf (2), beaver (2), lynx (2), the name (2)
 a tablet:
-  the lynx's sheet: page 1: frog hedgehog moose boar wolf beaver lynx stoat stork; arrows none
-  the keys from the frog: frog, hedgehog, moose, another control; the sheet's own Left and Right false
+  the lynx's sheet: page 2: boar wolf beaver lynx stoat stork; arrows back
+  the arrows beside the page: ok
+  the keys from the frog: frog, hedgehog (1), moose (1), stoat (2), stork (2)

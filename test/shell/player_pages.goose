@@ -8,8 +8,8 @@
 // on isn't chosen. With the keys, Right from a page's last column goes on to the next
 // page, the same row's next free picture, and Left back, passing over the taken ones;
 // every free animal is reached, no taken one. On a landscape phone the arrows stand
-// beside the page, and Right past the last page's edge goes to the name. On a tablet
-// every animal is on one page, with no arrows. The players' animals are the badges'
+// beside the page, and Right past the last page's edge goes to the name. On a tablet a
+// page is 4 x 2, eight of the sixteen, with arrows. The players' animals are the badges'
 // (badges::NAMES), in the same order.
 import std;
 import vec;
@@ -234,17 +234,22 @@ fn main() {
     var tablet = eight(float2 { 1280.0, 800.0 }, 800.0, g);
     open_sheet(tablet, g, 4);
     print("  the lynx's sheet: ", shown(tablet, g));
-    // On one page the keys move as on any screen: the sheet takes no Left or Right.
-    tablet.player_card.page = 0;
+    let tb, tb_ok = spot(g, player_card::PAGE_BACK_ID);
+    let tfirst, tfirst_ok = spot(g, player_card::PICTURE_IDS + 8);
+    print("  the arrows beside the page: ", drive::ok(tb.x + tb.z <= tfirst.x + 0.5 && tb.y == tfirst.y));
+    // Right from the first page's last column goes on to the second page.
+    let back_at = tick();
+    drive::tap(tablet, g, middle(tb), back_at);
+    settle(tablet, g, back_at + 0.5);
     g.focus = player_card::PICTURE_IDS + 4;
     drive::idle(tablet, g, tick());
     line.clear();
     format(line, "  the keys from the frog: ", focused(g));
-    for k in 3 {
+    for k in 4 {
         drive::key(tablet, g, gui::STEP_RIGHT, false, tick());
-        format(line, ", ", focused(g));
+        format(line, ", ", focused(g), " (", tablet.player_card.page + 1, ")");
     }
-    print(line, "; the sheet's own Left and Right ", tablet.player_card.sideways);
+    print(line);
     gui::short_dp = 800.0;
 }
 

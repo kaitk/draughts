@@ -50,6 +50,12 @@ fn state(sh: shell::Shell&) -> u8[>..] {
 
 // The tiles declared from the n-th on (the card's, home's being first).
 fn card_tile(g: gui::Gui&, first: i64, k: i64) -> float2 { drive::tile(g, first + k) }
+// The middle of the control with id `id` this frame offered.
+fn spot(g: gui::Gui&, id: i64) -> float2 {
+    for s in g.spots { if s.id == id { return drive::middle(s.rect); } }
+    assert(false);
+    return float2 { 0.0, 0.0 };
+}
 
 fn overlaps(a: float4, b: float4) -> bool {
     let e: f32 = 0.5;
@@ -176,10 +182,10 @@ fn main() {
     print("the card's tiles: ", drive::tiles(g) - first);
     drive::tap(sh, g, card_tile(g, first, 3), tick());
     print("+ tapped: ", state(sh), ", picture ", players::ANIMALS[sh.player_card.picture]);
-    // The sheet: back, done, the sixteen pictures on one page, the name. Owl, a name, done.
+    // The sheet: back, done, the first page's eight pictures, the name. Owl, a name, done.
     let sheet = home_tiles(sh, g, t);
     drive::tap(sh, g, card_tile(g, sheet, 2 + 3), tick());
-    drive::tap(sh, g, card_tile(g, sheet, 2 + players::ANIMALS.len), tick());
+    drive::tap(sh, g, spot(g, player_card::NAME_ID), tick());
     print("the name tapped: ", state(sh), ", keyboard asked ", sh.player_card.keyboard);
     type_text(sh, g, [0x4D, 0x69, 0x61, 0x78, gui::ERASE], tick());
     // Return is done, as the check is: the player is added and the question comes.
@@ -204,10 +210,9 @@ fn main() {
     print("the pencil: ", state(sh));
     drive::tap(sh, g, card_tile(g, fox, 3), tick());
     print("Mia's face: ", state(sh), ", the sheet's tiles ", drive::tiles(g) - home_tiles(sh, g, t));
-    let mine = home_tiles(sh, g, t);
     // The holds: start again, then remove (Mia is not playing).
-    let again = card_tile(g, mine, 3 + players::ANIMALS.len);
-    let remove = card_tile(g, mine, 4 + players::ANIMALS.len);
+    let again = spot(g, player_card::AGAIN_ID);
+    let remove = spot(g, player_card::REMOVE_ID);
     print("start again, let go early:");
     hold(sh, g, again, tick(), 0.5);
     print("  ", state(sh));

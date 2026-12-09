@@ -33,8 +33,9 @@ are animals enough (task 115), so each player keeps a badge of their own.
   spare (a landscape phone) a thin arrow at each side of the page and its dots by the
   heading; on narrow screens, where arrows at the sides would cost a column (a portrait
   phone, the iPad's smallest window), the arrows under the page, either side of its dots,
-  so a portrait phone's page is 3 × 3 or 4 × 2 and the 16 take 2 pages. Where all 16 fit
-  one page (tablets, foldables) there are no arrows.
+  so a portrait phone's page is 3 × 3 or 4 × 2 and the 16 take 2 pages. Eight to a page
+  at most (2026-12-09, after seeing all 16 at once on the tablet: too many to choose
+  from), so a tablet's page is 4 × 2 with the arrows beside it.
 - Who's playing stays the rows it wraps into now, shorter faces on a landscape phone when
   there are two rows.
 

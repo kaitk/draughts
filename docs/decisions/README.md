@@ -156,11 +156,12 @@ larger family or a classroom.
 - Who's playing keeps wrapping the faces into rows; on a landscape phone, where two rows
   are taller than the screen, the faces shrink (to half the tile at least).
 - The sheet's pictures in pages (`prototypes/players.html`, its default take): as many as
-  fit without scrolling at 88 to 112 dp, a phone's page three rows at most; a thin arrow
-  each side of the page where width is spare (a landscape phone), the arrows under the
-  page either side of its dots where beside it they would cost a column (a portrait
-  phone, the iPad's smallest window); no arrows where all sixteen fit (tablets,
-  foldables). The arrows, a swipe, or the keys' focus moving past a page's edge slide a
+  fit without scrolling at 88 to 112 dp, eight at most, a phone's page three rows at
+  most; a thin arrow each side of the page where width is spare (a tablet, a landscape
+  phone), the arrows under the page either side of its dots where beside it they would
+  cost a column (a portrait phone, the iPad's smallest window). Eight at most since
+  2026-12-09: sixteen at once on a tablet was too much to choose from; it replaces all
+  sixteen on one page, with no arrows, where they fit. The arrows, a swipe, or the keys' focus moving past a page's edge slide a
   page; the sheet opens on the chosen animal's page. A page index and a slide, drawing
   nothing at rest. Rejected: every animal in a grid scrolling down where they don't fit,
   and a strip scrolling sideways, which `gui` doesn't have and which shows fewest at once
