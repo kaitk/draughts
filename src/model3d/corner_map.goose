@@ -2,8 +2,8 @@
 // when the shell's mesh is made, for ROOM_FRAG's indirect light: the shade depends only on
 // the shell's planes and a surface's place and normal, so it is the same every frame. The
 // mesh is cut into charts, each a set of triangles sharing a plane and its vertices, laid
-// flat into one R8 atlas, and the shade worked out once a texel at the
-// nearest point of the chart's triangles, with their normal as the GPU interpolates it;
+// flat into one RG8 atlas (g the glazed case's patina, below), and the shade worked out once
+// a texel at the nearest point of the chart's triangles, with their normal as the GPU interpolates it;
 // ROOM_FRAG reads it with one bilinear tap at the vertex's place in the atlas, held inside
 // the chart's texels (a pixel's middle can lie past its triangle's edge). A chart's first
 // texel on each axis lies on its edge and its last past it, so a tap inside the chart needs
@@ -30,15 +30,15 @@ fn room_vertex(v: mesh::Vertex, corner: float2, box: float2) -> RoomVertex {
 // the triangles the shade isn't read on (the brass, the books).
 let WIDTH = 4096;
 let MAX_ROWS = 2048;
-let TEXEL:  f32 = 0.02;
+let TEXEL: f32 = 0.02;
 // A chart within NEAR_SHUTTERS of a shutter pair's box (the sill under it, the reveal and
 // lining it stands on; not the shutters' own, nor the wall's face 2 cm before them) takes
 // texels of SHUTTER_TEXEL at most, so the leaves' turned foot and their contact shade on
 // the sill don't step at TEXEL.
 let SHUTTER_TEXEL: f32 = 0.005;
 let NEAR_SHUTTERS: f32 = 0.012;
-let FINEST: f32 = 0.0025;
-let ACROSS: f32 = 16.0;
+let FINEST:        f32 = 0.0025;
+let ACROSS:        f32 = 16.0;
 let MAX_CHART = 262144;
 let MAX_CHARTS = 65536;
 let MAX_TRIANGLES = 131072;   // the shell 98,114 with the glazed case (task 139)
@@ -70,9 +70,10 @@ fn texel_at(ch: Chart&, p: float3) -> float2 {
 // touched only when the shell's mesh is made.
 var charts:   Chart[MAX_CHARTS];
 var chart_of: i32[MAX_TRIANGLES];          // each triangle's chart, -1 none
-var atlas:    u8[WIDTH * MAX_ROWS];
+var atlas:    u8[2 * WIDTH * MAX_ROWS];   // two bytes a texel: the shade, the case's patina
 var best:     f32[MAX_CHART];
 var nearest:  i32[MAX_CHART];
+var inner:    f32[MAX_CHART];   // the glazed case's: a texel's distance in from its chart's edge (metres)
 var chart_count = 0;
 var rows = 0;
 
@@ -338,8 +339,8 @@ fn shutters_leave(p: float3, n: float3, s: f32, reach: f32) -> f32 {
         // The box's corners (BOX_FACES'), their heights over p's plane, and, once some stand
         // over it, their directions from p.
         let eps = 0.0002 * reach;
-        var k: float3[8] = [float3_0; 8];
-        var over: f32[8] = [0.0; 8];
+        var k:    float3[8] = [float3_0; 8];
+        var over: f32[8]    = [0.0; 8];
         var any_over = false;
         for i in 8 {
             k[i] = shutter_corner(b, i);
@@ -694,10 +695,10 @@ fn lay_out(verts: mesh::Vertex[>..]&, indices: u32[>..]&, metre: f32, out: RoomV
     chart_count = 0;
     var root_chart: i32[>..] = [];
     for t in nt { root_chart.push(-1); }
-    var high: float2[>..] = [];
+    var high:     float2[>..] = [];
     var world_lo: float3[>..] = [];
     var world_hi: float3[>..] = [];
-    var own: bool[>..] = [];   // a chart of the shutters' own triangles
+    var own:      bool[>..]   = []; // a chart of the shutters' own triangles
     take_shutters();
     var of_shutters: bool[>..] = [];
     for t in nt { of_shutters.push(false); }
@@ -840,8 +841,11 @@ fn nearest_weights(p: float2, a: float2, b: float2, c: float2) -> float3 {
 // The shade baked into the atlas (atlas, WIDTH × rows) for the charts lay_out made of the
 // same mesh: each texel the shade at the nearest point of its chart's triangles, the
 // texels no tap reaches 1.
-fn bake(c: Planes&, verts: mesh::Vertex[>..]&, indices: u32[>..]&) {
-    for i in WIDTH * rows { atlas[i] = 255; }
+fn bake(c: Planes&, verts: mesh::Vertex[>..]&, indices: u32[>..]&, patina: float4[2]) {
+    for i in WIDTH * rows {
+        atlas[2 * i] = 255;
+        atlas[2 * i + 1] = 0;
+    }
     if suite_on { make_suite(c.corners.y / c.shell.w); }
     let nt = indices.len / 3;
     // The triangles of each chart, by a count and a fill.
@@ -859,10 +863,14 @@ fn bake(c: Planes&, verts: mesh::Vertex[>..]&, indices: u32[>..]&) {
         tris[fill[k as i64] as i64] = t as i32;
         fill[k as i64] += 1;
     }
+    var grid = CaseGrid { .. };
+    let patina_on = patina[0].x > 0.0 || patina[0].z > 0.0 || patina[0].w > 0.0 || patina[1].y > 0.0;
+    if patina_on { make_case_grid(grid, verts, indices, patina[0].y * c.shell.w); }
     for k in chart_count {
         let ch = charts[k];
         let w = ch.size.x as i64;
         let h = ch.size.y as i64;
+        let of_case = patina_on && first[k] < first[k + 1] && is_case_wood(verts[indices[3 * tris[first[k] as i64] as i64] as i64].mat);
         for i in w * h {
             best[i] = 1e30;
             nearest[i] = -1;
@@ -893,6 +901,7 @@ fn bake(c: Planes&, verts: mesh::Vertex[>..]&, indices: u32[>..]&) {
                 }
             }
         }
+        if of_case { edge_distance(ch, w, h, c.shell.w); }
         // The shade at that point, with the normal the GPU interpolates there.
         for y in h {
             for x in w {
@@ -908,7 +917,9 @@ fn bake(c: Planes&, verts: mesh::Vertex[>..]&, indices: u32[>..]&) {
                 let p = va.pos * b.x + vb.pos * b.y + vc.pos * b.z;
                 let n = normalize(va.normal * b.x + vb.normal * b.y + vc.normal * b.z);
                 let v = shade(c, p, n);
-                atlas[(ch.at.y as i64 + y) * WIDTH + ch.at.x as i64 + x] = (clamp(v, 0.0, 1.0) * 255.0 + 0.5) as u8;
+                let at = (ch.at.y as i64 + y) * WIDTH + ch.at.x as i64 + x;
+                atlas[2 * at] = (clamp(v, 0.0, 1.0) * 255.0 + 0.5) as u8;
+                if of_case { atlas[2 * at + 1] = patina_at(grid, patina, c.shell.w, p, n, va.mat, inner[y * w + x]); }
             }
         }
         fill_gaps(ch, w, h);
@@ -936,7 +947,7 @@ fn fill_gaps(ch: Chart&, w: i64, h: i64) {
                     continue;
                 }
                 nearest[y * w + x] = nearest[from];
-                atlas[(y0 + y) * WIDTH + x0 + x] = atlas[(y0 + from / w) * WIDTH + x0 + from % w];
+                copy_texel((y0 + y) * WIDTH + x0 + x, (y0 + from / w) * WIDTH + x0 + from % w);
             }
         }
         for k in w * h {
@@ -948,7 +959,267 @@ fn fill_gaps(ch: Chart&, w: i64, h: i64) {
             else if y < h - 1 && nearest[(y + 1) * w + x] >= 0 { from = (y + 1) * w + x; }
             guard from >= 0 else { continue; }
             nearest[y * w + x] = nearest[from];
-            atlas[(y0 + y) * WIDTH + x0 + x] = atlas[(y0 + from / w) * WIDTH + x0 + from % w];
+            copy_texel((y0 + y) * WIDTH + x0 + x, (y0 + from / w) * WIDTH + x0 + from % w);
         }
     }
+}
+
+// A texel's two bytes copied from another's.
+fn copy_texel(to: i64, from: i64) {
+    atlas[2 * to] = atlas[2 * from];
+    atlas[2 * to + 1] = atlas[2 * from + 1];
+}
+
+// --- The glazed case's patina (task 159) ---------------------------------------------------
+//
+// The second byte of the case's texels: what ROOM_FRAG's mahogany multiplies its albedo by, as
+// 128 + 64 log2 of it; 0 (everywhere else, and everywhere with the patina off) leaves it as it
+// is. Old wax and grime in its recesses, by how deep each point lies in one: the share of its
+// sky (cosine-weighted) the case's own wood hides within the reach; each piece's stain a shade
+// of its own; soft blotches 10 to 30 cm across. render3d::case_patina's knobs.
+
+// Whether a vertex's material is the glazed case's wood (room_shell::GLAZED_OWN's bands).
+fn is_case_wood(mat: f32) -> bool {
+    let own = mat - surfaces::MAT_OAK;
+    return own > 0.9005 && own < 0.925;
+}
+
+// The case's triangles in a grid of cells a reach wide, for what lies near a point.
+root struct CaseGrid {
+    corners: float3[>..] = [],   // three a triangle
+    normals: float3[>..] = [],   // its plane's, the way its vertices' normals face
+    lows:    float3[>..] = [],
+    highs:   float3[>..] = [],
+    first:   i32[>..]    = [],   // each cell's first entry in tris, the next cell's its end
+    tris:    i32[>..]    = [],
+    seen:    i32[>..]    = [],   // the point a triangle was last counted for
+    origin:  float3      = float3_0,
+    cell:    f32         = 1.0,
+    size:    int3        = int3 { 0, 0, 0 },
+    point:   i32         = 0,
+}
+
+fn cell_of(g: CaseGrid&, p: float3) -> int3 {
+    let q = (p - g.origin) / g.cell;
+    return int3 { clamp(floor(q.x) as i32, 0, g.size.x - 1), clamp(floor(q.y) as i32, 0, g.size.y - 1),
+                  clamp(floor(q.z) as i32, 0, g.size.z - 1) };
+}
+fn cell_index(g: CaseGrid&, c: int3) -> i64 {
+    let z: i64 = c.z;
+    return (z * g.size.y + c.y) * g.size.x + c.x;
+}
+
+fn make_case_grid(g: CaseGrid&, verts: mesh::Vertex[>..]&, indices: u32[>..]&, reach: f32) {
+    var lo = float3 { 1e30, 1e30, 1e30 };
+    var hi = float3 { -1e30, -1e30, -1e30 };
+    for t in indices.len / 3 {
+        let a = verts[indices[3 * t] as i64];
+        guard is_case_wood(a.mat) else { continue; }
+        let b = verts[indices[3 * t + 1] as i64];
+        let c = verts[indices[3 * t + 2] as i64];
+        var n = cross(b.pos - a.pos, c.pos - a.pos);
+        guard length(n) > 1e-12 else { continue; }
+        n = normalize(n);
+        if dot(n, a.normal + b.normal + c.normal) < 0.0 { n = -n; }
+        g.corners.append([a.pos, b.pos, c.pos]);
+        g.normals.push(n);
+        let tl = float3 { min(a.pos.x, min(b.pos.x, c.pos.x)), min(a.pos.y, min(b.pos.y, c.pos.y)), min(a.pos.z, min(b.pos.z, c.pos.z)) };
+        let th = float3 { max(a.pos.x, max(b.pos.x, c.pos.x)), max(a.pos.y, max(b.pos.y, c.pos.y)), max(a.pos.z, max(b.pos.z, c.pos.z)) };
+        g.lows.push(tl);
+        g.highs.push(th);
+        lo = float3 { min(lo.x, tl.x), min(lo.y, tl.y), min(lo.z, tl.z) };
+        hi = float3 { max(hi.x, th.x), max(hi.y, th.y), max(hi.z, th.z) };
+        g.seen.push(-1);
+    }
+    guard g.normals.len > 0 else { return; }
+    g.cell = reach;
+    g.origin = lo;
+    g.size = int3 { (floor((hi.x - lo.x) / reach) as i32) + 1, (floor((hi.y - lo.y) / reach) as i32) + 1,
+                    (floor((hi.z - lo.z) / reach) as i32) + 1 };
+    let sx: i64 = g.size.x;
+    let cells = sx * g.size.y * g.size.z;
+    for i in cells + 1 { g.first.push(0); }
+    for pass in 2 {
+        for t in g.normals.len {
+            let c0 = cell_of(g, g.lows[t]);
+            let c1 = cell_of(g, g.highs[t]);
+            for z in c0.z..c1.z + 1 {
+                for y in c0.y..c1.y + 1 {
+                    for x in c0.x..c1.x + 1 {
+                        let i = cell_index(g, int3 { x, y, z });
+                        if pass == 0 { g.first[i + 1] += 1; }
+                        else {
+                            g.tris[g.first[i] as i64] = t as i32;
+                            g.first[i] += 1;
+                        }
+                    }
+                }
+            }
+        }
+        if pass == 0 {
+            for i in cells { g.first[i + 1] += g.first[i]; }
+            for i in g.first[cells] as i64 { g.tris.push(0); }
+        }
+    }
+    // The fill moved each cell's start to the next's: back one cell.
+    var i = cells;
+    while i > 0 {
+        g.first[i] = g.first[i - 1];
+        i--;
+    }
+    g.first[0] = 0;
+}
+
+// The polygon in p (n of it) clipped to the half space where dot(x, m) >= d.
+fn clip_to(p: float3[12]&, n: i64, m: float3, d: f32) -> i64 {
+    var out: float3[12] = [float3_0; 12];
+    var k = 0;
+    for i in n {
+        let a = p[i];
+        let b = p[(i + 1) % n];
+        let da = dot(a, m) - d;
+        let db = dot(b, m) - d;
+        if da >= 0.0 && k < 12 {
+            out[k] = a;
+            k++;
+        }
+        if (da >= 0.0) != (db >= 0.0) && k < 12 {
+            out[k] = a + (b - a) * (da / (da - db));
+            k++;
+        }
+    }
+    for i in k { p[i] = out[i]; }
+    return k;
+}
+
+// The share of the sky (cosine-weighted) the case's wood within `reach` of p hides from it
+// (normal n): each triangle p stands before, cut to the box the reach spans round p and to
+// what stands over p's plane, its form factor; summed, at most 1.
+fn case_hides(g: CaseGrid&, p: float3, n: float3) -> f32 {
+    let r = g.cell;
+    let eps = 0.02 * r;
+    g.point++;
+    let c0 = cell_of(g, p - float3 { r, r, r });
+    let c1 = cell_of(g, p + float3 { r, r, r });
+    var sum: f32 = 0.0;
+    for z in c0.z..c1.z + 1 {
+        for y in c0.y..c1.y + 1 {
+            for x in c0.x..c1.x + 1 {
+                let i = cell_index(g, int3 { x, y, z });
+                for e in (g.first[i] as i64)..(g.first[i + 1] as i64) {
+                    let t = g.tris[e] as i64;
+                    guard g.seen[t] != g.point else { continue; }
+                    g.seen[t] = g.point;
+                    let lo = g.lows[t];
+                    let hi = g.highs[t];
+                    guard lo.x < p.x + r && hi.x > p.x - r && lo.y < p.y + r && hi.y > p.y - r && lo.z < p.z + r && hi.z > p.z - r
+                    else { continue; }
+                    let a = g.corners[3 * t];
+                    guard dot(g.normals[t], p - a) > eps else { continue; }
+                    var poly: float3[12] = [float3_0; 12];
+                    poly[0] = a - p;
+                    poly[1] = g.corners[3 * t + 1] - p;
+                    poly[2] = g.corners[3 * t + 2] - p;
+                    var k = clip_to(poly, 3, n, eps);
+                    k = clip_to(poly, k, float3 { 1.0, 0.0, 0.0 }, -r);
+                    k = clip_to(poly, k, float3 { -1.0, 0.0, 0.0 }, -r);
+                    k = clip_to(poly, k, float3 { 0.0, 1.0, 0.0 }, -r);
+                    k = clip_to(poly, k, float3 { 0.0, -1.0, 0.0 }, -r);
+                    k = clip_to(poly, k, float3 { 0.0, 0.0, 1.0 }, -r);
+                    k = clip_to(poly, k, float3 { 0.0, 0.0, -1.0 }, -r);
+                    guard k >= 3 else { continue; }
+                    var s: f32 = 0.0;
+                    for j in k { s += edge_hides(normalize(poly[j]), normalize(poly[(j + 1) % k]), n); }
+                    sum += abs(s) / (2.0 * PI);
+                }
+            }
+        }
+    }
+    return min(sum, 1.0);
+}
+
+// How far in from its edge (metres, m a metre) each texel of chart ch (w × h) lies on its face:
+// 0 on the texels no triangle covers and past the chart's box, a chamfer's two passes in.
+fn edge_distance(ch: Chart&, w: i64, h: i64, m: f32) {
+    let tx = ch.texel.x / m;
+    let ty = ch.texel.y / m;
+    let td = sqrt(tx * tx + ty * ty);
+    for i in w * h { inner[i] = if best[i] <= 0.25 { 1e9 } else { 0.0 }; }
+    for y in h {
+        for x in w {
+            let i = y * w + x;
+            var d = inner[i];
+            d = min(d, (if x > 0 { inner[i - 1] } else { 0.0 }) + tx);
+            d = min(d, (if y > 0 { inner[i - w] } else { 0.0 }) + ty);
+            d = min(d, (if x > 0 && y > 0 { inner[i - w - 1] } else { 0.0 }) + td);
+            d = min(d, (if x < w - 1 && y > 0 { inner[i - w + 1] } else { 0.0 }) + td);
+            inner[i] = d;
+        }
+    }
+    var k = w * h;
+    while k > 0 {
+        k--;
+        let x = k % w;
+        let y = k / w;
+        var d = inner[k];
+        d = min(d, (if x < w - 1 { inner[k + 1] } else { 0.0 }) + tx);
+        d = min(d, (if y < h - 1 { inner[k + w] } else { 0.0 }) + ty);
+        d = min(d, (if x < w - 1 && y < h - 1 { inner[k + w + 1] } else { 0.0 }) + td);
+        d = min(d, (if x > 0 && y < h - 1 { inner[k + w - 1] } else { 0.0 }) + td);
+        inner[k] = d;
+    }
+}
+
+// Smooth value noise over q (one cell a unit), 0 to 1.
+fn value_noise(q: float3, seed: i64) -> f32 {
+    let f = float3 { floor(q.x), floor(q.y), floor(q.z) };
+    let u = q - f;
+    let s = u * u * (float3 { 3.0, 3.0, 3.0 } - u * 2.0);
+    let x = f.x as i64;
+    let y = f.y as i64;
+    let z = f.z as i64;
+    var v: f32[8] = [0.0; 8];
+    for i in 8 {
+        let cx = x + (i & 1);
+        let cy = y + ((i >> 1) & 1);
+        let cz = z + ((i >> 2) & 1);
+        v[i] = surfaces::hash(cx + 1009 * cy + 1018081 * cz, seed);
+    }
+    let x00 = v[0] + (v[1] - v[0]) * s.x;
+    let x10 = v[2] + (v[3] - v[2]) * s.x;
+    let x01 = v[4] + (v[5] - v[4]) * s.x;
+    let x11 = v[6] + (v[7] - v[6]) * s.x;
+    let y0 = x00 + (x10 - x00) * s.y;
+    let y1 = x01 + (x11 - x01) * s.y;
+    return y0 + (y1 - y0) * s.z;
+}
+
+// The case's patina at p (normal n, world units, m a metre) on a piece of material mat, `edge`
+// metres in from its face's edge, as its texel's second byte. patinas[0]: x how far the deepest
+// recess darkens it (0 to 1), y the reach the recesses are measured in (metres), z the blotches'
+// and w each piece's stain (stops either way); patinas[1]: x the share of the sky hidden that
+// darkens it fully, y how much lighter (stops) a broad face's middle is, rubbed, z how far in
+// from its edge (metres) it is that light, from 3 cm.
+fn patina_at(g: CaseGrid&, patinas: float4[2], m: f32, p: float3, n: float3, mat: f32, edge: f32) -> u8 {
+    let patina = patinas[0];
+    let shape = patinas[1];
+    var stops: f32 = 0.0;
+    if patina.x > 0.0 {
+        let hidden = case_hides(g, p, n);
+        stops += log2(max(1.0 - patina.x * step_up(0.0, shape.x, hidden), 0.05));
+    }
+    if shape.y > 0.0 { stops += shape.y * step_up(0.03, shape.z, edge); }
+    if patina.z > 0.0 {
+        // Two octaves, about 30 and 12 cm.
+        let q = p / m;
+        let b = 0.65 * value_noise(q / 0.3, 11) + 0.35 * value_noise(q / 0.12, 12);
+        stops += patina.z * 2.0 * (step_up(0.25, 0.75, b) - 0.5);
+    }
+    if patina.w > 0.0 {
+        // The piece's own random in its band (room_shell::GLAZED_TONE).
+        let own = mat - surfaces::MAT_OAK;
+        let tone = clamp((own - (if own > 0.9115 { 0.912 } else { 0.901 })) / 0.010, 0.0, 1.0);
+        stops += patina.w * 2.0 * (tone - 0.5);
+    }
+    return (clamp(128.0 + 64.0 * stops, 1.0, 255.0) + 0.5) as u8;
 }

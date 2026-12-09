@@ -275,6 +275,12 @@ Local IRL Estonian October reference photographs stay in `design/manor/outside/r
   `build/glazed-mahogany/` (`shots.sh EXE TAG [NAMES]` with `EXTRA`, `measure.py TAG..` for
   the lower door's patch against the close-up's and the table's top, `motion.sh` and
   `flicker.py` with the pilaster at `528,150,24,450`).
+  Its patina (task 159, `build/notes/room-perf/case-look/patina/`): `--case-patina` and
+  `--case-patina-shape` at the start, baked into the corners' map's second byte; the sun
+  partly across it is the placement `--place case-sun` (less-turned's sun turned to 26°).
+  Judge it by region means against image 4 (`build/p/regions.sh` in its worktree), not by
+  eye alone: ours had the frame at half the door field's level where image 4 has them about
+  equal, so darkening that spreads over the frame moves it away from the reference.
   The shell's own light (task 107's light round): `--shell-sun X,Y` (penumbra's widening,
   the sun on the room over the board's), `--baked SKY,BOUNCE,HARMONICS,SHADE` (the probes'
   two sources and what the room keeps of the old ambient; `0,0,1,1` the old light),

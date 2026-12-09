@@ -212,9 +212,9 @@ let ROOM_HEAD = """
     layout(set = 2, binding = 2) uniform sampler2D light_volume;
     // The table's own map (TABLE_MAP_FN).
     layout(set = 2, binding = 3) uniform sampler2DShadow table_depth;
-    // The shell's corners' shade (model3d::corner_map), R8, at v_corner, held inside its
-    // chart's texels (v_box, each x + y × 4096), as a pixel's middle past a triangle's edge
-    // would read another chart.
+    // The shell's corners' shade (model3d::corner_map), RG8 (g the glazed case's patina), at
+    // v_corner, held inside its chart's texels (v_box, each x + y × 4096), as a pixel's middle
+    // past a triangle's edge would read another chart.
     layout(set = 2, binding = 4) uniform sampler2D corner_map;
     #endif
     #ifdef ROOM_FLOOR
@@ -2432,6 +2432,16 @@ let ROOM_FRAG = """
         coat.y += 0.08 * hands + 0.1 * cove + 0.06 * worn;
     }
 
+    // Its patina, baked into the corners' map's second byte (corner_map::patina_at): 128 + 64
+    // log2 of what its albedo is multiplied by; 0 (the patina off) leaves it.
+    float case_patina() {
+        vec2 size = vec2(textureSize(corner_map, 0));
+        vec2 lo = vec2(mod(v_box.x, 4096.0), floor(v_box.x / 4096.0)) + 0.5;
+        vec2 hi = vec2(mod(v_box.y, 4096.0), floor(v_box.y / 4096.0)) + 0.5;
+        float b = texture(corner_map, clamp(v_corner * size, lo, hi) / size).g * 255.0;
+        return b < 0.5 ? 1.0 : exp2((b - 128.0) / 64.0);
+    }
+
     // The case's mahogany at field place f (world units: x across the grain, y along it,
     // room_shell's maps), its band and tone in own: its albedo, the substrate's roughness,
     // the coat's weight and roughness (render3d::case_coat), and the normal's slopes along
@@ -2504,7 +2514,7 @@ let ROOM_FRAG = """
         rough = a4.a;
         coat = wood_oak[4].zw;
         mahogany_age(a, rough, coat, case_frame(v_local), ng, p, fm, ao);
-        return a;
+        return a * case_patina();
     }
     #endif
 

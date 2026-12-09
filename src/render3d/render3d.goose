@@ -382,8 +382,9 @@ struct Gpu {
     room_for:      float4,          // what the mesh was made for: the shell's key
     shell_table:   float2,          // the games table's place in the plan the shell's mesh and view out were made round
     mesh_ms:       f64,             // the mesh's making (measuring)
-    // The shell's corners' shade (model3d::corner_map), baked with its mesh: the atlas, R8,
-    // the room's corners it was baked for, and the bake's time (measuring).
+    // The shell's corners' shade (model3d::corner_map), baked with its mesh: the atlas, RG8
+    // (r the shade, g the glazed case's patina), the room's corners it was baked for, and the
+    // bake's time (measuring).
     corner_map:         Texture,
     corner_for:         float4,
     corner_ms:          f64,
@@ -1297,6 +1298,14 @@ var case_wood: float4[2] = [float4 { 3.5, 1.5, 0.25, 0.36 }, float4 { 0.03, 1.0,
 // middle, its gold (the light tuner's --case-dark, --case-mid, --case-light).
 var case_colours: float4[3] = [float4 { 0.013, 0.0072, 0.0042, 0.0 }, float4 { 0.14, 0.034, 0.013, 0.0 },
                                float4 { 0.50, 0.095, 0.014, 0.0 }];
+// Its patina (task 159), baked with the corners' map into its second byte (corner_map::patina_at,
+// read by ROOM_FRAG's mahogany): x how far the deepest recess darkens the wood, y the reach the
+// recesses are measured in (metres), z the soft blotches' and w each piece's stain, in stops
+// either way. 0,0.03,0,0 leaves it out (the light tuner's --case-patina, at the start). Its shape
+// (--case-patina-shape): x the share of the sky hidden that darkens fully, y how much lighter
+// (stops) a broad face's middle is, rubbed, z how far in from its edge (metres) that is, from 3 cm.
+var case_patina = float4 { 0.0, 0.03, 0.0, 0.0 };
+var case_patina_shape = float4 { 0.5, 0.0, 0.15, 0.0 };
 // Its French polish (ROOM_FRAG's coat on it): its weight and roughness, the light tuner's
 // --case-polish (1, 0.08 before task 146's second pass).
 var case_coat = float2 { 0.7, 0.17 };
@@ -3182,9 +3191,9 @@ fn room_surfaces<O>(o: O&, g: Gpu&) {
     }
     g.corner_for = corners;
     let t1 = clock();
-    corner_map::bake(planes, verts, indices);
-    g.corner_map = o.gpu_sampled(corner_map::WIDTH, corner_map::rows, 1, R8);
-    o.gpu_upload(g.corner_map, 0, corner_map::atlas[0..corner_map::WIDTH * corner_map::rows]);
+    corner_map::bake(planes, verts, indices, [case_patina, case_patina_shape]);
+    g.corner_map = o.gpu_sampled(corner_map::WIDTH, corner_map::rows, 1, RG8);
+    o.gpu_upload(g.corner_map, 0, corner_map::atlas[0..2 * corner_map::WIDTH * corner_map::rows]);
     g.corner_ms = (clock() - t1) * 1000.0;
 }
 
