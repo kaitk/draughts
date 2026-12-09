@@ -857,7 +857,12 @@ board's light:
   spilled their registers unused (task 155), the books also without the probe volumes. The light
   tuner's `--books-gilt wide` (an option, off) gives their gilt the room's wide light instead of
   the box seen sharply (no `SHARP_BOX`): 0.8 ms less facing the glazed case at 2318 × 1932, the
-  gilt's glints dimmer. Glass
+  gilt's glints dimmer. Its `--books-gilt map` (an option, off; proposed, task 161) gives the gilt
+  the room's baked reflection (`refl_seen`, `shaders::GILT_MAP`, `render3d::books_gilt_map`) in a
+  pipeline without `SHARP_BOX`, with the stove's horizon fade on the specular occlusion: the
+  room's own sun patches stay, the glazed case's warm glints go. Those were the sharp box's sun
+  (`box_sun`) at the shade's floor, `1 - room.y` of the full sun on every sun-facing face, a
+  light the room's own surfaces drop under the physical light (`shade_fill` 0). Glass
   and lace have separate
   index ranges in the window mesh. Both renderers blend glass first and lace second after
   the opaque surfaces in the room and floor mirror. The lace writes no depth, so it is

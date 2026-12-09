@@ -4290,10 +4290,10 @@ let ROOM_FRAG = """
         }
     #endif
         float spec_ao = clamp(pow(nov + ao, exp2(-16.0 * ar - 1.0)) - 1.0 + ao, 0.0, 1.0);
-    #ifdef STOVE_PROBE
+    #if defined(STOVE_PROBE) || defined(GILT_MAP)
         // The probe sees the room from its middle, not from the stove's corner: where the
-        // glaze's turned normal sends the reflection under its own face, or grazing along it,
-        // what it would show is the stove or the wall beside it, not the room.
+        // glaze's (or the gilt's) turned normal sends the reflection under its own face, or
+        // grazing along it, what it would show is the stove or the wall beside it, not the room.
         float horizon = clamp(1.0 + 1.5 * dot(rv, ng), 0.0, 1.0);
         spec_ao *= horizon * horizon;
     #endif
@@ -4388,6 +4388,9 @@ let ROOM_FRAG = """
     #endif
     #endif
     #endif
+    #elif defined(GILT_MAP)
+        // The gilt the room's baked reflection, the rest the room's light that way.
+        vec3 env = room_baked.x > 0.5 ? (metal > 0.5 && refl.w > 0.5 ? refl_seen(p, rv, ar_env) : room_wide(v_local, rv)) : sh_eval(rv) * params.z;
     #elif defined(REFL_MAP) && !defined(ROOM_BOOKS)
         vec3 env = room_baked.x > 0.5 ? (refl.w > 0.5 ? refl_seen(p, rv, ar_env) : room_wide(v_local, rv)) : sh_eval(rv) * params.z;
     #else
@@ -4748,6 +4751,9 @@ let REFL_WALL_CHEAP = "#define REFL_WALL_CHEAP 1\n";
 let ROOM_STOVE = "#define ROOM_STOVE 1\n";
 let STOVE_PHYSICAL = "#define STOVE_PHYSICAL 1\n";
 let STOVE_PROBE = "#define STOVE_PROBE 1\n";
+// With ROOM_BOOKS under the physical light, the gilt sees the room's baked reflection
+// (refl_seen) in place of the sharp box (render3d::books_gilt_map, task 161).
+let GILT_MAP = "#define GILT_MAP 1\n";
 let ROOM_GLASS = "#define ROOM_WINDOW 1\n#define ROOM_GLASS 1\n";
 // The glazed bookcase's glass in ROOM_GLASS's place (room_shell's glazed_case, task 138).
 let CASE_GLASS = "#define CASE_GLASS 1\n";

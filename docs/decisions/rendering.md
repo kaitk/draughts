@@ -3982,6 +3982,17 @@ to be is in tasks 042, 059, 071, 081, and 086.
   does, `agents/perf.md`). Also rejected: the gilt's sharp box worked out first, while little
   else is live (no gain once the loop is in); the gilt without the box's sun or without the second
   face (each ends the spill, but the glints change: the close-up case up to 109 and 62 levels).
+- Proposed, waiting for the user (2026-12-09, task 161): the books' gilt on the room's baked
+  reflection (`refl_seen`) instead of the sharp box, as the stove's cream glaze since task 156,
+  behind the light tuner's `--books-gilt map`, `sharp` still the default. Where the glazed case's
+  warm glints come from was measured: the sharp box's sun lights every sun-facing face of the box
+  with the shade's floor, `1 - room.y` (10 to 15%) of the full sun, where the room's own surfaces
+  under the physical light take none of it (`shade_fill` 0). With that floor off the box's glints
+  go as they do with the map (the glazed close-up's peak 86 levels in both, 108 before). The sun
+  the room has, its patches and the sun on the books, the map holds: the hall case's glints are
+  the same. No sun term in the map's bake or sun-only lookup was needed. At 4K the case view
+  16.80 to 16.50 ms, the room and corner views within noise (task 158's loop took most of task
+  155's 0.8 ms).
 - Open: at rest the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3 (task 042).
 
