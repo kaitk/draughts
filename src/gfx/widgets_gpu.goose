@@ -16,7 +16,7 @@ let COMPOSE_FRAG = """
 
 let VERT = """
     layout(std430, set = 0, binding = 0) readonly buffer Quads { vec4 q[]; };
-    layout(set = 1, binding = 0) uniform View { vec4 screen; vec4 hole; vec4 clip; };
+    layout(set = 1, binding = 0) uniform View { vec4 screen; vec4 hole; vec4 clip; vec4 page_clip; };
     layout(set = 1, binding = 1) uniform Run { vec4 run; };   // x: the run's first quad
     layout(location = 0) out vec2 v_px;
     layout(location = 1) flat out vec4 v_rect;
@@ -63,7 +63,7 @@ let FRAG = """
     layout(set = 2, binding = 1) uniform sampler2D atlas;
     layout(set = 2, binding = 2) uniform sampler2D thumbs;   // the seasons and the board pictures, stacked (scene::thumbs)
     layout(set = 2, binding = 3) uniform sampler2D badges;   // the animals' distances, stacked
-    layout(set = 3, binding = 1) uniform View { vec4 screen; vec4 hole; vec4 clip; };
+    layout(set = 3, binding = 1) uniform View { vec4 screen; vec4 hole; vec4 clip; vec4 page_clip; };
     float cover(float d) { return clamp(0.5 - d, 0.0, 1.0); }
     // A CSS box-shadow under a rounded rect: offset y, blur, spread, all in pixels.
     float shadow(vec2 p, vec2 c, vec2 h, float r, float y, float blur, float spread) {
@@ -842,9 +842,13 @@ let FRAG = """
     void main() {
         shade();
         result *= 1.0 - v_extra.w;
-        if (v_extra.z > 3.5) {
+        if (mod(v_extra.z, 8.0) > 3.5) {
             vec2 ch = 0.5 * clip.zw;
             result *= cover(box(v_px, clip.xy + ch, ch, 0.0));
+        }
+        if (v_extra.z > 7.5) {
+            vec2 ph = 0.5 * page_clip.zw;
+            result *= cover(box(v_px, page_clip.xy + ph, ph, 0.0));
         }
         if (hole.z > 0.0 && mod(v_extra.z, 4.0) < 1.5) {
             vec2 h = 0.5 * vec2(hole.z, screen.w > 0.0 ? screen.w : hole.z);

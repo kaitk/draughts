@@ -246,7 +246,7 @@ fn save_settings(lp: Loop&, rd: render::Renderer&, sh: shell::Shell&, system_lan
 fn draw(dv: dev::Dev&, f: flags::Flags&, rd: render::Renderer&, sh: shell::Shell&, g: gui::Gui&,
         out: shell::Frame&, size: int2, now: f64) {
     var frame = render::Frame { board: shell::build_frame_pieces(sh, now), layout: out.layout, ui_pieces: out.ui_pieces[..], quads: g.quads[..],
-                                clip:  g.scroll.view, raised: out.raised, view: out.view,
+                                clip:  g.scroll.view, page: g.page_view, raised: out.raised, view: out.view,
                                 which: shell::which(out.board_screen), hold: out.hold, place: out.place,
                                 fade:  out.fade, blur: out.blur, hole: out.hole, tall: out.tall, now: now,
                                 size: size };

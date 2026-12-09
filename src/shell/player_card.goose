@@ -683,6 +683,11 @@ fn pictures_paged(w: PlayerCard&, ps: players::Players&, g: gui::Gui&, left: flo
             else { left.x + 0.5 * (left.z - col_w * u) + (tap - ARROW_IN) * u };
     let view = float4 { x, left.y, grid_w * u, grid_h * u };
     let shift = swipe(w, g, view, pg, step);
+    // A slide just ended: this frame, at rest, must draw, though nothing else changed.
+    if w.slide_at >= 0.0 && g.now >= w.slide_at + SLIDE {
+        w.slide_at = -1.0;
+        changed = true;
+    }
     let first = g.quads.len;
     for k in pg.count {
         let dx = (k - w.page) * step + shift;
@@ -698,7 +703,7 @@ fn pictures_paged(w: PlayerCard&, ps: players::Players&, g: gui::Gui&, left: flo
         }
     }
     // Moving, the pages show only inside the view (and the focus ring round it).
-    if abs(shift) >= 0.5 { gui::clip_to(g, first, gui::inset(view, -(gui::RING_GAP + gui::RING_W) * u)); }
+    if abs(shift) >= 0.5 { gui::clip_page(g, first, gui::inset(view, -(gui::RING_GAP + gui::RING_W) * u)); }
     guard pg.count > 1 else { return changed; }
     var back = float4 { view.x - tap * u, view.y, tap * u, view.w };
     var on = float4 { view.x + view.z, view.y, tap * u, view.w };

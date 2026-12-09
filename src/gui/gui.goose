@@ -300,6 +300,7 @@ struct Gui {
     // The screen's one vertical scroll (scroll_begin): which list, its offset in pixels,
     // the press it may become a drag from, and whether it has.
     scroll: Scroll = Scroll {},
+    page_view: float4 = float4 { 0.0, 0.0, 0.0, 0.0 }, // where PAGE_CLIP quads show
     // The keys' focus (rendering.md, "Keys"): the control an arrow key moved to, lit as
     // the mouse's hover lights one, which Enter presses; 0 while the mouse or a touch
     // leads. `spots` are the controls this frame offers it, in the order declared, which
@@ -371,7 +372,8 @@ let IDS = [PANEL_IDS, CARD_IDS, HOME_IDS, SETTINGS_IDS, WHO_IDS, PICKER_IDS, RES
            MINIS_IDS, LEARN_IDS, FIRST_STEPS_IDS, SCROLL_ID];
 let IDS_SPAN = [20, 5, 74, 81, 50, 600, 211, 522, 10, 13, 10, 1, 1];
 let SLOP = 10.0;            // dp a press moves before it is a drag, not a tap
-let CLIP = 4.0;             // added to a quad's extra.z: drawn only inside the list's view
+let CLIP = 4.0;             // added to a quad's extra.z: drawn only inside the list's view,
+let PAGE_CLIP = 8.0;        // or only inside a sliding page's (clip_page)
 let WHEEL = 40.0;           // dp a wheel's step scrolls
 struct Scroll {
     id:       i64    = 0,     // the list the offset is of; another list starts at its top
@@ -445,12 +447,12 @@ fn scroll_end(g: Gui&) {
     s.open = false;
 }
 
-// Draws the quads from `first` (as g.quads.len counted them) only inside `view`, as a
-// scrolling list's are: a part that slides inside a view of its own (a player's sheet's
-// pages) on a screen that declares no list that frame.
-fn clip_to(g: Gui&, first: i64, view: float4) {
-    for k in first..g.quads.len { g.quads[k].extra.z += CLIP; }
-    g.scroll.view = view;
+// Draws the quads from `first` (as g.quads.len counted them) only inside `view`: a part
+// that slides inside a view of its own (a player's sheet's pages), apart from a scrolling
+// list's view, which the screen under a card may declare the same frame.
+fn clip_page(g: Gui&, first: i64, view: float4) {
+    for k in first..g.quads.len { g.quads[k].extra.z += PAGE_CLIP; }
+    g.page_view = view;
 }
 
 // Fades the quads from `first` (as g.quads.len counted them) near a scrolling list's

@@ -496,9 +496,11 @@ page and its dots by the heading. Each arrow is a tap across, dim and taking no 
 first and last page. The arrows, a swipe (past a sixth of the page, or a flick), or the
 keys' focus moving past a page's edge (the sheet takes Left and Right on a picture,
 `gui::claim_sideways`) slide to the next page in 0.28 s, eased out; while it slides the
-pages show only inside the page's view (`gui::clip_to`). The sheet opens on the page
-holding its animal. The animals other players have are dimmed and take neither a tap nor
-the focus. At rest a page index alone is kept and nothing is drawn.
+pages show only inside the page's view (`gui::clip_page`, a clip of its own, apart from
+the scrolling list's that home under the card uses). The sheet opens on the page holding
+its animal. The animals other players have are dimmed and take neither a tap nor the
+focus. At rest a page index alone is kept and nothing is drawn; the frame a slide ends on
+draws once more, at rest.
 
 **A badge** is a man with an animal in the crown's place (`badge()` in
 `src/app/widgets.goose`). The animals are SVGs in `assets/badges/`, baked at start by
