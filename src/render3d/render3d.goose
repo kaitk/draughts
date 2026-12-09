@@ -439,6 +439,10 @@ struct Gpu {
     box_map_for:  float4[BOX_MAP_KEY],
     box_map_bake: Pipeline,
     room_boxed:   bool,
+    // The niches' maps (niche_map), RGBA16F, from the room's grid and from the probe volumes,
+    // and their bakes' pipelines.
+    niche_maps:  Texture[2],
+    niche_bakes: Pipeline[2],
     // The room's pipelines, one a material group (room_group), made when first wanted
     // (make_room) for the tier: room_ssao, with the screen's maps (ssao_allowed), or a
     // phone's without them. The floor here sees the room's box; room_planar the mirror.
@@ -1243,6 +1247,15 @@ var case_sharp = 1;
 // tuner's --refl-wall cheap, at the start; with the window's map and the probe volumes): cheaper,
 // and a look of its own (task 155).
 var refl_wall_cheap = false;
+// The niches' linings' light in that reflection but the sun's from the niches' map
+// (render3d_gpu::niche_map_pass, shaders::NICHE_MAP): niche_lining's two probe lookups and its
+// Fresnel's steps a texel each centimetre on each window's reveals, sill and head, from the
+// room's grid (the walls, the oak) and from the probe volumes (the paint), baked with the room's
+// reflection (refl_map), so when the light or the sun changes; the sun on them worked out where
+// seen: cheaper, and a look of its own where the two faces meet (the light tuner's --niche-map
+// on, at the start; task 155). The desktop's tier alone: the phone's and ngfx's draw no room's
+// reflection.
+var niche_map_on = false;
 // The books' gilt under the physical light in the room's wide light (room_wide) instead of the room's
 // box seen sharply (room_reflection): cheaper, the gilt's glints dimmer (the light tuner's --books-gilt
 // wide, at the start; with the window's map; task 155).
@@ -2054,6 +2067,7 @@ fn refl_map<O>(o: O&, g: Gpu&) {
     o.refl_pass(g);
     o.gpu_flush();
     g.refl_ms = (clock() - t0) * 1000.0;
+    if niche_map_on { o.niche_map_pass(g); }
 }
 // The view out's panorama (outside_pano), under the physical light where the glazed case's glass
 // takes it (case_look.w): drawn again when the view out, its light or its exposure change, or the
@@ -2975,6 +2989,12 @@ fn room_textures(g: Gpu&, group_drawn: i64, ssao: bool, planar: bool, mirror: bo
     if group == GROUP_WALLS {
         add_texture(t, if g.case_albedo.id != 0 { g.case_albedo } else { g.crown_map }, g.aniso);
         add_texture(t, if g.case_normal.id != 0 { g.case_normal } else { g.crown_map }, g.aniso);
+    }
+    // The niches' map after the walls' and the paint's others (niche_map): the paint's from the
+    // probe volumes.
+    if (group == GROUP_WALLS || group == GROUP_PAINT) && ssao && !planar && !mirror && physical_coat {
+        let m = g.niche_maps[if group == GROUP_PAINT && g.hdr_pipes.volumes { 1 } else { 0 }];
+        add_texture(t, if m.id != 0 { m } else { g.crown_map }, g.linear);
     }
     if planar { add_texture(t, g.planar_map, g.planar_sampler); }
     return t;

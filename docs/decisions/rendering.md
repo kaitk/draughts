@@ -2774,6 +2774,23 @@ to be is in tasks 042, 059, 071, 081, and 086.
   patches' sharp edges blurred to 4 cm, up to 60 levels off in 1500 pixels of a view), a
   finer map (2 cm still blurred them) and tracing hits nearer than 8 texels exactly (the
   branch cost what the map saved).
+- The niches' linings in the walls', the oak's and the paint's reflection may take their light
+  other than the sun's from a map (2026-12-09, task 155, an option, off: the light tuner's
+  `--niche-map on`; `render3d::niche_map_on`, `render3d_gpu::niche_map_pass`,
+  `build/notes/room-perf/options/niche-bake/`): `niche_lining`'s two probe lookups and its
+  Fresnel's steps depend on the light and the shell alone, so they are baked a texel a
+  centimetre on each window's reveals, sill and head (RGBA16F, the room's grid's and the probe
+  volumes' maps, about 1.2 MB each) with the room's reflection, and read in two taps where a
+  ray's lobe meets a reveal and the sill or the head, mixed by their shares. The sun on the
+  lining stays worked out per pixel, as the box's map keeps its sun (above). Case 14.85 to
+  12.95 ms, corner 19.35 to 16.75, room 16.35 to 14.3 at 2318 × 1932, corner 29.6 to 26.4 at
+  3840 × 2160; the shots differ in single edge pixels (up to 40 levels in the room view, 18 over
+  8) and, in a window's close-up, by up to 32 levels in 257 pixels where the two faces meet,
+  as the mix of two faces' light stands in for the light at their mixed point. Replaces, when
+  on, `niche_lining`'s light worked out a pixel; `--refl-wall cheap` (the reflection map at the
+  lining, up to 42 levels in 5471 pixels of the room view) stays an option. Rejected: the sun
+  in the map too (its patches' casement members as sharp as a few millimetres, and their
+  share of the lobe's width (`niche_sun`'s `soft`) a third dimension).
 - Trace the floor's sun before evaluating the view direction, light colour and
   occlusion (2026-11-23, task 110). The M1 Pro's straight-down view went from
   10.87 to 10.53 ms at 4K and from 18.39 to 17.82 ms at 5K. All four views at

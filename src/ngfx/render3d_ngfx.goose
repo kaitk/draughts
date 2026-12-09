@@ -331,6 +331,8 @@ fn window_map_pass(own: Own&, g: Gpu&) {}
 fn box_map_pass(own: Own&, g: Gpu&) {}
 // The room's reflection (render3d::refl_map): not yet on ngfx (task 131's step 5).
 fn refl_pass(own: Own&, g: Gpu&) {}
+// The niches' maps (render3d::niche_map_on), read only with the room's reflection: none here.
+fn niche_map_pass(own: Own&, g: Gpu&) {}
 fn pano_pass(own: Own&, g: Gpu&) {}
 
 // The dust's pipeline and seeds (render3d::Dust), made the first time they are wanted,

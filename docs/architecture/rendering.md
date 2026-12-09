@@ -1002,7 +1002,17 @@ light differs (`tools/blender/README.md`).
   probe at the mouth, and the sun through both casements as the point sees it. The light
   tuner's `--refl-wall cheap` (an option, off) reads the lining from the reflection map where
   the lobe meets it instead (`REFL_WALL_CHEAP`, on the walls, the oak and the paint): 2.8 ms
-  less facing a hall bookcase at 2318 × 1932, a look of its own by the niches (task 155). On the coated floor the view's light
+  less facing a hall bookcase at 2318 × 1932, a look of its own by the niches (task 155). The
+  tuner's `--niche-map on` (an option, off) keeps the lining worked out but takes its light
+  other than the sun's from the niches' map (`render3d::niche_map_on`,
+  `render3d_gpu::niche_map_pass`, `NICHE_MAP`): `niche_lit` (the two probe lookups and the
+  Fresnel's steps) a texel each centimetre on each window's two reveals, sill and head, 30 cm
+  past their edges, twelve charts in an RGBA16F target of about 1.2 MB (its alpha the share of
+  the view the lining across fills), one from the room's grid for the walls and the oak and one
+  from the probe volumes for the paint, baked with the room's reflection; the lobe's point on
+  the sill or head and on the reveal each read their face, mixed by their shares, and the sun on
+  them is worked out per pixel as before. About 2 ms less in the case, corner and room views at
+  2318 × 1932, a few edge pixels changed where two faces meet. On the coated floor the view's light
   is the outside's by direction (`render3d::outside_map`: `model3d::outside_light` through
   the glazing, the casements' members hiding more of it at a slant, the lower sash's and the
   upper lights' apart, less what the maple hides of each window's sky), over the glass each floor point sees through each niche past the

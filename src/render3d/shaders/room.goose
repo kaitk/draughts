@@ -289,6 +289,10 @@ let ROOM_HEAD = """
     layout(set = 2, binding = 9) uniform sampler2D case_albedo;
     layout(set = 2, binding = 10) uniform sampler2D case_normal;
     #endif
+    #ifdef NICHE_MAP
+    // The niches' linings' light (render3d::niche_map), which refl_wall reads (with PHYSICAL_COAT).
+    layout(set = 2, binding = 15) uniform sampler2D niche_map;
+    #endif
     #endif
     #ifdef ROOM_PAINT
     // The quiet paint's relief (room_shell::relief_tile): its slopes, the sheen's
@@ -303,6 +307,10 @@ let ROOM_HEAD = """
     layout(set = 2, binding = 8) uniform sampler2D refl_map;
     #define OUTSIDE_MAP 1
     layout(set = 2, binding = 9) uniform sampler2D outside_map;
+    #ifdef NICHE_MAP
+    // The niches' linings' light from the probe volumes (render3d::niche_map), as the walls'.
+    layout(set = 2, binding = 10) uniform sampler2D niche_map;
+    #endif
     #endif
     #endif
     #endif
@@ -1177,7 +1185,8 @@ let ROOM_FRAG = """
         float lod = sqrt(clamp(alpha * length(h - p) / max(length(d), 1e-3), 0.0, 1.0)) * (refl.w - 1.0);
         return textureLod(refl_map, octa_uv(d), lod).rgb;
     }
-    #ifdef SHELL_WINDOWS
+    #endif
+    #if defined(SHELL_WINDOWS) && (defined(REFL_MAP) || defined(NICHE_MAP_BAKE))
     // The reveals' and the sill's limewash, linear (room_light's PLASTER_ALBEDO), and the sun's
     // share past the panes and the casements' members on them, as the bake's glazing takes it
     // (room_light's PHYSICAL_GLAZING).
@@ -1230,7 +1239,9 @@ let ROOM_FRAG = """
         float pane = (1.0 - fresnel) * (1.0 - fresnel);
         return lets * pane * pane;
     }
-    vec3 niche_lining(vec3 q, vec3 n, float soft) {
+    // niche_lining's light but the sun's (rgb), and fo, the share of q's view the lining across
+    // fills (a): what the niches' map holds (NICHE_MAP_BAKE).
+    vec4 niche_lit(vec3 q, vec3 n) {
         float metre = shell.w;
         vec2 nw = -axes.zw;
         vec3 out_w = vec3(nw.x, 0.0, nw.y);
@@ -1263,10 +1274,42 @@ let ROOM_FRAG = """
         vec3 pane = q + out_w * a;
         vec3 window = room_irradiance(vec3(dot(pane.xz, axes.xy), pane.y, dot(pane.xz, axes.zw)), out_w);
         vec3 room = room_irradiance(vec3(dot(face.xz, axes.xy), face.y, dot(face.xz, axes.zw)), -out_w);
-        float nol = max(dot(n, light_dir.xyz), 0.0);
-        vec3 sun = nol > 0.0 ? room_sun_color(room_sun.x) * (light_dir.w * shell_sun.y * nol / PI * niche_sun(q + n * 0.01 * metre, soft)) : vec3(0.0);
-        return NICHE_ALBEDO * ((through + by_cavity) * window + fr * room + sun) / (1.0 - NICHE_ALBEDO * fo);
+        return vec4(NICHE_ALBEDO * ((through + by_cavity) * window + fr * room) / (1.0 - NICHE_ALBEDO * fo), fo);
     }
+    // The sun's part of niche_lining at q, fo as niche_lit gives it.
+    vec3 niche_sun_lit(vec3 q, vec3 n, float soft, float fo) {
+        float nol = max(dot(n, light_dir.xyz), 0.0);
+        vec3 sun = nol > 0.0 ? room_sun_color(room_sun.x) * (light_dir.w * shell_sun.y * nol / PI * niche_sun(q + n * 0.01 * shell.w, soft)) : vec3(0.0);
+        return NICHE_ALBEDO * sun / (1.0 - NICHE_ALBEDO * fo);
+    }
+    vec3 niche_lining(vec3 q, vec3 n, float soft) {
+        vec4 lit = niche_lit(q, n);
+        return lit.rgb + niche_sun_lit(q, n, soft, lit.a);
+    }
+    // The niches' map (render3d::niche_map, NICHE_MAP_BAKE): niche_lit a texel each NICHE_TEXEL
+    // metres on each window's four faces, a chart each, side by side: the reveal at its -x side,
+    // at its +x side, the sill, the head (`face` 0 to 3), each niche_cells.x texels across its
+    // depth from the wall's face to the inner glass and .y (the reveals, up from the sill) or .z
+    // (the sill and the head, across from -x) along it, NICHE_PAST more at each end: refl_wall's
+    // points on a face's plane can lie past its edges, where the lobe's soft share still sees it.
+    const float NICHE_TEXEL = 0.01;
+    const float NICHE_PAST = 0.3;
+    vec3 niche_cells() {
+        return ceil(vec3(shell_glass.x / shell.w, shell_niche.z + 2.0 * NICHE_PAST, 2.0 * (shell_niche.x + NICHE_PAST)) / NICHE_TEXEL + 0.5);
+    }
+    #endif
+    #ifdef NICHE_MAP
+    // The map's light at q on window win's face, held inside the face's chart.
+    vec4 niche_map_at(float win, float face, vec3 q) {
+        vec3 c = niche_cells();
+        float metre = shell.w;
+        float d = (dot(q.xz, -axes.zw) - shell.y) / metre;
+        float s = NICHE_PAST + (face < 1.5 ? (q.y - shell.z) / metre - shell_niche.y : (dot(q.xz, axes.xy) - shell_mids[int(win)]) / metre + shell_niche.x);
+        vec2 t = clamp(vec2(d, s) / NICHE_TEXEL, vec2(0.0), vec2(c.x, face < 1.5 ? c.y : c.z) - 1.0);
+        return textureLod(niche_map, (vec2((4.0 * win + face) * c.x, 0.0) + t + 0.5) / vec2(textureSize(niche_map, 0)), 0.0);
+    }
+    #endif
+    #if defined(REFL_MAP) && defined(SHELL_WINDOWS)
     // How wide a lobe alpha wide is where r meets the window wall's planes t along it: its half
     // widths in metres along the wall and up it, the lobe's cone stretched as slant as r meets
     // the wall (a grazing look at the wall spreads it far along it).
@@ -1427,6 +1470,13 @@ let ROOM_FRAG = """
         vec3 lining_n = vec3(0.0);
         float lining_w = 0.0;
         float lining_most = 0.0;
+    #ifdef NICHE_MAP
+        // The map's points on the sill or the head and on the reveal, mixed by_reveal, and the niche.
+        vec3 lining_flat = vec3(0.0);
+        vec3 lining_side = vec3(0.0);
+        float lining_by = 0.0;
+        float lining_win = 0.0;
+    #endif
         float soft = max(sg.x, sg.y) * metre;
         float ra = dot(r.xz, axes.xy);
         for (int i = 0; i < 3; i++) {
@@ -1477,8 +1527,16 @@ let ROOM_FRAG = """
                 float w = inside[i] - glass[i];
                 if (w > lining_most) {
                     lining_most = w;
-                    lining_at = mix(mix(p + r * clamp(sy, t_face, t_glass), flat_mid, to_middle), mix(p + r * clamp(sx, t_face, t_glass), reveal_mid, to_middle), by_reveal);
+                    vec3 flat_at = mix(p + r * clamp(sy, t_face, t_glass), flat_mid, to_middle);
+                    vec3 side_at = mix(p + r * clamp(sx, t_face, t_glass), reveal_mid, to_middle);
+                    lining_at = mix(flat_at, side_at, by_reveal);
                     lining_n = mix(ny, nx, by_reveal);
+    #ifdef NICHE_MAP
+                    lining_flat = flat_at;
+                    lining_side = side_at;
+                    lining_by = by_reveal;
+                    lining_win = float(i);
+    #endif
                 }
                 lining_w += w;
             }
@@ -1495,6 +1553,14 @@ let ROOM_FRAG = """
         // The light tuner's cheaper lining (render3d::refl_wall_cheap): the map where the lobe
         // meets the niche's side, as the room's middle sees it, in place of its light worked out.
         vec3 lining = lining_w > 0.001 ? refl_at(p, lining_at, alpha) * lining_w : vec3(0.0);
+    #elif defined(NICHE_MAP)
+        // Its light but the sun's from the niches' map, the two faces' by their shares; the sun
+        // worked out as niche_lining does.
+        vec3 lining = vec3(0.0);
+        if (lining_w > 0.001) {
+            vec4 lit = mix(niche_map_at(lining_win, r.y < 0.0 ? 2.0 : 3.0, lining_flat), niche_map_at(lining_win, ra > 0.0 ? 1.0 : 0.0, lining_side), lining_by);
+            lining = (lit.rgb + niche_sun_lit(lining_at, lining_n / max(length(lining_n), 1e-4), soft / metre, lit.a)) * lining_w;
+        }
     #else
         vec3 lining = lining_w > 0.001 ? niche_lining(lining_at, lining_n / max(length(lining_n), 1e-4), soft / metre) * lining_w : vec3(0.0);
     #endif
@@ -1529,6 +1595,7 @@ let ROOM_FRAG = """
         return on > 0.001 ? mix(behind, refl_at(p, c, alpha) + behind * LACE_OPEN, on) : behind;
     }
     #endif
+    #ifdef REFL_MAP
     // What a surface at p sees along r through a GGX lobe alpha wide: the room's reflection
     // where r meets the room's box, looked up from the probe (box-projected), at the level of
     // its roughness.
@@ -2823,7 +2890,7 @@ let ROOM_FRAG = """
     }
     #endif
 
-    #if !defined(MIRROR_CHEAP) && !defined(BOX_MAP_BAKE)
+    #if !defined(MIRROR_CHEAP) && !defined(BOX_MAP_BAKE) && !defined(NICHE_MAP_BAKE)
     void main() {
     #ifdef FLOOR_VIEW_PASS
         {
@@ -4499,6 +4566,31 @@ let ROOM_FRAG = """
         result = room_out(c * params.x * shade.w, 1.0);
     #endif
     }
+    #elif defined(NICHE_MAP_BAKE)
+    // The niches' map (render3d::niche_map_pass, NICHE_MAP_BAKE): niche_lit at each texel's
+    // point, by niche_cells's layout; the head at its arch's height. A triangle over the map
+    // (BOX_MAP_VERT), gl_FragCoord its texel.
+    void main() {
+        vec3 c = niche_cells();
+        vec2 q = floor(gl_FragCoord.xy);
+        float chart = floor(q.x / c.x);
+        float win = floor(chart / 4.0);
+        float face = chart - 4.0 * win;
+        float d = (q.x - chart * c.x) * NICHE_TEXEL;
+        float s = q.y * NICHE_TEXEL - NICHE_PAST;
+        float half_w = shell_niche.x;
+        float rise = shell_niche.w;
+        float radius = (half_w * half_w + rise * rise) / (2.0 * rise);
+        float x = face < 0.5 ? -half_w : (face < 1.5 ? half_w : s - half_w);
+        float y = face < 1.5 ? shell_niche.y + s
+                : (face < 2.5 ? shell_niche.y : shell_niche.y + shell_niche.z + rise - radius + sqrt(max(radius * radius - x * x, 0.0)));
+        float metre = shell.w;
+        vec3 p = vec3(0.0, shell.z + y * metre, 0.0);
+        p.xz = axes.xy * (shell_mids[int(min(win, 2.0))] + x * metre) - axes.zw * (shell.y + d * metre);
+        vec3 along = vec3(axes.x, 0.0, axes.y);
+        vec3 n = face < 0.5 ? along : (face < 1.5 ? -along : vec3(0.0, face < 2.5 ? 1.0 : -1.0, 0.0));
+        result = win < shell.x ? niche_lit(p, n) : vec4(0.0);
+    }
     #else
     // The box's map (render3d::box_map_pass, BOX_MAP_BAKE): box_irradiance at each texel's
     // middle, by box_cell's layout; nothing past the cells. A triangle over the map
@@ -4602,6 +4694,11 @@ let PHYSICAL_COAT = "#define PHYSICAL_COAT 1\n";
 // with no group's define, so ROOM_HEAD declares the opaque groups' shared textures alone).
 let BOX_MAP = "#define BOX_MAP 1\n";
 let BOX_MAP_BAKE = "#define BOX_MAP_BAKE 1\n";
+// The niches' sides in the walls', the oak's and the paint's reflection from the niches' map
+// (render3d::niche_map) under the physical light, their sun worked out; the map's bake
+// (NICHE_MAP_BAKE, as BOX_MAP_BAKE with no group's define, and PROBE_VOLUMES for the paint's).
+let NICHE_MAP = "#define NICHE_MAP 1\n";
+let NICHE_MAP_BAKE = "#define NICHE_MAP_BAKE 1\n";
 // The light tuner's views of the room (render3d::room_views_on: the screen's occlusion, the
 // indirect light, the sun's highlights, the floor's reflection alone), in pipelines of
 // their own made while one is on: their code cost the room 0.55 ms at 3024 × 1890 where
