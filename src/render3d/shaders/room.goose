@@ -2475,7 +2475,9 @@ let ROOM_FRAG = """
         vec3 dpy = dFdy(p);
         vec2 dux = dFdx(f);
         vec2 duy = dFdy(f);
-        vec3 along = cross(dpy, ng) * dux.y + cross(ng, dpx) * duy.y;
+        // The turned leaf's grain (case_veneer 2) runs along the field's x, along the wall.
+        bool turned = leaves && wood_oak[4].y < 1.9;
+        vec3 along = turned ? cross(dpy, ng) * dux.x + cross(ng, dpx) * duy.x : cross(dpy, ng) * dux.y + cross(ng, dpx) * duy.y;
         along /= max(length(along), 1e-6);
         vec3 h = normalize(normalize(eye.xyz - p) + normalize(vec3(axes.z, 0.5, axes.w)));
         float lean = clamp(3.0 * dot(h, along), -1.0, 1.0);

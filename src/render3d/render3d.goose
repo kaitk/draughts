@@ -1306,16 +1306,22 @@ var case_coat = float2 { 0.7, 0.17 };
 // facing leaf turned over and with streaks of its own, the broad bands softer; 0 one half-leaf
 // mirrored alike on all four.
 var case_veneer: f32 = 1.0;
+// The turned leaf's figure (case_veneer 2, task 157's round 3: the grain along the wall, wavy and
+// mottled, its darks near CASE_DARK, small flecks of CASE_LIGHT): x how near CASE_DARK its darkest
+// streaks go (0 as the upright leaf's, 1 all the way), y the flecks' share, z the waves' sway, w the
+// broad bands' contrast against the fine streaks' (the light tuner's --case-figure).
+var case_figure = float4 { 0.85, 0.04, 1.0, 1.0 };
 // The rows a shader reads for wood `k`: its way 2 only with its picture there, else 1. The
 // panelling's carry the glazed case's wood in its tile's y (glazed_wood, and a half more for
-// the mahogany's leaves as before, case_veneer 0), its polish in z and w (case_coat).
+// the mahogany's leaves as before, case_veneer 0, a quarter less for the turned leaf, case_veneer 2), its
+// polish in z and w (case_coat).
 fn wood_rows(g: Gpu&, k: i64) -> float4[5] {
     let w = woods[k];
     var way = w.light.w;
     if way == WOOD_PICTURE as f32 && g.wood_pictures[2 * k].id == 0 { way = WOOD_STAINED as f32; }
     var tile = w.tile;
     if k == WOOD_OAK {
-        tile.y = glazed_wood as f32 + (if case_veneer < 0.5 { 0.5 } else { 0.0 });
+        tile.y = glazed_wood as f32 + (if case_veneer < 0.5 { 0.5 } else if case_veneer > 1.5 { -0.25 } else { 0.0 });
         tile.z = case_coat.x;
         tile.w = case_coat.y;
     }
@@ -2867,9 +2873,10 @@ fn bake_case<O>(o: O&, g: Gpu&, half: bool) {
     var t = look(g, max(g.look, 0));
     t.light_sq = case_wood[0];
     t.light_fig = float4 { case_wood[1].x, case_wood[1].y, case_veneer, 0.0 };
-    t.dark_sq = case_colours[0];
-    t.dark_fig = case_colours[1];
-    t.inlay = case_colours[2];
+    t.dark_sq = float4 { case_colours[0].x, case_colours[0].y, case_colours[0].z, case_figure.x };
+    t.dark_fig = float4 { case_colours[1].x, case_colours[1].y, case_colours[1].z, case_figure.y };
+    t.inlay = float4 { case_colours[2].x, case_colours[2].y, case_colours[2].z, case_figure.z };
+    t.light_fig.w = case_figure.w;
     o.bake(g, g.case_albedo, g.case_normal, w, h, 6.0, float2 { CASE_TEXELS.x * CASE_TEXEL, CASE_TEXELS.y * CASE_TEXEL }, t, 0, -1,
            true, fine);
     o.gpu_flush();

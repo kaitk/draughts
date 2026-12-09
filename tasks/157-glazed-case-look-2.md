@@ -31,6 +31,8 @@ behind a light tuner flag, for the user to choose from
 | `--case-look` | z the dust (0.2) | 0.04,0.25,0.05,1 |
 | `--case-dark/mid/light` | the atlas's colours | 0.0204,0.0086,0.0065 / 0.0939,0.0451,0.0338 / 0.2273,0.1182,0.0818 |
 | `--case-polish` | the coat | unchanged (0.95,0.08 shown, not proposed) |
+| `--case-veneer 2` | round 3: the doors' and drawers' leaf turned, its grain along the wall, wavy and mottled | on |
+| `--case-figure` | round 3: the turned leaf's darks' reach, flecks, sway, bands (0.85,0.04,1,1) | 0.5,0.05,1,0.85 |
 
 ## Findings (2026-12-09, 3afbb3e4, room view 2318 × 1932)
 
@@ -71,3 +73,27 @@ views).
 
 The comparison page: `build/notes/room-perf/case-look/round-2.html`; its shots, scripts
 and measures from the worktree's `build/c2/`.
+
+## Round 3 (2026-12-09)
+
+The user, on round 2: keep the glass, the spines and the coat (0.7/0.17); the wood a little
+redder than the proposal, warmer orange lights, darker darks, and the lower doors' figure
+horizontal, after library-autumn-02 and the ChatGPT image the user picked
+(`build/notes/room-perf/case-look/r3/chatgpt/4-preferred-wood.png`). The analysis:
+`round-3-analysis.html`; the result: `round-3.html`, its scripts in the worktree's `build/c3/`.
+
+Proposed, on top of round 2's: `--case-veneer 2 --case-figure 0.5,0.05,1,0.85 --case-dark
+0.013,0.0072,0.0042 --case-mid 0.14,0.034,0.013 --case-light 0.50,0.095,0.014`.
+
+| Lower doors' fields (room view) | Before | Round 2 | Round 3 | Image 4 | library-autumn-02 |
+|---|---|---|---|---|---|
+| Grain, v/h energy, coherence | 88–96°, 0.18–0.33, 0.50–0.72 | 87–96°, 0.19–0.37, 0.46–0.70 | 7–9°, 4.2–5.3, 0.65–0.71 | 0–1°, 3.8–4.2, 0.58–0.62 | 5–17°, 1.8, 0.29–0.36 |
+| Light band L* / C* / h | 9.4 / 17.2 / 44 | 10.5 / 12.3 / 53 | 13.1 / 23.0 / 45 | 27.0 / 47.0 / 48 | 16.4 / 25.1 / 48 |
+| Middle h; dark / middle L* | 37; 0.45 | 46; 0.46 | 38; 0.37 | 44; 0.68 | 41; 0.37 |
+| Middle / panelling L*; > 2× median | 0.82; 0.5% | 0.96; 0.3% | 0.89; 6.8% | 1.61; 7.2% | 0.92; 2.6% |
+
+Our panelling reads Lab h 42 against both references' 47 (the light and the grade), so ours
+aim about 5° under them. The defaults' close view is byte-identical to round 2's before.
+Flicker (front view, eight 0.5 mm steps, mean / p99 levels): the pilaster 0.10 / 1.7 and the
+lower fields 0.03 / 0.7 both before and after; the whole case 0.09 / 1.0 → 0.11 / 1.6 (the
+glass, as in round 2). No timing: the changes are in the bake only.

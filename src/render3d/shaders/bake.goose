@@ -1395,7 +1395,32 @@ let BAKE_FRAG = """
         float pore;
         float ripple;
         if (p.y < CASE_LEAF_TOP) {
-            if (light_fig.z > 0.5) {
+            if (light_fig.z > 1.5) {
+                // The leaf turned, its grain along the atlas's x and so along the wall (ROOM_FRAG's
+                // mahogany takes the grain along the field's x with case_veneer 2): flat-cut
+                // mahogany with a wavy, mottled figure, broad dark bands swaying across the leaf
+                // between streaks of orange fibre, the brightest of them in thin flecks along the grain.
+                vec2 q = p - CASE_GUTTER;
+                float sway = inlay.a;
+                vec2 w1 = vec2(fbm(q * vec2(2.2, 4.0) + vec2(2.3, 7.1)), fbm(q * vec2(2.2, 4.0) + vec2(8.4, 1.6))) - 0.5;
+                float w2 = fbm(q * vec2(6.0, 11.0) + w1 * 1.5 + vec2(5.2, 1.9)) - 0.5;
+                // Along the grain s, across it g (metres), the streamlines swaying.
+                float s = q.x + 0.05 * w1.y;
+                float g = q.y + sway * (0.04 * w1.x + 0.006 * w2 + 0.012 * sin(6.2832 * (q.x / 0.24 + 0.8 * w1.y)));
+                float band = fbm(vec2(s * 4.0, g * 30.0) + 0.6 * w1);
+                float streak = fbm(vec2(s * 10.0, g * 170.0) + vec2(3.1, 0.7) * w2) - 0.5;
+                float fibre = vnoise(vec2(s * 40.0, g * 420.0) + 2.0 * w2) - 0.5;
+                float mottle = fbm(vec2(s * 30.0, g * 45.0) + 9.3) - 0.5;
+                // Flecks: the brightest of the streaks where the mottle lifts them.
+                float fl = vnoise(vec2(s * 22.0, g * 520.0) + 4.4) + 0.6 * mottle;
+                float fleck = smoothstep(1.0 - 2.5 * dark_fig.a, 1.05 - 2.5 * dark_fig.a, fl);
+                a = light_sq.x * (0.8 * light_fig.w * (band - 0.5) + 0.45 * streak + 0.25 * mottle) + 0.9 * fibre
+                    + 0.45 * fleck;
+                pore = smoothstep(0.72, 0.90, vnoise(vec2(s * 18.0, g * 280.0)));
+                w.tilt = clamp(1.4 * mottle + 1.0 * streak + 0.6 * (band - 0.5), -1.0, 1.0);
+                w.own = vnoise(vec2(s * 1.3 + 5.1, g * 22.0 + 31.7)) - 0.5;
+                ripple = fbm(q * vec2(30.0, 45.0) + 5.0) - 0.5;
+            } else if (light_fig.z > 0.5) {
                 // One continuous sheet of calm, upright flame mahogany across the leaf area
                 // (no book-match mirror seam, no strong diagonal slant): gentle vertical flow
                 // with soft velvety cloudy swells, subtle silky vertical bands and feathering,
@@ -1469,7 +1494,15 @@ let BAKE_FRAG = """
         // The leaf's darks ease toward a deep red-brown and its golds toward the gold, not
         // clipped flat at either end, its middle a little higher for the mean the clipped
         // golds gave.
-        if (light_fig.z > 0.5 && p.y < CASE_LEAF_TOP) {
+        if (light_fig.z > 1.5 && p.y < CASE_LEAF_TOP) {
+            // The turned leaf's darks run on toward CASE_DARK (dark_sq.a of the way past the
+            // upright leaf's 0.18), its flecks up to CASE_LIGHT, its middle a little over the upright
+            // leaf's.
+            t += 0.08;
+            float lo = mix(0.28, 0.06, dark_sq.a);
+            t = t > lo ? t : lo - 0.1 * (1.0 - exp((t - lo) / 0.1));
+            t = t < 0.9 ? t : 0.9 + 0.1 * (1.0 - exp((0.9 - t) / 0.1));
+        } else if (light_fig.z > 0.5 && p.y < CASE_LEAF_TOP) {
             t += 0.05;
             t = t > 0.28 ? t : 0.28 - 0.1 * (1.0 - exp((t - 0.28) / 0.1));
             t = t < 0.85 ? t : 0.85 + 0.15 * (1.0 - exp((0.85 - t) / 0.15));
