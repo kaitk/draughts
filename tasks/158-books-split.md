@@ -28,7 +28,7 @@ everything else got `room_wide` out of `room_reflection` (px 1). So two groups:
 - `GROUP_BOOKS`: the inked spines, the boards' sides, the page edges, without `SHARP_BOX`.
   Identical by construction: they took `room_wide` anyway.
 
-`render3d::triangle_group` sorts the triangles. ngfx and the phone tier draw both groups with the
+`render3d::triangle_group` sorted the triangles. ngfx and the phone tier draw both groups with the
 metals' pipeline, as they drew the books before (one more draw).
 
 The plain group stopped spilling; the gilt kept its 448 bytes. Knock-outs in the gilt's pipeline
