@@ -52,6 +52,8 @@ the end: step 10 end, played 1, learned 10, next lit false, the card's ways 9
 home's Learn row lit, done: false
 rules in action: screen 4 (puzzle 4), theme 0 (learn 0)
 its back: screen 9 (learn 9), theme -1
+all with a star, its row: screen 4 (puzzle 4), the theme's first true
+its back: screen 9 (learn 9)
 from the library: screen 7, step 1
 back: screen 3 (the library 3)
 four played: opens at step 5

@@ -3,7 +3,8 @@
 // be played as it teaches; then the whole tutorial played through the shell by taps, the
 // first step's answer between the child's two moves, next lit only once a step is played,
 // the steps kept in the player's settings, the end's card, and its Rules in action opening
-// the Learn theme's first puzzle in the draughts learned, whose back goes to Learn. Then
+// the Learn theme's first puzzle in the draughts learned, whose back goes to Learn, and
+// Learn's Rules in action row opening it still once every puzzle has a star. Then
 // home's Learn row: lit for a player asked and not yet done, plain once done; shown with a
 // game kept; and plain for good once a game against the computer is won or half of Learn,
 // which opens the other themes, is solved in any draughts.
@@ -137,6 +138,21 @@ fn main() {
     shell::back(sh, tick());
     settle(sh, g, 0.5);
     print("its back: screen ", sh.screen, " (learn ", shell::LEARN, "), theme ", sh.theme);
+    // Every Rules in action puzzle with a star: its row on Learn still opens it, at the
+    // theme's first puzzle (levels count from 1, so level 0's first is none).
+    var first = -1;
+    for q, i in puzzles::all.list {
+        guard q.theme == puzzles::LEARN else { continue; }
+        if first < 0 { first = i; }
+        sh.prefs.stars[puzzles::loaded][q.id] = 1;
+    }
+    press(sh, g, learning::RULES_ID);
+    settle(sh, g, 0.5);
+    print("all with a star, its row: screen ", sh.screen, " (puzzle ", shell::PUZZLE, "), the theme's first ",
+          sh.puzzle.index == first);
+    shell::back(sh, tick());
+    settle(sh, g, 0.5);
+    print("its back: screen ", sh.screen, " (learn ", shell::LEARN, ")");
 
     // Back from it goes where it came from; settings and back return to it.
     var lib = shell::new(rules::INTERNATIONAL);

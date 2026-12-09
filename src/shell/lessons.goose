@@ -24,7 +24,7 @@ fn open_how_to_play(sh: Shell&, from: i64, now: f64) {
 fn open_rules(sh: Shell&, now: f64) {
     load_set(sh);
     var i = picker::first_open(sh.prefs.stars[puzzles::loaded], puzzles::LEARN);
-    if i < 0 { i = picker::level_nth(puzzles::LEARN, 0, 0); }
+    if i < 0 { i = picker::level_nth(puzzles::LEARN, 1, 0); } // levels count from 1
     guard i >= 0 else { return; }
     sh.puzzle_from = LEARN;
     play_puzzle(sh, i, now);
