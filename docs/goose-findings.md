@@ -121,10 +121,18 @@ no `RelaxedPrecision` decoration, where glslang gives the same source twelve. `p
 mediump float;` and `float16_t`/`f16vec3` are errors. `RelaxedPrecision` needs no device
 feature, and Mali runs fp16 at twice fp32's rate in half the registers.
 
-- Here: nothing; task 081's fp16 step waits for it. The Mac's Metal path may keep `float`,
-  so check fp16's rounding on an Android device.
+Checked again on the chairs' tapestry (`PROPS_SEAT`, 2026-12-09): 82 declarations in
+`TABLE_FRAG` (colour, normal, roughness, occlusion, light) marked `mediump` compile to
+SPIR-V of the same size and the same MSL, where glslang decorates 383 ids. The MSL has no
+`half`, so Metal's compiler keeps every value 32-bit; for the Mac to gain, the Metal
+translation would have to print relaxed or 16-bit values as `half`.
+
+- Here: nothing; task 081's fp16 step and task 155's fp16 pass wait for it. Check fp16's
+  rounding on an Android device.
 - Upstream: `mediump`/`lowp` decorate the variable and the operations computed into it
   `RelaxedPrecision`, as glslang does for Vulkan; `precision` statements set the default.
+  `float16_t`/`f16vec3` (`GL_EXT_shader_explicit_arithmetic_types_float16`) printed as
+  `half`/`half3` in the MSL.
 
 ### The Linux release's SDL has no Wayland
 
@@ -465,6 +473,21 @@ tablet 207.5 MB, 138.9 without).
 - Upstream: possibly an Android path in gfx's CMake.
 
 ## NoGraphicsAPI and goose-ngfx
+
+### slangc drops `mediump` too
+
+slangc 2026.18.3 parses `mediump` in the GLSL the ngfx build's modules carry and drops it:
+the chairs' tapestry (`r3d_hdr_table_seat`) with the same locals marked compiles to the
+same SPIR-V (no `RelaxedPrecision`) and MSL (no `half`) as without (2026-12-09). Slang's
+own `half` reaches the Metal IR, but the GLSL shared with gfx can't name it, and those
+locals made `half3`/`half` by text stay mostly 32-bit math: Slang widens `half` times a
+`float` constant or uniform to `float`, which left 9 `half` operations and 61 conversions
+in the IR.
+
+- Here: nothing, as gfx (above).
+- Upstream: Slang to decorate `mediump` locals `RelaxedPrecision` in SPIR-V, as glslang
+  does. A type name the GLSL takes as `float` and `glsl.slang` as `half` needs its
+  constants and uniforms narrowed by hand: only if a timing shows a gain.
 
 ### No alpha-to-coverage
 
