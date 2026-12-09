@@ -991,8 +991,11 @@ struct HdrPipelines {
     fading:    Pipeline,
     table:     Pipeline,
     table_top: Pipeline,
-    // The props the sun can't light (props_by_sun, shaders::PROPS_SHADE), with the props' light.
-    table_shade: Pipeline,
+    // The props the sun can't light (props_by_sun, shaders::PROPS_SHADE), with the props' light;
+    // the chairs' tapestry (shaders::PROPS_SEAT), out of the sun and in it.
+    table_shade:      Pipeline,
+    table_seat:       Pipeline,
+    table_seat_shade: Pipeline,
     floor:       Pipeline,
     planar:      Pipeline,
     // The floor's pieces (SunDerived), by kind: without the sun, without the table's map.
@@ -1814,10 +1817,11 @@ struct SunDerived {
     pieces_ib: Buffer,
     first:     i64[FLOOR_KINDS],
     count:     i64[FLOOR_KINDS],
-    // The props past the table's top in runs by the sun (props_by_sun): where in the table's
-    // indices they flip from those it may light to those it can't, which draw without the
-    // windows' trace (shaders::PROPS_SHADE), and back; how many flips, what they were cut for.
+    // The props past the table's top in runs (props_by_sun): where in the table's indices each
+    // run after the first starts, each run's kind (PROPS_FULL..), how many cuts, what they were
+    // cut for.
     props_cuts:  i64[PROPS_CUTS],
+    props_kinds: i64[PROPS_CUTS + 1],
     props_cut_n: i64,
     props_for:   float4[PROPS_KEY],
 }
@@ -2239,17 +2243,24 @@ fn map_across_span(row1: float4, e: float2, f: RoomFrame, j: f32, face: f32, spa
     return float2 { min(span.x, span.y) - spare, max(span.x, span.y) + spare };
 }
 
-// The props past the table's top in runs by the sun (SunDerived's props_cuts): a run of the
-// mesh's triangles it can't light draws without the windows' trace (shaders::PROPS_SHADE).
+// The props past the table's top in runs (SunDerived's props_cuts), each of one kind
+// (PROPS_FULL..): a run of the mesh's triangles the sun can't light draws without the windows'
+// trace (shaders::PROPS_SHADE), a run of the chairs' tapestry without the wood's code
+// (shaders::PROPS_SEAT), a run of both with both.
 // It can't where TABLE_FRAG's sunward is false at every point (no carving, and no corner's
 // normal toward the sun past the wrap), or where shell_open's own test lets none through any
 // window's niche: the triangle's corners carried along the sun to the inner face, their box
 // against each outline widened by the penumbra at the farthest corner, as the floor's pieces
 // are cut. The mesh's order is kept, as its touching faces tie in depth: a run of the shade's
-// is one of at least `least` triangles, the least grown till the runs fit PROPS_CUTS. The
-// mesh is made again as table_mesh made it, on the CPU alone.
+// or the tapestry's is one of at least `least` triangles (a shorter one is drawn as its
+// neighbours are), the least grown till the runs fit PROPS_CUTS. The mesh is made again as
+// table_mesh made it, on the CPU alone.
 let PROPS_KEY = 3;
 let PROPS_CUTS = 32;
+// A run's kind: a bit for the sun's shade, one for the tapestry.
+let PROPS_FULL = 0;
+let PROPS_IN_SHADE = 1;
+let PROPS_ON_SEAT = 2;
 fn props_key(g: Gpu&) -> float4[PROPS_KEY] {
     let b = shell_block(g);
     let widen = if b.shell_sun.x > 0.0 { b.shell_sun.x } else { g.frame.room.z };
@@ -2259,8 +2270,11 @@ fn props_key(g: Gpu&) -> float4[PROPS_KEY] {
 // shading is the same, but on the Mac the GPU's interpolation along the mesh's edges follows
 // how the draw is split, so a few hundred edge pixels move by a few levels.
 var props_runs = false;
+// Whether the chairs' tapestry draws in runs of its own (the light tuner's --props-seat, off by
+// default), with the same few hundred edge pixels moved.
+var props_seat = false;
 fn props_by_sun(g: Gpu&) {
-    guard props_runs && props_light && g.props_baked && g.table_count > g.table_top_count else { return; }
+    guard (props_runs || props_seat) && props_light && g.props_baked && g.table_count > g.table_top_count else { return; }
     let key = props_key(g);
     var same = true;
     for k in PROPS_KEY { same = same && same4(key[k], g.sun.props_for[k]); }
@@ -2272,30 +2286,49 @@ fn props_by_sun(g: Gpu&) {
     let top, _, suite_idx = table_geometry(verts, indices, g.table_edge, g.table_made_turn, g.chairs_made, g.chairs_rug_made, g.room_frame);
     guard indices.len == g.table_count && top == g.table_top_count && suite_idx == g.suite_idx_start else { return; }
     let cut = SunCut { g.frame.light_dir, shell_block(g), key[2].z, max(props_wrap, 0.0) };
-    var dark: bool[>..] = [];
+    var kinds: i64[>..] = [];
     for i in (top / 3)..(indices.len / 3) {
-        dark.push(sun_cant_light(verts[indices[3 * i] as i64], verts[indices[3 * i + 1] as i64], verts[indices[3 * i + 2] as i64], cut));
+        let a = verts[indices[3 * i] as i64];
+        let b = verts[indices[3 * i + 1] as i64];
+        let c = verts[indices[3 * i + 2] as i64];
+        // The tapestry and its braid: mesh::MAT_SEAT 6, MAT_TRIM 7 at every corner.
+        let seat = props_seat && min(a.mat, min(b.mat, c.mat)) > 5.5 && max(a.mat, max(b.mat, c.mat)) < 7.5;
+        let shade = props_runs && sun_cant_light(a, b, c, cut);
+        kinds.push((if seat { PROPS_ON_SEAT } else { 0 }) + (if shade { PROPS_IN_SHADE } else { 0 }));
     }
+    var starts: i64[>..] = [];
+    var runs: i64[>..] = [];
     var least = 8;
-    while least < dark.len {
-        // The flips from the sun's runs to the shade's and back, a shade's run at least `least`.
-        var n = 0;
-        var from = -1;
-        for i in dark.len + 1 {
-            let d = i < dark.len && dark[i];
-            if d && from < 0 { from = i; }
-            guard !d && from >= 0 else { continue; }
-            if i - from >= least && n + 2 <= PROPS_CUTS {
-                g.sun.props_cuts[n] = top + 3 * from;
-                g.sun.props_cuts[n + 1] = top + 3 * i;
-                n += 2;
-            } else if i - from >= least {
-                n = PROPS_CUTS + 1;
+    while least < kinds.len {
+        // The runs of one kind; a short one's shade dropped, then a short tapestry's.
+        starts.resize(0);
+        runs.resize(0);
+        for i in kinds.len {
+            if runs.len == 0 || kinds[i] != runs[runs.len - 1] {
+                starts.push(i);
+                runs.push(kinds[i]);
             }
-            from = -1;
         }
-        if n <= PROPS_CUTS {
-            g.sun.props_cut_n = n;
+        for drop in [PROPS_IN_SHADE, PROPS_ON_SEAT] {
+            var n = 0;
+            for k in runs.len {
+                let end = if k + 1 < runs.len { starts[k + 1] } else { kinds.len };
+                let kind = if end - starts[k] < least { runs[k] - (runs[k] & drop) } else { runs[k] };
+                if n == 0 || kind != runs[n - 1] {
+                    starts[n] = starts[k];
+                    runs[n] = kind;
+                    n += 1;
+                }
+            }
+            starts.resize(n);
+            runs.resize(n);
+        }
+        if runs.len <= PROPS_CUTS + 1 {
+            for k in runs.len {
+                if k > 0 { g.sun.props_cuts[k - 1] = top + 3 * starts[k]; }
+                g.sun.props_kinds[k] = runs[k];
+            }
+            g.sun.props_cut_n = runs.len - 1;
             return;
         }
         least *= 4;

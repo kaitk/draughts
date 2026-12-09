@@ -233,6 +233,8 @@
 //       baked, in a shot too)]
 //       [--props-runs on|off (the props past the table's top drawn in runs by the sun, those it can't light without
 //       the windows' trace, render3d::props_runs; a few hundred edge pixels move a few levels; off)]
+//       [--props-seat on|off (the chairs' tapestry drawn in runs of its own, without the wood's code,
+//       render3d::props_seat; a few hundred edge pixels move a few levels; off)]
 //   On a tablet: scripts/android.py tools/light_tune.goose --run (its own app id, beside the app's);
 //   flags by adb shell am start -n io.github.kaitk.draughts.light_tune/.DraughtsActivity --es args '"--scene-scale 0.75"'
 //   On an iPhone: scripts/ios.py --device tools/light_tune.goose --console --args "--fps-seconds 30"
@@ -1811,6 +1813,7 @@ fn tune<O>(r3d: O&) {
     room_light::faces_at_wall = physical;
     room_light::table_sides = physical && !(flag_value(argv, "--table-sides") > 0 && argv[flag_value(argv, "--table-sides")] == "off");
     render3d::props_runs = flag_value(argv, "--props-runs") > 0 && argv[flag_value(argv, "--props-runs")] == "on";
+    render3d::props_seat = flag_value(argv, "--props-seat") > 0 && argv[flag_value(argv, "--props-seat")] == "on";
     render3d::props_seen = physical && !(flag_value(argv, "--props-seen") > 0 && argv[flag_value(argv, "--props-seen")] == "off");
     render3d::board_probes = physical && !(flag_value(argv, "--board-probes") > 0 && argv[flag_value(argv, "--board-probes")] == "off");
     room_light::sill_settle = physical;

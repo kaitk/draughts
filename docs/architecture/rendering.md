@@ -801,6 +801,11 @@ board's light:
   of it is long enough that the runs fit `PROPS_CUTS` (32 flips). The mesh is made again on
   the CPU when the sun changes, about 10 ms. Its shading is the same, but splitting the draw
   at all moves a few hundred pixels along the mesh's edges by a few levels on the Mac.
+  The light tuner's `--props-seat on` (`props_seat`, off) cuts the chairs' tapestry and braid
+  into runs of their own the same way, drawn with `table_seat` (`PROPS_SEAT`), which leaves out
+  the wood's, the carving's and the polish's code; with both options a run of tapestry the sun
+  can't light draws with `table_seat_shade`. Each run has its kind (`PROPS_FULL`..), and a
+  short run is drawn as its neighbours are.
   The light tuner's `--sunless on` (an option, off) does the like for the walls, the oak and
   the paint: their faces that can never face the sun (facing the window wall or down,
   `never_sunlit`) are drawn first in each zone with `FLOOR_SHADE`, while the sun is above the

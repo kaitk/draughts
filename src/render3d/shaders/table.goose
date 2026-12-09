@@ -20,6 +20,9 @@ let TABLE_VIEW_OUT = "#define TABLE_VIEW_OUT 1\n";
 // beams through the windows or facing away (render3d::props_by_sun), drawn without
 // window_open and the table's map.
 let PROPS_SHADE = "#define PROPS_SHADE 1\n";
+// With PROPS_LIGHT: the chairs' tapestry and braid alone (render3d::props_by_sun's seat runs),
+// without the wood's, the carving's and the polish's code.
+let PROPS_SEAT = "#define PROPS_SEAT 1\n";
 
 let TABLE_SHELL = """
     #ifdef NO_SSAO
@@ -612,7 +615,15 @@ let TABLE_FRAG = """
         // across it, a whole number of the map's repeats round, so it meets itself. The
         // base (mesh::MAT_TABLE_BASE) cut from the same wood, its grain along the column
         // and the legs (its v).
-    #ifdef TABLE_TOP_ONLY
+    #if defined(PROPS_SEAT)
+        bool base = true;
+        bool chair = true;
+        bool tack = false;
+        bool carved = false;
+        bool seat = true;
+        bool at_top = false;
+        bool top = false;
+    #elif defined(TABLE_TOP_ONLY)
         bool base = false;
         bool chair = false;
         bool tack = false;
@@ -620,8 +631,7 @@ let TABLE_FRAG = """
         bool seat = false;
         bool at_top = p.y > TABLE_TOP - 0.01;
         bool top = v_normal.y > 0.999 && at_top;
-    #else
-    #ifdef TABLE_BASE_ONLY
+    #elif defined(TABLE_BASE_ONLY)
         bool base = true;
         bool chair = v_mat > 4.5;
         bool tack = v_mat > 8.5;
@@ -642,7 +652,6 @@ let TABLE_FRAG = """
         // backs rise past it.
         bool at_top = p.y > TABLE_TOP - 0.01 && !chair;
         bool top = v_normal.y > 0.999 && at_top && !base;
-    #endif
     #endif
         // The sun through the windows and past the table's own map first, while little else is
         // live (as the floor's shaders trace it first). Traced where the wood's wrapped light or
