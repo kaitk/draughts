@@ -1043,6 +1043,22 @@ to be is in tasks 042, 059, 071, 081, and 086.
   without it was no faster. Rejected: a texture of its own (a new binding in every
   metals layout, in both renderers), and coverage stored instead of distance (soft lines
   0.8 mm wide up close).
+- Proposed, not yet the default (2026-12-09, task 156, `build/notes/stove-pilasters-glaze/`):
+  a c. 1890 tin glaze and framed panel pilasters, each behind a light tuner flag until the
+  user chooses. The glaze (`--stove-glaze cream`, `room_shell::stove_glaze_cream`) is a warm
+  cream-white, sRGB 0.855, 0.835, 0.770 (the bake's albedo 0.61, 0.58, 0.48), as rough as a
+  hand-dipped glaze (0.12 on the tiles, 0.16 on the relief), its thickness swelling over 7 cm
+  (slopes up to 1.1°), with the celadon's cushion and crazing and the old white's 10 mm roll.
+  Under the physical light it sees the room's baked reflection map (`refl_seen`, task 131's
+  step 4 for the stove) in a pipeline without the sharp box (`STOVE_PROBE`), so the windows'
+  images soften across a tile instead of stamping sharp rectangles on the shaded tiles.
+  The pilasters (`--stove-pilaster new`) replace the 24-strip reeds and the two plain blocks
+  a side with a 17 cm shaft, its arrises rounded, a frame round a sunk panel, an attic base
+  and a moulded capital: the reeds' turns under a pixel shimmered as the eye moved (the far
+  view's pilaster 0.17 levels a frame, 0.07 with both options). With either option the
+  mesh's own normals' spread widens the glaze's lobe, as the paint's. Rejected: the cream
+  glaze on the sharp box (it keeps the crisp rectangles the glaze is meant to lose) and the
+  probe for the old glazes (it would change their look without asking).
 - The stove wall's bookcase is a freestanding glazed mahogany case, as the concepts
   library-autumn-02 and style-01 have it (2026-12-04, task 138, the user's choice over the
   2026-11-25 plan's built-in oak case; `room_shell::glazed_case`, `glazed_case.goose`): 1.6 m

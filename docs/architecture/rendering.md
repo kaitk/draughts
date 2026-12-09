@@ -1167,6 +1167,15 @@ up to its top (`room_light::strip_albedo`). The light tuner's `--stove off` leav
 `--stove-door on` adds the door, `--stove-crest off` leaves the crest off its bar, and
 `--strip-tone K` sets the strips' mix.
 
+Two options wait on the user's choice (task 156). `--stove-glaze cream`
+(`room_shell::stove_glaze_cream`, the stove uniform's x 2) gives a warm cream-white c. 1890
+tin glaze, roughness 0.12 and 0.16, whose thickness swells over 7 cm a tile; under the
+physical light its pipeline (`shaders::STOVE_PROBE`, `render3d::stove_probe`) reads the
+room's reflection map (`refl_seen`) at binding 8 instead of the sharp box, with a horizon
+fade where the turned normal reflects under its own face. `--stove-pilaster new`
+(`stove_panel_pilaster`) gives framed panel pilasters with an attic base on the waist and a
+moulded capital under the cornice, in place of the reeded strips and plain blocks.
+
 ### The stove wall's glazed bookcase
 
 A freestanding mahogany bookcase stands on the stove's end wall near the window wall, 9.5 cm
