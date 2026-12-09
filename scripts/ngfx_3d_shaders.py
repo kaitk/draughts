@@ -95,6 +95,18 @@ ROOMS = [
     ("r3d_hdr_case_glass", ["CASE_GLASS", "ROOM_GLASS", "HDR_OUT"]),
     ("r3d_hdr_lace", ["ROOM_LACE", "HDR_OUT"]),
     ("r3d_hdr_lace_described", ["ROOM_LACE", "LACE_DESCRIBED", "HDR_OUT"]),
+    # The sun's visibility (render3d::sun_vis_on): the physical light's opaque groups reading it, and
+    # its pass's (render3d_ngfx's sun_vis_pass).
+    ("r3d_hdr_floor_coat_sunvis", ["SUN_VIS", "PHYSICAL_COAT", "ROOM_FLOOR", "SHARP_BOX", "HDR_OUT"]),
+    ("r3d_hdr_floor_no_table_coat_sunvis", ["SUN_VIS", "PHYSICAL_COAT", "ROOM_FLOOR", "FLOOR_NO_TABLE", "SHARP_BOX", "HDR_OUT"]),
+    ("r3d_hdr_walls_coat_sunvis", ["SUN_VIS", "PHYSICAL_COAT", "ROOM_WALLS", "HDR_OUT"]),
+    ("r3d_hdr_paint_physical_volumes_sunvis", ["SUN_VIS", "PROBE_VOLUMES", "PAINT_PHYSICAL", "ROOM_PAINT", "HDR_OUT"]),
+    ("r3d_hdr_sill_volumes_sunvis", ["SUN_VIS", "PROBE_VOLUMES", "ROOM_SILL", "HDR_OUT"]),
+    ("r3d_hdr_metals_volumes_sunvis", ["SUN_VIS", "PROBE_VOLUMES", "ROOM_METALS", "SHARP_BOX", "HDR_OUT"]),
+    ("r3d_hdr_stove_sunvis", ["SUN_VIS", "ROOM_STOVE", "SHARP_BOX", "HDR_OUT"]),
+    ("r3d_sunvis_room", ["SUN_VIS_PASS", "ROOM_SILL", "HDR_OUT"]),
+    ("r3d_sunvis_floor_shade", ["SUN_VIS_PASS", "FLOOR_SHADE", "FLOOR_NO_TABLE", "ROOM_SILL", "HDR_OUT"]),
+    ("r3d_sunvis_floor_lit", ["SUN_VIS_PASS", "FLOOR_NO_TABLE", "ROOM_SILL", "HDR_OUT"]),
 ]
 MODULES = [
     ("r3d_lit", LIT_VS, ["FS_SET", "FRAME", "LIT_HEAD", "SHADOW_FN", "WIND_FN", "LIGHT_FN", "LIT_FRAG"]),
@@ -165,10 +177,12 @@ MODULES = [
       for suffix, pieces in [("", []), ("_wood", ["PIECES_WOOD"]), ("_winter", ["PIECES_WINTER"]), ("_mineral", ["PIECES_MINERAL"])]],
     ("r3d_hdr_table", TABLE_VS, ["TABLE_ROOM", "SHELL_WINDOWS", "HDR_OUT", "FS_SET", "FRAME", "TABLE_HEAD", "TABLE_SHELL", "SHADOW_FN", "WIND_FN", "LIGHT_FN", "TABLE_MAP_FN", "SSAO_FN", "TABLE_FRAG"]),
     ("r3d_hdr_table_props", TABLE_PROPS_VS, ["PROPS_LIGHT", "TABLE_ROOM", "SHELL_WINDOWS", "HDR_OUT", "FS_SET", "FRAME", "TABLE_HEAD", "TABLE_SHELL", "SHADOW_FN", "WIND_FN", "LIGHT_FN", "TABLE_MAP_FN", "SSAO_FN", "PROPS_GRID_FN", "TABLE_FRAG"]),
-    # The props the sun can't light (render3d::props_by_sun).
-    ("r3d_hdr_table_shade", TABLE_PROPS_VS, ["PROPS_SHADE", "PROPS_LIGHT", "TABLE_ROOM", "SHELL_WINDOWS", "HDR_OUT", "FS_SET", "FRAME", "TABLE_HEAD", "TABLE_SHELL", "SHADOW_FN", "WIND_FN", "LIGHT_FN", "TABLE_MAP_FN", "SSAO_FN", "PROPS_GRID_FN", "TABLE_FRAG"]),
-    # The chairs' tapestry (render3d::props_by_sun), without the wood's code.
+    # The chairs' tapestry (render3d::props_seat_runs), without the wood's code.
     ("r3d_hdr_table_seat", TABLE_PROPS_VS, ["PROPS_SEAT", "PROPS_LIGHT", "TABLE_ROOM", "SHELL_WINDOWS", "HDR_OUT", "FS_SET", "FRAME", "TABLE_HEAD", "TABLE_SHELL", "SHADOW_FN", "WIND_FN", "LIGHT_FN", "TABLE_MAP_FN", "SSAO_FN", "PROPS_GRID_FN", "TABLE_FRAG"]),
+    # The sun's visibility (render3d::sun_vis_on): the props reading it, and its pass's.
+    ("r3d_hdr_table_props_sunvis", TABLE_PROPS_VS, ["SUN_VIS", "PROPS_LIGHT", "TABLE_ROOM", "SHELL_WINDOWS", "HDR_OUT", "FS_SET", "FRAME", "TABLE_HEAD", "TABLE_SHELL", "SHADOW_FN", "WIND_FN", "LIGHT_FN", "TABLE_MAP_FN", "SSAO_FN", "PROPS_GRID_FN", "TABLE_FRAG"]),
+    ("r3d_hdr_table_seat_sunvis", TABLE_PROPS_VS, ["SUN_VIS", "PROPS_SEAT", "PROPS_LIGHT", "TABLE_ROOM", "SHELL_WINDOWS", "HDR_OUT", "FS_SET", "FRAME", "TABLE_HEAD", "TABLE_SHELL", "SHADOW_FN", "WIND_FN", "LIGHT_FN", "TABLE_MAP_FN", "SSAO_FN", "PROPS_GRID_FN", "TABLE_FRAG"]),
+    ("r3d_sunvis_table", TABLE_PROPS_VS, ["SUN_VIS_PASS", "PROPS_LIGHT", "TABLE_ROOM", "SHELL_WINDOWS", "HDR_OUT", "FS_SET", "FRAME", "TABLE_HEAD", "TABLE_SHELL", "SHADOW_FN", "WIND_FN", "LIGHT_FN", "TABLE_MAP_FN", "SSAO_FN", "PROPS_GRID_FN", "TABLE_FRAG"]),
     # The board in the room's shell, 8-bit (render3d::make_lit_shell): the sun through its own
     # windows (LIT_SHELL), the 16-tap shadow.
     ("r3d_lit_shell", LIT_VS, ["SHELL_WINDOWS", "SHADOW_MANY", "FS_SET", "FRAME", "LIT_HEAD", "LIT_SHELL", "SHADOW_FN", "WIND_FN", "LIGHT_FN", "LIT_FRAG"]),

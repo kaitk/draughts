@@ -163,7 +163,8 @@ fn shell_map_pass(own: Own&, g: render3d::Gpu&, place: render3d::Mat) {
 // draw()'s one pass into `target` of `size`, with the `backdrop` or clear, multisampled
 // and resolved into it, or SMAA after it.
 fn board_pass(own: Own&, g: render3d::Gpu&, target: Texture, size: int2, backdrop: bool, outside: bool, table_covers: bool) {
-    if sun_vis_pass(own, g, size, table_covers) { sun_vis_swap(g, true); }
+    let sun_vis = g.hdr && g.hdr_pipes.sun_vis;
+    if sun_vis { sun_vis_pass(own, g, table_covers); }
     let f = g.frame;
     let clear = if backdrop { float4 { 0.11, 0.078, 0.063, 1.0 } } else { float4_0 };
     var pass = gfx::PassDesc { depth: g.depth, color_value: clear };
@@ -236,44 +237,13 @@ fn board_pass(own: Own&, g: render3d::Gpu&, target: Texture, size: int2, backdro
     if render3d::table_shown(g) {
         let split_table = g.hdr && !h.env_pano && g.table_top_count > 0 && g.table_top_count < g.table_count;
         gfx::bind(if split_table { h.table_top } else if g.hdr { h.table } else if render3d::table_in_room(g) { g.table_room } else { g.table_lit });
-        let ta, tn = render3d::wood_maps(g, render3d::WOOD_TABLE, g.table_albedo, g.table_normal);
-        gfx::bind_texture(gfx::FRAGMENT, 0, ta, g.aniso);
-        gfx::bind_texture(gfx::FRAGMENT, 1, tn, g.aniso);
-        gfx::bind_texture(gfx::FRAGMENT, 2, g.frame_albedo, g.aniso);
-        gfx::bind_texture(gfx::FRAGMENT, 3, g.table_wear, g.aniso);
-        gfx::bind_texture(gfx::FRAGMENT, 4, g.table_wear_n, g.aniso);
-        gfx::bind_texture(gfx::FRAGMENT, 5, render3d::tree_or_stand_in(g), g.linear);
-        gfx::bind_texture(gfx::FRAGMENT, 6, g.shadow_map, g.compare);
-        gfx::bind_texture(gfx::FRAGMENT, 7, render3d::table_map_or_stand_in(g), g.compare);
-        let room_table = g.hdr || render3d::table_in_room(g);
-        if room_table {
-            gfx::bind_texture(gfx::FRAGMENT, 8, render3d::tapestry_or_stand_in(g), g.aniso);
-            gfx::bind_texture(gfx::FRAGMENT, 9, render3d::carving_or_stand_in(g), g.aniso);
-        }
-        if room_table && (g.hdr || g.room_ssao) { gfx::bind_texture(gfx::FRAGMENT, 10, render3d::ssao_or_stand_in(g), g.linear); }
-        if room_table { gfx::bind_texture(gfx::FRAGMENT, if g.hdr || g.room_ssao { 11 } else { 10 }, render3d::lace_or_stand_in(g), g.linear); }
-        gfx::uniforms(gfx::VERTEX, 0, f);
-        gfx::uniforms(gfx::FRAGMENT, 0, f);
-        gfx::uniforms(gfx::FRAGMENT, 1, render3d::table_block(g));
-        if room_table { gfx::uniforms(gfx::FRAGMENT, 2, render3d::shell_block(g)); }
-        // The props' light (shaders::PROPS_LIGHT): their bake a vertex, the room's probes.
-        if (g.hdr && h.props_light) || (!g.hdr && render3d::table_in_room(g) && g.room_props) {
-            gfx::bind_storage_buffer(gfx::VERTEX, 0, g.props_open);
-            gfx::bind_texture(gfx::FRAGMENT, 12, render3d::props_probes_or_stand_in(g), g.linear);
-            gfx::uniforms(gfx::FRAGMENT, 3, render3d::props_light_block(g));
-        }
-        // The view out by direction (shaders::TABLE_VIEW_OUT).
-        if g.hdr && h.props_light && h.coat && !h.env_pano {
-            gfx::bind_texture(gfx::FRAGMENT, 13, if g.outside_map.id != 0 { g.outside_map } else { g.crown_map }, g.linear);
-        }
-        if g.sun_vis.read { gfx::bind_texture(gfx::FRAGMENT, 14, g.sun_vis.target, g.linear); }
-        gfx::bind_vertex_buffer(g.table_vb);
-        gfx::bind_index_buffer(g.table_ib, 4);
+        bind_table(g, f);
+        if sun_vis { gfx::bind_texture(gfx::FRAGMENT, 14, g.sun_vis, g.linear); }
         if split_table {
             gfx::draw_indexed(g.table_top_count);
             if !table_covers && render3d::props_cut(g) {
-                // The props in their runs (render3d::props_by_sun): those the sun can't light
-                // without the windows' trace, the tapestry without the wood's code.
+                // The props in their runs (render3d::props_seat_runs): the tapestry without the
+                // wood's code.
                 var at = g.table_top_count;
                 for k in g.sun.props_cut_n + 1 {
                     let end = if k < g.sun.props_cut_n { g.sun.props_cuts[k] } else { g.table_count };
@@ -307,10 +277,10 @@ fn board_pass(own: Own&, g: render3d::Gpu&, target: Texture, size: int2, backdro
                 if render3d::floor_pieces_on(g) { draw_floor_pieces(g, f, surfaces, h, ssao, planar, refl); }
                 else { draw_room_group(g, f, surfaces, if planar { h.planar } else if refl { h.floor_refl[render3d::FLOOR_TABLE] } else { h.floor }, render3d::GROUP_FLOOR, ssao, planar, false, refl); }
             }
-            draw_room_group(g, f, surfaces, h.walls, render3d::GROUP_WALLS, ssao, false, false, false, h.walls_sunless);
-            draw_room_group(g, f, surfaces, if h.coat { h.oak_physical } else { h.walls }, render3d::GROUP_OAK, ssao, false, false, false, h.oak_sunless);
+            draw_room_group(g, f, surfaces, h.walls, render3d::GROUP_WALLS, ssao, false);
+            draw_room_group(g, f, surfaces, if h.coat { h.oak_physical } else { h.walls }, render3d::GROUP_OAK, ssao, false);
             draw_room_group(g, f, surfaces, h.sill, render3d::GROUP_SILL, ssao, false);
-            draw_room_group(g, f, surfaces, if h.coat { h.paint_physical } else { h.paint }, render3d::GROUP_PAINT, ssao, false, false, false, h.paint_sunless);
+            draw_room_group(g, f, surfaces, if h.coat { h.paint_physical } else { h.paint }, render3d::GROUP_PAINT, ssao, false);
             draw_room_group(g, f, surfaces, if h.coat { h.metals_physical } else { h.metals }, render3d::GROUP_METALS, ssao, false);
             draw_room_group(g, f, surfaces, if h.coat { h.books_physical } else { h.metals }, render3d::GROUP_BOOKS, ssao, false);
             draw_room_group(g, f, surfaces, if h.coat { h.stove_physical } else { h.stove }, render3d::GROUP_STOVE, ssao, false);
@@ -379,26 +349,59 @@ fn board_pass(own: Own&, g: render3d::Gpu&, target: Texture, size: int2, backdro
     }
     if render3d::motes_shown(g) { draw_motes(own, g); }
     gfx::end_pass();
-    if g.sun_vis.read { sun_vis_swap(g, false); }
     if g.aa == AA_SMAA && !g.hdr { antialias(own, g, target); }
+}
+
+// The table's textures, blocks and buffers, as its pipelines in the board's pass read them
+// (TABLE_HEAD, TABLE_SHELL); the sun's visibility's pass draws it with them too.
+fn bind_table(g: render3d::Gpu&, f: render3d::Frame) {
+    let h .= g.hdr_pipes;
+    let ta, tn = render3d::wood_maps(g, render3d::WOOD_TABLE, g.table_albedo, g.table_normal);
+    gfx::bind_texture(gfx::FRAGMENT, 0, ta, g.aniso);
+    gfx::bind_texture(gfx::FRAGMENT, 1, tn, g.aniso);
+    gfx::bind_texture(gfx::FRAGMENT, 2, g.frame_albedo, g.aniso);
+    gfx::bind_texture(gfx::FRAGMENT, 3, g.table_wear, g.aniso);
+    gfx::bind_texture(gfx::FRAGMENT, 4, g.table_wear_n, g.aniso);
+    gfx::bind_texture(gfx::FRAGMENT, 5, render3d::tree_or_stand_in(g), g.linear);
+    gfx::bind_texture(gfx::FRAGMENT, 6, g.shadow_map, g.compare);
+    gfx::bind_texture(gfx::FRAGMENT, 7, render3d::table_map_or_stand_in(g), g.compare);
+    let room_table = g.hdr || render3d::table_in_room(g);
+    if room_table {
+        gfx::bind_texture(gfx::FRAGMENT, 8, render3d::tapestry_or_stand_in(g), g.aniso);
+        gfx::bind_texture(gfx::FRAGMENT, 9, render3d::carving_or_stand_in(g), g.aniso);
+    }
+    if room_table && (g.hdr || g.room_ssao) { gfx::bind_texture(gfx::FRAGMENT, 10, render3d::ssao_or_stand_in(g), g.linear); }
+    if room_table { gfx::bind_texture(gfx::FRAGMENT, if g.hdr || g.room_ssao { 11 } else { 10 }, render3d::lace_or_stand_in(g), g.linear); }
+    gfx::uniforms(gfx::VERTEX, 0, f);
+    gfx::uniforms(gfx::FRAGMENT, 0, f);
+    gfx::uniforms(gfx::FRAGMENT, 1, render3d::table_block(g));
+    if room_table { gfx::uniforms(gfx::FRAGMENT, 2, render3d::shell_block(g)); }
+    // The props' light (shaders::PROPS_LIGHT): their bake a vertex, the room's probes.
+    if (g.hdr && h.props_light) || (!g.hdr && render3d::table_in_room(g) && g.room_props) {
+        gfx::bind_storage_buffer(gfx::VERTEX, 0, g.props_open);
+        gfx::bind_texture(gfx::FRAGMENT, 12, render3d::props_probes_or_stand_in(g), g.linear);
+        gfx::uniforms(gfx::FRAGMENT, 3, render3d::props_light_block(g));
+    }
+    // The view out by direction (shaders::TABLE_VIEW_OUT).
+    if g.hdr && h.props_light && h.coat && !h.env_pano {
+        gfx::bind_texture(gfx::FRAGMENT, 13, if g.outside_map.id != 0 { g.outside_map } else { g.crown_map }, g.linear);
+    }
+    gfx::bind_vertex_buffer(g.table_vb);
+    gfx::bind_index_buffer(g.table_ib, 4);
 }
 
 // The props' pipeline for a run's kind (render3d::PROPS_FULL..), the full one where the kind's
 // isn't made.
 fn props_pipeline(h: render3d::HdrPipelines&, kind: i64) -> gfx::Pipeline {
-    let p = if kind == render3d::PROPS_IN_SHADE { h.table_shade }
-            else if kind == render3d::PROPS_ON_SEAT { h.table_seat }
-            else { h.table };
+    let p = if kind == render3d::PROPS_ON_SEAT { h.table_seat } else { h.table };
     return if p.id != 0 { p } else { h.table };
 }
 
 // Draw a material group from the room or window mesh with pipeline p. The screen's maps
 // (ssao) and the floor's mirror (planar) determine its texture bindings
 // (render3d::room_textures).
-// sunless: the group's pipeline without the sun's terms, for the zones' faces that never take the
-// sun (render3d::sunless_drawn), or none.
 fn draw_room_group(g: render3d::Gpu&, f: render3d::Frame, surfaces: render3d::SurfacesBlock, p: gfx::Pipeline, group: i64,
-                   ssao: bool, planar: bool, mirror: bool = false, view: bool = false, sunless: gfx::Pipeline = gfx::Pipeline { 0 }) {
+                   ssao: bool, planar: bool, mirror: bool = false, view: bool = false) {
     let window = render3d::window_group(group);
     let first, count = render3d::room_index_range(g, group);
     guard count > 0 else { return; }
@@ -427,25 +430,15 @@ fn draw_room_group(g: render3d::Gpu&, f: render3d::Frame, surfaces: render3d::Su
         guard any_zone else { return; }
     }
     let t = render3d::room_textures(g, group, ssao, planar, mirror, view);
-    let split = zoned && sunless.id != 0 && render3d::sunless_drawn(g);
-    if split {
-        bind_room_group(g, f, surfaces, sunless, group, t, window);
-        let base = group * render3d::ROOM_ZONES;
-        for z in render3d::ROOM_ZONES {
-            let slot = base + z;
-            guard zone_vis[z] && g.room_zone_sunless[slot] > 0 else { continue; }
-            gfx::draw_indexed(g.room_zone_sunless[slot], 1, g.room_zone_first[slot], 0, 0);
-        }
-    }
     bind_room_group(g, f, surfaces, p, group, t, window);
+    if reads_sun_vis(g, group, planar, mirror) { gfx::bind_texture(gfx::FRAGMENT, t.shell_slot, g.sun_vis, g.linear); }
     if zoned {
         let base = group * render3d::ROOM_ZONES;
         for z in render3d::ROOM_ZONES {
             guard zone_vis[z] else { continue; }
             let slot = base + z;
-            let skip = if split { g.room_zone_sunless[slot] } else { 0 };
-            guard g.room_zone_count[slot] > skip else { continue; }
-            gfx::draw_indexed(g.room_zone_count[slot] - skip, 1, g.room_zone_first[slot] + skip, 0, 0);
+            guard g.room_zone_count[slot] > 0 else { continue; }
+            gfx::draw_indexed(g.room_zone_count[slot], 1, g.room_zone_first[slot], 0, 0);
         }
         return;
     }
@@ -461,7 +454,6 @@ fn bind_room_group(g: render3d::Gpu&, f: render3d::Frame, surfaces: render3d::Su
                    t: render3d::RoomTextures&, window: bool) {
     gfx::bind(p);
     for i in t.count { gfx::bind_texture(gfx::FRAGMENT, i, t.tex[i], t.smp[i]); }
-    if sun_vis_reads(g, p) { gfx::bind_texture(gfx::FRAGMENT, t.shell_slot, g.sun_vis.target, g.linear); }
     gfx::uniforms(gfx::VERTEX, 0, f);
     gfx::uniforms(gfx::FRAGMENT, 0, f);
     gfx::uniforms(gfx::FRAGMENT, 1, surfaces);
@@ -479,10 +471,11 @@ fn draw_floor_pieces(g: render3d::Gpu&, f: render3d::Frame, surfaces: render3d::
         let count = g.sun.count[kind];
         guard count > 0 else { continue; }
         let full = if planar { h.planar } else { h.floor };
-        let p = if refl { h.floor_refl[kind] } else if kind == render3d::FLOOR_TABLE { full } else if planar { h.planar_kinds[kind] } else { h.floor_kinds[kind] };
-        gfx::bind(p);
+        gfx::bind(if refl { h.floor_refl[kind] } else if kind == render3d::FLOOR_TABLE { full } else if planar { h.planar_kinds[kind] } else { h.floor_kinds[kind] });
         for i in t.count { gfx::bind_texture(gfx::FRAGMENT, i, t.tex[i], t.smp[i]); }
-        if sun_vis_reads(g, p) { gfx::bind_texture(gfx::FRAGMENT, t.shell_slot, g.sun_vis.target, g.linear); }
+        if kind != render3d::FLOOR_SHADE && reads_sun_vis(g, render3d::GROUP_FLOOR, planar, false) {
+            gfx::bind_texture(gfx::FRAGMENT, t.shell_slot, g.sun_vis, g.linear);
+        }
         gfx::uniforms(gfx::VERTEX, 0, f);
         gfx::uniforms(gfx::FRAGMENT, 0, f);
         gfx::uniforms(gfx::FRAGMENT, 1, surfaces);
@@ -492,73 +485,35 @@ fn draw_floor_pieces(g: render3d::Gpu&, f: render3d::Frame, surfaces: render3d::
     }
 }
 
-// The sun's visibility in a pass of its own (render3d::sun_vis_mode, a prototype, task 155):
-// before the main pass, over its depth, the room's groups and the props drawn with shaders that
-// trace only the sun (SUN_VIS_PASS) into an R16F target at the pass's size, open times kept;
-// with mode 2 the main pass's pipelines swapped for ones that read it (SUN_VIS). Only under the
-// physical light with the window's map, the props' light and the table's map, SMAA in HDR.
-// Whether the main pass reads it.
-fn sun_vis_pass(own: Own&, g: render3d::Gpu&, size: int2, table_covers: bool) -> bool {
+// The sun's visibility (render3d::sun_vis_on), before the main pass and over its depth: the
+// table and the room's opaque groups drawn as the main pass draws them, the floor in its pieces,
+// with shaders that only trace the sun (shaders::SUN_VIS_PASS), open times kept into g.sun_vis;
+// the main pass's variants for those read it at their pixel (shaders::SUN_VIS, reads_sun_vis).
+fn sun_vis_pass(own: Own&, g: render3d::Gpu&, table_covers: bool) {
     let h .= g.hdr_pipes;
-    guard render3d::sun_vis_mode > 0 && g.hdr && g.aa == AA_SMAA && g.room_ssao && render3d::room_shown(g)
-          && size.x == g.size.x && size.y == g.size.y
-          && h.coat && h.mapped && h.props_light && h.volumes && !h.env_pano && render3d::table_map_shown(g)[3].x > 0.5
-    else { return false; }
-    make_sun_vis(own, g);
-    let sv .= g.sun_vis;
-    if sv.target.id == 0 || sv.size.x != size.x || sv.size.y != size.y {
-        if sv.target.id != 0 {
-            gfx::release(sv.target);
-            gfx::flush();
-        }
-        sv.target = gfx::render_target(size.x, size.y, gfx::R16F);
-        sv.size = size;
-    }
     let f = g.frame;
     var pass = gfx::PassDesc { depth: g.depth, color_value: float4_0 };
-    pass.color[0] = sv.target;
+    pass.color[0] = g.sun_vis;
     gfx::begin_pass(pass);
     if render3d::table_shown(g) {
-        let ta, tn = render3d::wood_maps(g, render3d::WOOD_TABLE, g.table_albedo, g.table_normal);
-        gfx::bind_texture(gfx::FRAGMENT, 0, ta, g.aniso);
-        gfx::bind_texture(gfx::FRAGMENT, 1, tn, g.aniso);
-        gfx::bind_texture(gfx::FRAGMENT, 2, g.frame_albedo, g.aniso);
-        gfx::bind_texture(gfx::FRAGMENT, 3, g.table_wear, g.aniso);
-        gfx::bind_texture(gfx::FRAGMENT, 4, g.table_wear_n, g.aniso);
-        gfx::bind_texture(gfx::FRAGMENT, 5, render3d::tree_or_stand_in(g), g.linear);
-        gfx::bind_texture(gfx::FRAGMENT, 6, g.shadow_map, g.compare);
-        gfx::bind_texture(gfx::FRAGMENT, 7, render3d::table_map_or_stand_in(g), g.compare);
-        gfx::bind_texture(gfx::FRAGMENT, 8, render3d::tapestry_or_stand_in(g), g.aniso);
-        gfx::bind_texture(gfx::FRAGMENT, 9, render3d::carving_or_stand_in(g), g.aniso);
-        gfx::bind_texture(gfx::FRAGMENT, 10, render3d::ssao_or_stand_in(g), g.linear);
-        gfx::bind_texture(gfx::FRAGMENT, 11, render3d::lace_or_stand_in(g), g.linear);
-        gfx::bind_texture(gfx::FRAGMENT, 12, render3d::props_probes_or_stand_in(g), g.linear);
-        gfx::bind_texture(gfx::FRAGMENT, 13, if g.outside_map.id != 0 { g.outside_map } else { g.crown_map }, g.linear);
-        gfx::bind_storage_buffer(gfx::VERTEX, 0, g.props_open);
-        let split_table = g.table_top_count > 0 && g.table_top_count < g.table_count;
-        gfx::bind(if split_table { sv.table_top } else { sv.table_base });
-        gfx::uniforms(gfx::VERTEX, 0, f);
-        gfx::uniforms(gfx::FRAGMENT, 0, f);
-        gfx::uniforms(gfx::FRAGMENT, 1, render3d::table_block(g));
-        gfx::uniforms(gfx::FRAGMENT, 2, render3d::shell_block(g));
-        gfx::uniforms(gfx::FRAGMENT, 3, render3d::props_light_block(g));
-        gfx::bind_vertex_buffer(g.table_vb);
-        gfx::bind_index_buffer(g.table_ib, 4);
         // As the main pass: the top with its own pipeline where the table is split, the rest
         // only where the top doesn't cover the screen.
+        let split_table = g.table_top_count > 0 && g.table_top_count < g.table_count;
+        gfx::bind(if split_table { h.sun_vis_top } else { h.sun_vis_base });
+        bind_table(g, f);
         if split_table {
             gfx::draw_indexed(g.table_top_count);
             if !table_covers {
-                gfx::bind(sv.table_base);
+                gfx::bind(h.sun_vis_base);
                 gfx::draw_indexed(g.table_count - g.table_top_count, 1, g.table_top_count, 0, 0);
             }
         } else {
             gfx::draw_indexed(g.table_count);
         }
     }
-    if !table_covers {
+    if render3d::room_shown(g) && !table_covers {
         let t = render3d::room_textures(g, render3d::GROUP_SILL, true, false);
-        bind_room_group(g, f, render3d::surfaces_block(g), sv.room, render3d::GROUP_SILL, t, false);
+        bind_room_group(g, f, render3d::surfaces_block(g), h.sun_vis_room, render3d::GROUP_SILL, t, false);
         // The floor first, in its pieces where the main pass draws them so, each kind as its
         // shader there has the sun; then the other groups.
         if render3d::floor_pieces_on(g) {
@@ -567,90 +522,29 @@ fn sun_vis_pass(own: Own&, g: render3d::Gpu&, size: int2, table_covers: bool) ->
             for kind in render3d::FLOOR_KINDS {
                 let count = g.sun.count[kind];
                 guard count > 0 else { continue; }
-                gfx::bind(if kind == render3d::FLOOR_TABLE { sv.room } else { sv.room_kinds[kind] });
+                gfx::bind(if kind == render3d::FLOOR_TABLE { h.sun_vis_room } else { h.sun_vis_kinds[kind] });
                 gfx::draw_indexed(count, 1, g.sun.first[kind], 0, 0);
             }
-            gfx::bind(sv.room);
+            gfx::bind(h.sun_vis_room);
             gfx::bind_vertex_buffer(g.room_vb);
             gfx::bind_index_buffer(g.room_ib, 4);
         } else {
             let first, count = render3d::room_index_range(g, render3d::GROUP_FLOOR);
             if count > 0 { gfx::draw_indexed(count, 1, first, 0, 0); }
         }
-        for group in [render3d::GROUP_WALLS, render3d::GROUP_OAK, render3d::GROUP_SILL,
-                      render3d::GROUP_PAINT, render3d::GROUP_METALS, render3d::GROUP_BOOKS, render3d::GROUP_STOVE] {
+        for group in [render3d::GROUP_WALLS, render3d::GROUP_OAK, render3d::GROUP_SILL, render3d::GROUP_PAINT,
+                      render3d::GROUP_METALS, render3d::GROUP_BOOKS, render3d::GROUP_STOVE] {
             let first, count = render3d::room_index_range(g, group);
             if count > 0 { gfx::draw_indexed(count, 1, first, 0, 0); }
         }
     }
     gfx::end_pass();
-    return render3d::sun_vis_mode == 2;
 }
 
-// Whether p is one of the pipelines that read the sun's visibility (SUN_VIS), in this pass.
-fn sun_vis_reads(g: render3d::Gpu&, p: gfx::Pipeline) -> bool {
-    let sv .= g.sun_vis;
-    guard sv.read && p.id != 0 else { return false; }
-    return p.id == sv.floor.id || p.id == sv.floor_refl.id || p.id == sv.walls.id || p.id == sv.oak.id || p.id == sv.sill.id
-           || p.id == sv.paint.id || p.id == sv.metals.id || p.id == sv.books.id || p.id == sv.stove.id;
-}
-
-// The main pass's pipelines swapped for the reading ones (on), or back.
-fn sun_vis_swap(g: render3d::Gpu&, on: bool) {
-    let sv .= g.sun_vis;
-    if !on {
-        g.hdr_pipes = sv.saved;
-        sv.read = false;
-        return;
-    }
-    sv.saved = g.hdr_pipes;
-    let h .= g.hdr_pipes;
-    h.floor = sv.floor;
-    h.floor_kinds[render3d::FLOOR_LIT] = sv.floor;
-    h.floor_refl[render3d::FLOOR_LIT] = sv.floor_refl;
-    h.floor_refl[render3d::FLOOR_TABLE] = sv.floor_refl;
-    h.walls = sv.walls;
-    h.oak_physical = sv.oak;
-    h.sill = sv.sill;
-    h.paint_physical = sv.paint;
-    h.metals_physical = sv.metals;
-    h.books_physical = sv.books;
-    h.stove_physical = sv.stove;
-    h.table = sv.table;
-    h.table_top = sv.top;
-    if h.table_seat.id != 0 { h.table_seat = sv.seat; }
-    sv.read = true;
-}
-
-// The pass's and the reading pipelines, made the first time it is drawn (the physical light's
-// variants, with the window's map, the probe volumes and the props' light).
-fn make_sun_vis(own: Own&, g: render3d::Gpu&) {
-    let sv .= g.sun_vis;
-    guard sv.room.id == 0 else { return; }
-    let room_vert = embed_shader("vert", shaders::VS_SET, shaders::FRAME, shaders::ROOM_VERT);
-    let opaque = gfx::PipelineDesc { cull: gfx::CULL_NONE, depth_test: true, depth_write: true };
-    let table_vs = embed_shader("vert", shaders::PROPS_LIGHT, shaders::VS_SET, shaders::FRAME, shaders::TABLE_VERT);
-    let table_desc = gfx::PipelineDesc { cull: gfx::CULL_BACK, depth_test: true, depth_write: true, blend: gfx::BLEND_PREMULTIPLIED };
-    let table_pass = gfx::PipelineDesc { cull: gfx::CULL_BACK, depth_test: true, depth_write: true };
-    sv.room = gfx::pipeline(room_vert, embed_shader("frag", shaders::SUN_VIS_PASS, shaders::ROOM_SILL, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque);
-    sv.room_kinds = [gfx::pipeline(room_vert, embed_shader("frag", shaders::SUN_VIS_PASS, shaders::FLOOR_SHADE, shaders::FLOOR_NO_TABLE, shaders::ROOM_SILL, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque),
-                     gfx::pipeline(room_vert, embed_shader("frag", shaders::SUN_VIS_PASS, shaders::FLOOR_NO_TABLE, shaders::ROOM_SILL, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque)];
-    sv.table_top = gfx::pipeline(table_vs, embed_shader("frag", shaders::SUN_VIS_PASS, shaders::TABLE_VIEW_OUT, shaders::TABLE_TOP_ONLY, shaders::PROPS_LIGHT, shaders::TABLE_ROOM, shaders::SHELL_WINDOWS, shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::TABLE_HEAD, shaders::TABLE_SHELL, shaders::SHADOW_FN, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::PROPS_GRID_FN, shaders::TABLE_FRAG), table_pass);
-    sv.table_base = gfx::pipeline(table_vs, embed_shader("frag", shaders::SUN_VIS_PASS, shaders::TABLE_VIEW_OUT, shaders::TABLE_BASE_ONLY, shaders::PROPS_LIGHT, shaders::TABLE_ROOM, shaders::SHELL_WINDOWS, shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::TABLE_HEAD, shaders::TABLE_SHELL, shaders::SHADOW_FN, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::PROPS_GRID_FN, shaders::TABLE_FRAG), table_pass);
-    sv.floor = gfx::pipeline(room_vert, embed_shader("frag", shaders::SUN_VIS, shaders::PHYSICAL_COAT, shaders::ROOM_FLOOR, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque);
-    sv.floor_refl = gfx::pipeline(room_vert, embed_shader("frag", shaders::SUN_VIS, shaders::PHYSICAL_COAT, shaders::ROOM_FLOOR, shaders::SHARP_BOX, shaders::FLOOR_REFL, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque);
-    sv.walls = gfx::pipeline(room_vert, embed_shader("frag", shaders::SUN_VIS, shaders::PHYSICAL_COAT, shaders::ROOM_WALLS, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque);
-    sv.oak = gfx::pipeline(room_vert, embed_shader("frag", shaders::SUN_VIS, shaders::PHYSICAL_COAT, shaders::ROOM_WALLS, shaders::WALLS_OAK, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque);
-    sv.sill = gfx::pipeline(room_vert, embed_shader("frag", shaders::SUN_VIS, shaders::PROBE_VOLUMES, shaders::ROOM_SILL, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque);
-    sv.paint = gfx::pipeline(room_vert, embed_shader("frag", shaders::SUN_VIS, shaders::PROBE_VOLUMES, shaders::PAINT_PHYSICAL, shaders::ROOM_PAINT, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque);
-    sv.metals = gfx::pipeline(room_vert, embed_shader("frag", shaders::SUN_VIS, shaders::PROBE_VOLUMES, shaders::METAL_PHYSICAL, shaders::ROOM_METALS, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque);
-    sv.books = gfx::pipeline(room_vert, if render3d::books_gilt_wide { embed_shader("frag", shaders::SUN_VIS, shaders::METAL_PHYSICAL, shaders::ROOM_METALS, shaders::ROOM_BOOKS, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }
-                                         else { embed_shader("frag", shaders::SUN_VIS, shaders::METAL_PHYSICAL, shaders::ROOM_METALS, shaders::ROOM_BOOKS, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }, opaque);
-    sv.stove = gfx::pipeline(room_vert, if render3d::box_map_on { embed_shader("frag", shaders::SUN_VIS, shaders::STOVE_PHYSICAL, shaders::ROOM_STOVE, shaders::SHARP_BOX, shaders::BOX_MAP, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }
-                                         else { embed_shader("frag", shaders::SUN_VIS, shaders::STOVE_PHYSICAL, shaders::ROOM_STOVE, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }, opaque);
-    sv.table = gfx::pipeline(table_vs, embed_shader("frag", shaders::SUN_VIS, shaders::TABLE_VIEW_OUT, shaders::TABLE_BASE_ONLY, shaders::PROPS_LIGHT, shaders::TABLE_ROOM, shaders::SHELL_WINDOWS, shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::TABLE_HEAD, shaders::TABLE_SHELL, shaders::SHADOW_FN, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::PROPS_GRID_FN, shaders::TABLE_FRAG), table_desc);
-    sv.top = gfx::pipeline(table_vs, embed_shader("frag", shaders::SUN_VIS, shaders::TABLE_VIEW_OUT, shaders::TABLE_TOP_ONLY, shaders::PROPS_LIGHT, shaders::TABLE_ROOM, shaders::SHELL_WINDOWS, shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::TABLE_HEAD, shaders::TABLE_SHELL, shaders::SHADOW_FN, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::PROPS_GRID_FN, shaders::TABLE_FRAG), table_desc);
-    sv.seat = gfx::pipeline(table_vs, embed_shader("frag", shaders::SUN_VIS, shaders::PROPS_SEAT, shaders::TABLE_VIEW_OUT, shaders::TABLE_BASE_ONLY, shaders::PROPS_LIGHT, shaders::TABLE_ROOM, shaders::SHELL_WINDOWS, shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::TABLE_HEAD, shaders::TABLE_SHELL, shaders::SHADOW_FN, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::PROPS_GRID_FN, shaders::TABLE_FRAG), table_desc);
+// Whether the main pass's pipeline for an opaque group reads the sun's visibility, in the shell
+// map's slot: all but the mirror's and the floor's that sees it.
+fn reads_sun_vis(g: render3d::Gpu&, group: i64, planar: bool, mirror: bool) -> bool {
+    g.hdr && g.hdr_pipes.sun_vis && !planar && !mirror && group < render3d::ROOM_GROUPS
 }
 
 // The dust's pipeline and seeds (render3d::Dust), made the first time they are wanted.
@@ -1609,8 +1503,11 @@ fn make_hdr(own: Own&, g: render3d::Gpu&) {
     let coat = render3d::physical_coat;
     let board_probes = render3d::board_probes && props;
     let pano = render3d::env_pano[0].w > 4.5;
+    // The sun's visibility (sun_vis_pass): its pass's pipelines, and the reading variants in place of
+    // the physical light's for the opaque room and the table.
+    let sun_vis = render3d::sun_vis_wanted(g) && mapped && !render3d::refl_wall_cheap;
     guard h.tone.id == 0 || h.pieces != g.pieces || h.mapped != mapped || h.props_light != props || h.volumes != volumes || h.coat != coat
-          || h.board_probes != board_probes || h.env_pano != pano
+          || h.board_probes != board_probes || h.env_pano != pano || h.sun_vis != sun_vis
     else { return; }
     if h.tone.id != 0 { release_hdr(own, g); }
     h.pieces = g.pieces;
@@ -1620,6 +1517,7 @@ fn make_hdr(own: Own&, g: render3d::Gpu&) {
     h.coat = coat;
     h.board_probes = board_probes;
     h.env_pano = pano;
+    h.sun_vis = sun_vis;
     let lit_vs = embed_shader("vert", shaders::VS_SET, shaders::FRAME, shaders::LIT_VERT);
     let lit_fs = lit_hdr_frag(g.pieces, board_probes, false);
     let lit_board_fs = lit_hdr_frag(g.pieces, board_probes, true);
@@ -1629,7 +1527,7 @@ fn make_hdr(own: Own&, g: render3d::Gpu&) {
     let table_vs = if props { embed_shader("vert", shaders::PROPS_LIGHT, shaders::VS_SET, shaders::FRAME, shaders::TABLE_VERT) }
                    else { embed_shader("vert", shaders::VS_SET, shaders::FRAME, shaders::TABLE_VERT) };
     let table_desc = gfx::PipelineDesc { cull: gfx::CULL_BACK, depth_test: true, depth_write: true, blend: gfx::BLEND_PREMULTIPLIED };
-    h.table = gfx::pipeline(table_vs,
+    h.table = if sun_vis { gfx::pipeline(table_vs, embed_shader("frag", shaders::SUN_VIS, shaders::TABLE_VIEW_OUT, shaders::TABLE_BASE_ONLY, shaders::PROPS_LIGHT, shaders::TABLE_ROOM, shaders::SHELL_WINDOWS, shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::TABLE_HEAD, shaders::TABLE_SHELL, shaders::SHADOW_FN, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::PROPS_GRID_FN, shaders::TABLE_FRAG), table_desc) } else { gfx::pipeline(table_vs,
                             if props {
                                 if pano { embed_shader("frag", shaders::TABLE_ENV_PANO, shaders::PROPS_LIGHT, shaders::TABLE_ROOM, shaders::SHELL_WINDOWS, shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::TABLE_HEAD, shaders::TABLE_SHELL, shaders::SHADOW_FN, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::PROPS_GRID_FN, shaders::TABLE_FRAG) }
                                 else if coat { embed_shader("frag", shaders::TABLE_VIEW_OUT, shaders::TABLE_BASE_ONLY, shaders::PROPS_LIGHT, shaders::TABLE_ROOM, shaders::SHELL_WINDOWS, shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::TABLE_HEAD, shaders::TABLE_SHELL, shaders::SHADOW_FN, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::PROPS_GRID_FN, shaders::TABLE_FRAG) }
@@ -1637,8 +1535,8 @@ fn make_hdr(own: Own&, g: render3d::Gpu&) {
                             } else {
                                 embed_shader("frag", shaders::TABLE_BASE_ONLY, shaders::TABLE_ROOM, shaders::SHELL_WINDOWS, shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::TABLE_HEAD, shaders::TABLE_SHELL, shaders::SHADOW_FN, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TABLE_FRAG)
                             },
-                            table_desc);
-    h.table_top = gfx::pipeline(table_vs,
+                            table_desc) };
+    h.table_top = if sun_vis { gfx::pipeline(table_vs, embed_shader("frag", shaders::SUN_VIS, shaders::TABLE_VIEW_OUT, shaders::TABLE_TOP_ONLY, shaders::PROPS_LIGHT, shaders::TABLE_ROOM, shaders::SHELL_WINDOWS, shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::TABLE_HEAD, shaders::TABLE_SHELL, shaders::SHADOW_FN, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::PROPS_GRID_FN, shaders::TABLE_FRAG), table_desc) } else { gfx::pipeline(table_vs,
                                 if props && coat {
                                     embed_shader("frag", shaders::TABLE_VIEW_OUT, shaders::TABLE_TOP_ONLY, shaders::PROPS_LIGHT, shaders::TABLE_ROOM, shaders::SHELL_WINDOWS, shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::TABLE_HEAD, shaders::TABLE_SHELL, shaders::SHADOW_FN, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::PROPS_GRID_FN, shaders::TABLE_FRAG)
                                 } else if props {
@@ -1646,34 +1544,27 @@ fn make_hdr(own: Own&, g: render3d::Gpu&) {
                                 } else {
                                     embed_shader("frag", shaders::TABLE_TOP_ONLY, shaders::TABLE_ROOM, shaders::SHELL_WINDOWS, shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::TABLE_HEAD, shaders::TABLE_SHELL, shaders::SHADOW_FN, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TABLE_FRAG)
                                 },
-                                table_desc);
-    // The props the sun can't light (render3d::props_by_sun), without the windows' trace.
-    if props && !pano && render3d::props_shade_runs() {
-        h.table_shade = gfx::pipeline(table_vs,
-                                      if coat { embed_shader("frag", shaders::PROPS_SHADE, shaders::TABLE_VIEW_OUT, shaders::TABLE_BASE_ONLY, shaders::PROPS_LIGHT, shaders::TABLE_ROOM, shaders::SHELL_WINDOWS, shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::TABLE_HEAD, shaders::TABLE_SHELL, shaders::SHADOW_FN, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::PROPS_GRID_FN, shaders::TABLE_FRAG) }
-                                      else { embed_shader("frag", shaders::PROPS_SHADE, shaders::TABLE_BASE_ONLY, shaders::PROPS_LIGHT, shaders::TABLE_ROOM, shaders::SHELL_WINDOWS, shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::TABLE_HEAD, shaders::TABLE_SHELL, shaders::SHADOW_FN, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::PROPS_GRID_FN, shaders::TABLE_FRAG) },
-                                      table_desc);
-    }
-    // The chairs' tapestry (render3d::props_by_sun), without the wood's code.
+                                table_desc) };
+    // The chairs' tapestry (render3d::props_seat_runs), without the wood's code.
     if props && !pano && render3d::props_seat {
-        h.table_seat = gfx::pipeline(table_vs,
+        h.table_seat = if sun_vis { gfx::pipeline(table_vs, embed_shader("frag", shaders::SUN_VIS, shaders::PROPS_SEAT, shaders::TABLE_VIEW_OUT, shaders::TABLE_BASE_ONLY, shaders::PROPS_LIGHT, shaders::TABLE_ROOM, shaders::SHELL_WINDOWS, shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::TABLE_HEAD, shaders::TABLE_SHELL, shaders::SHADOW_FN, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::PROPS_GRID_FN, shaders::TABLE_FRAG), table_desc) } else { gfx::pipeline(table_vs,
                                      if coat { embed_shader("frag", shaders::PROPS_SEAT, shaders::TABLE_VIEW_OUT, shaders::TABLE_BASE_ONLY, shaders::PROPS_LIGHT, shaders::TABLE_ROOM, shaders::SHELL_WINDOWS, shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::TABLE_HEAD, shaders::TABLE_SHELL, shaders::SHADOW_FN, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::PROPS_GRID_FN, shaders::TABLE_FRAG) }
                                      else { embed_shader("frag", shaders::PROPS_SEAT, shaders::TABLE_BASE_ONLY, shaders::PROPS_LIGHT, shaders::TABLE_ROOM, shaders::SHELL_WINDOWS, shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::TABLE_HEAD, shaders::TABLE_SHELL, shaders::SHADOW_FN, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::PROPS_GRID_FN, shaders::TABLE_FRAG) },
-                                     table_desc);
+                                     table_desc) };
     }
     let room_vert = embed_shader("vert", shaders::VS_SET, shaders::FRAME, shaders::ROOM_VERT);
     let opaque = gfx::PipelineDesc { cull: gfx::CULL_NONE, depth_test: true, depth_write: true };
-    h.floor = gfx::pipeline(room_vert, (if mapped { (if coat { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_FLOOR, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::ROOM_FLOOR, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }) } else { (if coat { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_FLOOR, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::ROOM_FLOOR, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }) }), opaque);
+    h.floor = if sun_vis { gfx::pipeline(room_vert, embed_shader("frag", shaders::SUN_VIS, shaders::PHYSICAL_COAT, shaders::ROOM_FLOOR, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) } else { gfx::pipeline(room_vert, (if mapped { (if coat { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_FLOOR, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::ROOM_FLOOR, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }) } else { (if coat { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_FLOOR, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::ROOM_FLOOR, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }) }), opaque) };
     h.planar = gfx::pipeline(room_vert, (if mapped { (if coat { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_FLOOR, shaders::PLANAR_FLOOR, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::ROOM_FLOOR, shaders::PLANAR_FLOOR, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }) } else { (if coat { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_FLOOR, shaders::PLANAR_FLOOR, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::ROOM_FLOOR, shaders::PLANAR_FLOOR, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }) }), opaque);
     h.floor_kinds = [gfx::pipeline(room_vert, (if mapped { (if coat { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_FLOOR, shaders::FLOOR_SHADE, shaders::FLOOR_NO_TABLE, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::ROOM_FLOOR, shaders::FLOOR_SHADE, shaders::FLOOR_NO_TABLE, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }) } else { (if coat { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_FLOOR, shaders::FLOOR_SHADE, shaders::FLOOR_NO_TABLE, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::ROOM_FLOOR, shaders::FLOOR_SHADE, shaders::FLOOR_NO_TABLE, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }) }), opaque),
-                     gfx::pipeline(room_vert, (if mapped { (if coat { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_FLOOR, shaders::FLOOR_NO_TABLE, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::ROOM_FLOOR, shaders::FLOOR_NO_TABLE, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }) } else { (if coat { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_FLOOR, shaders::FLOOR_NO_TABLE, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::ROOM_FLOOR, shaders::FLOOR_NO_TABLE, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }) }), opaque)];
+                     if sun_vis { gfx::pipeline(room_vert, embed_shader("frag", shaders::SUN_VIS, shaders::PHYSICAL_COAT, shaders::ROOM_FLOOR, shaders::FLOOR_NO_TABLE, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) } else { gfx::pipeline(room_vert, (if mapped { (if coat { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_FLOOR, shaders::FLOOR_NO_TABLE, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::ROOM_FLOOR, shaders::FLOOR_NO_TABLE, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }) } else { (if coat { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_FLOOR, shaders::FLOOR_NO_TABLE, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::ROOM_FLOOR, shaders::FLOOR_NO_TABLE, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }) }), opaque) }];
     // The coated floor on the room's baked reflection alone (render3d::floor_refl_only), by kind,
     // and its view out into its map (floor_view_pass).
     if coat {
         h.floor_view = gfx::pipeline(room_vert, embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_FLOOR, shaders::SHARP_BOX, shaders::FLOOR_REFL, shaders::FLOOR_VIEW_PASS, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG));
         h.floor_refl = [gfx::pipeline(room_vert, if mapped { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_FLOOR, shaders::FLOOR_SHADE, shaders::FLOOR_NO_TABLE, shaders::SHARP_BOX, shaders::FLOOR_REFL, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_FLOOR, shaders::FLOOR_SHADE, shaders::FLOOR_NO_TABLE, shaders::SHARP_BOX, shaders::FLOOR_REFL, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }, opaque),
-                        gfx::pipeline(room_vert, if mapped { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_FLOOR, shaders::FLOOR_NO_TABLE, shaders::SHARP_BOX, shaders::FLOOR_REFL, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_FLOOR, shaders::FLOOR_NO_TABLE, shaders::SHARP_BOX, shaders::FLOOR_REFL, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }, opaque),
-                        gfx::pipeline(room_vert, if mapped { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_FLOOR, shaders::SHARP_BOX, shaders::FLOOR_REFL, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_FLOOR, shaders::SHARP_BOX, shaders::FLOOR_REFL, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }, opaque)];
+                        if sun_vis { gfx::pipeline(room_vert, embed_shader("frag", shaders::SUN_VIS, shaders::PHYSICAL_COAT, shaders::ROOM_FLOOR, shaders::FLOOR_NO_TABLE, shaders::SHARP_BOX, shaders::FLOOR_REFL, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) } else { gfx::pipeline(room_vert, if mapped { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_FLOOR, shaders::FLOOR_NO_TABLE, shaders::SHARP_BOX, shaders::FLOOR_REFL, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_FLOOR, shaders::FLOOR_NO_TABLE, shaders::SHARP_BOX, shaders::FLOOR_REFL, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }, opaque) },
+                        if sun_vis { gfx::pipeline(room_vert, embed_shader("frag", shaders::SUN_VIS, shaders::PHYSICAL_COAT, shaders::ROOM_FLOOR, shaders::SHARP_BOX, shaders::FLOOR_REFL, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) } else { gfx::pipeline(room_vert, if mapped { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_FLOOR, shaders::SHARP_BOX, shaders::FLOOR_REFL, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_FLOOR, shaders::SHARP_BOX, shaders::FLOOR_REFL, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }, opaque) }];
     }
     h.planar_kinds = [gfx::pipeline(room_vert, (if mapped { (if coat { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_FLOOR, shaders::FLOOR_SHADE, shaders::FLOOR_NO_TABLE, shaders::PLANAR_FLOOR, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::ROOM_FLOOR, shaders::FLOOR_SHADE, shaders::FLOOR_NO_TABLE, shaders::PLANAR_FLOOR, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }) } else { (if coat { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_FLOOR, shaders::FLOOR_SHADE, shaders::FLOOR_NO_TABLE, shaders::PLANAR_FLOOR, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::ROOM_FLOOR, shaders::FLOOR_SHADE, shaders::FLOOR_NO_TABLE, shaders::PLANAR_FLOOR, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }) }), opaque),
                       gfx::pipeline(room_vert, (if mapped { (if coat { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_FLOOR, shaders::FLOOR_NO_TABLE, shaders::PLANAR_FLOOR, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::ROOM_FLOOR, shaders::FLOOR_NO_TABLE, shaders::PLANAR_FLOOR, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }) } else { (if coat { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_FLOOR, shaders::FLOOR_NO_TABLE, shaders::PLANAR_FLOOR, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::ROOM_FLOOR, shaders::FLOOR_NO_TABLE, shaders::PLANAR_FLOOR, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }) }), opaque)];
@@ -1681,29 +1572,36 @@ fn make_hdr(own: Own&, g: render3d::Gpu&) {
     let cheap = coat && mapped && render3d::refl_wall_cheap;
     // The niches' sides' light from their map (render3d::niche_map_on).
     let niche = coat && mapped && render3d::niche_map_on;
-    h.walls = if cheap { gfx::pipeline(room_vert, embed_shader("frag", shaders::REFL_WALL_CHEAP, shaders::PHYSICAL_COAT, shaders::ROOM_WALLS, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) } else if niche { gfx::pipeline(room_vert, embed_shader("frag", shaders::NICHE_MAP, shaders::PHYSICAL_COAT, shaders::ROOM_WALLS, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) } else { gfx::pipeline(room_vert, (if mapped { (if coat { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_WALLS, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::ROOM_WALLS, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }) } else { (if coat { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_WALLS, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::ROOM_WALLS, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }) }), opaque) };
+    h.walls = if sun_vis && niche { gfx::pipeline(room_vert, embed_shader("frag", shaders::SUN_VIS, shaders::NICHE_MAP, shaders::PHYSICAL_COAT, shaders::ROOM_WALLS, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) } else if sun_vis { gfx::pipeline(room_vert, embed_shader("frag", shaders::SUN_VIS, shaders::PHYSICAL_COAT, shaders::ROOM_WALLS, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) } else if cheap { gfx::pipeline(room_vert, embed_shader("frag", shaders::REFL_WALL_CHEAP, shaders::PHYSICAL_COAT, shaders::ROOM_WALLS, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) } else if niche { gfx::pipeline(room_vert, embed_shader("frag", shaders::NICHE_MAP, shaders::PHYSICAL_COAT, shaders::ROOM_WALLS, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) } else { gfx::pipeline(room_vert, (if mapped { (if coat { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_WALLS, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::ROOM_WALLS, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }) } else { (if coat { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_WALLS, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::ROOM_WALLS, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }) }), opaque) };
     // The panelling's oak alone under the physical light (shaders::WALLS_OAK).
-    if coat { h.oak_physical = if cheap { gfx::pipeline(room_vert, embed_shader("frag", shaders::REFL_WALL_CHEAP, shaders::PHYSICAL_COAT, shaders::ROOM_WALLS, shaders::WALLS_OAK, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) } else if niche { gfx::pipeline(room_vert, embed_shader("frag", shaders::NICHE_MAP, shaders::PHYSICAL_COAT, shaders::ROOM_WALLS, shaders::WALLS_OAK, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) } else { gfx::pipeline(room_vert, if mapped { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_WALLS, shaders::WALLS_OAK, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_WALLS, shaders::WALLS_OAK, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }, opaque) }; }
+    if coat { h.oak_physical = if sun_vis && niche { gfx::pipeline(room_vert, embed_shader("frag", shaders::SUN_VIS, shaders::NICHE_MAP, shaders::PHYSICAL_COAT, shaders::ROOM_WALLS, shaders::WALLS_OAK, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) } else if sun_vis { gfx::pipeline(room_vert, embed_shader("frag", shaders::SUN_VIS, shaders::PHYSICAL_COAT, shaders::ROOM_WALLS, shaders::WALLS_OAK, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) } else if cheap { gfx::pipeline(room_vert, embed_shader("frag", shaders::REFL_WALL_CHEAP, shaders::PHYSICAL_COAT, shaders::ROOM_WALLS, shaders::WALLS_OAK, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) } else if niche { gfx::pipeline(room_vert, embed_shader("frag", shaders::NICHE_MAP, shaders::PHYSICAL_COAT, shaders::ROOM_WALLS, shaders::WALLS_OAK, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) } else { gfx::pipeline(room_vert, if mapped { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_WALLS, shaders::WALLS_OAK, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::PHYSICAL_COAT, shaders::ROOM_WALLS, shaders::WALLS_OAK, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }, opaque) }; }
     h.paint = gfx::pipeline(room_vert, if volumes { if mapped { embed_shader("frag", shaders::PROBE_VOLUMES, shaders::ROOM_PAINT, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::PROBE_VOLUMES, shaders::ROOM_PAINT, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } } else { if mapped { embed_shader("frag", shaders::ROOM_PAINT, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::ROOM_PAINT, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } }, opaque);
     // The painted wood under the physical light (shaders::PAINT_PHYSICAL).
-    if coat { h.paint_physical = if cheap && volumes { gfx::pipeline(room_vert, embed_shader("frag", shaders::REFL_WALL_CHEAP, shaders::PROBE_VOLUMES, shaders::PAINT_PHYSICAL, shaders::ROOM_PAINT, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) } else if niche && volumes { gfx::pipeline(room_vert, embed_shader("frag", shaders::NICHE_MAP, shaders::PROBE_VOLUMES, shaders::PAINT_PHYSICAL, shaders::ROOM_PAINT, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) } else { gfx::pipeline(room_vert, if volumes { if mapped { embed_shader("frag", shaders::PROBE_VOLUMES, shaders::PAINT_PHYSICAL, shaders::ROOM_PAINT, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::PROBE_VOLUMES, shaders::PAINT_PHYSICAL, shaders::ROOM_PAINT, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } } else { if mapped { embed_shader("frag", shaders::PAINT_PHYSICAL, shaders::ROOM_PAINT, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::PAINT_PHYSICAL, shaders::ROOM_PAINT, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } }, opaque) }; }
-    // The faces that never take the sun without its terms (render3d::sunless_drawn).
-    let sunless = coat && mapped && !cheap && render3d::sunless_split;
-    h.walls_sunless = if sunless && niche { gfx::pipeline(room_vert, embed_shader("frag", shaders::NICHE_MAP, shaders::FLOOR_SHADE, shaders::PHYSICAL_COAT, shaders::ROOM_WALLS, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) } else if sunless { gfx::pipeline(room_vert, embed_shader("frag", shaders::FLOOR_SHADE, shaders::PHYSICAL_COAT, shaders::ROOM_WALLS, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) } else { gfx::Pipeline { 0 } };
-    h.oak_sunless = if sunless && niche { gfx::pipeline(room_vert, embed_shader("frag", shaders::NICHE_MAP, shaders::FLOOR_SHADE, shaders::PHYSICAL_COAT, shaders::ROOM_WALLS, shaders::WALLS_OAK, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) } else if sunless { gfx::pipeline(room_vert, embed_shader("frag", shaders::FLOOR_SHADE, shaders::PHYSICAL_COAT, shaders::ROOM_WALLS, shaders::WALLS_OAK, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) } else { gfx::Pipeline { 0 } };
-    h.paint_sunless = if sunless && volumes && niche { gfx::pipeline(room_vert, embed_shader("frag", shaders::NICHE_MAP, shaders::FLOOR_SHADE, shaders::PROBE_VOLUMES, shaders::PAINT_PHYSICAL, shaders::ROOM_PAINT, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) } else if sunless && volumes { gfx::pipeline(room_vert, embed_shader("frag", shaders::FLOOR_SHADE, shaders::PROBE_VOLUMES, shaders::PAINT_PHYSICAL, shaders::ROOM_PAINT, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) } else { gfx::Pipeline { 0 } };
-    h.sill = gfx::pipeline(room_vert, if volumes { if mapped { embed_shader("frag", shaders::PROBE_VOLUMES, shaders::ROOM_SILL, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::PROBE_VOLUMES, shaders::ROOM_SILL, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } } else { if mapped { embed_shader("frag", shaders::ROOM_SILL, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::ROOM_SILL, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } }, opaque);
+    if coat { h.paint_physical = if sun_vis && niche { gfx::pipeline(room_vert, embed_shader("frag", shaders::SUN_VIS, shaders::NICHE_MAP, shaders::PROBE_VOLUMES, shaders::PAINT_PHYSICAL, shaders::ROOM_PAINT, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) } else if sun_vis { gfx::pipeline(room_vert, embed_shader("frag", shaders::SUN_VIS, shaders::PROBE_VOLUMES, shaders::PAINT_PHYSICAL, shaders::ROOM_PAINT, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) } else if cheap && volumes { gfx::pipeline(room_vert, embed_shader("frag", shaders::REFL_WALL_CHEAP, shaders::PROBE_VOLUMES, shaders::PAINT_PHYSICAL, shaders::ROOM_PAINT, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) } else if niche && volumes { gfx::pipeline(room_vert, embed_shader("frag", shaders::NICHE_MAP, shaders::PROBE_VOLUMES, shaders::PAINT_PHYSICAL, shaders::ROOM_PAINT, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) } else { gfx::pipeline(room_vert, if volumes { if mapped { embed_shader("frag", shaders::PROBE_VOLUMES, shaders::PAINT_PHYSICAL, shaders::ROOM_PAINT, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::PROBE_VOLUMES, shaders::PAINT_PHYSICAL, shaders::ROOM_PAINT, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } } else { if mapped { embed_shader("frag", shaders::PAINT_PHYSICAL, shaders::ROOM_PAINT, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::PAINT_PHYSICAL, shaders::ROOM_PAINT, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } }, opaque) }; }
+    h.sill = if sun_vis { gfx::pipeline(room_vert, embed_shader("frag", shaders::SUN_VIS, shaders::PROBE_VOLUMES, shaders::ROOM_SILL, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) } else { gfx::pipeline(room_vert, if volumes { if mapped { embed_shader("frag", shaders::PROBE_VOLUMES, shaders::ROOM_SILL, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::PROBE_VOLUMES, shaders::ROOM_SILL, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } } else { if mapped { embed_shader("frag", shaders::ROOM_SILL, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::ROOM_SILL, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } }, opaque) };
     h.metals = gfx::pipeline(room_vert, if volumes { (if mapped { embed_shader("frag", shaders::PROBE_VOLUMES, shaders::ROOM_METALS, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::PROBE_VOLUMES, shaders::ROOM_METALS, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }) } else { (if mapped { embed_shader("frag", shaders::ROOM_METALS, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::ROOM_METALS, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }) }, opaque);
     // The metals under the physical light (shaders::METAL_PHYSICAL).
-    if coat { h.metals_physical = gfx::pipeline(room_vert, if volumes { (if mapped { embed_shader("frag", shaders::PROBE_VOLUMES, shaders::METAL_PHYSICAL, shaders::ROOM_METALS, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::PROBE_VOLUMES, shaders::METAL_PHYSICAL, shaders::ROOM_METALS, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }) } else { (if mapped { embed_shader("frag", shaders::METAL_PHYSICAL, shaders::ROOM_METALS, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::METAL_PHYSICAL, shaders::ROOM_METALS, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }) }, opaque); }
+    if coat { h.metals_physical = if sun_vis { gfx::pipeline(room_vert, embed_shader("frag", shaders::SUN_VIS, shaders::PROBE_VOLUMES, shaders::METAL_PHYSICAL, shaders::ROOM_METALS, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) } else { gfx::pipeline(room_vert, if volumes { (if mapped { embed_shader("frag", shaders::PROBE_VOLUMES, shaders::METAL_PHYSICAL, shaders::ROOM_METALS, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::PROBE_VOLUMES, shaders::METAL_PHYSICAL, shaders::ROOM_METALS, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }) } else { (if mapped { embed_shader("frag", shaders::METAL_PHYSICAL, shaders::ROOM_METALS, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::METAL_PHYSICAL, shaders::ROOM_METALS, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }) }, opaque) }; }
     // The books alone, without the brass's code or the probe volumes, which no book stands in (shaders::ROOM_BOOKS).
     // With the tuner's --books-gilt wide (render3d::books_gilt_wide) the gilt in the room's wide light, without the sharp box.
-    if coat && mapped && render3d::books_gilt_wide { h.books_physical = gfx::pipeline(room_vert, embed_shader("frag", shaders::METAL_PHYSICAL, shaders::ROOM_METALS, shaders::ROOM_BOOKS, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque); }
+    if sun_vis { h.books_physical = if render3d::books_gilt_wide { gfx::pipeline(room_vert, embed_shader("frag", shaders::SUN_VIS, shaders::METAL_PHYSICAL, shaders::ROOM_METALS, shaders::ROOM_BOOKS, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) } else { gfx::pipeline(room_vert, embed_shader("frag", shaders::SUN_VIS, shaders::METAL_PHYSICAL, shaders::ROOM_METALS, shaders::ROOM_BOOKS, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) }; }
+    else if coat && mapped && render3d::books_gilt_wide { h.books_physical = gfx::pipeline(room_vert, embed_shader("frag", shaders::METAL_PHYSICAL, shaders::ROOM_METALS, shaders::ROOM_BOOKS, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque); }
     else if coat { h.books_physical = gfx::pipeline(room_vert, (if mapped { embed_shader("frag", shaders::METAL_PHYSICAL, shaders::ROOM_METALS, shaders::ROOM_BOOKS, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::METAL_PHYSICAL, shaders::ROOM_METALS, shaders::ROOM_BOOKS, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }), opaque); }
     // The stove's glaze in a pipeline of its own (no brass, books, or window probe volumes),
     // reading the room box's baked light from box_map when available.
     h.stove = gfx::pipeline(room_vert, if mapped && render3d::box_map_on { embed_shader("frag", shaders::ROOM_STOVE, shaders::SHARP_BOX, shaders::BOX_MAP, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else if mapped { embed_shader("frag", shaders::ROOM_STOVE, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::ROOM_STOVE, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }, opaque);
-    if coat { h.stove_physical = gfx::pipeline(room_vert, if mapped && render3d::box_map_on { embed_shader("frag", shaders::STOVE_PHYSICAL, shaders::ROOM_STOVE, shaders::SHARP_BOX, shaders::BOX_MAP, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else if mapped { embed_shader("frag", shaders::STOVE_PHYSICAL, shaders::ROOM_STOVE, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::STOVE_PHYSICAL, shaders::ROOM_STOVE, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }, opaque); }
+    if sun_vis { h.stove_physical = if render3d::box_map_on { gfx::pipeline(room_vert, embed_shader("frag", shaders::SUN_VIS, shaders::STOVE_PHYSICAL, shaders::ROOM_STOVE, shaders::SHARP_BOX, shaders::BOX_MAP, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) } else { gfx::pipeline(room_vert, embed_shader("frag", shaders::SUN_VIS, shaders::STOVE_PHYSICAL, shaders::ROOM_STOVE, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque) }; }
+    else if coat { h.stove_physical = gfx::pipeline(room_vert, if mapped && render3d::box_map_on { embed_shader("frag", shaders::STOVE_PHYSICAL, shaders::ROOM_STOVE, shaders::SHARP_BOX, shaders::BOX_MAP, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else if mapped { embed_shader("frag", shaders::STOVE_PHYSICAL, shaders::ROOM_STOVE, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) } else { embed_shader("frag", shaders::STOVE_PHYSICAL, shaders::ROOM_STOVE, shaders::SHARP_BOX, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG) }, opaque); }
+    // The sun's visibility's pass (sun_vis_pass): one room pipeline for all the opaque groups, as
+    // each traces the sun alike, the sills' the smallest; the floor's pieces' kinds; the table's.
+    if sun_vis {
+        let table_pass = gfx::PipelineDesc { cull: gfx::CULL_BACK, depth_test: true, depth_write: true };
+        h.sun_vis_room = gfx::pipeline(room_vert, embed_shader("frag", shaders::SUN_VIS_PASS, shaders::ROOM_SILL, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque);
+        h.sun_vis_kinds = [gfx::pipeline(room_vert, embed_shader("frag", shaders::SUN_VIS_PASS, shaders::FLOOR_SHADE, shaders::FLOOR_NO_TABLE, shaders::ROOM_SILL, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque),
+                           gfx::pipeline(room_vert, embed_shader("frag", shaders::SUN_VIS_PASS, shaders::FLOOR_NO_TABLE, shaders::ROOM_SILL, shaders::HDR_OUT, shaders::WINDOW_MAP_LEAVES, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG), opaque)];
+        h.sun_vis_top = gfx::pipeline(table_vs, embed_shader("frag", shaders::SUN_VIS_PASS, shaders::TABLE_VIEW_OUT, shaders::TABLE_TOP_ONLY, shaders::PROPS_LIGHT, shaders::TABLE_ROOM, shaders::SHELL_WINDOWS, shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::TABLE_HEAD, shaders::TABLE_SHELL, shaders::SHADOW_FN, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::PROPS_GRID_FN, shaders::TABLE_FRAG), table_pass);
+        h.sun_vis_base = gfx::pipeline(table_vs, embed_shader("frag", shaders::SUN_VIS_PASS, shaders::TABLE_VIEW_OUT, shaders::TABLE_BASE_ONLY, shaders::PROPS_LIGHT, shaders::TABLE_ROOM, shaders::SHELL_WINDOWS, shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::TABLE_HEAD, shaders::TABLE_SHELL, shaders::SHADOW_FN, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TABLE_MAP_FN, shaders::SSAO_FN, shaders::PROPS_GRID_FN, shaders::TABLE_FRAG), table_pass);
+    }
     h.glass = gfx::pipeline(room_vert, embed_shader("frag", shaders::ROOM_GLASS, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG),
                             gfx::PipelineDesc { cull: gfx::CULL_NONE, depth_test: true, blend: gfx::BLEND_PREMULTIPLIED });
     h.case_glass = gfx::pipeline(room_vert, embed_shader("frag", shaders::CASE_GLASS, shaders::ROOM_GLASS, shaders::HDR_OUT, shaders::SHELL_WINDOWS, shaders::FS_SET, shaders::FRAME, shaders::ROOM_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::SSAO_FN, shaders::TONE_FN, shaders::ROOM_FRAG),
@@ -1753,9 +1651,10 @@ fn make_hdr(own: Own&, g: render3d::Gpu&) {
 // The HDR target's pipelines given back (make_hdr, release).
 fn release_hdr(own: Own&, g: render3d::Gpu&) {
     let h = g.hdr_pipes;
-    for p in [h.lit, h.lit_board, h.fading, h.table, h.table_top, h.table_shade, h.table_seat, h.floor, h.planar, h.walls, h.paint, h.paint_physical, h.sill, h.metals, h.metals_physical, h.books_physical, h.oak_physical, h.walls_sunless, h.oak_sunless, h.paint_sunless, h.stove, h.stove_physical, h.glass, h.glass_physical, h.case_glass, h.case_glass_physical, h.lace, h.outside, h.motes, h.tone,
+    for p in [h.lit, h.lit_board, h.fading, h.table, h.table_top, h.table_seat, h.floor, h.planar, h.walls, h.paint, h.paint_physical, h.sill, h.metals, h.metals_physical, h.books_physical, h.oak_physical, h.stove, h.stove_physical, h.glass, h.glass_physical, h.case_glass, h.case_glass_physical, h.lace, h.outside, h.motes, h.tone,
               h.glow_first, h.glow_down, h.glow_up, h.adapt_first, h.adapt_down, h.haze_cross, h.haze, h.haze_full, h.haze_add,
-              h.floor_kinds[0], h.floor_kinds[1], h.planar_kinds[0], h.planar_kinds[1], h.floor_refl[0], h.floor_refl[1], h.floor_refl[2], h.floor_view] {
+              h.floor_kinds[0], h.floor_kinds[1], h.planar_kinds[0], h.planar_kinds[1], h.floor_refl[0], h.floor_refl[1], h.floor_refl[2], h.floor_view,
+              h.sun_vis_room, h.sun_vis_kinds[0], h.sun_vis_kinds[1], h.sun_vis_top, h.sun_vis_base] {
         if p.id != 0 { gfx::release(p); }
     }
     g.hdr_pipes = default<render3d::HdrPipelines>();
@@ -2977,6 +2876,8 @@ fn bake(own: Own&, g: render3d::Gpu&, albedo: gfx::Texture, normal: gfx::Texture
 // The pass's target (multisampled, or SMAA's input and its edges and weights) and its
 // depth at g.size, made for a draw after release_targets() gave them back.
 fn pass_targets(own: Own&, g: render3d::Gpu&) {
+    // The sun's visibility's (sun_vis_pass), also where its pipelines come after the rest.
+    if g.hdr && g.hdr_pipes.sun_vis && g.sun_vis.id == 0 { g.sun_vis = gfx::render_target(g.size.x, g.size.y, gfx::R16F); }
     guard g.depth.id == 0 else { return; }
     if g.aa == AA_MSAA {
         g.color = gfx::texture(gfx::TextureDesc { format: if g.hdr { hdr_format(own) } else { gfx::RGBA8 }, usage: gfx::COLOR_TARGET,
@@ -3437,7 +3338,7 @@ fn release(own: Own&, g: render3d::Gpu&) {
                     own.warm_kept, g.edges, g.weights, g.area, g.search, g.floor_albedo, g.floor_normal, g.floor_noise, g.scratch_tile, g.wall_albedo,
                     g.wall_normal, g.case_albedo, g.case_normal, g.paper_mask, g.plaster_tone, g.lace_mask, g.outside_band, g.outside_oak, g.light_volume, g.props_probes, g.outside_map, g.floor_view, g.bloom_a, g.bloom_b, g.book_atlas, g.rug_map, g.tapestry_map, g.carving_map, g.stove_relief, g.corner_map,
                     g.table_map, g.shell_map, g.pre_place, g.pre_facing, g.pre_depth, g.ssao_raw, g.ssao_map, g.planar_color,
-                    g.planar_depth, g.planar_map, g.scene_image];
+                    g.planar_depth, g.planar_map, g.scene_image, g.sun_vis];
     for t in textures { if t.id != 0 { gfx::release(t); } }
     let buffers = [g.board_vb, g.board_ib, g.piece_vb, g.piece_ib, g.table_vb, g.table_ib, g.instances, g.squares, g.marks,
                    g.glows, g.mote_seeds, g.room_vb, g.room_ib, g.window_vb, g.window_ib, g.outside_vb, g.outside_ib, g.haze_panes, g.props_open];

@@ -103,14 +103,18 @@ Pages in the main checkout's `build/notes/room-perf/options/`.
 | Flag | Commit | ms (off → on) | Look | Page |
 |---|---|---|---|---|
 | `--refl-wall cheap` | 06dd197c | case 15.2 → 12.4 | the niches' sides in the walls' gloss flatter, darker: up to 42 levels, room 5471 px over 8 | `refl-wall-cheap/` |
-| `--props-runs on` | 8d6bd7ee | chair 16.85 → 15.2, menu 15.9 → 14.95 | 250 to 700 edge pixels, up to 12 levels, 3 over 8 | `props-runs/` |
-| `--sunless on` (made the default 2026-12-09 at the user's choice) | 56eed1ec | corner 21.6 → 20.6, room 17.85 → 16.3 | single pixels along thin frames, up to 33 levels, 103 over 8 | `sunless/` |
+| `--props-runs on` (retired 2026-12-09: with `--props-seat` on it did nothing, and the sun's visibility pass took the trace it skipped) | 8d6bd7ee | chair 16.85 → 15.2, menu 15.9 → 14.95 | 250 to 700 edge pixels, up to 12 levels, 3 over 8 | `props-runs/` |
+| `--sunless on` (made the default 2026-12-09 at the user's choice; retired the same day: with the sun's visibility pass on, off was no slower, corner 11.65 → 11.5, case 9.5 → 9.4) | 56eed1ec | corner 21.6 → 20.6, room 17.85 → 16.3 | single pixels along thin frames, up to 33 levels, 103 over 8 | `sunless/` |
 | `--props-seat on` (made the default 2026-12-09 at the user's choice) | f85d989a | chair 16.9 → 11.7, corner 20.7 → 19.8, menu 15.8 → 15.0 | about 530 edge pixels, up to 7 levels, none over 8 in the chair | `props-seat/` |
-| `--niche-map on` | rp-niche | case 14.85 → 12.95, corner 19.35 → 16.75, room 16.35 → 14.3; corner 29.6 → 26.4 at 3840 × 2160 | the niches' sides in the walls' gloss: single edge pixels, up to 40 levels, room 18 over 8; a window's close-up up to 32 levels, 257 over 8 | `niche-bake/` |
+| `--niche-map on` (made the default 2026-12-09 at the user's choice) | a2b4de4a | case 14.85 → 12.95, corner 19.35 → 16.75, room 16.35 → 14.3; corner 29.6 → 26.4 at 3840 × 2160 | the niches' sides in the walls' gloss: single edge pixels, up to 40 levels, room 18 over 8; a window's close-up up to 32 levels, 257 over 8 | `niche-bake/` |
+| `--sun-vis on` (made the default 2026-12-09 at the user's choice) | rp-sunvis | corner 17.95 → 11.55 (10.8 with the niches' map), case 13.95 → 9.5 (8.95), chair 7.85 → 6.75 (6.6), down 10.45 → 7.7 (7.65); corner 28.05 → 19.15 (17.9) at 3840 × 2160 | about 1 level in the sun's patches; single edge pixels, down up to 23 levels, 158 over 8, corner 28 over 8 | `sun-visibility/` |
 
-`--props-runs` and `--props-seat` together need more cuts than the runs hold: with both on the seat runs win and `--props-runs` does nothing.
 `--props-window-map` was dropped (`props-window-map/`): slower than the trace once the trace
 moved to the shader's start.
+`--books-gilt wide` stays off: the gilt's warm glints are worth keeping. The gilt's sharp box
+costs about 0.8 ms in the case view: a target for later, by another way than the wide light.
+The standard tier's sun's visibility pass and niches' map wait for a timing on a device once
+the room is complete; until then they are the high tier's alone.
 
 ## Closing bench (2026-12-09, 78c8295c against 20b0c15c)
 

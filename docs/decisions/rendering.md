@@ -2774,9 +2774,10 @@ to be is in tasks 042, 059, 071, 081, and 086.
   patches' sharp edges blurred to 4 cm, up to 60 levels off in 1500 pixels of a view), a
   finer map (2 cm still blurred them) and tracing hits nearer than 8 texels exactly (the
   branch cost what the map saved).
-- The niches' linings in the walls', the oak's and the paint's reflection may take their light
-  other than the sun's from a map (2026-12-09, task 155, an option, off: the light tuner's
-  `--niche-map on`; `render3d::niche_map_on`, `render3d_gpu::niche_map_pass`,
+- The niches' linings in the walls', the oak's and the paint's reflection take their light
+  other than the sun's from a map (2026-12-09, task 155; made the default the same day, its look
+  approved, in the light tuner and the app's high tier, the standard tier's waiting for a
+  tablet's timing; `--niche-map off` turns it off; `render3d::niche_map_on`, `render3d_gpu::niche_map_pass`,
   `build/notes/room-perf/options/niche-bake/`): `niche_lining`'s two probe lookups and its
   Fresnel's steps depend on the light and the shell alone, so they are baked a texel a
   centimetre on each window's reveals, sill and head (RGBA16F, the room's grid's and the probe
@@ -2786,8 +2787,8 @@ to be is in tasks 042, 059, 071, 081, and 086.
   12.95 ms, corner 19.35 to 16.75, room 16.35 to 14.3 at 2318 × 1932, corner 29.6 to 26.4 at
   3840 × 2160; the shots differ in single edge pixels (up to 40 levels in the room view, 18 over
   8) and, in a window's close-up, by up to 32 levels in 257 pixels where the two faces meet,
-  as the mix of two faces' light stands in for the light at their mixed point. Replaces, when
-  on, `niche_lining`'s light worked out a pixel; `--refl-wall cheap` (the reflection map at the
+  as the mix of two faces' light stands in for the light at their mixed point. Replaces
+  `niche_lining`'s light worked out a pixel; `--refl-wall cheap` (the reflection map at the
   lining, up to 42 levels in 5471 pixels of the room view) stays an option. Rejected: the sun
   in the map too (its patches' casement members as sharp as a few millimetres, and their
   share of the lobe's width (`niche_sun`'s `soft`) a third dimension).
@@ -3907,6 +3908,33 @@ to be is in tasks 042, 059, 071, 081, and 086.
   unchanged); the window's share of the footprint as `refl_wall`'s overlap (with the walls'
   light it let through, the silhouettes' wide footprints lit a dotted line). ngfx has no
   outside map and keeps the mean.
+- **The sun's visibility is drawn in a pass of its own** (2026-12-09, task 155,
+  `render3d_gpu::sun_vis_pass`, `shaders::SUN_VIS_PASS`, `SUN_VIS`; on in the light tuner and
+  the app's high tier, `--sun-vis off` turning it off): the room's opaque groups, the floor's
+  pieces and the table are drawn first with shaders that trace only the sun, writing the share
+  that reaches each pixel (open times kept) into a full-size R16F target, and the HDR pass's
+  shaders of the same surfaces read it at their pixel in place of the trace. The trace (the
+  windows, the window's map, the table's map, the shell's map) held registers the whole uber-
+  shader paid for: the main pass's room groups and props then hold fewer. At 2318 × 1932, two rounds
+  alternated: the corner view 17.95 to 11.55 ms, the glazed case 13.95 to 9.5, a chair 7.85 to
+  6.75, straight down 10.45 to 7.7; the corner 28.05 to 19.15 at 3840 × 2160. With the niches'
+  map on as well, 10.8, 8.95, 6.6, 7.65 and 17.9. The pass costs 0.5 to 1 ms at 2318 × 1932 and
+  1.75 at 3840 × 2160; its target 9 MB at 2318 × 1932, 16.6 MB at 3840 × 2160. The shots: about
+  1 level in the sun's patches (fp16 against fp32), and single pixels along the floor's pieces'
+  edges and at silhouettes where the two passes' surfaces differ (straight down up to 23
+  levels, 158 over 8; the corner 25, 28 over 8; the other views none over 8), nothing that
+  crawls with a 1 cm move or the wind. Gated on SMAA (a pixel's one read is wrong on a
+  multisampled edge), the props' light, the probe volumes and the table shown (its map makes
+  open times kept the only way the shaders use the two). Replaces the trace inline in those
+  shaders; the faces that never take the sun drawn first without its terms (`--sunless`, no
+  slower off once the pass is on, so retired with their depth-tie ordering) and the props cut
+  by shade (`--props-runs`, its trace now one fetch). Rejected: a G-buffer prepass with
+  positions and a surface tag, shaded once in a full-screen pass (RGBA16F positions are about
+  4 mm at 9 m, coarser than the shell map's 2 to 2.7 mm texels and its 6 cm bias, and RGBA32F
+  at full size is 72 MB; drawing the geometry again keeps each surface's own rules with no tag);
+  RG16F to keep open and kept apart for the table-map-less case (the gate covers it); a read per
+  sample for MSAA. The phone's tier has no HDR pass and keeps the trace; the standard tier's
+  waits for a timing on a tablet. ngfx draws the same pass.
 - Open: at rest the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3 (task 042).
 

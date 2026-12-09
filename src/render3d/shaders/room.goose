@@ -4714,10 +4714,10 @@ let PLANAR_FLOOR = "#define PLANAR_FLOOR 1\n";
 // there.
 let FLOOR_SHADE = "#define FLOOR_SHADE 1\n";
 let FLOOR_NO_TABLE = "#define FLOOR_NO_TABLE 1\n";
-// The sun's visibility in a pass of its own (the light tuner's --sun-vis, a prototype, task
-// 155): SUN_VIS_PASS writes ROOM_FRAG's or TABLE_FRAG's open times kept and returns; SUN_VIS
-// reads it back at the pixel in place of the trace (sun_vis in the shell map's slot, or the
-// table's slot 14).
+// The sun's visibility in a pass of its own (render3d_gpu::sun_vis_pass, task 155):
+// SUN_VIS_PASS writes ROOM_FRAG's or TABLE_FRAG's open times kept and returns; SUN_VIS reads it
+// back at the pixel in place of the trace (sun_vis in the shell map's slot, or the table's after
+// its view out).
 let SUN_VIS_PASS = "#define SUN_VIS_PASS 1\n";
 let SUN_VIS = "#define SUN_VIS 1\n";
 // The room's box seen sharply (room_reflection): the metals outside the mirror, and the

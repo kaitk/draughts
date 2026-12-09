@@ -157,15 +157,12 @@
 //       paint's reflection worked out, or read from the room's reflection map, cheaper; render3d::refl_wall_cheap; full)]
 //       [--niche-map on|off (--light physical: those sides' light but the sun's from the niches' map, baked with the
 //       room's reflection, cheaper, a few pixels changed where two faces meet, or worked out a pixel as before;
-//       render3d::niche_map_on; off)]
+//       render3d::niche_map_on; on)]
 //       [--books-gilt sharp|wide (--light physical: the books' gilt sees the room's box sharply, or the room's wide light,
 //       cheaper, its glints dimmer; render3d::books_gilt_wide; sharp)]
-//       [--sunless on|off (--light physical: the walls', the oak's and the paint's faces that never take the sun drawn
-//       first with pipelines without its terms, cheaper, a few pixels changed where faces tie; render3d::sunless_split;
+//       [--sun-vis on|off (--light physical, SMAA: the sun's visibility in a pass of its own before the main pass, which
+//       the room's and the props' shaders read in place of their trace, cheaper, a few pixels changed; render3d::sun_vis_on;
 //       on)]
-//       [--sun-vis off|pass|on (--light physical, a prototype: the sun's visibility in a pass of its own, gfx only;
-//       pass draws it unread, its cost; on the room's and the props' shaders read it in place of their trace;
-//       render3d::sun_vis_mode; off)]
 //       [--volumes on|off (--light physical: the probe volumes, room_light::volumes_on, the windows' spaces between
 //       the panes; on)] [--cavity-up N --cavity-across N (their probes up and across, room_light::cavity_up and
 //       cavity_across; 20, 7)] [--niche-light on|off (--light physical: the niche's light, room_light::niche_light, the
@@ -239,9 +236,6 @@
 //       off traces it a pixel as before; on)] [--phone-leaves static|off (the phone's tier's leaves baked into the
 //       map at one phase of the wind, or none; static)] [--leaves-moving on (the desktop's leaves lit a pixel, not
 //       baked, in a shot too)]
-//       [--props-runs on|off (the props past the table's top drawn in runs by the sun, those it can't light without
-//       the windows' trace, render3d::props_runs; a few hundred edge pixels move a few levels; off; with
-//       --props-seat on, the default, the tapestry's runs win and this does nothing)]
 //       [--props-seat on|off (the chairs' tapestry drawn in runs of its own, without the wood's code,
 //       render3d::props_seat; a few hundred edge pixels move a few levels; on, off draws it with the wood)]
 //   On a tablet: scripts/android.py tools/light_tune.goose --run (its own app id, beside the app's);
@@ -1821,7 +1815,6 @@ fn tune<O>(r3d: O&) {
     room_light::furniture_in_bake = physical && !(flag_value(argv, "--furniture-shade") > 0 && argv[flag_value(argv, "--furniture-shade")] == "off");
     room_light::faces_at_wall = physical;
     room_light::table_sides = physical && !(flag_value(argv, "--table-sides") > 0 && argv[flag_value(argv, "--table-sides")] == "off");
-    render3d::props_runs = flag_value(argv, "--props-runs") > 0 && argv[flag_value(argv, "--props-runs")] == "on";
     render3d::props_seat = !(flag_value(argv, "--props-seat") > 0 && argv[flag_value(argv, "--props-seat")] == "off");
     render3d::props_seen = physical && !(flag_value(argv, "--props-seen") > 0 && argv[flag_value(argv, "--props-seen")] == "off");
     render3d::board_probes = physical && !(flag_value(argv, "--board-probes") > 0 && argv[flag_value(argv, "--board-probes")] == "off");
@@ -1878,13 +1871,9 @@ fn tune<O>(r3d: O&) {
     render3d::refl_taps = whole(argv, "--refl-taps", render3d::refl_taps);
     render3d::case_sharp = whole(argv, "--case-sharp", render3d::case_sharp);
     render3d::refl_wall_cheap = flag_value(argv, "--refl-wall") > 0 && argv[flag_value(argv, "--refl-wall")] == "cheap";
-    render3d::niche_map_on = flag_value(argv, "--niche-map") > 0 && argv[flag_value(argv, "--niche-map")] == "on";
+    render3d::niche_map_on = !(flag_value(argv, "--niche-map") > 0 && argv[flag_value(argv, "--niche-map")] == "off");
     render3d::books_gilt_wide = flag_value(argv, "--books-gilt") > 0 && argv[flag_value(argv, "--books-gilt")] == "wide";
-    render3d::sunless_split = !(flag_value(argv, "--sunless") > 0 && argv[flag_value(argv, "--sunless")] == "off");
-    if flag_value(argv, "--sun-vis") > 0 {
-        let v = argv[flag_value(argv, "--sun-vis")];
-        render3d::sun_vis_mode = if v == "on" { 2 } else if v == "pass" { 1 } else { 0 };
-    }
+    if flag_value(argv, "--sun-vis") > 0 { render3d::sun_vis_on = argv[flag_value(argv, "--sun-vis")] == "on"; }
     let case_glass = four(argv, "--case-glass", float4 { 1.0, 1.0, 0.0, 0.0 });
     render3d::case_glass = float2 { case_glass.x, case_glass.y };
     render3d::case_look = four(argv, "--case-look", render3d::case_look);
