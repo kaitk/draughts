@@ -661,11 +661,12 @@ fn stove_panel_pilaster(verts: mesh::Vertex[>..]&, indices: u32[>..]&, s: Shell,
     pswell(foot, 0.014, WAIST_HIGH + 0.028, 0.010, WAIST_HIGH + 0.054, 0.004, 8, 1.0);
     pput(foot, 0.006, WAIST_HIGH + 0.054, 0.8);
     pput(foot, 0.006, WAIST_HIGH + 0.058, 0.85);
-    pswell(foot, 0.006, WAIST_HIGH + 0.058, 0.0, PIL_LOW, -0.004, 6, 0.9);
+    pswell(foot, 0.006, WAIST_HIGH + 0.058, -0.0025, PIL_LOW, -0.004, 6, 0.9);
     pil_ring(verts, indices, s, p, along, out, foot[..]);
     // The capital up to the cornice: a fillet, a bead, a neck, an ovolo and the abacus, its
     // arris rounded, its top back to the side.
-    var head: PilProfile = [float3 { 0.0, PIL_HIGH, 0.9 }];
+    // Both start 2.5 mm inside the shaft's outline, so its rounded arrises leave no gap.
+    var head: PilProfile = [float3 { -0.0025, PIL_HIGH, 0.9 }];
     pput(head, 0.003, PIL_HIGH, 0.85);
     pswell(head, 0.003, PIL_HIGH, 0.003, PIL_HIGH + 0.012, 0.004, 6, 1.0);
     pput(head, 0.004, PIL_HIGH + 0.012, 0.85);
