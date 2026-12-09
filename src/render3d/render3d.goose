@@ -1243,6 +1243,10 @@ var case_sharp = 1;
 // tuner's --refl-wall cheap, at the start; with the window's map and the probe volumes): cheaper,
 // and a look of its own (task 155).
 var refl_wall_cheap = false;
+// The books' gilt under the physical light in the room's wide light (room_wide) instead of the room's
+// box seen sharply (room_reflection): cheaper, the gilt's glints dimmer (the light tuner's --books-gilt
+// wide, at the start; with the window's map; task 155).
+var books_gilt_wide = false;
 // The walls', the oak's and the paint's faces that never take the sun drawn first in each zone
 // with pipelines without the sun's terms (never_sunlit, sunless_drawn; the light tuner's
 // --sunless, on by default, at the start): cheaper away from the case, and where faces tie in

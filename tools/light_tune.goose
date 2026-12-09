@@ -155,6 +155,8 @@
 //       B-spline, 0 one bilinear tap as before; render3d::case_sharp; 1)]
 //       [--refl-wall full|cheap (--light physical: the window wall's niches' sides in the walls', the oak's and the
 //       paint's reflection worked out, or read from the room's reflection map, cheaper; render3d::refl_wall_cheap; full)]
+//       [--books-gilt sharp|wide (--light physical: the books' gilt sees the room's box sharply, or the room's wide light,
+//       cheaper, its glints dimmer; render3d::books_gilt_wide; sharp)]
 //       [--sunless on|off (--light physical: the walls', the oak's and the paint's faces that never take the sun drawn
 //       first with pipelines without its terms, cheaper, a few pixels changed where faces tie; render3d::sunless_split;
 //       on)]
@@ -1870,6 +1872,7 @@ fn tune<O>(r3d: O&) {
     render3d::refl_taps = whole(argv, "--refl-taps", render3d::refl_taps);
     render3d::case_sharp = whole(argv, "--case-sharp", render3d::case_sharp);
     render3d::refl_wall_cheap = flag_value(argv, "--refl-wall") > 0 && argv[flag_value(argv, "--refl-wall")] == "cheap";
+    render3d::books_gilt_wide = flag_value(argv, "--books-gilt") > 0 && argv[flag_value(argv, "--books-gilt")] == "wide";
     render3d::sunless_split = !(flag_value(argv, "--sunless") > 0 && argv[flag_value(argv, "--sunless")] == "off");
     let case_glass = four(argv, "--case-glass", float4 { 1.0, 1.0, 0.0, 0.0 });
     render3d::case_glass = float2 { case_glass.x, case_glass.y };

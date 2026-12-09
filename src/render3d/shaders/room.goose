@@ -4212,7 +4212,7 @@ let ROOM_FRAG = """
     #endif
     #endif
     #endif
-    #elif defined(REFL_MAP)
+    #elif defined(REFL_MAP) && !defined(ROOM_BOOKS)
         vec3 env = room_baked.x > 0.5 ? (refl.w > 0.5 ? refl_seen(p, rv, ar_env) : room_wide(v_local, rv)) : sh_eval(rv) * params.z;
     #else
         vec3 env = room_baked.x > 0.5 ? room_wide(v_local, rv) : sh_eval(rv) * params.z;

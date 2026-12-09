@@ -850,7 +850,10 @@ board's light:
   the physical light each with one of their own (`ROOM_BOOKS`, `render3d::GROUP_BOOKS`;
   `WALLS_OAK`, `GROUP_OAK`) without the code the rest of the group needs (the brass and the
   windows' hardware; the paper, the plaster, the cord and the glazed case's mahogany), which
-  spilled their registers unused (task 155). Glass
+  spilled their registers unused (task 155), the books also without the probe volumes. The light
+  tuner's `--books-gilt wide` (an option, off) gives their gilt the room's wide light instead of
+  the box seen sharply (no `SHARP_BOX`): 0.8 ms less facing the glazed case at 2318 × 1932, the
+  gilt's glints dimmer. Glass
   and lace have separate
   index ranges in the window mesh. Both renderers blend glass first and lace second after
   the opaque surfaces in the room and floor mirror. The lace writes no depth, so it is
