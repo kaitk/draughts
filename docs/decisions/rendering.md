@@ -2776,8 +2776,8 @@ to be is in tasks 042, 059, 071, 081, and 086.
   branch cost what the map saved).
 - The niches' linings in the walls', the oak's and the paint's reflection take their light
   other than the sun's from a map (2026-12-09, task 155; made the default the same day, its look
-  approved, in the light tuner and the app's high tier, the standard tier's waiting for a
-  tablet's timing; `--niche-map off` turns it off; `render3d::niche_map_on`, `render3d_gpu::niche_map_pass`,
+  approved, in the light tuner and the app, the standard tier too (2026-12-09, at the user's word,
+  untimed on devices until the room is complete), the phone's drawing no HDR; `--niche-map off` turns it off; `render3d::niche_map_on`, `render3d_gpu::niche_map_pass`,
   `build/notes/room-perf/options/niche-bake/`): `niche_lining`'s two probe lookups and its
   Fresnel's steps depend on the light and the shell alone, so they are baked a texel a
   centimetre on each window's reveals, sill and head (RGBA16F, the room's grid's and the probe
@@ -3910,7 +3910,7 @@ to be is in tasks 042, 059, 071, 081, and 086.
   outside map and keeps the mean.
 - **The sun's visibility is drawn in a pass of its own** (2026-12-09, task 155,
   `render3d_gpu::sun_vis_pass`, `shaders::SUN_VIS_PASS`, `SUN_VIS`; on in the light tuner and
-  the app's high tier, `--sun-vis off` turning it off): the room's opaque groups, the floor's
+  the app's standard and high tiers, `--sun-vis off` turning it off): the room's opaque groups, the floor's
   pieces and the table are drawn first with shaders that trace only the sun, writing the share
   that reaches each pixel (open times kept) into a full-size R16F target, and the HDR pass's
   shaders of the same surfaces read it at their pixel in place of the trace. The trace (the

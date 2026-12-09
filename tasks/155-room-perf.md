@@ -113,8 +113,8 @@ Pages in the main checkout's `build/notes/room-perf/options/`.
 moved to the shader's start.
 `--books-gilt wide` stays off: the gilt's warm glints are worth keeping. The gilt's sharp box
 costs about 0.8 ms in the case view: a target for later, by another way than the wide light.
-The standard tier's sun's visibility pass and niches' map wait for a timing on a device once
-the room is complete; until then they are the high tier's alone.
+The standard tier has the sun's visibility pass and the niches' map on, untimed on devices
+until the room is complete.
 
 ## Closing bench (2026-12-09, 78c8295c against 20b0c15c)
 

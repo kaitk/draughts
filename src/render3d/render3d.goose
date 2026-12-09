@@ -1255,8 +1255,8 @@ var refl_wall_cheap = false;
 // room's grid (the walls, the oak) and from the probe volumes (the paint), baked with the room's
 // reflection (refl_map), so when the light or the sun changes; the sun on them worked out where
 // seen: cheaper, and a look of its own where the two faces meet, approved on 2026-12-09: on in
-// the light tuner (--niche-map off turns it off) and the app's high tier (app::follow_screen;
-// task 155). The phone's tier and ngfx draw no room's reflection.
+// the light tuner (--niche-map off turns it off) and the app, all tiers but the phone's, which draws no HDR
+// (task 155). The phone's tier and ngfx draw no room's reflection.
 var niche_map_on = true;
 // The books' gilt under the physical light in the room's wide light (room_wide) instead of the room's
 // box seen sharply (room_reflection): cheaper, the gilt's glints dimmer (the light tuner's --books-gilt
@@ -1267,7 +1267,7 @@ var books_gilt_wide = false;
 // props drawn with shaders that trace only the sun (shaders::SUN_VIS_PASS), open times kept into
 // an R16F target, which the main pass's shaders of those read at their pixel in place of the
 // trace (shaders::SUN_VIS). Its look approved on 2026-12-09: on in the light tuner (--sun-vis off
-// turns it off) and the app's high tier (app::follow_screen).
+// turns it off) and the app, as the phone draws no HDR.
 var sun_vis_on = true;
 // Whether the HDR pass draws it, as make_hdr makes its pipelines: SMAA, as a pixel's one read is
 // wrong on a multisampled edge; the physical light with the props' light and the probe volumes,

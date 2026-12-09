@@ -802,7 +802,7 @@ board's light:
   HDR pass draws the props with their light (`props_light`); the phone tier draws the table in
   one piece, without that pass, and is as before.
   Under the physical light with SMAA, the props' light, the probe volumes and the table shown
-  (`render3d::sun_vis_wanted`; the light tuner's default and the app's high tier,
+  (`render3d::sun_vis_wanted`; the light tuner's default and the app's standard and high tiers,
   `render3d::sun_vis_on`, `--sun-vis off` turning it off), the sun's visibility is drawn in a
   pass of its own before the HDR pass (`render3d_gpu::sun_vis_pass`): over the HDR pass's depth,
   which that pass clears again, the table (top and base as the main pass splits them), the
@@ -1007,7 +1007,7 @@ light differs (`tools/blender/README.md`).
   tuner's `--refl-wall cheap` (an option, off) reads the lining from the reflection map where
   the lobe meets it instead (`REFL_WALL_CHEAP`, on the walls, the oak and the paint): 2.8 ms
   less facing a hall bookcase at 2318 × 1932, a look of its own by the niches (task 155). By
-  default (the light tuner's, and the app's high tier; `--niche-map off` turns it off) the
+  default (the light tuner's, and the app's, standard and high tiers; `--niche-map off` turns it off) the
   lining stays worked out but takes its light other than the sun's from the niches' map
   (`render3d::niche_map_on`,
   `render3d_gpu::niche_map_pass`, `NICHE_MAP`): `niche_lit` (the two probe lookups and the

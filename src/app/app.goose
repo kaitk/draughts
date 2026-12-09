@@ -189,10 +189,6 @@ fn follow_screen(lp: Loop&, h: host::Host&, f: flags::Flags&, g: gui::Gui&, rd: 
     render3d::ssao_gtao = !mobile;
     // The floor's mirror likewise; a phone's floor sees the room's box.
     render3d::planar_allowed = !phone;
-    // The sun's visibility in a pass of its own and the niches' map in the high tier alone, till
-    // the standard tier's are timed on a tablet.
-    render3d::sun_vis_on = !mobile;
-    render3d::niche_map_on = !mobile;
     let e = if f.inset.x < 0.0 { float4 { display[0], display[1], display[2], display[3] } }
             else { float4 { floor(f.inset.x * scale + 0.5), floor(f.inset.y * scale + 0.5),
                             floor(f.inset.z * scale + 0.5), floor(f.inset.w * scale + 0.5) } };
