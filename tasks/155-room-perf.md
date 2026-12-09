@@ -10,11 +10,11 @@ look is an option for the user, behind a flag, with shots.
 
 ## Acceptance criteria
 
-- [ ] The diagnosis recorded: where each view's time goes
-- [ ] The fixes that leave the shots identical applied (`agents/perf.md`, "Identical or not"),
+- [x] The diagnosis recorded: where each view's time goes
+- [x] The fixes that leave the shots identical applied (`agents/perf.md`, "Identical or not"),
   motion checked
-- [ ] A second sweep after them, by shader part
-- [ ] The options that change the look listed with shots for the user
+- [x] A second sweep after them, by shader part
+- [x] The options that change the look listed with shots for the user
 
 ## Diagnosis (2026-12-08, 78c8295c)
 
@@ -46,3 +46,89 @@ Performance limiters over the main pass: in the chair and case views no unit is 
 224–560 bytes; down, ALU 56%. They wait on spilled registers: removing code that never
 runs, or a term's state, pays more than its instructions suggest. The worst frames run no
 extra work: the GPU's clock drops out of its top state.
+
+## Fixes (identical)
+
+Frame ms headless at 2318 × 1932, two rounds alternated, base 78c8295c. Each fix's shots
+against its parent: at most 1 level in under 70 pixels, the menu view within its own noise,
+motion (1 cm and two wind times) at most 4 levels and none over 8.
+
+| Commit | Fix |
+|---|---|
+| 957d1cfc | The props trace the windows and read the table's map only on faces that can take the sun; the tapestry's thrown-away reflection skipped |
+| 6ca2037b | The books a group of their own, under the physical light without the brass's and the hardware's code |
+| e51deb3e | The panelling's oak a group of its own, without the paper's, the plaster's, the cord's and the glazed case's code |
+| f71bcf5e | The props' sun through the windows and the table's map traced at the shader's start, while little else is live |
+
+Together (9817b024, the merge, against 78c8295c): down 10.70 → 10.62, chair 22.65 → 16.85,
+case 20.0 → 15.37, corner 21.9 → 20.7.
+
+## Second sweep (2026-12-09, 9817b024)
+
+Metal System Trace, main pass (under the trace): chair 13.0 ms, case 12.1, down 7.4, corner
+16.7. Its pipelines still spill each frame: the metals 560 bytes, the books 448, a lit board
+or table top 448, the props 320, the paint 320, the stove 272, the walls 224, the oak 176,
+the floor 32.
+
+Groups knocked out (frame ms saved; chair 16.85, case 15.4, down 10.6, corner 20.7):
+
+- Chair: the props 8.85, the oak 1.75, the floor 1.5, the paint 0.95, the walls 0.5; all of
+  them leaves 3.2 ms.
+- Case: the oak 6.5, the books 4.65, the paint 1.55, the floor 0.4.
+- Down: the floor 8.0.
+- Corner: the walls 5.5, the paint 4.4, the floor 2.75, the props 2.4, the oak 1.2, the
+  glass and lace 1.0.
+
+Within the props (chair, overlapping): `window_open` as 1 5.85, the probe grid as a
+constant 5.6, their reflection off 4.1, GTAO 0.8, the specular 0.6, the table's map 0.5,
+the wood's textures 0.2. Within the room's groups (corner / case / down): `window_open` as
+1 5.8 / 5.35 / 2.65, the irradiance as a constant 4.5 / 4.25 / 1.85, the reflection as
+`room_wide` 0.7 / 2.05 / 1.85, GTAO about 0.7, the corner map 0.3 at most. The terms
+overlap: what is left is register pressure in the uber-shaders, no one term's work.
+
+Tried and dropped: the tapestry without the wood's textures (identical, 0 ms); the walls'
+zones without the glazed case drawn without the panelling's code (identical, 0 to 0.15 ms:
+the case shares the zones the views see), and the case's wood as a group of its own
+(−0.75 ms in the corner and the room, 228 pixels moved by up to 8 levels, too little for an
+option).
+
+Draw splits: on the Mac a split of a curved mesh's draw is never identical
+(`agents/perf.md`, "Identical or not"): the GPU's derivatives along its inner edges follow
+the cuts, wherever they fall. So the props can't be cut by kind without a look change.
+
+## Options (look changes, off by default)
+
+Pages in the main checkout's `build/notes/room-perf/options/`.
+
+| Flag | Commit | ms (off → on) | Look | Page |
+|---|---|---|---|---|
+| `--refl-wall cheap` | 06dd197c | case 15.2 → 12.4 | the niches' sides in the walls' gloss flatter, darker: up to 42 levels, room 5471 px over 8 | `refl-wall-cheap/` |
+| `--props-runs on` | 8d6bd7ee | chair 16.85 → 15.2, menu 15.9 → 14.95 | 250 to 700 edge pixels, up to 12 levels, 3 over 8 | `props-runs/` |
+| `--sunless on` | 56eed1ec | corner 21.6 → 20.6, room 17.85 → 16.3 | single pixels along thin frames, up to 33 levels, 103 over 8 | `sunless/` |
+| `--props-seat on` | f85d989a | chair 16.9 → 11.7, corner 20.7 → 19.8, menu 15.8 → 15.0 | about 530 edge pixels, up to 7 levels, none over 8 in the chair | `props-seat/` |
+
+`--props-runs` and `--props-seat` together need more cuts than the runs hold: use one.
+`--props-window-map` was dropped (`props-window-map/`): slower than the trace once the trace
+moved to the shader's start.
+
+## Closing bench (2026-12-09, 78c8295c against 20b0c15c)
+
+The close views, headless at 2318 × 1932, two rounds alternated (frame ms); the shots against
+78c8295c at most 1 level in 68 pixels, the menu within its own noise:
+
+| View | 78c8295c | 20b0c15c | Main pass ms, before → after |
+|---|---|---|---|
+| Down | 10.70, 10.70 | 10.70, 10.70 | 8.2 → 7.4 |
+| Chair | 22.60, 22.65 | 16.80, 16.90 | 20.5 → 13.0 |
+| Case | 19.90, 19.95 | 15.35, 15.30 | 19.7 → 12.1 |
+| Corner | 21.90, 21.90 | 20.70, 20.70 | – → 16.7 |
+
+`tools/perf/mac_room_bench.py --full` (mean ms, spread between rounds): perf.md's four views
+change by 0.15 ms at most at 3840 × 2160 (down 15.25 → 15.20, corner 21.05 → 20.90, room
+18.60 → 18.65, menu 18.90 → 18.90), and within their spread of up to 1.3 ms at 5120 × 2880
+(down 42.35 → 43.50, corner 43.35 → 42.90, room 42.70 → 43.15, menu 41.08 → 42.08). The
+fixes are in the props and the bookcases, which those views barely show.
+
+What is left is the uber-shaders' register pressure: the room's groups spill 176 to 560
+bytes, and the props spill 320. Splitting them further by material is a look change on the
+Mac, as the options show.

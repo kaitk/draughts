@@ -101,8 +101,8 @@ nothing in headless shots: frame with `--plan-eye`/`--plan-at` (plan metres) ins
   apart). A probe shader writing only the position's derivatives differed in thousands of edge
   pixels, one writing only the position in none: not the blending, a depth tie or the vertex
   stage. SMAA's edge test turns some into several levels. Such a split is a look change. The
-  room's flat faces (the books, the oak) split without a change, their faces' values planar
-  across each triangle, as long as faces that tie in depth keep their order.
+  books' and the oak's groups split off the room's without a change, but the glazed case's
+  wood drawn apart from the walls moved 228 pixels by up to 8 levels: shoot each split.
 
 ## Results page
 
