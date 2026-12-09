@@ -20,7 +20,11 @@ behind a light tuner flag, today's look the default, and costs nothing per frame
 - [x] Whether the blotches fail by the wood or by the light, measured in shade and sun
 - [x] Crops beside library-autumn-02, style-01 and image 4 in shade and sun, each with a
   plain verdict
-- [ ] An independent review of the shots, then a second pass
+- [x] An independent review of the shots, then a second pass
+- [x] Second pass: the frame, pilasters and drawers toward the fields' level (today, a middle
+  step, the target), the leaf's and the frame's grain less regular, a stain by board, grime
+  bands, the corners' map R8 unless the patina is on; page `round-2.html`
+- [ ] A review of the second pass, and the user's choice of tone
 
 ## How it works
 
@@ -60,3 +64,38 @@ Proposed: `--case-patina 0.8,0.03,0.6,0.3 --case-patina-shape 0.3,0,0.12,0` (the
 - With no flags the close view differs from 8479d35d's in 2 pixel channels by one level;
   `--place case-sun` is byte-identical to `--wall 36,26,-2,2 --sun-height 15`.
 - Not in the Cycles export (`tools/blender_export.goose`) yet.
+
+## Second pass (2026-12-09, `round-2.html`, scripts in the worktree's `build/q/`)
+
+The user's approved list after the blind review: the frame's tone, the grain less regular, a
+stain by board, grime bands, the map's memory, and a plain check after each step.
+
+Proposed: `--case-frame 0.4,0.45,0.5,0 --case-stain 0.5,0.25,0.6,0 --case-grime 0.9,0.02,0.6,0
+--case-grain 1,0.5,1,0 --case-patina 0.4,0.03,0,0 --case-patina-shape 0.3,0,0.12,0`; the target
+tone `--case-frame 0.8,0.9,1,0` if the shade view matters more than the sun's.
+
+| Close view, shade (ratio to the field) | Stile | Pilaster | Drawer | Frieze | Cornice |
+|---|---|---|---|---|---|
+| Image 4 | 0.92 | 0.93 | 1.05 | 1.21 | 0.57 |
+| Today | 0.49 | 0.54 | 0.54 | 1.20 | 0.79 |
+| Tone only, 0.4 / 0.8 stops | 0.68 / 0.91 | 0.73 / 0.95 | 0.74 / 0.99 | 1.20 | 0.79 |
+| Second pass, middle / target | 0.69 / 0.91 | 0.57 / 0.74 | 0.65 / 0.88 | 1.33 | 0.74 |
+
+- The tone lifts the frame by a multiplier in the corners' map's second byte (the frieze and
+  cornice left out, already at image 4's ratio); in sun the target reads pale and salmon, and
+  the concepts' case is browner than either.
+- Figure at a matched median against image 4 (`build/q/match.py`): the irregular waves alone
+  hold round 3's contrast (p90/p10 2.76; before 3.34, image 4 2.90); the flames raise it (5.1
+  at full, 3.30 at half). Closer in irregularity, still combed waves, not image 4's mottled flame.
+- Each board's tone and blotches are read in its own map place (`surfaces::piece_map` puts
+  each piece elsewhere), so they change at the joins.
+- Grime at 8 mm reach did not show; at 2 cm it reads as thin dark lines under the cornice's
+  steps and round the drawers.
+- The pilasters have a 4.8 mm sunk panel between 6 mm chamfers, not flutes: tone and grime
+  darken the panel, but flutes would be new geometry (not made).
+- Shimmer (front view, eight 0.5 mm steps, mean / p99): pilaster 0.09 / 1.4 → 0.10 / 1.4,
+  lower fields 0.03 / 0.7 unchanged, whole case 0.11 / 1.6 → 0.12 / 1.6.
+- The corners' map is R8 again (4.9 MB) unless a patina knob is on; then RG8 (9.7 MB) and a
+  CPU copy during the bake. Its bake about 1.2 s with the second pass against 0.69 s (the
+  log's, no quiet timing). Without flags the close view differs from the first pass's in 41
+  channels by one level.

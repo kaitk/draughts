@@ -2,8 +2,9 @@
 // when the shell's mesh is made, for ROOM_FRAG's indirect light: the shade depends only on
 // the shell's planes and a surface's place and normal, so it is the same every frame. The
 // mesh is cut into charts, each a set of triangles sharing a plane and its vertices, laid
-// flat into one RG8 atlas (g the glazed case's patina, below), and the shade worked out once
-// a texel at the nearest point of the chart's triangles, with their normal as the GPU interpolates it;
+// flat into one R8 atlas (RG8 with the glazed case's patina, below), and the shade worked out
+// once a texel at the nearest point of the chart's triangles, with their normal as the GPU
+// interpolates it;
 // ROOM_FRAG reads it with one bilinear tap at the vertex's place in the atlas, held inside
 // the chart's texels (a pixel's middle can lie past its triangle's edge). A chart's first
 // texel on each axis lies on its edge and its last past it, so a tap inside the chart needs
@@ -70,7 +71,7 @@ fn texel_at(ch: Chart&, p: float3) -> float2 {
 // touched only when the shell's mesh is made.
 var charts:   Chart[MAX_CHARTS];
 var chart_of: i32[MAX_TRIANGLES];          // each triangle's chart, -1 none
-var atlas:    u8[2 * WIDTH * MAX_ROWS];   // two bytes a texel: the shade, the case's patina
+var atlas:    u8[WIDTH * MAX_ROWS];
 var best:     f32[MAX_CHART];
 var nearest:  i32[MAX_CHART];
 var inner:    f32[MAX_CHART];   // the glazed case's: a texel's distance in from its chart's edge (metres)
@@ -840,12 +841,10 @@ fn nearest_weights(p: float2, a: float2, b: float2, c: float2) -> float3 {
 
 // The shade baked into the atlas (atlas, WIDTH × rows) for the charts lay_out made of the
 // same mesh: each texel the shade at the nearest point of its chart's triangles, the
-// texels no tap reaches 1.
-fn bake(c: Planes&, verts: mesh::Vertex[>..]&, indices: u32[>..]&, patina: float4[2]) {
-    for i in WIDTH * rows {
-        atlas[2 * i] = 255;
-        atlas[2 * i + 1] = 0;
-    }
+// texels no tap reaches 1. With the glazed case's patina on (patina_wanted) `pair` is filled
+// with the atlas as RG8, the patina in g; else it is left empty.
+fn bake(c: Planes&, verts: mesh::Vertex[>..]&, indices: u32[>..]&, patina: float4[5], pair: u8[>..]&) {
+    for i in WIDTH * rows { atlas[i] = 255; }
     if suite_on { make_suite(c.corners.y / c.shell.w); }
     let nt = indices.len / 3;
     // The triangles of each chart, by a count and a fill.
@@ -864,8 +863,11 @@ fn bake(c: Planes&, verts: mesh::Vertex[>..]&, indices: u32[>..]&, patina: float
         fill[k as i64] += 1;
     }
     var grid = CaseGrid { .. };
-    let patina_on = patina[0].x > 0.0 || patina[0].z > 0.0 || patina[0].w > 0.0 || patina[1].y > 0.0;
-    if patina_on { make_case_grid(grid, verts, indices, patina[0].y * c.shell.w); }
+    let patina_on = patina_wanted(patina);
+    if patina_on {
+        for i in WIDTH * rows { pair.append([255, 0]); }
+        make_case_grid(grid, verts, indices, max(patina[0].y, patina[4].y) * c.shell.w);
+    }
     for k in chart_count {
         let ch = charts[k];
         let w = ch.size.x as i64;
@@ -918,18 +920,23 @@ fn bake(c: Planes&, verts: mesh::Vertex[>..]&, indices: u32[>..]&, patina: float
                 let n = normalize(va.normal * b.x + vb.normal * b.y + vc.normal * b.z);
                 let v = shade(c, p, n);
                 let at = (ch.at.y as i64 + y) * WIDTH + ch.at.x as i64 + x;
-                atlas[2 * at] = (clamp(v, 0.0, 1.0) * 255.0 + 0.5) as u8;
-                if of_case { atlas[2 * at + 1] = patina_at(grid, patina, c.shell.w, p, n, va.mat, inner[y * w + x]); }
+                atlas[at] = (clamp(v, 0.0, 1.0) * 255.0 + 0.5) as u8;
+                if of_case {
+                    let place = CasePlace { p, n, va.uv * b.x + vb.uv * b.y + vc.uv * b.z, va.ao * b.x + vb.ao * b.y + vc.ao * b.z,
+                                            va.mat, inner[y * w + x] };
+                    pair[2 * at + 1] = patina_at(grid, patina, c.shell.w, place);
+                }
             }
         }
-        fill_gaps(ch, w, h);
+        fill_gaps(ch, w, h, pair);
     }
+    if patina_on { for i in WIDTH * rows { pair[2 * i] = atlas[i]; } }
 }
 
 // A chart's texels no triangle lies within a texel of (where its outline leaves its box
 // short), each its neighbour's, so a pixel's middle past a triangle's edge, held inside the
 // box, reads the nearest edge's shade.
-fn fill_gaps(ch: Chart&, w: i64, h: i64) {
+fn fill_gaps(ch: Chart&, w: i64, h: i64, pair: u8[>..]&) {
     let x0 = ch.at.x as i64;
     let y0 = ch.at.y as i64;
     var open = false;
@@ -947,7 +954,7 @@ fn fill_gaps(ch: Chart&, w: i64, h: i64) {
                     continue;
                 }
                 nearest[y * w + x] = nearest[from];
-                copy_texel((y0 + y) * WIDTH + x0 + x, (y0 + from / w) * WIDTH + x0 + from % w);
+                copy_texel((y0 + y) * WIDTH + x0 + x, (y0 + from / w) * WIDTH + x0 + from % w, pair);
             }
         }
         for k in w * h {
@@ -959,15 +966,15 @@ fn fill_gaps(ch: Chart&, w: i64, h: i64) {
             else if y < h - 1 && nearest[(y + 1) * w + x] >= 0 { from = (y + 1) * w + x; }
             guard from >= 0 else { continue; }
             nearest[y * w + x] = nearest[from];
-            copy_texel((y0 + y) * WIDTH + x0 + x, (y0 + from / w) * WIDTH + x0 + from % w);
+            copy_texel((y0 + y) * WIDTH + x0 + x, (y0 + from / w) * WIDTH + x0 + from % w, pair);
         }
     }
 }
 
-// A texel's two bytes copied from another's.
-fn copy_texel(to: i64, from: i64) {
-    atlas[2 * to] = atlas[2 * from];
-    atlas[2 * to + 1] = atlas[2 * from + 1];
+// A texel copied from another, its patina too when there is one.
+fn copy_texel(to: i64, from: i64, pair: u8[>..]&) {
+    atlas[to] = atlas[from];
+    if pair.len > 0 { pair[2 * to + 1] = pair[2 * from + 1]; }
 }
 
 // --- The glazed case's patina (task 159) ---------------------------------------------------
@@ -976,7 +983,8 @@ fn copy_texel(to: i64, from: i64) {
 // 128 + 64 log2 of it; 0 (everywhere else, and everywhere with the patina off) leaves it as it
 // is. Old wax and grime in its recesses, by how deep each point lies in one: the share of its
 // sky (cosine-weighted) the case's own wood hides within the reach; each piece's stain a shade
-// of its own; soft blotches 10 to 30 cm across. render3d::case_patina's knobs.
+// of its own; soft blotches 10 to 30 cm across. render3d::case_patina's knobs; the second
+// pass's (render3d::case_frame, case_stain, case_grime) after patina_at's first.
 
 // Whether a vertex's material is the glazed case's wood (room_shell::GLAZED_OWN's bands).
 fn is_case_wood(mat: f32) -> bool {
@@ -997,6 +1005,23 @@ root struct CaseGrid {
     cell:    f32         = 1.0,
     size:    int3        = int3 { 0, 0, 0 },
     point:   i32         = 0,
+    // The case's own frame: out of its front and along the wall (world axes), its back's
+    // and its middle's place on them, its foot's height (world units).
+    out:    float3 = float3_0,
+    along:  float3 = float3_0,
+    back:   f32    = 0.0,
+    middle: f32    = 0.0,
+    foot:   f32    = 0.0,
+}
+
+// A texel of the case's wood as patina_at takes it: its place, normal, map place (world
+// units), the vertices' occlusion, material, and how far in from its face's edge (metres).
+struct CasePlace { p: float3, n: float3, uv: float2, ao: f32, mat: f32, edge: f32 }
+
+// Whether any of the patina's knobs (patina_at's) is on, and the atlas takes its second byte.
+fn patina_wanted(k: float4[5]) -> bool {
+    return k[0].x > 0.0 || k[0].z > 0.0 || k[0].w > 0.0 || k[1].y > 0.0 || k[2].x != 0.0 || k[2].y != 0.0 || k[2].z > 0.0
+           || k[3].x > 0.0 || k[3].y != 0.0 || k[3].z > 0.0 || k[4].x > 0.0 || k[4].z > 0.0;
 }
 
 fn cell_of(g: CaseGrid&, p: float3) -> int3 {
@@ -1032,6 +1057,17 @@ fn make_case_grid(g: CaseGrid&, verts: mesh::Vertex[>..]&, indices: u32[>..]&, r
         g.seen.push(-1);
     }
     guard g.normals.len > 0 else { return; }
+    // Its front the way most of its faces look; its back the wall's side of it.
+    var facing = float3_0;
+    for t in g.normals.len {
+        let a = g.corners[3 * t];
+        facing += g.normals[t] * length(cross(g.corners[3 * t + 1] - a, g.corners[3 * t + 2] - a));
+    }
+    g.out = if abs(facing.x) > abs(facing.z) { float3 { sign(facing.x), 0.0, 0.0 } } else { float3 { 0.0, 0.0, sign(facing.z) } };
+    g.along = float3 { abs(g.out.z), 0.0, abs(g.out.x) };
+    g.back = min(dot(lo, g.out), dot(hi, g.out));
+    g.middle = 0.5 * (dot(lo, g.along) + dot(hi, g.along));
+    g.foot = lo.y;
     g.cell = reach;
     g.origin = lo;
     g.size = int3 { (floor((hi.x - lo.x) / reach) as i32) + 1, (floor((hi.y - lo.y) / reach) as i32) + 1,
@@ -1092,11 +1128,10 @@ fn clip_to(p: float3[12]&, n: i64, m: float3, d: f32) -> i64 {
     return k;
 }
 
-// The share of the sky (cosine-weighted) the case's wood within `reach` of p hides from it
-// (normal n): each triangle p stands before, cut to the box the reach spans round p and to
-// what stands over p's plane, its form factor; summed, at most 1.
-fn case_hides(g: CaseGrid&, p: float3, n: float3) -> f32 {
-    let r = g.cell;
+// The share of the sky (cosine-weighted) the case's wood within r (at most the grid's cell)
+// of p hides from it (normal n): each triangle p stands before, cut to the box the reach
+// spans round p and to what stands over p's plane, its form factor; summed, at most 1.
+fn case_hides(g: CaseGrid&, p: float3, n: float3, r: f32) -> f32 {
     let eps = 0.02 * r;
     g.point++;
     let c0 = cell_of(g, p - float3 { r, r, r });
@@ -1194,32 +1229,106 @@ fn value_noise(q: float3, seed: i64) -> f32 {
     return y0 + (y1 - y0) * s.z;
 }
 
-// The case's patina at p (normal n, world units, m a metre) on a piece of material mat, `edge`
-// metres in from its face's edge, as its texel's second byte. patinas[0]: x how far the deepest
-// recess darkens it (0 to 1), y the reach the recesses are measured in (metres), z the blotches'
-// and w each piece's stain (stops either way); patinas[1]: x the share of the sky hidden that
-// darkens it fully, y how much lighter (stops) a broad face's middle is, rubbed, z how far in
-// from its edge (metres) it is that light, from 3 cm.
-fn patina_at(g: CaseGrid&, patinas: float4[2], m: f32, p: float3, n: float3, mat: f32, edge: f32) -> u8 {
+// Smooth value noise in the plane, 0 to 1.
+fn value_noise2(q: float2, seed: i64) -> f32 { value_noise(float3 { q.x, q.y, 0.5 }, seed) }
+
+// The case's patina at a texel (world units, m a metre), as its second byte. patinas[0]: x how
+// far the deepest recess darkens it (0 to 1), y the reach the recesses are measured in (metres),
+// z the blotches' and w each piece's stain (stops either way); patinas[1]: x the share of the
+// sky hidden that darkens it fully, y how much lighter (stops) a broad face's middle is, rubbed,
+// z how far in from its edge (metres) it is that light, from 3 cm. The second pass's: [2] the
+// frame's tone (render3d::case_frame), [3] the stain by board (case_stain), [4] the grime
+// (case_grime).
+fn patina_at(g: CaseGrid&, patinas: float4[5], m: f32, at: CasePlace) -> u8 {
     let patina = patinas[0];
     let shape = patinas[1];
+    let p = at.p;
+    let n = at.n;
     var stops: f32 = 0.0;
     if patina.x > 0.0 {
-        let hidden = case_hides(g, p, n);
+        let hidden = case_hides(g, p, n, patina.y * m);
         stops += log2(max(1.0 - patina.x * step_up(0.0, shape.x, hidden), 0.05));
     }
-    if shape.y > 0.0 { stops += shape.y * step_up(0.03, shape.z, edge); }
+    if shape.y > 0.0 { stops += shape.y * step_up(0.03, shape.z, at.edge); }
     if patina.z > 0.0 {
         // Two octaves, about 30 and 12 cm.
         let q = p / m;
         let b = 0.65 * value_noise(q / 0.3, 11) + 0.35 * value_noise(q / 0.12, 12);
         stops += patina.z * 2.0 * (step_up(0.25, 0.75, b) - 0.5);
     }
-    if patina.w > 0.0 {
-        // The piece's own random in its band (room_shell::GLAZED_TONE).
-        let own = mat - surfaces::MAT_OAK;
-        let tone = clamp((own - (if own > 0.9115 { 0.912 } else { 0.901 })) / 0.010, 0.0, 1.0);
-        stops += patina.w * 2.0 * (tone - 0.5);
-    }
+    // The piece's own random in its band (room_shell::GLAZED_TONE).
+    let figured = at.mat - surfaces::MAT_OAK > 0.9115;
+    let own = at.mat - surfaces::MAT_OAK;
+    let tone = clamp((own - (if figured { 0.912 } else { 0.901 })) / 0.010, 0.0, 1.0);
+    if patina.w > 0.0 { stops += patina.w * 2.0 * (tone - 0.5); }
+    stops += second_pass(g, patinas, m, at, figured, tone);
     return (clamp(128.0 + 64.0 * stops, 1.0, 255.0) + 0.5) as u8;
+}
+
+// The second pass's stops at a texel (task 159): the frame and the drawers lifted toward the
+// doors' fields, the lower doors' dark ring round their fields eased, each board's own stain
+// and blotches in its own map (so they change at the joins), the frieze lighter, and grime in
+// bands along the inside corners of the cornice, the waist and the pilasters' sunk panels.
+fn second_pass(g: CaseGrid&, patinas: float4[5], m: f32, at: CasePlace, figured: bool, tone: f32) -> f32 {
+    let frame = patinas[2];
+    let stain = patinas[3];
+    let grime = patinas[4];
+    // Metres: out from its back, up from its foot, along the wall from its middle.
+    let out = (dot(at.p, g.out) - g.back) / m;
+    let up = (at.p.y - g.foot) / m;
+    let side = abs(dot(at.p, g.along) - g.middle) / m;
+    let facing = dot(at.n, g.out);
+    let inside = out < room_shell::GLAZED_SHELF + 0.005 && up > room_shell::DOORS_LOW && up < room_shell::FRIEZE_LOW
+                 && side < 0.5 * room_shell::GLAZED_WIDTH - room_shell::GLAZED_UPPER_IN - room_shell::GLAZED_SIDE + 0.002;
+    let drawers = figured && up > room_shell::BASE_DRAWERS.x && up < room_shell::BASE_DRAWERS.y;
+    var stops: f32 = 0.0;
+    // (The frieze and the cornice sit at image 4's level already.)
+    if !figured && !inside && up < room_shell::FRIEZE_LOW - 0.001 { stops += frame.x; }
+    if drawers { stops += frame.y; }
+    // The lower doors' ring round their fields: ROOM_FRAG's mahogany_age darkens a cove by its
+    // occlusion (mix(1, 0.5, 0.8 cove)); frame.z of that taken back.
+    let ring = !figured && up > room_shell::BASE_DOORS.x + 0.05 && up < room_shell::BASE_DOORS.y - 0.05 && out > 0.389
+               && out < room_shell::BASE_FRONT - 0.0004 && facing > 0.3;
+    if ring && frame.z > 0.0 {
+        let cove = 1.0 - step_up(0.6, 1.0, at.ao);
+        stops -= frame.z * log2(1.0 - 0.4 * cove);
+    }
+    if !inside {
+        // Each board's stain: its own random, and a slow drift along it read in its own map.
+        let q = at.uv / m;
+        if stain.x > 0.0 {
+            let drift = value_noise2(q / 0.7, 21);
+            stops += stain.x * 2.0 * (0.65 * tone + 0.35 * step_up(0.2, 0.8, drift) - 0.5);
+        }
+        // Blotches, warped and drawn out along the grain (the frame's map's y, the turned
+        // leaves' x), in two sizes: lighter and darker.
+        if stain.z > 0.0 {
+            let g2 = if figured { float2 { q.y, q.x } } else { q };
+            let warp = float2 { value_noise2(g2 / 0.25, 23), value_noise2(g2 / 0.25 + float2 { 5.2, 1.3 }, 24) } - float2 { 0.5, 0.5 };
+            let r = g2 + warp * 0.12;
+            let b = 0.6 * value_noise2(float2 { r.x / 0.14, r.y / 0.34 }, 25) + 0.4 * value_noise2(float2 { r.x / 0.06, r.y / 0.13 }, 26);
+            stops += stain.z * (step_up(0.5, 0.72, b) - 0.6 * (1.0 - step_up(0.22, 0.42, b)));
+        }
+        let frieze = up > room_shell::FRIEZE_LOW && up < room_shell::CORNICE_LOW && facing > 0.7;
+        if frieze { stops += stain.y; }
+    }
+    // Grime in bands along the inside corners: where the wood within the band's width hides
+    // a share of its sky; the cornice and frieze, the waist round the drawers, the pilasters'.
+    if grime.x > 0.0 || grime.z > 0.0 {
+        let top = up > room_shell::FRIEZE_LOW - 0.03;
+        let waist = up > room_shell::BASE_DOORS.y - 0.01 && up < room_shell::BASE_TOP + 0.01;
+        let shaft = side > 0.62 && ((out > room_shell::BASE_FRONT + 0.0003 && up > 0.17 && up < 0.8)
+                    || (out > room_shell::GLAZED_UPPER_D + 0.0003 && out < room_shell::GLAZED_UPPER_D + 0.02
+                        && up > room_shell::BASE_TOP + 0.06 && up < room_shell::FRIEZE_LOW - 0.03));
+        let k = if top || waist { grime.x } else if shaft { grime.z } else { 0.0 };
+        if k > 0.0 && !inside {
+            let hidden = case_hides(g, at.p, at.n, grime.y * m);
+            var dirt = step_up(0.04, 0.3, hidden);
+            // The pilasters' sunk panels' floors, 4.8 mm under their faces, half as dark all over.
+            let face = if up < room_shell::BASE_TOP { room_shell::BASE_FRONT } else { room_shell::GLAZED_UPPER_D };
+            if shaft && facing > 0.9 && out < face + room_shell::PILASTER_PROUD - 0.004 && out > face + 0.004 { dirt = max(dirt, 0.5); }
+            stops += log2(max(1.0 - 0.8 * k * dirt, 0.05));
+        }
+    }
+    return stops;
 }

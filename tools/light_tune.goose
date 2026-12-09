@@ -150,6 +150,13 @@
 //       recess darkens the wood, the reach in metres it is measured in, the blotches' and each piece's stain in stops either
 //       way; render3d::case_patina; 0,0.03,0,0 off)] [--case-patina-shape FULL,LIFT,LIFT_REACH,0 (the share of the sky hidden
 //       that darkens fully, how much lighter in stops a broad face's middle is, how far in from its edge in metres; 0.5,0,0.15,0)]
+//       [--case-frame TONE,DRAWERS,RING,0 (its second pass, baked with the corners' map: how much lighter in stops the frame,
+//       pilasters and sides are, the drawers' fronts, and how much of the lower doors' dark ring is taken back;
+//       render3d::case_frame; 0,0,0,0)] [--case-stain PIECE,FRIEZE,BLOTCH,0 (each board's tone, the frieze lighter, the
+//       blotches, stops; 0,0,0,0)] [--case-grime BANDS,WIDTH,PILASTER,0 (the grime's darkness along the cornice's and the
+//       waist's inside corners, the bands' width in metres, the pilasters' sunk panels'; 0,0.008,0,0)]
+//       [--case-grain LEAF,FLAME,FRAME,0 (in the mahogany's atlas: how irregular the turned leaf's waves are, its flame
+//       streaks, how irregular the frame's straight grain is; render3d::case_grain; 0,0,0,0)]
 //       [--case-glass WINDOWS,GLASS (its glass under --light physical, 1 task 146's and 0 as before:
 //       the windows in its reflection, its waves, dust and Fresnel; render3d::case_glass; 1,1)]
 //       [--case-look ROLLS,SEAT,DUST,VIEW (its glass's look: the windows' cylinder rolls' share, their seating tilt's and
@@ -2063,6 +2070,10 @@ fn tune<O>(r3d: O&) {
     render3d::case_figure = four(argv, "--case-figure", render3d::case_figure);
     render3d::case_patina = four(argv, "--case-patina", render3d::case_patina);
     render3d::case_patina_shape = four(argv, "--case-patina-shape", render3d::case_patina_shape);
+    render3d::case_frame = four(argv, "--case-frame", render3d::case_frame);
+    render3d::case_stain = four(argv, "--case-stain", render3d::case_stain);
+    render3d::case_grime = four(argv, "--case-grime", render3d::case_grime);
+    render3d::case_grain = four(argv, "--case-grain", render3d::case_grain);
     render3d::case_colours[0] = four(argv, "--case-dark", render3d::case_colours[0]);
     render3d::case_colours[1] = four(argv, "--case-mid", render3d::case_colours[1]);
     render3d::case_colours[2] = four(argv, "--case-light", render3d::case_colours[2]);
@@ -3056,6 +3067,10 @@ fn tune<O>(r3d: O&) {
                 if render3d::case_veneer > 1.5 { flag_four(line, "--case-figure", render3d::case_figure); }
                 flag_four(line, "--case-patina", render3d::case_patina);
                 flag_four(line, "--case-patina-shape", render3d::case_patina_shape);
+                flag_four(line, "--case-frame", render3d::case_frame);
+                flag_four(line, "--case-stain", render3d::case_stain);
+                flag_four(line, "--case-grime", render3d::case_grime);
+                flag_four(line, "--case-grain", render3d::case_grain);
             }
             if room_shell::box_window_on { flag_four(line, "--window-metal", room_shell::window_metal); }
             if st.halo.x > 0.0 || st.halo.y > 0.0 { format(line, " --halo ", st.halo.x, " --halo-reach ", st.halo.y); }

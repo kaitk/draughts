@@ -2433,13 +2433,15 @@ let ROOM_FRAG = """
     }
 
     // Its patina, baked into the corners' map's second byte (corner_map::patina_at): 128 + 64
-    // log2 of what its albedo is multiplied by; 0 (the patina off) leaves it.
-    float case_patina() {
+    // log2 of what its albedo is multiplied by, its lighter stops a little redder and its darker
+    // browner; 0 (the patina off, or the map R8 without it) leaves it.
+    vec3 case_patina() {
         vec2 size = vec2(textureSize(corner_map, 0));
         vec2 lo = vec2(mod(v_box.x, 4096.0), floor(v_box.x / 4096.0)) + 0.5;
         vec2 hi = vec2(mod(v_box.y, 4096.0), floor(v_box.y / 4096.0)) + 0.5;
         float b = texture(corner_map, clamp(v_corner * size, lo, hi) / size).g * 255.0;
-        return b < 0.5 ? 1.0 : exp2((b - 128.0) / 64.0);
+        float s = (b - 128.0) / 64.0;
+        return b < 0.5 ? vec3(1.0) : exp2(s + vec3(0.15, 0.0, -0.15) * s);
     }
 
     // The case's mahogany at field place f (world units: x across the grain, y along it,

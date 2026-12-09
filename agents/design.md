@@ -280,7 +280,11 @@ Local IRL Estonian October reference photographs stay in `design/manor/outside/r
   partly across it is the placement `--place case-sun` (less-turned's sun turned to 26°).
   Judge it by region means against image 4 (`build/p/regions.sh` in its worktree), not by
   eye alone: ours had the frame at half the door field's level where image 4 has them about
-  equal, so darkening that spreads over the frame moves it away from the reference.
+  equal, so darkening that spreads over the frame moves it away from the reference. Its
+  second pass (`build/q/` in the worktree, the page `round-2.html`): compare the figure
+  against image 4 at a matched median (`build/q/match.py`), since ours is three to four
+  times darker; there the irregular waves alone held image 4's contrast (p90/p10 2.8 against
+  2.9) and the flames raised it. The pilasters have a sunk panel, not flutes.
   The shell's own light (task 107's light round): `--shell-sun X,Y` (penumbra's widening,
   the sun on the room over the board's), `--baked SKY,BOUNCE,HARMONICS,SHADE` (the probes'
   two sources and what the room keeps of the old ambient; `0,0,1,1` the old light),
