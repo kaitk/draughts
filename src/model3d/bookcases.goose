@@ -263,7 +263,7 @@ fn shelves(o: Opening, door: f32) -> books::Shelf[14] {
             let near1 = 1.0 - abs(bay.y - door_side) / w;
             out[2 * k + j] = books::Shelf { bay.x + 0.003, bay.y - 0.003, y, clear, depth - SHELF_BACK, depth - CASE_BACK - SHELF_BACK,
                                             first, also, seed + 17 * k + 5 * j,
-                                            float2 { 0.04 + high + 0.3 * near0 * near0, 0.04 + high + 0.3 * near1 * near1 }, false };
+                                            float2 { 0.04 + high + 0.3 * near0 * near0, 0.04 + high + 0.3 * near1 * near1 }, false, -1.0 };
         }
         y += clear + CASE_BOARD;
         if k == 1 { y = WAINSCOT_TOP + CASE_BOARD; }

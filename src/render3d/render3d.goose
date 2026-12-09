@@ -1282,8 +1282,9 @@ fn sun_vis_wanted(g: Gpu&) -> bool {
 // (round 1 0.25), y their seating tilt's and bow's (0.25), z the inner panes' dust's share of the
 // outer panes' (0.3), w the view out in its reflection from the park's own pictures (outside_pano),
 // 0 from the outside's grid (outside_map, round 1); case_refl x its two faces' reflection's share
-// of their Fresnel (0.8), y its most.
-var case_look = float4 { 0.04, 0.25, 0.2, 1.0 };
+// of their Fresnel (0.8), y its most, z the faint film's share, w the level the room's reflection
+// is read at (task 157).
+var case_look = float4 { 0.04, 0.25, 0.05, 1.0 };
 var case_refl = float4 { 1.0, 0.4, 0.0, 0.0 };
 struct CaseLookBlock { look: float4, refl: float4 }
 fn case_look_block() -> CaseLookBlock { CaseLookBlock { case_look, case_refl } }
@@ -1292,6 +1293,10 @@ fn case_look_block() -> CaseLookBlock { CaseLookBlock { case_look, case_refl } }
 // colours; the polish's undulations' depth (mm), the fibres' lean. The light tuner's
 // --case-wood and --case-polish.
 var case_wood: float4[2] = [float4 { 3.5, 1.5, 0.25, 0.36 }, float4 { 0.03, 1.0, 0.0, 0.0 }];
+// The mahogany's colours under its polish (BAKE_FRAG's case_ramp, linear): its dark figure, its
+// middle, its gold (the light tuner's --case-dark, --case-mid, --case-light).
+var case_colours: float4[3] = [float4 { 0.013, 0.0072, 0.0042, 0.0 }, float4 { 0.14, 0.034, 0.013, 0.0 },
+                               float4 { 0.50, 0.095, 0.014, 0.0 }];
 // Its French polish (ROOM_FRAG's coat on it): its weight and roughness, the light tuner's
 // --case-polish (1, 0.08 before task 146's second pass).
 var case_coat = float2 { 0.7, 0.17 };
@@ -1300,17 +1305,23 @@ var case_coat = float2 { 0.7, 0.17 };
 // read from a place and at a scale of their own, the two halves of each a little apart, the
 // facing leaf turned over and with streaks of its own, the broad bands softer; 0 one half-leaf
 // mirrored alike on all four.
-var case_veneer: f32 = 1.0;
+var case_veneer: f32 = 2.0;
+// The turned leaf's figure (case_veneer 2, task 157's round 3: the grain along the wall, wavy and
+// mottled, its darks near CASE_DARK, small flecks of CASE_LIGHT): x how near CASE_DARK its darkest
+// streaks go (0 as the upright leaf's, 1 all the way), y the flecks' share, z the waves' sway, w the
+// broad bands' contrast against the fine streaks' (the light tuner's --case-figure).
+var case_figure = float4 { 0.5, 0.05, 1.0, 0.85 };
 // The rows a shader reads for wood `k`: its way 2 only with its picture there, else 1. The
 // panelling's carry the glazed case's wood in its tile's y (glazed_wood, and a half more for
-// the mahogany's leaves as before, case_veneer 0), its polish in z and w (case_coat).
+// the mahogany's leaves as before, case_veneer 0, a quarter less for the turned leaf, case_veneer 2), its
+// polish in z and w (case_coat).
 fn wood_rows(g: Gpu&, k: i64) -> float4[5] {
     let w = woods[k];
     var way = w.light.w;
     if way == WOOD_PICTURE as f32 && g.wood_pictures[2 * k].id == 0 { way = WOOD_STAINED as f32; }
     var tile = w.tile;
     if k == WOOD_OAK {
-        tile.y = glazed_wood as f32 + (if case_veneer < 0.5 { 0.5 } else { 0.0 });
+        tile.y = glazed_wood as f32 + (if case_veneer < 0.5 { 0.5 } else if case_veneer > 1.5 { -0.25 } else { 0.0 });
         tile.z = case_coat.x;
         tile.w = case_coat.y;
     }
@@ -2862,6 +2873,10 @@ fn bake_case<O>(o: O&, g: Gpu&, half: bool) {
     var t = look(g, max(g.look, 0));
     t.light_sq = case_wood[0];
     t.light_fig = float4 { case_wood[1].x, case_wood[1].y, case_veneer, 0.0 };
+    t.dark_sq = float4 { case_colours[0].x, case_colours[0].y, case_colours[0].z, case_figure.x };
+    t.dark_fig = float4 { case_colours[1].x, case_colours[1].y, case_colours[1].z, case_figure.y };
+    t.inlay = float4 { case_colours[2].x, case_colours[2].y, case_colours[2].z, case_figure.z };
+    t.light_fig.w = case_figure.w;
     o.bake(g, g.case_albedo, g.case_normal, w, h, 6.0, float2 { CASE_TEXELS.x * CASE_TEXEL, CASE_TEXELS.y * CASE_TEXEL }, t, 0, -1,
            true, fine);
     o.gpu_flush();

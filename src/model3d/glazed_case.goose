@@ -259,14 +259,14 @@ fn glazed_shelves(b: surfaces::Builder) -> books::Shelf[5] {
     let front = GLAZED_GLASS - BOOKS_BACK;
     let toward: f32 = if books::reads_reversed(b) { 0.0 } else { 1.0 };
     let book_seed = (GLAZED_MID * 1000.0) as i64 + 37;
-    var out: books::Shelf[5] = [books::Shelf { 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0, 0, 0, float2_0, false }; 5];
+    var out: books::Shelf[5] = [books::Shelf { 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0, 0, 0, float2_0, false, -1.0 }; 5];
     var y = INNER_LOW;
     for clear, k in GLAZED_CLEAR {
         let first = if k < 4 { 1 << books::O } else { 1 << books::D };
         let also = if k < 4 { 1 << books::D } else { 1 << books::S };
         let fade = float2 { 0.03 + 0.008 * k + 0.03 * toward, 0.03 + 0.008 * k + 0.03 * (1.0 - toward) };
         out[k] = books::Shelf { in0 + 0.003, in1 - 0.003, y, clear, front, front - CASE_BACK, first, also, book_seed + 17 * k, fade,
-                                books::reads_reversed(b) };
+                                books::reads_reversed(b), GLAZED_SHELF - front };
         y += clear + CASE_BOARD;
     }
     return out;

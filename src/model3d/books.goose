@@ -47,7 +47,9 @@ let FADE_MAX: f32 = 0.6;
 // clear height over it, its front's distance out of the wall and its depth to the back;
 // the formats it takes first and those it takes besides (a bit each, 1 << F ...), its
 // seed, how faded its books are at s0 and at s1, and whether s runs to the left of someone
-// facing the shelf (reads_reversed), so the books are put from s1, volume 1 on the left.
+// facing the shelf (reads_reversed), so the books are put from s1, volume 1 on the left;
+// lip: how far the boards stand out before the books' front (metres), for spines_seen, or
+// under 0 the spines' occlusion painted as before.
 struct Shelf {
     s0:       f32,
     s1:       f32,
@@ -60,6 +62,7 @@ struct Shelf {
     seed:     i64,
     fade:     float2,
     reversed: bool,
+    lip:      f32,
 }
 
 // A book put on a shelf: its design, where along the shelf its foot starts (metres), how
@@ -339,6 +342,26 @@ fn turned(r: float4, q: float3) -> float3 {
 }
 fn turned_normal(r: float4, n: float3) -> float3 { float3 { n.x * r.z - n.y * r.w, n.x * r.w + n.y * r.z, n.z } }
 
+// How much of the room before it a spine sees between the boards under and over it, at its
+// foot and its top, h high with `over` clear above it, the boards standing d before it: the
+// share of a vertical face's cosine-weighted half-space each board leaves, (1 + a / sqrt(a² +
+// d²)) / 2 a board a under or over the point, in two dimensions (the shelf far wider than
+// deep). The foot's and the top's values make a ramp whose lower and upper halves have the
+// true halves' means, as the spine's one strip up interpolates them (glazed_case's shelves
+// with spines_seen_on, task 157).
+var spines_seen_on = true;
+fn spines_seen(h: f32, over: f32, d: f32) -> float2 {
+    var halves = float2_0;
+    let steps = 8;
+    for i in 2 * steps {
+        let a = h * (i + 0.5) / (2 * steps);
+        let b = h - a + max(over, 0.0);
+        let seen = 0.5 * (a / sqrt(a * a + d * d) + b / sqrt(b * b + d * d));
+        if i < steps { halves.x += seen / steps; } else { halves.y += seen / steps; }
+    }
+    return float2 { min(0.5 * (3.0 * halves.x - halves.y), 1.0), min(0.5 * (3.0 * halves.y - halves.x), 1.0) };
+}
+
 // An upright book: its rounded spine in two strips (the atlas cell across it), its top
 // (the page edges), its two sides (the boards); leaning about the foot's corner away from
 // where its top goes.
@@ -367,6 +390,8 @@ fn upright(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, 
     let by_side = 0.7 + 0.3 * smoothstep(0.0 as f32, 0.15 as f32, min(sm - sh.s0, sh.s1 - sm));
     let foot_ao = 0.75 * by_side;
     let top_ao = (0.25 + 0.3 * clamp(room_over / 0.15, 0.0, 1.0)) * by_side;
+    var spine_ao: float2 = float2 { foot_ao, top_ao };
+    if sh.lip >= 0.0 && spines_seen_on { spine_ao = spines_seen(h * ca, room_over, sh.lip + p.back) * by_side; }
     var cols:      float3[SPINE_COLS] = [float3_0; SPINE_COLS];
     var ns:        float3[SPINE_COLS] = [float3_0; SPINE_COLS];
     var across_at: f32[SPINE_COLS]    = [0.0; SPINE_COLS];
@@ -384,7 +409,7 @@ fn upright(verts: mesh::Vertex[>..]&, indices: u32[>..]&, b: surfaces::Builder, 
         let nn:     float3[4] = [ns[k], ns[k + 1], ns[k + 1], ns[k]];
         let across: f32[4]    = [across_at[k], across_at[k + 1], across_at[k + 1], across_at[k]];
         let along:  f32[4]    = [1.0, 1.0, 0.0, 0.0];
-        let ao:     f32[4]    = [foot_ao, foot_ao, top_ao, top_ao];
+        let ao:     f32[4]    = [spine_ao.x, spine_ao.x, spine_ao.y, spine_ao.y];
         for i in 4 {
             verts.push(mesh::Vertex { at(b, turned(r, pts[i])), surfaces::world_normal(b, turned_normal(r, nn[i])), atlas_uv(c, across[i], along[i], mirrored),
                                       ao[i], mat });
