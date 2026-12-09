@@ -84,6 +84,11 @@ nothing in headless shots: frame with `--plan-eye`/`--plan-at` (plan metres) ins
   made a flat colour. Code that never runs still spills (the floor's analytic box: 432–496
   bytes, twice the floor's time); reachable code that spills needs a design change, such as
   a pipeline of its own or a pass at a reduced size (task 131).
+  The events come when a pipeline is made, drawn or not, in an encoder of the first frame
+  (`graphics-compiler-spill-events` in the trace's export, one row a pipeline): the stove's
+  272 B was its non-physical pipeline, made beside the physical one and never drawn under
+  `--light physical` (task 156). Tell whose event it is by a scratch build that makes one
+  pipeline's shader return at once, as above.
 - Delete every trace export (`build/perf/trace/`, XML) once read: the disk filled once.
 - A branch around code that stays compiled saves little on the Mac (`agents/goose.md`,
   "Speed"): leave code out with a define or a separate pipeline, and measure both.

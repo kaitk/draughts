@@ -108,9 +108,12 @@
 //       [--lace-light described|old (--light physical with --lace-fill probes: the lace's light as model3d's
 //       room_light describes it, task 124, room_light::lace_described; or as before; described)]
 //       [--lace-fill probes|old (--light physical: the lace's room side lit by the probes' light before it,
-//       render3d::lace_probed, or the old harmonics and even bounce; probes)] [--stove-glaze old|new|K (any light: the white
-//       glaze before 2026-12-05, room_shell::stove_glaze_old, the default; new, the crazed celadon; K, --light
-//       physical: the celadon's albedo over its own, render3d::stove_glaze, PHYSICAL_STOVE_GLAZE 1 as made; old)]
+//       render3d::lace_probed, or the old harmonics and even bounce; probes)] [--stove-glaze old|new|cream|K (any light: the white
+//       glaze before 2026-12-05, room_shell::stove_glaze_old; new, the crazed celadon; cream, the c. 1890
+//       tin glaze, under --light physical with the room's baked reflection, room_shell::stove_glaze_cream (task 156),
+//       the default; K, --light physical: the celadon's albedo over its own, render3d::stove_glaze, PHYSICAL_STOVE_GLAZE
+//       1 as made; cream)] [--stove-pilaster old|new (the reeded pilasters or the framed panel ones,
+//       room_shell::stove_pilaster_new, task 156; new)]
 //       [--coat on|off (--light physical: the varnish and the wax as clear coats on the walls and floor,
 //       render3d::physical_coat; on)] [--paper-metal on|off (with the coat: physical ochre-binder plus
 //       bronze-dust wallpaper over a matt ground; on)] [--paper-metallic K (with --paper-metal: the
@@ -1829,8 +1832,11 @@ fn tune<O>(r3d: O&) {
     render3d::lace_probed = physical && !(flag_value(argv, "--lace-fill") > 0 && argv[flag_value(argv, "--lace-fill")] == "old");
     room_light::lace_described = render3d::lace_probed && !(flag_value(argv, "--lace-light") > 0 && argv[flag_value(argv, "--lace-light")] == "old");
     let glaze_at = flag_value(argv, "--stove-glaze");
-    room_shell::stove_glaze_old = glaze_at < 0 || argv[glaze_at] == "old";
-    render3d::stove_glaze = if physical && !room_shell::stove_glaze_old && argv[glaze_at] != "new" { number(argv, "--stove-glaze", PHYSICAL_STOVE_GLAZE) }
+    room_shell::stove_glaze_old = glaze_at > 0 && argv[glaze_at] == "old";
+    room_shell::stove_glaze_cream = glaze_at < 0 || argv[glaze_at] == "cream";
+    let pilaster_at = flag_value(argv, "--stove-pilaster");
+    room_shell::stove_pilaster_new = pilaster_at < 0 || argv[pilaster_at] != "old";
+    render3d::stove_glaze = if physical && !room_shell::stove_glaze_old && !room_shell::stove_glaze_cream && argv[glaze_at] != "new" { number(argv, "--stove-glaze", PHYSICAL_STOVE_GLAZE) }
                             else if physical { PHYSICAL_STOVE_GLAZE } else { 0.0 };
     render3d::paper_metal = render3d::physical_coat && !(flag_value(argv, "--paper-metal") > 0 && argv[flag_value(argv, "--paper-metal")] == "off");
     render3d::paper_metallic = if render3d::paper_metal { number(argv, "--paper-metallic", PHYSICAL_PAPER_METALLIC) } else { 0.0 };
