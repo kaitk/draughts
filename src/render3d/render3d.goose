@@ -1245,9 +1245,10 @@ var case_sharp = 1;
 var refl_wall_cheap = false;
 // The walls', the oak's and the paint's faces that never take the sun drawn first in each zone
 // with pipelines without the sun's terms (never_sunlit, sunless_drawn; the light tuner's
-// --sunless on, at the start): cheaper away from the case, and where faces tie in depth a few
-// pixels change, as the order does (keep_ties keeps most).
-var sunless_split = false;
+// --sunless, on by default, at the start): cheaper away from the case, and where faces tie in
+// depth a few pixels change, as the order does (keep_ties keeps most). Drawn by the gfx
+// renderer only; ngfx's setup turns it off.
+var sunless_split = true;
 // Its glass's look under the physical light (ROOM_FRAG's CaseLook, task 146's second round; the
 // light tuner's --case-look and --case-refl): case_look x the windows' cylinder rolls' share
 // (round 1 0.25), y their seating tilt's and bow's (0.25), z the inner panes' dust's share of the

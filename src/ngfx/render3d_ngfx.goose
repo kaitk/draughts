@@ -1664,6 +1664,7 @@ fn depth_target(size: int2) -> nx::Texture {
 fn setup(own: Own&, g: Gpu&, samples: i32 = SAMPLES, look: i32 = render3d::SHADOW_9) {
     let aa: i32 = AA;
     g.aa = aa;
+    render3d::sunless_split = false;   // its pipelines are the gfx renderer's
     g.wood = model3d::WOOD_MODEL;
     g.finish = looks::finish(model3d::WOOD_MODEL);
     g.marble = looks::MARBLE;

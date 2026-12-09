@@ -157,7 +157,7 @@
 //       paint's reflection worked out, or read from the room's reflection map, cheaper; render3d::refl_wall_cheap; full)]
 //       [--sunless on|off (--light physical: the walls', the oak's and the paint's faces that never take the sun drawn
 //       first with pipelines without its terms, cheaper, a few pixels changed where faces tie; render3d::sunless_split;
-//       off)]
+//       on)]
 //       [--volumes on|off (--light physical: the probe volumes, room_light::volumes_on, the windows' spaces between
 //       the panes; on)] [--cavity-up N --cavity-across N (their probes up and across, room_light::cavity_up and
 //       cavity_across; 20, 7)] [--niche-light on|off (--light physical: the niche's light, room_light::niche_light, the
@@ -1870,7 +1870,7 @@ fn tune<O>(r3d: O&) {
     render3d::refl_taps = whole(argv, "--refl-taps", render3d::refl_taps);
     render3d::case_sharp = whole(argv, "--case-sharp", render3d::case_sharp);
     render3d::refl_wall_cheap = flag_value(argv, "--refl-wall") > 0 && argv[flag_value(argv, "--refl-wall")] == "cheap";
-    render3d::sunless_split = flag_value(argv, "--sunless") > 0 && argv[flag_value(argv, "--sunless")] == "on";
+    render3d::sunless_split = !(flag_value(argv, "--sunless") > 0 && argv[flag_value(argv, "--sunless")] == "off");
     let case_glass = four(argv, "--case-glass", float4 { 1.0, 1.0, 0.0, 0.0 });
     render3d::case_glass = float2 { case_glass.x, case_glass.y };
     render3d::case_look = four(argv, "--case-look", render3d::case_look);

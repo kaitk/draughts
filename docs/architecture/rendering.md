@@ -808,8 +808,9 @@ board's light:
   tier draws the table in one piece, without that pass, and is as before. With the seat runs
   on, `--props-runs` does nothing: both need more cuts than `PROPS_CUTS` holds. Each run has its
   kind (`PROPS_FULL`..), and a short run is drawn as its neighbours are.
-  The light tuner's `--sunless on` (an option, off) does the like for the walls, the oak and
-  the paint: their faces that can never face the sun (facing the window wall or down,
+  By default (`sunless_split`, on since 2026-12-09; the light tuner's `--sunless off` turns it
+  off) the gfx renderer does the like for the walls, the oak and the paint under the physical
+  light (the ngfx renderer draws them as before): their faces that can never face the sun (facing the window wall or down,
   `never_sunlit`) are drawn first in each zone with `FLOOR_SHADE`, while the sun is above the
   room and outside the window wall (`sunless_drawn`). Faces that tie in depth with a lit one
   drawn before them keep their place (`keep_ties`), but a few pixels where faces meet still
