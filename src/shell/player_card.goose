@@ -255,8 +255,10 @@ fn picker(w: PlayerCard&, ps: players::Players&, g: gui::Gui&, area: float4) -> 
         let tapped = gui::tile(g, FACE_IDS + i, tr, gui::NO_ICON, if w.editing && !add { gui::QUIET } else { gui::ROW }, 24.0);
         var inner = gui::inset(tr, gui::PAD * u);
         let fs = face_k * t * u;
-        let fr = gui::center(gui::cut_top(inner, fs), fs, fs);
-        gui::cut_top(inner, 8.0 * u);
+        // A face with no name under it (add, a player not named) in the tile's middle.
+        let named = !add && ps.list[i].name.len > 0;
+        let fr = if named { gui::center(gui::cut_top(inner, fs), fs, fs) } else { gui::center(inner, fs, fs) };
+        if named { gui::cut_top(inner, 8.0 * u); }
         if add {
             gui::player_badge(g, fr, -1, 1.0, false);
         } else {
@@ -312,9 +314,17 @@ fn sheet_for(w: PlayerCard&, ps: players::Players&, index: i64) {
 // How many pictures `q` dp across fit in a row `room` dp wide.
 fn columns(room: f32, q: f32) -> i64 { floor((room + PIC_GAP) / (q + PIC_GAP)) as i64 }
 
-// The width in dp a page's arrows take beside it, less what they reach into the card's
-// side and, on a landscape phone (`wide`), into the gap before the name.
-fn arrows_cost(wide: bool) -> f32 { 2.0 * gui::tap_size() - ARROW_IN - (if wide { ARROW_IN_WIDE } else { ARROW_IN }) }
+// The width in dp a page's arrows take beside it, apart from the pictures by
+// arrow_gap, less what they reach into the card's side and, on a landscape phone
+// (`wide`), into the gap before the name.
+fn arrows_cost(wide: bool) -> f32 {
+    return 2.0 * (gui::tap_size() + arrow_gap(wide)) - ARROW_IN - (if wide { ARROW_IN_WIDE } else { ARROW_IN });
+}
+
+// The gap in dp between a page and an arrow beside it: PIC_GAP, as between the pictures,
+// on a tablet or desktop; none on a landscape phone, where it would cost the pictures'
+// size.
+fn arrow_gap(wide: bool) -> f32 { if wide { 0.0 } else { PIC_GAP } }
 
 // A page's grid of pictures `q` dp across in `cap` by `tall` dp: its columns, rows, and how
 // many it holds, a phone's (`phone`) no taller than PHONE_ROWS rows. It holds PAGE_MOST at
@@ -680,7 +690,7 @@ fn pictures_paged(w: PlayerCard&, ps: players::Players&, g: gui::Gui&, left: flo
     }
     w.sideways = false;
     let x = if pg.count == 1 { left.x } else if pg.below { left.x + 0.5 * (left.z - grid_w * u) }
-            else { left.x + 0.5 * (left.z - col_w * u) + (tap - ARROW_IN) * u };
+            else { left.x + 0.5 * (left.z - col_w * u) + (tap + arrow_gap(wide) - ARROW_IN) * u };
     let view = float4 { x, left.y, grid_w * u, grid_h * u };
     // Under half a pixel off is at rest: the pages beside it show only while clipped.
     var shift = swipe(w, g, view, pg, step);
@@ -707,8 +717,9 @@ fn pictures_paged(w: PlayerCard&, ps: players::Players&, g: gui::Gui&, left: flo
     // Moving, the pages show only inside the view (and the focus ring round it).
     if abs(shift) >= 0.5 { gui::clip_page(g, first, gui::inset(view, -(gui::RING_GAP + gui::RING_W) * u)); }
     guard pg.count > 1 else { return changed; }
-    var back = float4 { view.x - tap * u, view.y, tap * u, view.w };
-    var on = float4 { view.x + view.z, view.y, tap * u, view.w };
+    let gap = arrow_gap(wide);
+    var back = float4 { view.x - (tap + gap) * u, view.y, tap * u, view.w };
+    var on = float4 { view.x + view.z + gap * u, view.y, tap * u, view.w };
     var size: f32 = ARROW_ICON;
     if pg.below {
         var bar = float4 { view.x, view.y + (grid_h + ROW_GAP) * u, view.z, tap * u };

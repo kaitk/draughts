@@ -52,6 +52,7 @@
   .player span.n { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .player .bw { display: block; flex: none; }
   .player .bw .badge { width: 100%; }
+  .player:not(:has(span.n:not(:empty))) .bw { margin: auto 0; }   /* no name: the face in the middle */
   .player .icon { width: 44%; height: auto; aspect-ratio: 1; margin: auto 0; }
 
   /* A badge: a light man with the animal in the crown's place. */
@@ -79,7 +80,7 @@
   /* Pages and the strip's arrows: a thin light chevron, its tap 88 dp across and as tall
      as the pictures, reaching 16 dp into the card's side (24 into the gap before the name
      in landscape); dim at the first and last page. */
-  .pickrow { display: flex; align-items: stretch; margin-left: -16px; margin-right: calc(-1 * var(--rb)); }
+  .pickrow { display: flex; gap: var(--ag, 0px); align-items: stretch; margin-left: -16px; margin-right: calc(-1 * var(--rb)); }
   .arrow { flex: none; display: grid; place-items: center; width: 88px; min-height: 88px; cursor: pointer; color: var(--fg); }
   .arrow .icon { width: 40px; height: 56px; stroke-width: 1.4; opacity: 0.75; }
   .arrow.off { cursor: default; }
@@ -187,32 +188,37 @@
     const n = ANIMALS.length;
     const nameH = (stacked) => TITLE_H + ROW_GAP + TAP + (holds ? ROW_GAP + (stacked && holds === 2 ? 2 * TAP + ROW_GAP : TAP) : 0);
     let p, cols, rows, gw, view, side = false, right = 0, per = n, pages = 1;
-    // The arrows' taps take 88 dp a side, less what they reach into the card's side and,
-    // in landscape, the gap before the name.
-    const rb = wide ? 24 : 16, cost = 176 - 16 - rb;
+    // The arrows' taps take 88 dp a side, PIC_GAP from the page on a tablet or desktop (none
+    // on a landscape phone, where it would cost the pictures' size), less what they reach
+    // into the card's side and, in landscape, the gap before the name.
+    const rb = wide ? 24 : 16, ag = wide ? 0 : PIC_GAP, cost = 176 + 2 * ag - 16 - rb;
     let take = TAKE, below = false;
     if (take === 'pages') {
       const full = wide ? room - 24 - Math.max(300, both) : Math.min(room, 1000);
       const restH = wide ? 0 : GAP + nameH(both > room);
       const avail = maxH - HEAD - FOOT - TITLE_H - ROW_GAP - restH;
-      // The arrows beside the page where width is spare (a landscape phone); below it,
-      // either side of the dots, where beside it they'd cost a column (a portrait phone).
-      const most = (w) => Math.floor((w + PIC_GAP) / (TAP + PIC_GAP));
-      below = !wide && most(full) > most(full - cost);
-      const cap = below ? full : full - cost, high = below ? avail - TAP - ROW_GAP : avail;
-      // The picture's size, 88 to 112 dp, that takes the fewest pages, the larger of equals.
-      let fewest = Infinity;
-      for (let q = 112; q >= TAP; q--) {
-        // A phone's page no taller than three rows.
-        let c = Math.max(1, Math.floor((cap + PIC_GAP) / (q + PIC_GAP))), r = Math.floor((high + PIC_GAP) / (q + PIC_GAP));
-        if (r < 1 && q > TAP) continue;
-        r = Math.max(1, r);
+      // A page's grid of q dp pictures in cap x tall: at most PER, in two rows where the
+      // grid has more (4 x 2 on a tablet), or in a phone's three rows with a gap at the end.
+      const shape = (cap, tall, q) => {
+        let c = Math.max(1, Math.floor((cap + PIC_GAP) / (q + PIC_GAP))), r = Math.max(1, Math.floor((tall + PIC_GAP) / (q + PIC_GAP)));
         if (Math.min(A.w, A.h) < 600) r = Math.min(r, 3);
-        // At most PER to a page, in two rows where the grid has more (4 x 2 on a tablet),
-        // or in a phone's three rows with a gap at the end.
         const k = Math.min(c * r, PER);
         r = Math.min(r, Math.max(2, Math.ceil(k / c)));
         c = Math.min(c, Math.ceil(k / r));
+        return [c, r, k];
+      };
+      // The arrows beside the page where width is spare (a tablet, a landscape phone);
+      // below it, either side of the dots, where beside it they'd cost a column (a
+      // portrait phone).
+      const most = (w) => Math.floor((w + PIC_GAP) / (TAP + PIC_GAP));
+      const under = avail - TAP - ROW_GAP;
+      below = !wide && shape(full, under, TAP)[0] > most(full - cost);
+      const cap = below ? full : full - cost, high = below ? under : avail;
+      // The picture's size, 88 to 112 dp, that takes the fewest pages, the larger of equals.
+      let fewest = Infinity;
+      for (let q = 112; q >= TAP; q--) {
+        if ((high + PIC_GAP) / (q + PIC_GAP) < 1 && q > TAP) continue;
+        const [c, r, k] = shape(cap, high, q);
         if (Math.ceil(n / k) < fewest) { fewest = Math.ceil(n / k); per = k; p = q; cols = c; rows = r; }
       }
       pages = fewest;
@@ -295,7 +301,7 @@
       }
       view += '</div></div>';
       html += below ? `${view}<div class="pagebar" style="width:${gw}px">${arrow('left')}${dots}${arrow('right')}</div>`
-        : `<div class="pickrow" style="--rb:${rb}px">${arrow('left')}${view}${arrow('right')}</div>`;
+        : `<div class="pickrow" style="--rb:${rb}px;--ag:${ag}px">${arrow('left')}${view}${arrow('right')}</div>`;
     } else {
       const grid = side ? `grid-template-rows:repeat(${rows},${p}px);grid-auto-columns:${p}px;width:${gw}px`
         : `grid-template-columns:repeat(${cols},${p}px);width:${gw}px;height:${shown}px`;
