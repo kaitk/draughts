@@ -242,6 +242,8 @@ looks wrong). A bare carriage return in a source is an error (CRLF is fine).
 - A GLSL local named like a uniform block's member hides it; read the member through a
   function declared beside the block.
 - `float4` has no swizzles.
+- A 3D texture: `gfx::texture3d` and ngfx's `TEXTURE_3D`, filled whole by `update_texture`;
+  a shader's `sampler3D` reaches ngfx as `Tex3` (`glsl.slang`), which has `textureLod` only.
 - A shader's big function is compiled once per call site (unrolled loops too): one call
   site in a uniform-counted loop took a Mali pipeline from 2.5 s to 0.6 s.
 - A Mali compiles every branch, even one a uniform never takes: split what a look never
