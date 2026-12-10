@@ -87,6 +87,30 @@ as before. The habit oak (no `build/notes/tree/oak-splat/oak.txt` in the worktre
 sparse leaves in the dump: whether the card leaves show the main view's density is not yet
 checked.
 
+## The oak's leaves in the panorama (checked 2026-12-10)
+
+With the splat oak loaded (the log's 37974 leaf cards; the tuner reads
+`build/notes/tree/oak-splat/oak.txt` from where it runs, so shots run from the checkout's
+root), the panorama's oak showed little but its branches against the main view's full crown.
+Checked with a scratch build whose case glass shows the panorama along the eye's ray turned a
+quarter turn about the vertical, so a camera looking at the case sees the view out as from a
+window, against the main view from window 2 the same way (fov 30):
+`build/notes/case-view-out/s3/oak-density.png` (the main view, it blurred to the panorama's
+resolution, the panorama before, after).
+
+One pass found why. The same leaves drawn as whole quads filled the crown (`s3/oak-dump-quads.png`),
+so the cards were there and the cut thinned them. `TREE_CARD`'s leaves have no
+alpha-to-coverage and dither the cut, `(s.a - 0.5) / fwidth(s.a) + 0.5` against the pixel's one
+hash. A leaf is about 2.5 pixels across at 512 a view: its outline's mip has blurred it to a
+mean cover under a half, which the cut turns to nothing, and the leaves overlapping in a pixel
+all meet the same threshold, so they cover no more than one. Drawn at 2048 a view the crown came
+back only in part (`s3/oak-dump-512-2048.png`, left two). Fixed by `shaders::TREE_FAR_LEAVES`,
+on the panorama's oak leaves alone (`OakGpu.card_leaf`): the cut keeps at least the texel's own
+alpha (`max(a, s.a)`, the mean cover where the mip blurs it) and dithers by the pixel's hash
+offset by the leaf's own seed (`v_leaf.w`), so overlapping leaves add up. The crown is now as
+dense as the main view's blurred to the panorama's resolution, if a little darker
+(`s3/oak-density.png`, right). The maple's card and the main view are unchanged.
+
 ## Where it stands (2026-12-10) and what is next
 
 Stopped on request after step 2. Not done:

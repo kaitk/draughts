@@ -744,7 +744,7 @@ struct OakGpu {
     leaf_count:   i64,
     leaf:         Pipeline,     // flat-card oak leaf pipeline (shaders::TREE_OAK)
     hdr_leaf:     Pipeline,
-    card_leaf:    Pipeline,     // its leaves' light alone (shaders::TREE_CARD), the panorama's
+    card_leaf:    Pipeline,     // its leaves' light alone (shaders::TREE_CARD, TREE_FAR_LEAVES), the panorama's
     layers:       float4,
     bounds:       float4,       // as TreeGpu's
     room_lo:      float3,       // room-frame AABB padded for wind + mound (oak_visible)

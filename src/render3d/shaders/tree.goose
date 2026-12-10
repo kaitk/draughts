@@ -12,6 +12,11 @@ let TREE_RIBBON = "#define TREE_RIBBON 1\n";
 let TREE_COVERAGE = "#define TREE_COVERAGE 1\n";
 // English oak (Quercus robur) tint ramp and paler underside response (TREE_LEAF_FRAG).
 let TREE_OAK = "#define TREE_OAK 1\n";
+// Leaves a few pixels across in a pass of one sample (the panorama's oak, task 162): each cut
+// at its outline's mean cover where the mip has blurred the outline below a half, and
+// dithered by its own seed, so the leaves a pixel holds add up as they would in samples.
+// Without it the crown at the panorama's 512 a view showed little but its branches.
+let TREE_FAR_LEAVES = "#define TREE_FAR_LEAVES 1\n";
 // The wind on the tree (TREE_FN's tree_moved, WIND_FN): the shadow's field on the
 // geometry, in the standard tier and the high; TREE_FLUTTER each leaf turning about its
 // stalk too, the high tier's alone (render3d::tree_wind).
@@ -662,7 +667,11 @@ let TREE_LEAF_FRAG = """
         bool cover = tree_origin.w > 1.5;
         if (cover ? a <= 0.0 : a < tree_hash(floor(gl_FragCoord.xy)) * 0.98 + 0.01) { discard; }
     #else
+    #ifdef TREE_FAR_LEAVES
+        if (max(a, s.a) < tree_hash(floor(gl_FragCoord.xy) + v_leaf.w * vec2(613.0, 291.0)) * 0.98 + 0.01) { discard; }
+    #else
         if (a < tree_hash(floor(gl_FragCoord.xy)) * 0.98 + 0.01) { discard; }
+    #endif
     #endif
         vec4 m = texture(leaf_marks, v_uv);
         float tint = clamp(v_leaf.x + tree_tint.x + (v_leaf.w - 0.5) * tree_look.z, 0.0, 2.0);

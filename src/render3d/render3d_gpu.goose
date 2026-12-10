@@ -2248,7 +2248,7 @@ fn make_card_pipes(g: render3d::Gpu&) {
     t.card_draw = gfx::pipeline(card_vs, embed_shader("frag", shaders::FS_SET, shaders::FRAME, shaders::TONE_FN, shaders::CARD_FRAG), over);
     t.hdr_card_draw = gfx::pipeline(card_vs, embed_shader("frag", shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::TONE_FN,
                                                           shaders::CARD_FRAG), over);
-    g.oak.card_leaf = gfx::pipeline(leaf_vs, embed_shader("frag", shaders::TREE_OAK, shaders::TREE_CARD, shaders::FS_SET, shaders::FRAME,
+    g.oak.card_leaf = gfx::pipeline(leaf_vs, embed_shader("frag", shaders::TREE_OAK, shaders::TREE_CARD, shaders::TREE_FAR_LEAVES, shaders::FS_SET, shaders::FRAME,
                                                           shaders::TREE_HEAD, shaders::TONE_FN, shaders::TREE_LIGHT_FN, shaders::TREE_LEAF_FRAG),
                                     gfx::PipelineDesc { cull: gfx::CULL_NONE, depth_test: true, depth_write: true });
 }
