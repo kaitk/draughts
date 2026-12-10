@@ -7,19 +7,21 @@ App Store localization yet, `app-store.md`). Newest first.
 ## 1.0.0 (date TBD)
 
 Practice moved under a theme's levels, King shots and Safe move filled in for Russian and
-Brazilian draughts (tasks 113 and 097), and the draw offer's fixes (task 112). Play users
+Brazilian draughts (tasks 113 and 097), the draw offer's fixes (task 112), eight players
+(task 116), and the fixes of 2026-12-08 to 12-10. Play users
 come from 0.9.5; the desktop builds too. App Store users come from 0.9.4, as 0.9.5 was
 never uploaded there, so its text takes in 0.9.5's too.
 
 ### GitHub release
 
 ```markdown
-Practice under a theme's levels, puzzles for every theme in Russian and Brazilian draughts, and fixes to offering a draw.
+Up to eight players, Practice under a theme's levels, puzzles for every theme in Russian and Brazilian draughts, and fixes to offering a draw.
 
 Draughts is open source, under the MIT or Apache 2.0 licence: the code is here, at [github.com/kaitk/draughts](https://github.com/kaitk/draughts). No ads, no tracking, no accounts; it works offline.
 
 **New**
 
+- **Up to eight players** on one device, each picking from sixteen animal pictures, a page of them at a time, turned with arrows, swipes, or keys.
 - **King shots and Safe move in Russian and Brazilian draughts** now have Practice and a place in today's puzzles: about 155 more king shots and 45 more safe moves in each library, where there had been none beyond the course.
 
 **Better**
@@ -27,8 +29,14 @@ Draughts is open source, under the MIT or Apache 2.0 licence: the code is here, 
 - **Practice** sits right under a theme's levels, as one more row after the hardest, with its line beside a single tile, so the player reads down the levels to the one at their level; it was a panel at the side.
 - Russian draughts' library also gains the two Crowning puzzles its easiest level lacked, and Brazilian's the two Captures puzzles.
 - Practice's line in Estonian reads "Veel ülesandeid sinu tasemel", more puzzles at your level.
-- **Keys and gamepads:** the first Enter or A on Give up?, No draw, or Draw? presses its lit answer; it went to the side panel's Back and left the game. On the computer's Draw? the lit answer is Play on, so a stray press doesn't agree a draw.
-- Undo move is dimmed once a game has ended with nothing for it to take back, as after a draw agreed before the first move.
+- **Start again** clears everything a player has won or learned, as a new player has it, the mini-games' bests and First steps' levels too, and asks again whether they know how to play; a new player is always asked, even after closing the first sheet.
+- **Keys and gamepads:** the first Enter or A on Give up?, No draw, or Draw? presses its lit answer; it went to the side panel's Back and left the game. On the computer's Draw? the lit answer is Play on, so a stray press doesn't agree a draw. On Learn, the mini-games, the puzzle library, and Results the first Enter opens what the screen is for, not Back, and once a puzzle, a step, or a level is done the keys go to Next.
+- Undo move is lit only when there is a move to take back.
+- A game ended again after an undo keeps its last ending in the history, so home's Replay note and the replay agree.
+- Fixed: today's puzzles could run out for good once a young player had had every puzzle open to them; the day now tops up with ones had before.
+- Fixed: in International draughts, Next in Safe move went from the hardest puzzles back to the easy ones.
+- Fixed: home could offer Continue for a game nobody had set up.
+- Fixed: on the 3D board, the draw tile and the zoom button were taken for one control.
 - In landscape, a draw's pair of pieces stands beside the Lookout's eye, not over it.
 - Fixed: the computer could offer or accept a draw while clearly ahead when its last move had been forced or the game had only just begun; it now judges those by the pieces left.
 - Fixed: First steps' squares with stars and rocks were shaded red on the 3D board.
@@ -49,23 +57,27 @@ SHA-256:
 - `Draughts-1.0.0-linux-x64.tar.gz`: `TBD`
 ```
 
-### Play, en-GB (367 of 500)
+### Play, en-GB (397 of 500)
 
 ```text
+• Up to eight players, with sixteen animal pictures
 • King shots and Safe move in Russian and Brazilian draughts now have Practice and show up in today's puzzles
-• Practice sits right under a theme's levels, as one more row after the hardest
+• Practice sits right under a theme's levels
+• Fixed: today's puzzles could run out for good
 • Fixed: the computer could offer or accept a draw while clearly ahead
-• Undo move is dimmed when an ended game has nothing to take back
+• Steadier 3D board on tablets
 • Open source: github.com/kaitk/draughts
 ```
 
-### Play, et (381 of 500)
+### Play, et (420 of 500)
 
 ```text
+• Kuni kaheksa mängijat, kuueteistkümne loomapildiga
 • Tammi löögid ja Ohutu käik on nüüd ka vene ja Brasiilia kabes, koos Harjutamise ja tänaste ülesannetega
-• Harjuta asub teema tasemete all, viimase taseme järel eraldi reana
+• Harjuta asub teema tasemete all
+• Parandatud: tänased ülesanded võisid jäädavalt otsa saada
 • Parandatud: arvuti võis pakkuda viiki või sellega nõustuda, kuigi oli selgelt eespool
-• Võta käik tagasi on hall, kui lõppenud mängus pole midagi tagasi võtta
+• Sujuvam 3D-laud tahvelarvutites
 • Avatud lähtekood: github.com/kaitk/draughts
 ```
 
@@ -74,12 +86,14 @@ SHA-256:
 ```text
 • Learn: How to play, Rules in action, and First steps, three slow sets for the youngest, where one piece collects stars or takes every piece on the board.
 • Mini-games: eight short games with one rule changed, against a friend or the computer at three levels: Race to king, King's chase, Give-away, Fewer men, Hare and hounds, Mini draughts on 6×6, Catch the king, and Two ahead.
+• Up to eight players, with sixteen animal pictures to choose from.
 • Practice on every puzzle theme, right under its levels: its puzzles at your rating, one after another.
 • King shots and Safe move in Russian and Brazilian draughts now have Practice and show up in today's puzzles: about 155 more king shots and 45 more safe moves in each.
-• Today's puzzles and every theme are open from the start.
+• Today's puzzles and every theme are open from the start, and today's puzzles never run out.
 • How to play in plainer words.
+• Start again clears everything a player has won or learned and asks again whether they know how to play.
 • Fixed: the computer could offer or accept a draw while clearly ahead.
-• Undo move is dimmed when an ended game has nothing to take back.
+• Undo move is lit only when there is a move to take back.
 • Keyboard: the first Enter on a card presses its lit answer, and on the computer's draw offer that is Play on.
 ```
 
