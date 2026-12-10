@@ -42,6 +42,33 @@ fn main() {
             wrong++;
         }
     }
+    // The panels' named ids, the game's and a puzzle's, which name their ids apart rather
+    // than each on from the one before: the way out's three (back, settings, start over),
+    // undo, the eye, the hint, the moves' line and its sheet, the camera's buttons, the
+    // draw tile, the board, the moves panel's list, and a puzzle's try again. No two
+    // share one (the draw tile once took the zoom button's), and all are in the range.
+    let panel_names = ["back", "settings", "start over", "undo", "eye", "hint", "line", "sheet's head", "sheet's dim",
+                       "sheet's list", "view", "zoom", "showcase", "draw", "board", "moves list", "try again"];
+    let panel_ids = [gui::PANEL_IDS, gui::PANEL_IDS + 1, gui::PANEL_IDS + 2, gui::PANEL_IDS + 3, panel::EYE_ID, panel::HINT_ID,
+                     game::LINE_ID, game::SHEET_HEAD, game::SHEET_DIM, game::SHEET_LIST, panel::CAMERA_IDS + panel::VIEW,
+                     panel::CAMERA_IDS + panel::ZOOM, panel::CAMERA_IDS + panel::SHOWCASE, panel::DRAW_ID, panel::BOARD_ID,
+                     game::MOVES_LIST, puzzle::AGAIN_ID];
+    assert(panel_names.len == panel_ids.len);
+    var shared = 0;
+    for id, i in panel_ids {
+        for j in i {
+            if panel_ids[j] == id {
+                print("  the panel's ", panel_names[j], " and ", panel_names[i], " share ", id);
+                shared++;
+            }
+        }
+        if id < gui::PANEL_IDS || id >= gui::PANEL_IDS + gui::IDS_SPAN[0] {
+            print("  the panel's ", panel_names[i], " is out of its range");
+            shared++;
+        }
+    }
+    print("panel: ", panel_ids.len, " named ids, ", if shared == 0 { "none shared" } else { "some shared" });
+    wrong += shared;
     print(if wrong == 0 { "no range runs into another" } else { "ranges run into each other" });
     if wrong > 0 { exit(1); }
 }

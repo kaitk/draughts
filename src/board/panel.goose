@@ -24,7 +24,9 @@ let UNDO = 1;
 let LOOKOUT = 5;            // the lookout's eye, turned on or off
 let HINT = 6;               // the hint's tile
 let DRAW = 7;               // the draw tile
-let DRAW_ID = gui::PANEL_IDS + 11;
+let DRAW_ID = gui::PANEL_IDS + 13;
+// The camera's buttons round the 3D board, VIEW.. on from here (camera).
+let CAMERA_IDS = gui::PANEL_IDS + 10;
 
 // The lookout's eye, a round toggle at the end of whose turn's line, and the hint's
 // tile beside undo move with a pip a hint left; in dp.
@@ -547,7 +549,7 @@ fn camera(g: gui::Gui&, l: Layout, r: rig::Rig&, now: f64) -> bool {
         let icon = if what == VIEW { if rig::top(r) && !rig::off_rest(r) { gui::VIEW_LOW } else { gui::VIEW_TOP } }
                    else if what == ZOOM { if rig::zoomed(r) { gui::ZOOM_OUT } else { gui::ZOOM_IN } }
                    else { gui::SHOWCASE };
-        guard gui::floating(g, gui::PANEL_IDS + 10 + what, at, l.disc, icon, what == SHOWCASE && r.showcase,
+        guard gui::floating(g, CAMERA_IDS + what, at, l.disc, icon, what == SHOWCASE && r.showcase,
                             what == VIEW && rig::off_rest(r)) else { continue; }
         tapped = true;
         if what == VIEW { rig::view_tap(r, now); }

@@ -1,0 +1,14 @@
+landscape:
+  home: 9 controls, none share an id
+  settings: 32 controls, none share an id
+  the draw tile true
+  a friend's game: 11 controls, none share an id
+  against the computer: 10 controls, none share an id
+  a puzzle: 7 controls, none share an id
+portrait:
+  home: 9 controls, none share an id
+  settings: 32 controls, none share an id
+  the draw tile true
+  a friend's game: 10 controls, none share an id
+  against the computer: 9 controls, none share an id
+  a puzzle: 6 controls, none share an id
