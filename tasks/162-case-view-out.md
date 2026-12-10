@@ -1,6 +1,6 @@
 # 162: The glazed case's view out: from the case, with the 3D trees and the real sun
 
-Status: in-progress (steps 1 and 2 done; stopped 2026-12-10 before step 3)
+Status: in-progress (steps 1 to 3 done; stopped 2026-12-10 before step 4)
 
 Under the physical light the glazed case's glass shows the view out through the windows it
 reflects from `outside_pano`, a 512 octahedral map baked by `pano_pass` and used only by
@@ -18,7 +18,7 @@ tier and ngfx unchanged. Plan approved 2026-12-10; replaces the 2026-12-08 decis
       direction; still 512.
 - [x] Step 2: the 3D oak and its mound in the panorama, in the main view's order, by
       mirror-output pipelines; the oak's flat picture dropped as the main view drops it.
-- [ ] Step 3: the maple as its own layer, baked once from the case's glass toward it, met
+- [x] Step 3: the maple as its own layer, baked once from the case's glass toward it, met
       on a vertical plane through its crown parallel to the window wall, composited over the
       panorama.
 - [ ] Step 4: the sun's disc left out of the panorama's sky and added in the glass shader
@@ -111,21 +111,53 @@ offset by the leaf's own seed (`v_leaf.w`), so overlapping leaves add up. The cr
 dense as the main view's blurred to the panorama's resolution, if a little darker
 (`s3/oak-density.png`, right). The maple's card and the main view are unchanged.
 
+## Step 3: the maple's layer
+
+`render3d::case_maple`, after the panorama, where it is drawn and the maple has its leaves:
+the maple drawn as the tree's card is (`tree_card_pass`'s pass, now `draw_card`; the card
+pipelines, no wind, still) into `TreeGpu.case_layer`, 1024² RGBA16F with its mips,
+premultiplied by its cover, its light over the room's exposure as the panorama holds it.
+`tree_card_place` takes its eye and the points its window cut is taken from: the tree's card
+its old ones, the case's maple the middle of the case's glass (the panorama's point) and the
+four outer corners of its panes (`case_glass_corners`, from `glazed_shade_numbers`'
+`GLAZED_PANE`); `tree_card_view_of` projects for either. Keyed as the tree's card plus the
+panorama's point and exposure (`case_maple_key`), so it is drawn again only when they change.
+The glass (`case_glass_seen`, now given the glass's pixel size) meets its reflected ray with
+the card's plane, vertical and parallel to the window wall through the leaves' mean depth,
+looks the picture up there and takes `maple.rgb + far.rgb * (1 - maple.a)`, `far` the
+panorama, before the panes' loss; outside the picture the panorama alone. Its level from the
+glass's pixel carried out to the plane over its finer texels.
+
+Small details decided: `CaseLook` takes, in place of the bake's whole view, the plane's two
+rows that give a world point's place on the picture (`maple_u`, `maple_v`: a point on the
+card's plane maps to the picture by its own coordinates, so the glass needs no projection),
+and `maple_at` with the plane's room v, the texels a world unit and whether it is drawn; the
+picture at binding 7 of the physical case glass (`planar_sampler`, trilinear, clamped). Its
+rectangle is the cut's, not squared: 47.9 × 20.2 m at 8.63 m from the glass (4.7 by 2 cm
+texels); a square one wasted half its rows. ngfx gets an empty `case_maple_pass`, as its
+`pano_pass`.
+
+Bake 3.8 to 6.3 ms warm, 74 on the first, cold run of a batch; 11.2 MB kept (the picture and
+its mips), and for the bake a 4× multisampled RGBA16F target and its depth (40 MB), given
+back after. The panorama 2.7 to 2.9 ms, 2 MB as before.
+
+Shots (`build/notes/case-view-out/s3/`, with the Espoo maple, `build/notes/tree/espoo-maple`
+linked into the worktree as the oak's splat; `s2-*.png` step 2's build at the same flags, before the oak's fix, which none of these views
+shows):
+the close view unchanged (its reflection shows no window); the angled and side views, plain
+and sunlit, differ only in the windows' streaks in the glass (1439 to 1559 pixels over 8
+levels, up to 80), where the maple's limbs and leaves now cross the sky (`crop-*.png`,
+`zoom-*.png` at 400%): no seam or halo where its cover meets the panorama. A flat-mirror dump
+of the view out alone (`dumppair-angled.png`, `dumppair-side.png`: step 2, step 3) shows the
+maple's trunk and lower limbs standing left of straight out, about a metre thick at some 11 m.
+Checked against the window: a scratch build whose glass shows the view out from the glass
+along the eye's ray turned a quarter turn, against the main view from the glass toward window
+1 the same way (`mpair25.png`, `mcrop.png`): the limbs at the same heights and size.
+
 ## Where it stands (2026-12-10) and what is next
 
-Stopped on request after step 2. Not done:
+Stopped after step 3. Not done:
 
-- Step 3, the maple's layer. Found: the existing card (`tree_card`, off by default) can't be
-  used as it is: it is drawn from `TREE_CARD_EYE` by the games table, about 3.7 m from the
-  case, and its rectangle is cut to what the windows show from there. Its machinery fits:
-  `tree_card_place` already puts its plane through the leaves' mean depth parallel to the
-  window wall, and `tree_card_view` projects onto it, so the plan is to give both an eye
-  (the glass's middle) and the window cut from the glass's four corners, bake through
-  `tree_card_pass` into a 1024² RGBA16F texture of its own with mips, and add to `CaseLook`
-  the bake's view and the plane's room v, with the texture at binding 7 of the physical case
-  glass. The card's pass draws every leaf, with no `tree_sector_visible` culling. Its
-  pipelines have no wind: the reflection's maple stands still. The maple stands about 6.8 m
-  past the wall (`WHOLE_OUT`), some 11 m from the case at 36°, mostly seen through window 1.
 - Step 4, the sun. Plan: `OUTSIDE_PANO` define (the sky's disc left out of `sky_px`, the sky's
   alpha 0 so the view's alpha is the geometry's cover, no `mirror_light` cap) on a pipeline of
   the panorama's own (the tuner's park frags need a third `tuned_frags` entry); the pack for

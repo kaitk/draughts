@@ -457,7 +457,7 @@ fn bind_room_group(g: render3d::Gpu&, f: render3d::Frame, surfaces: render3d::Su
     gfx::uniforms(gfx::VERTEX, 0, f);
     gfx::uniforms(gfx::FRAGMENT, 0, f);
     gfx::uniforms(gfx::FRAGMENT, 1, surfaces);
-    if group == render3d::GROUP_CASE_GLASS { gfx::uniforms(gfx::FRAGMENT, 2, render3d::case_look_block()); }
+    if group == render3d::GROUP_CASE_GLASS { gfx::uniforms(gfx::FRAGMENT, 2, render3d::case_look_block(g)); }
     gfx::bind_vertex_buffer(if window { g.window_vb } else { g.room_vb });
     gfx::bind_index_buffer(if window { g.window_ib } else { g.room_ib }, 4);
 }
@@ -2257,7 +2257,6 @@ fn make_card_pipes(g: render3d::Gpu&) {
 // (shaders::TREE_CARD), into a 4× multisampled RGBA16F target cleared to nothing, resolved
 // into the card, whose mips follow; the multisampled targets given back after. Outside a pass, the frame's block `f` the card's.
 fn tree_card_pass(own: Own&, g: render3d::Gpu&, f: render3d::Frame, b: render3d::TreeBlock) {
-    make_card_pipes(g);
     let t .= g.tree;
     let w = render3d::TREE_CARD_W;
     let h = render3d::TREE_CARD_H;
@@ -2265,13 +2264,30 @@ fn tree_card_pass(own: Own&, g: render3d::Gpu&, f: render3d::Frame, b: render3d:
         t.card = gfx::texture(gfx::TextureDesc { format: gfx::RGBA16F, usage: gfx::COLOR_TARGET | gfx::SAMPLED, width: w as i32,
                                                  height: h as i32, mips: trees::mips_of(w, h) as i32 });
     }
+    draw_card(g, f, b, t.card, w, h);
+}
+
+// The maple in the glazed case's glass (render3d::case_maple), drawn as the tree's card.
+fn case_maple_pass(own: Own&, g: render3d::Gpu&, f: render3d::Frame, b: render3d::TreeBlock) {
+    let n = render3d::CASE_MAPLE_SIDE;
+    if g.tree.case_layer.id == 0 {
+        g.tree.case_layer = gfx::texture(gfx::TextureDesc { format: gfx::RGBA16F, usage: gfx::COLOR_TARGET | gfx::SAMPLED, width: n as i32,
+                                                            height: n as i32, mips: trees::mips_of(n, n) as i32 });
+    }
+    draw_card(g, f, b, g.tree.case_layer, n, n);
+}
+
+// The tree drawn into `card` (w × h, with its mips) as the tree's card is.
+fn draw_card(g: render3d::Gpu&, f: render3d::Frame, b: render3d::TreeBlock, card: gfx::Texture, w: i64, h: i64) {
+    make_card_pipes(g);
+    let t = g.tree;
     let color = gfx::texture(gfx::TextureDesc { format: gfx::RGBA16F, usage: gfx::COLOR_TARGET, width: w as i32, height: h as i32,
                                                 samples: SAMPLES });
     let depth = gfx::texture(gfx::TextureDesc { format: gfx::DEPTH16, usage: gfx::DEPTH_TARGET, width: w as i32, height: h as i32,
                                                 samples: SAMPLES });
     var pass = gfx::PassDesc { depth: depth, color_value: float4_0 };
     pass.color[0] = color;
-    pass.resolve[0] = t.card;
+    pass.resolve[0] = card;
     gfx::begin_pass(pass);
     gfx::bind(t.card_tube);
     gfx::bind_texture(gfx::FRAGMENT, 0, t.bark_height, g.aniso);
@@ -2304,7 +2320,7 @@ fn tree_card_pass(own: Own&, g: render3d::Gpu&, f: render3d::Frame, b: render3d:
     gfx::bind_index_buffer(t.wood_ib, 4);
     gfx::draw_indexed(t.ribbon_count, 1, t.ribbon_first, 0, 0);
     gfx::end_pass();
-    gfx::generate_mips(t.card);
+    gfx::generate_mips(card);
     gfx::release(color);
     gfx::release(depth);
 }

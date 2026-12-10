@@ -405,9 +405,13 @@ let ROOM_HEAD = """
     // (render3d::case_look_block): case_look x the windows' cylinder rolls' share, y their seating
     // tilt's and bow's, z the inner panes' dust's share of the outer panes', w 1 the view out from
     // outside_pano, 0 from outside_map; case_refl x the two faces' reflection's share of their
-    // Fresnel, y its most, z the faint film's share, w the room's reflection's level (lod).
+    // Fresnel, y its most, z the faint film's share, w the room's reflection's level (lod); the
+    // maple's picture from the glass before it (render3d::case_maple), premultiplied:
+    // maple_u and maple_v a world point's place on it, maple_at x its plane as the room's v, y
+    // its texels a world unit, z 1 where it is drawn.
     layout(set = 2, binding = 6) uniform sampler2D outside_pano;
-    layout(set = 3, binding = 2) uniform CaseLook { vec4 case_look; vec4 case_refl; };
+    layout(set = 2, binding = 7) uniform sampler2D case_maple;
+    layout(set = 3, binding = 2) uniform CaseLook { vec4 case_look; vec4 case_refl; vec4 maple_u; vec4 maple_v; vec4 maple_at; };
     #endif
     #endif
     #endif
@@ -2741,7 +2745,7 @@ let ROOM_FRAG = """
         return mix(sharp, textureLod(refl_map, uv, 1.0).rgb, lod);
     }
     #endif
-    vec3 case_glass_seen(vec3 p, vec3 r) {
+    vec3 case_glass_seen(vec3 p, vec3 r, float fp) {
         vec3 lp = vec3(dot(p.xz, axes.xy), p.y, dot(p.xz, axes.zw));
         vec3 lr = vec3(dot(r.xz, axes.xy), r.y, dot(r.xz, axes.zw));
         float big = 1e6;
@@ -2787,7 +2791,21 @@ let ROOM_FRAG = """
         vec3 view;
         if (case_look.w > 0.5) {
             float lets = 1.0 - min(0.65 * fresnel, 0.54);
-            view = textureLod(outside_pano, glass_octa_uv(r), 0.0).rgb * (lets * lets);
+            view = textureLod(outside_pano, glass_octa_uv(r), 0.0).rgb;
+            // The maple over it where the line meets its card's plane, at the level a pixel of
+            // the glass (fp metres) spans there.
+            if (maple_at.z > 0.5) {
+                float t_m = (dot(p.xz, axes.zw) - maple_at.x) / toward;
+                vec4 hm = vec4(p + r * t_m, 1.0);
+                vec2 uv = vec2(dot(hm, maple_u), dot(hm, maple_v));
+                if (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0) {
+                    float de = max(distance(eye.xyz, p), 1e-3);
+                    float lod = log2(max(fp * metre * (de + t_m) / de * maple_at.y, 1.0));
+                    vec4 m = textureLod(case_maple, uv, lod);
+                    view = m.rgb + view * (1.0 - m.a);
+                }
+            }
+            view *= lets * lets;
         } else {
             float az = (degrees(atan(-dot(r.xz, axes.xy), toward)) + 85.0) / 170.0;
             float el = clamp((degrees(asin(clamp(r.y, -1.0, 1.0))) + 30.0) / 120.0, 0.5 / 24.0, 23.5 / 24.0);
@@ -3092,7 +3110,7 @@ let ROOM_FRAG = """
             // A faint film the room's light catches, so the glass reads where it reflects
             // little.
             vec3 film = 0.004 * sh_eval(nf) * params.z;
-            c = (case_glass_seen(p, r) * refl_r + film) / a;
+            c = (case_glass_seen(p, r, fp) * refl_r + film) / a;
     #else
             // Under the physical light (task 146): drawn plate glass, near flat: the windows'
             // cylinder glass (glass_wave_normal) with its seating tilt and bow at case_look.y and
@@ -3117,7 +3135,7 @@ let ROOM_FRAG = """
             float through = (1.0 - refl_r) * (1.0 - dust_a) * 0.965;
             a = 1.0 - through;
             vec3 film = 0.004 * case_refl.z * sh_eval(nf) * params.z;
-            c = (case_glass_seen(p, r) * refl_r + dust_col * dust_a * (1.0 - refl_r) + film) / a;
+            c = (case_glass_seen(p, r, fp) * refl_r + dust_col * dust_a * (1.0 - refl_r) + film) / a;
     #endif
         }
     #else

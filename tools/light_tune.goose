@@ -2369,6 +2369,11 @@ fn tune<O>(r3d: O&) {
                       " the map's, ", render3d::refl_bytes(), " bytes");
             }
             if g.pano_ms > 0.0 { print("the view out's panorama drawn in ", g.pano_ms, " ms, ", render3d::pano_bytes(), " bytes"); }
+            if g.tree.case_ms > 0.0 {
+                let r = g.tree.case_rect;
+                print("the case's maple drawn in ", g.tree.case_ms, " ms, ", render3d::case_maple_bytes(), " bytes; its card ", (r.z - r.x) / surfaces::METRE, " by ", (r.w - r.y) / surfaces::METRE, " m at ",
+                      (g.tree.case_eye.w - g.tree.case_eye.z) / surfaces::METRE, " m from the glass");
+            }
             if walk_test > 0 {
                 print("walked to ", walk.eye.x, ",", walk.eye.y, ",", walk.eye.z, " yaw ", walk.yaw, " pitch ", walk.pitch,
                       "; walking ", walk.on, ", seated ", walk.seated, ", the mouse relative ", gfx::mouse_relative(),

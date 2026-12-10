@@ -387,6 +387,7 @@ fn refl_pass(own: Own&, g: Gpu&) {}
 // The niches' maps (render3d::niche_map_on), read only with the room's reflection: none here.
 fn niche_map_pass(own: Own&, g: Gpu&) {}
 fn pano_pass(own: Own&, g: Gpu&) {}
+fn case_maple_pass(own: Own&, g: Gpu&, f: render3d::Frame, b: render3d::TreeBlock) {}
 
 // The dust's pipeline and seeds (render3d::Dust), made the first time they are wanted,
 // before any pass.

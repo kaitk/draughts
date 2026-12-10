@@ -730,6 +730,15 @@ struct TreeGpu {
     card_range:    float2,
     card_for:      float4[TREE_CARD_KEY],
     card_ms:       f64,
+    // The maple in the glazed case's glass (case_maple): its picture from the glass, RGBA16F
+    // with its mips, and where it is (tree_card_place from the glass's middle, cut to what the
+    // windows show from its corners), what it was drawn from, how long it took.
+    case_layer: Texture,
+    case_eye:   float4,
+    case_rect:  float4,
+    case_range: float2,
+    case_for:   float4[CASE_MAPLE_KEY],
+    case_ms:    f64,
 }
 
 // The solitary 3D LOD oak across the sunlit lawn (~46 m, task 134), reusing the foreground
@@ -1292,8 +1301,23 @@ fn sun_vis_wanted(g: Gpu&) -> bool {
 // is read at (task 157).
 var case_look = float4 { 0.04, 0.25, 0.05, 1.0 };
 var case_refl = float4 { 1.0, 0.4, 0.0, 0.0 };
-struct CaseLookBlock { look: float4, refl: float4 }
-fn case_look_block() -> CaseLookBlock { CaseLookBlock { case_look, case_refl } }
+// With it the maple's picture (case_maple): maple_u and maple_v a world point's place on it,
+// maple_at x the card's plane as the room's v, y the picture's texels a world unit, z 1 where
+// it is drawn. Its level is taken by its finer side's texels.
+struct CaseLookBlock { look: float4, refl: float4, maple_u: float4, maple_v: float4, maple_at: float4 }
+fn case_look_block(g: Gpu&) -> CaseLookBlock {
+    var b = CaseLookBlock { case_look, case_refl, float4_0, float4_0, float4_0 };
+    guard g.tree.case_layer.id != 0 && case_maple_shown(g) else { return b; }
+    let o = rooms::tree_origin(g.room);
+    let axes = g.frame.room_axes;
+    let r = g.tree.case_rect;
+    let w = r.z - r.x;
+    let h = r.w - r.y;
+    b.maple_u = float4 { axes.x / w, 0.0, axes.y / w, (o.x - r.x) / w };
+    b.maple_v = float4 { 0.0, -1.0 / h, 0.0, (r.w - o.y) / h };
+    b.maple_at = float4 { o.z - g.tree.case_eye.w, CASE_MAPLE_SIDE as f32 / min(w, h), 1.0, 0.0 };
+    return b;
+}
 // The mahogany atlas's knobs (BAKE_FRAG's case_at: light_sq, light_fig): the figure's contrast
 // on the leaves and on the frame, the filled pores' darkness, the figure's middle on its
 // colours; the polish's undulations' depth (mm), the fibres' lean. The light tuner's
@@ -2886,7 +2910,11 @@ fn room_textures(g: Gpu&, group_drawn: i64, ssao: bool, planar: bool, mirror: bo
         // the windows'.
         if group == GROUP_WALLS || group == GROUP_PAINT || group == GROUP_CASE_GLASS { add_texture(t, if g.outside_map.id != 0 { g.outside_map } else { g.crown_map }, g.linear); }
         // The glazed case's view out from the park's pictures (pano_pass).
-        if group == GROUP_CASE_GLASS { add_texture(t, if g.outside_pano.id != 0 { g.outside_pano } else { g.crown_map }, g.planar_sampler); }
+        if group == GROUP_CASE_GLASS {
+            add_texture(t, if g.outside_pano.id != 0 { g.outside_pano } else { g.crown_map }, g.planar_sampler);
+            // The maple before it (case_maple).
+            add_texture(t, if g.tree.case_layer.id != 0 { g.tree.case_layer } else { g.crown_map }, g.planar_sampler);
+        }
     }
     // The glazed case's mahogany after all the walls' others (ROOM_FRAG's case_albedo).
     if group == GROUP_WALLS {
@@ -5408,7 +5436,13 @@ fn tree_geometry<O>(o: O&, g: Gpu&) {
             trees::leaf_shapes(cards);
             leaf_count = trees::leaf_cards(t, density, grid, trees::toward_sun(v), cards, cards.len);
         }
-        g.tree.card_eye, g.tree.card_rect, g.tree.card_range = tree_card_place(g, verts, cards, sight);
+        let s = room_shell::LIBRARY;
+        let at = float3 { s.table.x + TREE_CARD_EYE.x, s.table.y + TREE_CARD_EYE.y, TREE_CARD_EYE.z };
+        let e = rooms::plan_to_tree(g.room, s, at);
+        let card_from: float3[2] = [e, rooms::plan_to_tree(g.room, s, float3 { at.x, at.y, -at.z })];
+        g.tree.card_eye, g.tree.card_rect, g.tree.card_range = tree_card_place(verts, cards, sight, e, card_from[..]);
+        let glass = case_glass_corners(g);
+        g.tree.case_eye, g.tree.case_rect, g.tree.case_range = tree_card_place(verts, cards, sight, glass[4], glass[..4]);
     }
     if leaf_count > 0 && g.tree.leaf_shape.id == 0 {
         var shape: u8[>..] = [];
@@ -5663,16 +5697,15 @@ fn tree_point_world(g: Gpu&, p: float3) -> float3 {
     return float3 { axes.x * a.x + axes.z * a.z, a.y, axes.y * a.x + axes.w * a.z };
 }
 
-// Where the card lies: the eye (TREE_CARD_EYE) and the plane's depth, the mean of the leaves'
-// blades' middles (the wood's without leaves); the rectangle on that plane (x0, y0, x1, y1)
-// the tree covers as the eye sees it, cut to what the windows show from the eye and from
-// under the floor (the mirror's eye) with a tenth's margin round it; and the nearest and
-// farthest depths along the view, with room round them. All in the tree's frame.
-fn tree_card_place(g: Gpu&, verts: trees::WoodVertex[>..]&, cards: float4[>..]&, sight: trees::Sight&) -> float4, float4, float2 {
-    let s = room_shell::LIBRARY;
-    let at = float3 { s.table.x + TREE_CARD_EYE.x, s.table.y + TREE_CARD_EYE.y, TREE_CARD_EYE.z };
-    let e = rooms::plan_to_tree(g.room, s, at);
-    let below = rooms::plan_to_tree(g.room, s, float3 { at.x, at.y, -at.z });
+// Where a card lies: its eye `e` and the plane's depth, the mean of the leaves' blades'
+// middles (the wood's without leaves); the rectangle on that plane (x0, y0, x1, y1) the tree
+// covers as the eye sees it, cut to what the windows show from the points `from` with a
+// tenth's margin round it; and the nearest and farthest depths along the view, with room
+// round them. All in the tree's frame. The tree's card: from TREE_CARD_EYE, cut from it and
+// from under the floor (the mirror's eye); the case's maple: from the glass's middle, cut
+// from its corners.
+fn tree_card_place(verts: trees::WoodVertex[>..]&, cards: float4[>..]&, sight: trees::Sight&, e: float3, from_points: const float3[:])
+                   -> float4, float4, float2 {
     var sum:  f64 = 0.0;
     var near: f32 = 1e9;
     var far:  f32 = -1e9;
@@ -5720,7 +5753,7 @@ fn tree_card_place(g: Gpu&, verts: trees::WoodVertex[>..]&, cards: float4[>..]&,
     var wx1: f32 = -1e9;
     var wy1: f32 = -1e9;
     for &o in sight.windows {
-        for from in [e, below] {
+        for from in from_points {
             let m = (depth - from.z) / max(sight.plane - from.z, 1.0);
             let a = float2 { from.x, from.y } + (float2 { o.x, o.z } - float2 { from.x, from.y }) * m;
             let b = float2 { from.x, from.y } + (float2 { o.y, o.w } - float2 { from.x, from.y }) * m;
@@ -5750,12 +5783,12 @@ fn tree_card_place(g: Gpu&, verts: trees::WoodVertex[>..]&, cards: float4[>..]&,
 // The card's projection: a world point to the clip space of the card's picture, as the eye
 // sees it on the card's plane (the tree's frame from the world, shaders::TREE_FN's tree_world
 // turned back; the picture's x and y the plane's, its depth from card_range's near to far).
-fn tree_card_view(g: Gpu&) -> Mat {
-    let t .= g.tree;
+fn tree_card_view(g: Gpu&) -> Mat { tree_card_view_of(g, g.tree.card_eye, g.tree.card_rect, g.tree.card_range) }
+// The same for a card from eye `e` (its plane's depth in w) over rectangle `r`, drawn between
+// the depths in `range`.
+fn tree_card_view_of(g: Gpu&, e: float4, r: float4, range: float2) -> Mat {
     let o = rooms::tree_origin(g.room);
     let axes = g.frame.room_axes;
-    let e = t.card_eye;
-    let r = t.card_rect;
     let k = e.w - e.z;
     let hw = (r.z - r.x) * 0.5;
     let hh = (r.w - r.y) * 0.5;
@@ -5767,8 +5800,8 @@ fn tree_card_view(g: Gpu&) -> Mat {
     let wr = float4 { -axes.z, 0.0, -axes.w, o.z - e.z };
     let xr = (px - float4 { 0.0, 0.0, 0.0, e.x }) * (k / hw) + wr * ((e.x - cx) / hw);
     let yr = (py - float4 { 0.0, 0.0, 0.0, e.y }) * (k / hh) + wr * ((e.y - cy) / hh);
-    let near = t.card_range.x;
-    let far = t.card_range.y;
+    let near = range.x;
+    let far = range.y;
     let a = far / (far - near);
     let zr = wr * a - float4 { 0.0, 0.0, 0.0, far * near / (far - near) };
     var m = default<Mat>();
@@ -5818,6 +5851,67 @@ fn make_tree_card<O>(o: O&, g: Gpu&) {
     o.gpu_flush();
     g.tree.card_for = key;
     g.tree.card_ms = (clock() - t0) * 1000.0;
+}
+
+// The maple in the glazed case's glass (task 162, step 3; ROOM_FRAG's CASE_GLASS): drawn as the
+// tree's card is, still, from the middle of the case's glass (pano_at) into a CASE_MAPLE_SIDE²
+// picture, its light alone in the panorama's units, premultiplied by its cover. The glass meets
+// its reflected ray with the card's plane (parallel to the window wall, through the crown) and
+// lays the picture over the panorama there. Where the panorama is drawn, with the maple's
+// leaves; drawn again only when what it is drawn from changes.
+let CASE_MAPLE_SIDE = 1024;
+fn case_maple_shown(g: Gpu&) -> bool { pano_shown(g) && tree_draw == TREE_ALL && g.tree.wood_vb.id != 0 }
+fn case_maple_bytes() -> i64 { CASE_MAPLE_SIDE * CASE_MAPLE_SIDE * 8 * 4 / 3 }
+
+// The case's glass in the tree's frame: its panes' four outer corners (room_shell's
+// glazed_shade_numbers, ROOM_FRAG's GLAZED_PANE), then its middle, the panorama's point.
+fn case_glass_corners(g: Gpu&) -> float3[5] {
+    let s = room_shell::LIBRARY;
+    let v, _ = room_shell::glazed_shade_numbers();
+    let pane = v[4];
+    let x = room_shell::GLAZED_GAP + room_shell::GLAZED_GLASS;
+    let y = room_shell::GLAZED_MID;
+    let h = 0.5 * (room_shell::DOORS_LOW + room_shell::DOORS_HIGH);
+    return [rooms::plan_to_tree(g.room, s, float3 { x, y - pane.y, pane.z }), rooms::plan_to_tree(g.room, s, float3 { x, y + pane.y, pane.z }),
+            rooms::plan_to_tree(g.room, s, float3 { x, y - pane.y, pane.w }), rooms::plan_to_tree(g.room, s, float3 { x, y + pane.y, pane.w }),
+            rooms::plan_to_tree(g.room, s, float3 { x, y, h })];
+}
+
+// What it is drawn from: the tree's card's key and the panorama's point and exposure.
+let CASE_MAPLE_KEY = TREE_CARD_KEY + 1;
+fn case_maple_key(g: Gpu&) -> float4[CASE_MAPLE_KEY] {
+    let k = tree_card_key(g);
+    let at = pano_at(g);
+    var out: float4[CASE_MAPLE_KEY] = [float4_0; CASE_MAPLE_KEY];
+    for i in TREE_CARD_KEY { out[i] = k[i]; }
+    out[TREE_CARD_KEY] = float4 { at.x, at.y, at.z, g.frame.params.x * g.room.room_exposure };
+    return out;
+}
+
+// Drawn again when what it is drawn from changed: before a draw, outside a pass, never in the
+// frame loop's steady state. Its frame's block is the room's with the picture's projection, eye
+// and size; its tree's block keeps the crown where it is and gives its light over the room's
+// exposure, as the panorama holds it (refl_pack_at's at.w).
+fn case_maple<O>(o: O&, g: Gpu&) {
+    guard case_maple_shown(g) && !g.bake_held else { return; }
+    let key = case_maple_key(g);
+    var same = g.tree.case_layer.id != 0;
+    for i in CASE_MAPLE_KEY { same = same && same4(key[i], g.tree.case_for[i]); }
+    guard !same else { return; }
+    o.gpu_flush();
+    let t0 = clock();
+    let e = g.tree.case_eye;
+    var f = g.frame;
+    f.view_proj = tree_card_view_of(g, e, g.tree.case_rect, g.tree.case_range);
+    f.eye = model3d::f4(tree_point_world(g, float3 { e.x, e.y, e.z }), 1.0);
+    f.screen = float4 { CASE_MAPLE_SIDE as f32, CASE_MAPLE_SIDE as f32, 0.0, 0.0 };
+    var b = tree_block(g, 4);
+    b.depth = float4 { 1.0, 1.0, 0.0, 0.0 };
+    b.look.x = b.look.x / max(g.frame.params.x * g.room.room_exposure, 1e-3);
+    o.case_maple_pass(g, f, b);
+    o.gpu_flush();
+    g.tree.case_for = key;
+    g.tree.case_ms = (clock() - t0) * 1000.0;
 }
 
 // Whether the board may scatter light through its stone: on a desktop only (set at
@@ -6071,6 +6165,7 @@ fn draw<O>(o: O&, g: Gpu&, view_proj: Mat, eye: float3, out: Texture, screen: in
     occlusion(o, g);
     refl_map(o, g);
     outside_pano(o, g);
+    case_maple(o, g);
     // With the window's glow the pass draws into the image, and the glow adds it into the
     // target; not where the image is the target (the app's kept image, which shows no shell).
     let glowing = bloom_shown(g) && out.id != 0;
