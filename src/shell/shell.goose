@@ -968,6 +968,7 @@ fn picker_screen(sh: Shell&, g: gui::Gui&, area: float4, now: f64) -> bool {
         sh.puzzle_from = PICKER;
         play_daily(sh, item, now);
     } else if pick == picker::PRACTICE {
+        sh.practice = -1;           // from the page: near the rating, not the next in turn
         play_practice(sh, item, now);
     }
     // No board at rest: it lies off the screen. Coming from a puzzle, or going to one,

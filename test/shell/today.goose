@@ -634,8 +634,9 @@ fn practice_line(sh: shell::Shell&) -> u8[>..] {
 // over doesn't; next opens another, and back goes to Captures' page. One not had before
 // left unsolved keeps its miss: it can't be had again (2026-12-05). With every Captures
 // puzzle had, play opens one had before, which moves nothing, the theme's next after the
-// one just played, so each comes again before any comes twice. King shots, which the test
-// library hasn't, shows no Practice.
+// one just played, so each comes again before any comes twice; from the page again, Play
+// opens the pick near the rating (it opened the next in turn, 2026-12-10). King shots,
+// which the test library hasn't, shows no Practice.
 fn practice(text: const u8[:], g: gui::Gui&) {
     var sh = fresh(text);
     library(sh, g, 0.0);
@@ -691,10 +692,29 @@ fn practice(text: const u8[:], g: gui::Gui&) {
     }
     print("  on through Captures' ", n, ": back to the first after ", steps, ", none twice before ", twice == 0, ", to rate ",
           sh.practice_rated);
+    // Back to the page, and Play there: the pick near the rating, not the next in turn
+    // (on through one more where the next in turn is that pick).
+    var none: u64[puzzles::SEEN_WORDS] = [0; puzzles::SEEN_WORDS];
+    var near = puzzles::Day { list: [] };
+    puzzles::pick(puzzles::library, sh.day, shell::playing_id(sh), sh.prefs.puzzle_rating[SET], rules::bit(puzzles::CAPTURES), none, 1, near);
+    for _ in 2 {
+        let id = sh.puzzle.own.id - 1;
+        guard id == near.list[0] || shell::next_in_theme(puzzles::library, puzzles::CAPTURES, id) == near.list[0] else { break; }
+        shell::play_practice(sh, puzzles::CAPTURES, 21.0);
+    }
+    let in_turn = shell::next_in_theme(puzzles::library, puzzles::CAPTURES, sh.puzzle.own.id - 1);
+    sh.screen = shell::PUZZLE;
+    drive::idle(sh, g, 21.5);
+    drive::tap(sh, g, drive::tile(g, 0), 21.6);             // back
+    drive::idle(sh, g, 22.6);
+    drive::tap(sh, g, drive::tile(g, drive::tiles(g) - 1), 24.9);
+    drive::idle(sh, g, 25.9);
+    print("  back to the page, play: the pick near the rating ", sh.puzzle.own.id - 1 == near.list[0], ", the next in turn ",
+          sh.puzzle.own.id - 1 == in_turn, "; ", practice_line(sh));
     sh.screen = shell::PICKER;
     sh.theme = puzzles::KING_SHOTS;
-    drive::idle(sh, g, 22.0);
-    print("King shots' page: Practice's marks ", icons(g, gui::NEXT), ", play ", shell::play_practice(sh, puzzles::KING_SHOTS, 22.1));
+    drive::idle(sh, g, 26.0);
+    print("King shots' page: Practice's marks ", icons(g, gui::NEXT), ", play ", shell::play_practice(sh, puzzles::KING_SHOTS, 26.1));
 }
 
 // Today with every puzzle of the themes opened had (Captures alone, nothing solved): the
