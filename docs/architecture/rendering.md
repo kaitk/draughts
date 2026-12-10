@@ -1392,7 +1392,8 @@ a window's 0.8 m niche meets what stands in it first (`case_niche`): the shutter
 reveal it heads for, the reveal past them, the sill or the arch's head, each lit as the niches'
 linings are (the window's light through the glass from the outside's grid straight out, the
 room's through the niche's mouth from the map's roughest level, the sun past both casements);
-else the inner casement, its members lit by the room through the mouth. That view is
+else the inner casement, its members lit by the room through the mouth, and past it the
+outer opening, 1.1 m wide, whose reveal hides what lies beyond its edge. That view is
 the park's own pictures along the ray through both casements' glass (`outside_pano`: the view
 out with the 3D oak and its mound, drawn from the middle of the case's glass in 512 × 512 views
 packed at once into a 512 × 512 octahedral map in the room's units by `pano_pass`, 2.1 MB, its
@@ -1402,7 +1403,11 @@ glass and met on a vertical plane through its crown parallel to the window wall.
 is left out of the panorama, which keeps its halo uncapped; the glass draws the disc with the
 view out's own lines where the panorama's sky is open and the maple doesn't cover it, so the
 reflected sun matches the sun seen straight, dimmed only by the panes and the glass's Fresnel.
-The lace panels before the window show their cloth from the map and let 0.59 of the view through.
+The lace panels before the window are met at their folds (`case_lace`): the reflected ray is
+stepped through the folds' depth, a quarter fold at a time, against the panels' own fold shape,
+and where it crosses the cloth the lace is lit as its own shader lights it, the sun through the
+casements and the trees on the fold's facing and the cloth's mean light on its two sides, more
+on a crest than in a valley; its cover from the lace's mask lets the rest of the view through.
 The map holds the lace too, as the room's middle sees it on its way to the wall: where that line
 crosses a panel, the room's reflection is read on the wall beside the panel (`case_past_lace`),
 so the cloth shows once, where the reflected ray crosses it. Each pane is tilted a little and waves a little, so the reflection

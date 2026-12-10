@@ -4319,6 +4319,32 @@ to be is in tasks 042, 059, 071, 081, and 086.
   unattenuated: the shutters' face measures sRGB 153, 142, 128 there; one tap of the grid
   straight out at 15° read 215, 205, 190, the three taps (-30°, 0°, 45°, weighted 0.2, 0.6, 0.2
   as a vertical face's cosine shares the sky, the horizon and the ground) 141, 111, 91.
+- **The glazed case's glass: the lace met at its folds** (2026-12-10; `case_lace` in
+  `shaders::ROOM_FRAG`; `build/notes/lace-refl/`). Replaces the lace term of the entry above
+  and of task 146's: the cloth read from the room's map where the reflected ray crosses one
+  plane, over 0.59 of what is behind. The user saw that lace flat, without the casements'
+  sun shadow the lace seen straight shows. The map holds both, as its probe in the room's
+  middle sees them, but at that read they are a dim blur: with the reflection shown
+  unattenuated the lace was the view out at 0.59 with a faint brown wash, no pattern, no
+  folds, no shadow (a camera on the glass along the reflected ray shows all three). Now the
+  glass meets the panel's folds itself: the line is stepped through their depth a quarter fold
+  at a time (4 to 16 steps) against curtains.goose's fold shape (six folds holding 1.2 m of
+  cloth across `lace_edges`, each its own depth, the phase wandering over the drop; not the
+  gather at the tie), the crossing taken between two steps. There the lace is lit as its own
+  shader lights it: the sun through the casements and the trees (`window_open` from the
+  lace's plane, so not the flat sheet's own shadow) on the fold's facing, the cloth's means on
+  its two sides (`physical`, `lace_back`), a crest taking 0.3 more of the room's side and a
+  valley 0.3 less; its cover from the lace's mask at the pixel's footprint, wider across the
+  gathered folds, denser on their flanks. Cost, only on rays toward a panel: the steps' fold
+  sums (a sine and a few hashes each), one mask lookup, one `window_open`; one map lookup
+  fewer. Rejected: the shadow alone computed at the old plane (the folds stay flat, which the
+  user called the worse fault); the map at a finer level (its probe's view is from the other
+  side of the room, so it still lands on one plane). Not timed; the scene is rebenched later.
+- **The glazed case's glass: the windows' outer opening** (2026-12-10; `case_niche`'s
+  `CASE_OUTER`). Past the casements a reflected ray now meets the outer opening's reveal, 1.1 m
+  wide at 0.65 m into the 0.8 m wall, where it heads past its edge: the step's face or the
+  reveal, lit as the niche's lining, in place of the view out, so the glass no longer shows a
+  sun or sky the reveal hides. `test/model3d/glazed` checks the numbers against the model.
 - **The glazed case's view out: from the case, with the 3D trees and the real sun**
   (2026-12-10, task 162; `render3d::outside_pano`, `case_maple`, `shaders::OUTSIDE_PANO`).
   Replaces the 2026-12-08 entry's choice that the 3D oak and maple stay out of the panorama

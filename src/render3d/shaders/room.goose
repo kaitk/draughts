@@ -2719,8 +2719,6 @@ let ROOM_FRAG = """
     // The casements' members' share open square on, which outside_map averages in: room_light's
     // PHYSICAL_GLAZING over its two panes' 0.92.
     const float CASE_BARS = 0.815;
-    // The share of the lace open square on (refl_lace's LACE_OPEN).
-    const float CASE_LACE_OPEN = 0.59;
     #ifdef CASE_SHARP
     // The room's reflection at uv as textureLod takes it at lod (0 to 1), its first level by a
     // cubic B-spline over 4 x 4 texels in four bilinear taps (Sigg and Hadwiger) in place of the
@@ -2788,12 +2786,127 @@ let ROOM_FRAG = """
         }
         return h;
     }
+    // The lace's panels as room_shell's curtains hang them: LACE_FOLDS (6) folds holding
+    // LACE_FLAT (1.2 m) of cloth across lace_edges, about CASE_LACE_MIDDLE off the wall
+    // (LACE_MIDDLE's), each fold its own depth and its phase wandering over the drop
+    // (fold_at). Not the gather at the tie.
+    const float CASE_LACE_MIDDLE = 0.135;
+    // How much more of the room's light a crest takes on its room side than the mean, and a
+    // valley less (the lace's fold_hidden), its window side the other way.
+    const float CASE_LACE_CREST = 0.3;
+    // The fold's offset into the room at s across a panel (0 its inner edge) and y metres up,
+    // -1.3 to 1.3 of the row's depth, panel `seed`'s folds.
+    float case_fold(float seed, float s, float y) {
+        float k = min(floor(s * 6.0), 5.0);
+        float f = s * 6.0 - k;
+        float depth = 0.6 + 0.7 * mix(h12(vec2(seed, k)), h12(vec2(seed, k + 1.0)), f);
+        float row = floor(y / 0.8);
+        float e = smoothstep(0.0, 1.0, y / 0.8 - row);
+        vec2 a = vec2(h12(vec2(seed + 10.0, 37.0 * k + row)), h12(vec2(seed + 10.0, 37.0 * k + 37.0 + row)));
+        vec2 c = vec2(h12(vec2(seed + 10.0, 37.0 * k + row + 1.0)), h12(vec2(seed + 10.0, 37.0 * k + 38.0 + row)));
+        vec2 phase = 0.6 * (mix(a, c, e) - 0.5);
+        float v = sin(6.2831853 * (s * 6.0 + mix(phase.x, phase.y, f)));
+        float shaped = sign(v) * pow(abs(v), 0.75 + 0.25 * clamp((0.7 - y) / 0.6, 0.0, 1.0));
+        return depth * shaped * min(1.0, min(s * 12.0, (1.0 - s) * 12.0));
+    }
+    // The lace where r from p first meets a panel's folds (fp metres a pixel of the glass):
+    // rgb the light its thread sends back along r, as the lace's own shader lights it (the
+    // sun through the casements and the trees, window_open, on the fold's facing; the
+    // cloth's means on its two sides, more on a fold's crest than in its valley), a its cover
+    // there from the lace's mask, denser on the folds' flanks. The line is stepped through the
+    // folds' depth a quarter fold at a time, the first crossing taken between two steps on a
+    // panel, from either side.
+    vec4 case_lace(vec3 p, vec3 r, float toward, float fp) {
+        float metre = shell.w;
+        vec2 nw = -axes.zw;
+        float out_p = dot(p.xz, nw);
+        float t_mid = (shell.y - CASE_LACE_MIDDLE * metre - out_p) / toward;
+        if (t_mid <= 0.0) return vec4(0.0);
+        vec3 hm = p + r * t_mid;
+        float ym = (hm.y - shell.z) / metre;
+        if (ym < 0.05 || ym > 3.7) return vec4(0.0);
+        vec2 e = lace_edges(ym);
+        float w = e.y - e.x;
+        float gather = 1.2 / max(w, 0.05);
+        float rod = smoothstep(0.0, 1.0, clamp((3.66 - ym) / 0.28, 0.0, 1.0));
+        float amp = 0.016 + (0.25 * w / 6.0 * sqrt(max(gather * gather - 1.0, 0.0)) - 0.016) * rod;
+        float am = dot(hm.xz, axes.xy);
+        float mid = shell_mids[0];
+        float wi = 0.0;
+        for (int i = 1; i < 3; i++) {
+            if (float(i) < shell.x && abs(am - shell_mids[i]) < abs(am - mid)) {
+                mid = shell_mids[i];
+                wi = float(i);
+            }
+        }
+        float reach = 1.3 * amp * metre / toward;
+        float t0 = max(t_mid - reach, 0.0);
+        float t1 = t_mid + reach;
+        float ka = dot(r.xz, axes.xy) / metre;
+        int n = int(clamp(ceil(abs(ka) * (t1 - t0) * 24.0 / w), 4.0, 16.0));
+        float tp = t0;
+        float gp = 0.0;
+        bool in_p = false;
+        float th = -1.0;
+        for (int j = 0; j <= 16; j++) {
+            if (j > n) break;
+            float t = mix(t0, t1, float(j) / float(n));
+            vec3 q = p + r * t;
+            float x = (dot(q.xz, axes.xy) - mid) / metre;
+            float s = (abs(x) - e.x) / w;
+            bool in_now = s >= 0.0 && s <= 1.0;
+            float g = in_now ? CASE_LACE_MIDDLE + amp * case_fold(wi * 2.0 + step(0.0, x), s, (q.y - shell.z) / metre)
+                               - (shell.y - dot(q.xz, nw)) / metre : -1.0;
+            if (in_now && in_p && step(0.0, g) != step(0.0, gp)) {
+                th = tp + (t - tp) * gp / (gp - g);
+                break;
+            }
+            tp = t;
+            gp = g;
+            in_p = in_now;
+        }
+        if (th < 0.0) return vec4(0.0);
+        vec3 q = p + r * th;
+        float y = (q.y - shell.z) / metre;
+        float x = (dot(q.xz, axes.xy) - mid) / metre;
+        float s = clamp((abs(x) - e.x) / w, 0.0, 1.0);
+        float seed = wi * 2.0 + step(0.0, x);
+        float f = case_fold(seed, s, y);
+        float slope = amp * (case_fold(seed, s + 0.01, y) - case_fold(seed, s - 0.01, y)) / (0.02 * w) * sign(x);
+        vec3 nr = normalize(vec3(axes.z, 0.0, axes.w) - vec3(axes.x, 0.0, axes.y) * slope);
+        float facing = dot(nr, -r);
+        float de = max(distance(eye.xyz, p), 1e-3);
+        // A pixel's footprint on the cloth, in the mask's tiles: across it the folds gather it
+        // and turn it away.
+        float foot = fp * (de + th) / de * metre / tile.z;
+        vec2 gx = vec2(foot * gather / max(abs(facing), 0.2), 0.0);
+        vec2 gy = vec2(0.0, foot * 1024.0 / 1408.0);
+        float cover = textureGrad(lace_mask, lace_place(vec2((1.0 - s) * 1.2, y - 0.07) * metre), gx, gy).r;
+        float a = 1.0 - pow(1.0 - 0.8 * cover, 1.0 / max(abs(facing), 0.5));
+        // The sun from the lace's own plane on, past the casements and the trees: the lace's
+        // shadow on itself is the lace shader's thread, not window_open's sheet.
+        vec3 l = light_dir.xyz;
+        float tl = max((shell.y - shell_glass.z - dot(q.xz, nw)) / max(dot(l.xz, nw), 0.05) - 0.4, 0.0);
+        float open = window_open(q + l * tl);
+        float sun = mix(mix(1.0 - room.y, 1.0, open), open, window_view.x);
+        vec3 light = room_sun_color(room_sun.x) * light_dir.w * sun / PI;
+        float crest = clamp(f / 1.3, -1.0, 1.0) * CASE_LACE_CREST;
+        vec3 back = max(-dot(nr, l), 0.0) * light + lace_back.rgb * (1.0 - crest);
+        vec3 room_lit = max(dot(nr, l), 0.0) * lace_back.w * light + physical.rgb * (1.0 + crest);
+        vec3 lit = facing >= 0.0 ? mix(room_lit, back, lace_shade.w) : mix(back, room_lit, lace_shade.w);
+        float on = smoothstep(-0.01, 0.01, abs(x) - e.x) * (1.0 - smoothstep(-0.01, 0.01, abs(x) - e.y))
+                 * step(0.05, y) * step(y, 3.7);
+        return vec4(srgb(lace_thread.rgb) * lit, a * on);
+    }
     // The niches' paint (LIGHT's NICHE_ALBEDO), and the shutters folded on each reveal
     // (room_shell's SHUTTER_FROM to SHUTTER_TO metres into the wall, SHUTTER_FRONT +
     // SHUTTER_BACK thick off it; test/model3d/glazed checks them). The middle window's ajar
     // pair is taken as folded.
     const vec3 CASE_NICHE_PAINT = vec3(0.55, 0.5, 0.43);
     const vec4 CASE_SHUTTERS = vec4(0.02, 0.345, 0.058, 0.0);
+    // The outer opening (room_shell's WINDOW_GLASS z and w): its depth into the wall and its
+    // half width, and the wall's thickness, metres.
+    const vec3 CASE_OUTER = vec3(0.65, 0.55, 0.8);
     // The share of the room's light, through the niche's mouth, in what the casements' room
     // faces see (from the middle of the inner glass, 0.4 m in, the mouth 1.3 by 2.5 m: 0.83).
     const float CASE_MEMBERS_ROOM = 0.8;
@@ -2879,10 +2992,19 @@ let ROOM_FRAG = """
             }
         }
         vec3 room_lit = textureLod(refl_map, glass_octa_uv(vec3(axes.z, 0.0, axes.w)), refl.w - 1.0).rgb;
-        if (d < shell_glass.x / metre) {
-            vec3 outside_lit = 0.2 * texture(outside_map, vec2(0.5, 0.5 / 48.0)).rgb + 0.6 * texture(outside_map, vec2(0.5, 0.125)).rgb
-                             + 0.2 * texture(outside_map, vec2(0.5, 0.3125)).rgb;
-            return case_niche_lit(hf + r * (d * metre / toward), n, d, outside_lit, room_lit);
+        vec3 outside_lit = 0.2 * texture(outside_map, vec2(0.5, 0.5 / 48.0)).rgb + 0.6 * texture(outside_map, vec2(0.5, 0.125)).rgb
+                         + 0.2 * texture(outside_map, vec2(0.5, 0.3125)).rgb;
+        if (d < shell_glass.x / metre) return case_niche_lit(hf + r * (d * metre / toward), n, d, outside_lit, room_lit);
+        // Past the casements the outer opening, narrower, its reveal hiding what is beyond its
+        // edge: the step's face at its depth, else the reveal on to the wall's outer face.
+        float xo = x0 + ka * CASE_OUTER.x;
+        float past = max(abs(xo), abs(x0 + ka * CASE_OUTER.z)) - CASE_OUTER.y;
+        float hidden = smoothstep(-0.004, 0.004, past);
+        if (hidden > 0.001) {
+            bool on_step = abs(xo) > CASE_OUTER.y;
+            float dr = on_step ? CASE_OUTER.x : (to_side * CASE_OUTER.y - x0) / ka;
+            vec3 nr = on_step ? vec3(axes.z, 0.0, axes.w) : -to_side * vec3(axes.x, 0.0, axes.y);
+            view = mix(view, case_niche_lit(hf + r * (dr * metre / toward), nr, dr, outside_lit, room_lit), hidden);
         }
         float glass = casement(wg, 0.012, vec2(0.0));
         vec3 members = CASE_NICHE_PAINT * CASE_MEMBERS_ROOM * room_lit / (1.0 - CASE_NICHE_PAINT * (1.0 - CASE_MEMBERS_ROOM));
@@ -2999,32 +3121,10 @@ let ROOM_FRAG = """
         }
     #endif
     #ifdef CASE_VIEW_OUT
-        // The lace before the windows, shell_glass.z out of the wall: where the line meets a
-        // panel (lace_edges, each window's two) the cloth as the map holds it there (the probe
-        // sees it too, over black: its light times its cover) and CASE_LACE_OPEN of what is
-        // behind. A cover from the map's light over its mean drew the folds' edges as dark
-        // zigzags (task 146, round 2), so the lace lets the same share through everywhere.
-        float t_lace = (shell.y - shell_glass.z - out_p) / toward;
-        if (t_lace > 0.0) {
-            vec3 hl = p + r * t_lace;
-            float yl = (hl.y - shell.z) / metre;
-            vec2 e = lace_edges(yl);
-            float on = 0.0;
-            for (int i = 0; i < 3; i++) {
-                if (float(i) >= shell.x) break;
-                float x = abs(dot(hl.xz, axes.xy) - shell_mids[i]) / metre;
-                on += smoothstep(e.x - 0.01, e.x + 0.01, x) * (1.0 - smoothstep(e.y - 0.01, e.y + 0.01, x));
-            }
-            on = min(on, 1.0) * step(0.05, yl) * step(yl, 3.7);
-            if (on > 0.001) {
-                vec2 uv = glass_octa_uv(hl - refl.xyz);
-    #ifdef CASE_SHARP
-                c = mix(c, case_refl_sharp(uv, case_refl.w) + c * CASE_LACE_OPEN, on);
-    #else
-                c = mix(c, textureLod(refl_map, uv, case_refl.w).rgb + c * CASE_LACE_OPEN, on);
-    #endif
-            }
-        }
+        // The lace before the windows, its folds met as case_lace takes them, over what is
+        // behind.
+        vec4 lace = case_lace(p, r, toward, fp);
+        c = lace.rgb * lace.a + c * (1.0 - lace.a);
     #endif
         return c;
     }

@@ -125,6 +125,12 @@ fn main() {
     var same_s = ok_s;
     for c in 3 { if abs(got_s[c] - want_s[c]) > 0.0005 { same_s = false; } }
     print("  CASE_SHUTTERS", if same_s { " matches the model" } else { " WRONG" });
+    // The outer opening past the casements (case_niche's CASE_OUTER).
+    let got_o, ok_o = shader_numbers(text[..], "CASE_OUTER", 3);
+    let want_o: f32[3] = [room_shell::WINDOW_GLASS.z, 0.5 * room_shell::WINDOW_GLASS.w, s.walls[0].thick];
+    var same_o = ok_o;
+    for c in 3 { if abs(got_o[c] - want_o[c]) > 0.0005 { same_o = false; } }
+    print("  CASE_OUTER", if same_o { " matches the model" } else { " WRONG" });
     // The sun's disc in its glass, a copy of the view out's.
     var outside: u8[>..] = [];
     let read_out = read_file(OUTSIDE, outside) || read_file(OUTSIDE_BUILT, outside);
