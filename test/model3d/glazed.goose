@@ -119,6 +119,12 @@ fn main() {
     var same = ok;
     for c in 6 { if abs(got[c] - tops[c]) > 0.0005 { same = false; } }
     print("  GLAZED_TOPS", if same { " matches the model" } else { " WRONG" });
+    // The shutters the case's glass sees folded in each niche (case_niche's CASE_SHUTTERS).
+    let got_s, ok_s = shader_numbers(text[..], "CASE_SHUTTERS", 3);
+    let want_s: f32[3] = [room_shell::SHUTTER_FROM, room_shell::SHUTTER_TO, room_shell::SHUTTER_FRONT + room_shell::SHUTTER_BACK];
+    var same_s = ok_s;
+    for c in 3 { if abs(got_s[c] - want_s[c]) > 0.0005 { same_s = false; } }
+    print("  CASE_SHUTTERS", if same_s { " matches the model" } else { " WRONG" });
     // The sun's disc in its glass, a copy of the view out's.
     var outside: u8[>..] = [];
     let read_out = read_file(OUTSIDE, outside) || read_file(OUTSIDE_BUILT, outside);

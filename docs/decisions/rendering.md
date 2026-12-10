@@ -4300,6 +4300,25 @@ to be is in tasks 042, 059, 071, 081, and 086.
   flags. Kept: the turned leaf itself, task 157's glass and spines, the patina at its middle
   tone. Chosen over take 1 (the same leaf with task 157's colours) and over the upright leaf
   with all the old values.
+- **The glazed case's glass: the lace once, the niches in depth** (2026-12-10;
+  `case_past_lace`, `case_niche` in `shaders::ROOM_FRAG`; `build/notes/case-tone/`). Replaces
+  two parts of the 2026-12-08 task 146 entry's way of reflecting the windows. The lace's sunlit
+  blobs showed twice: the room's reflection read at the window wall's plane holds the lace as
+  the map's probe sees it, and the lace term adds it again where the reflected ray crosses it.
+  Now, where the probe's line to that wall point crosses a panel, the map is read at the point
+  mirrored about the panel's outer edge, the wall beside the cloth; no lookup more. And the
+  windows looked flat in the wall, their casements' sunlit edges thin bright lines: a ray
+  entering a window's face now meets the folded shutters, the reveal, the sill or the head,
+  lit from what the glass has (the outside's grid in three taps straight out, the map's
+  roughest level toward the room, the sun past both casements), else the casements at the
+  inner glass, their members lit by the room through the niche's mouth, the view out between
+  them. Rejected: reading the map at the casements' plane, which the probe sees through the
+  lace for most of the nearest window; the map drawn a second time without the lace, 11 MB
+  more; and the lace's cover in the map's alpha, which the room's pipelines' blending can't
+  give. Checked against a camera on the glass along the reflected ray, the reflection shown
+  unattenuated: the shutters' face measures sRGB 153, 142, 128 there; one tap of the grid
+  straight out at 15° read 215, 205, 190, the three taps (-30°, 0°, 45°, weighted 0.2, 0.6, 0.2
+  as a vertical face's cosine shares the sky, the horizon and the ground) 141, 111, 91.
 - **The glazed case's view out: from the case, with the 3D trees and the real sun**
   (2026-12-10, task 162; `render3d::outside_pano`, `case_maple`, `shaders::OUTSIDE_PANO`).
   Replaces the 2026-12-08 entry's choice that the 3D oak and maple stay out of the panorama

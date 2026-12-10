@@ -2761,10 +2761,10 @@ let ROOM_FRAG = """
         return disc;
     }
     // The map holds the lace as the room's middle sees it, before the window wall: where the
-    // line from there to the box's point h crosses a panel (lace_edges, each window's two), h is
-    // mirrored along the wall about the panel's edge, CASE_LACE_CLEAR past it (the inner edge
-    // where h is in the window's opening, the outer on the wall), so the map shows what is
-    // beside the cloth. The lace term draws the cloth where r itself crosses it.
+    // line from there to the box's point h on the wall crosses a panel (lace_edges, each
+    // window's two), h is mirrored along the wall about the panel's outer edge, CASE_LACE_CLEAR
+    // past it, so the map shows the wall beside the cloth. The lace term draws the cloth where r
+    // itself crosses it; a point in a window's opening is the niche's (case_niche).
     const float CASE_LACE_CLEAR = 0.03;
     vec3 case_past_lace(vec3 h) {
         vec2 nw = -axes.zw;
@@ -2783,11 +2783,110 @@ let ROOM_FRAG = """
             float x = (along - shell_mids[i]) / metre;
             float ax = abs(x);
             if (ax <= e.x || ax >= e.y) continue;
-            bool opening = abs(dot(h.xz, axes.xy) - shell_mids[i]) / metre < shell_niche.x && yh > shell_niche.y;
-            float to = opening ? max(2.0 * e.x - ax, 0.0) : 2.0 * e.y - ax;
-            return h + vec3(axes.x, 0.0, axes.y) * (sign(x) * (to - ax) * metre / s);
+            if (abs(dot(h.xz, axes.xy) - shell_mids[i]) / metre < shell_niche.x && yh > shell_niche.y) return h;
+            return h + vec3(axes.x, 0.0, axes.y) * (sign(x) * (2.0 * (e.y - ax)) * metre / s);
         }
         return h;
+    }
+    // The niches' paint (LIGHT's NICHE_ALBEDO), and the shutters folded on each reveal
+    // (room_shell's SHUTTER_FROM to SHUTTER_TO metres into the wall, SHUTTER_FRONT +
+    // SHUTTER_BACK thick off it; test/model3d/glazed checks them). The middle window's ajar
+    // pair is taken as folded.
+    const vec3 CASE_NICHE_PAINT = vec3(0.55, 0.5, 0.43);
+    const vec4 CASE_SHUTTERS = vec4(0.02, 0.345, 0.058, 0.0);
+    // The share of the room's light, through the niche's mouth, in what the casements' room
+    // faces see (from the middle of the inner glass, 0.4 m in, the mouth 1.3 by 2.5 m: 0.83).
+    const float CASE_MEMBERS_ROOM = 0.8;
+    // The opening's head at x metres from the window's middle: its segmental arch.
+    float case_head(float x) {
+        float rise = max(shell_niche.w, 1e-3);
+        float radius = (shell_niche.x * shell_niche.x + rise * rise) / (2.0 * rise);
+        return shell_niche.y + shell_niche.z + rise - radius + sqrt(max(radius * radius - x * x, 0.0));
+    }
+    // The sun's share reaching q in a niche, through both casements' glass and members
+    // (niche_sun's, without its lobe's spread).
+    float case_niche_sun(vec3 q) {
+        vec2 nw = -axes.zw;
+        float toward = dot(light_dir.xz, nw);
+        if (toward < 1e-3) return 0.0;
+        float metre = shell.w;
+        vec2 slope = vec2(dot(light_dir.xz, axes.xy), light_dir.y) / toward;
+        float lets = 1.0;
+        for (int k = 0; k < 2; k++) {
+            float t = (shell.y + (k == 0 ? shell_glass.x : shell_glass.y) - dot(q.xz, nw)) / toward;
+            vec3 e = q + light_dir.xyz * max(t, 0.0);
+            float along = dot(e.xz, axes.xy);
+            float mid = shell_mids[0];
+            for (int i = 1; i < 3; i++) {
+                if (float(i) < shell.x && abs(along - shell_mids[i]) < abs(along - mid)) mid = shell_mids[i];
+            }
+            lets *= casement(vec2(along - mid, e.y - shell.z) / metre, (0.003 * metre + 0.0046 * t) / metre, slope);
+        }
+        float fresnel = 0.04 + 0.96 * pow(1.0 - toward, 5.0);
+        float pane = (1.0 - fresnel) * (1.0 - fresnel);
+        return lets * pane * pane;
+    }
+    // The light leaving the niche's paint at q, facing n, d metres into the wall, as niche_lit
+    // and niche_sun_lit take it: the window's light through the glass and the room's through the
+    // mouth, each by the share of q's view it fills, the lining across lit as q, and the sun.
+    // The glass has no probes: the window's light is the outside's grid straight out
+    // (outside_lit), the room's the map's roughest level looking into the room (room_lit).
+    vec3 case_niche_lit(vec3 q, vec3 n, float d, vec3 outside_lit, vec3 room_lit) {
+        float a = max(shell_glass.x / shell.w - d, 0.0);
+        float b = max(d, 0.0);
+        float across = mix(2.0 * shell_niche.x, shell_niche.z, abs(n.y));
+        float fr = 0.5 - 0.5 * b / sqrt(b * b + across * across);
+        float cavity = max(shell_glass.y - shell_glass.x, 0.0) / shell.w;
+        float s0 = a / sqrt(a * a + across * across);
+        float s1 = (a + cavity) / sqrt((a + cavity) * (a + cavity) + across * across);
+        float fo = max(0.5 + 0.5 * s0 - fr, 0.0);
+        float phi1 = asin(s1);
+        float step_ = (0.5 * PI - phi1) * 0.25;
+        float through = 0.0;
+        for (int i = 0; i < 4; i++) {
+            float phi = phi1 + (float(i) + 0.5) * step_;
+            float t = 1.0 - (0.04 + 0.96 * pow(1.0 - sin(phi), 5.0));
+            through += 0.5 * cos(phi) * step_ * t * t * t * t;
+        }
+        float by_cavity = 0.25 * (s1 - s0) * CASE_NICHE_PAINT.g;
+        vec3 lit = (through + by_cavity) * outside_lit + fr * room_lit;
+        float nol = max(dot(n, light_dir.xyz), 0.0);
+        if (nol > 0.0) lit += room_sun_color(room_sun.x) * (light_dir.w * shell_sun.y * nol / PI * case_niche_sun(q + n * 0.01 * shell.w));
+        return CASE_NICHE_PAINT * lit / (1.0 - CASE_NICHE_PAINT * fo);
+    }
+    // What r sees in window `mid`'s niche, entering it at hf on the wall's face (x0, y0 metres
+    // from the window's middle and up from the floor; toward r's share out of the wall): the
+    // first of the shutters' face on the reveal it heads for (the reveal past them), the sill
+    // or the head, lit as case_niche_lit; else the inner casement at the glass, wg on it, the
+    // view out between its members, which face the room through the niche's mouth.
+    vec3 case_niche(vec3 hf, vec3 r, float toward, float x0, float y0, vec3 view, vec2 wg) {
+        float metre = shell.w;
+        float ka = dot(r.xz, axes.xy) / toward;
+        float ky = r.y / toward;
+        float to_side = ka >= 0.0 ? 1.0 : -1.0;
+        float d = 1e6;
+        vec3 n = -to_side * vec3(axes.x, 0.0, axes.y);
+        if (abs(ka) > 1e-5) {
+            float ds = (to_side * (shell_niche.x - CASE_SHUTTERS.z) - x0) / ka;
+            bool on_shutter = ds <= CASE_SHUTTERS.y && y0 + ky * ds < shell_niche.y + shell_niche.z;
+            d = on_shutter ? max(ds, CASE_SHUTTERS.x) : (to_side * shell_niche.x - x0) / ka;
+        }
+        if (abs(ky) > 1e-5) {
+            float dy = ((ky < 0.0 ? shell_niche.y : case_head(x0)) - y0) / ky;
+            if (dy < d) {
+                d = dy;
+                n = vec3(0.0, ky < 0.0 ? 1.0 : -1.0, 0.0);
+            }
+        }
+        vec3 room_lit = textureLod(refl_map, glass_octa_uv(vec3(axes.z, 0.0, axes.w)), refl.w - 1.0).rgb;
+        if (d < shell_glass.x / metre) {
+            vec3 outside_lit = 0.2 * texture(outside_map, vec2(0.5, 0.5 / 48.0)).rgb + 0.6 * texture(outside_map, vec2(0.5, 0.125)).rgb
+                             + 0.2 * texture(outside_map, vec2(0.5, 0.3125)).rgb;
+            return case_niche_lit(hf + r * (d * metre / toward), n, d, outside_lit, room_lit);
+        }
+        float glass = casement(wg, 0.012, vec2(0.0));
+        vec3 members = CASE_NICHE_PAINT * CASE_MEMBERS_ROOM * room_lit / (1.0 - CASE_NICHE_PAINT * (1.0 - CASE_MEMBERS_ROOM));
+        return view * glass + members * (1.0 - glass);
     }
     #endif
     vec3 case_glass_seen(vec3 p, vec3 r, float fp) {
@@ -2876,18 +2975,29 @@ let ROOM_FRAG = """
     #else
         vec3 view = lace_light.rgb / max(params.x * shade.w, 1e-3);
     #endif
+    #ifdef CASE_VIEW_OUT
+        // A window's niche where r enters it at the wall's face, its outline as soft as a pixel
+        // of the glass (fp metres) is wide there.
+        float de = max(distance(eye.xyz, p), 1e-3);
+        float soft = max(fp * (de + (shell.y - out_p) / toward) / de, 1e-3);
+        for (int i = 0; i < 3; i++) {
+            if (float(i) >= shell.x) break;
+            float x0 = (af - shell_mids[i]) / metre;
+            float in_face = smoothstep(-soft, soft, shell_niche.x - abs(x0)) * smoothstep(-soft, soft, yf - shell_niche.y)
+                          * smoothstep(-soft, soft, case_head(x0) - yf);
+            if (in_face < 0.001) continue;
+            c = mix(c, case_niche(hf, r, toward, x0, yf, view, vec2((ag - shell_mids[i]) / metre, yg)), in_face);
+        }
+    #else
         for (int i = 0; i < 3; i++) {
             if (float(i) >= shell.x) break;
             float mid = shell_mids[i];
             float in_face = step(abs(af - mid) / metre, shell_niche.x) * step(shell_niche.y, yf)
                           * step(yf, shell_niche.y + shell_niche.z + shell_niche.w);
             if (in_face < 0.5) continue;
-    #ifdef CASE_VIEW_OUT
-            c += view * casement(vec2((ag - mid) / metre, yg), 0.012, vec2(0.0));
-    #else
             c = mix(c, view, casement(vec2((ag - mid) / metre, yg), 0.012, vec2(0.0)));
-    #endif
         }
+    #endif
     #ifdef CASE_VIEW_OUT
         // The lace before the windows, shell_glass.z out of the wall: where the line meets a
         // panel (lace_edges, each window's two) the cloth as the map holds it there (the probe

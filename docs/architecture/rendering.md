@@ -1387,7 +1387,12 @@ The panes are a material group of their own (`GROUP_CASE_GLASS`) in the window m
 blended before the windows' glass with a `CASE_GLASS` pipeline per tier. They reflect the
 room, not the outdoors: box-projected from the reflection map under the physical light,
 otherwise the room box's surface the ray meets lit by the room's light. A reflected ray that
-reaches a window sees the view out through its bars; under the physical light that view is
+reaches a window sees the view out through its bars. Under the physical light a ray that enters
+a window's 0.8 m niche meets what stands in it first (`case_niche`): the shutters folded on the
+reveal it heads for, the reveal past them, the sill or the arch's head, each lit as the niches'
+linings are (the window's light through the glass from the outside's grid straight out, the
+room's through the niche's mouth from the map's roughest level, the sun past both casements);
+else the inner casement, its members lit by the room through the mouth. That view is
 the park's own pictures along the ray through both casements' glass (`outside_pano`: the view
 out with the 3D oak and its mound, drawn from the middle of the case's glass in 512 × 512 views
 packed at once into a 512 × 512 octahedral map in the room's units by `pano_pass`, 2.1 MB, its
@@ -1397,7 +1402,10 @@ glass and met on a vertical plane through its crown parallel to the window wall.
 is left out of the panorama, which keeps its halo uncapped; the glass draws the disc with the
 view out's own lines where the panorama's sky is open and the maple doesn't cover it, so the
 reflected sun matches the sun seen straight, dimmed only by the panes and the glass's Fresnel.
-The lace panels before the window show their cloth from the map and let 0.59 of the view through. Each pane is tilted a little and waves a little, so the reflection
+The lace panels before the window show their cloth from the map and let 0.59 of the view through.
+The map holds the lace too, as the room's middle sees it on its way to the wall: where that line
+crosses a panel, the room's reflection is read on the wall beside the panel (`case_past_lace`),
+so the cloth shows once, where the reflected ray crosses it. Each pane is tilted a little and waves a little, so the reflection
 breaks pane by pane; under the physical light it is near-flat plate glass (the windows' seating
 tilt and bow at a quarter, their rolls at 0.04), keeps a little dust (a quarter of the first version's) along its putty and in its
 corners, and reflects its two faces' Fresnel, at most 0.4, the room's reflection read at
