@@ -38,7 +38,7 @@ four kings against two, set up, offered: W:WKc1,Kh2:BKa7,Kb8,Kd8,Kf8, card refus
   rating 820, rated 2, medium's skill 32, played 2, history's last winner 1
 its forced capture made: W:WKh2:BKd4,Ke5,Ka7,Kb8, card no card, tile on, ended by the board, winner -1, drawn 0
   rating 820, rated 2, medium's skill 32, played 2, history's last winner 1
-  undo lit before the offer true
+  undo lit before the offer false
 agreed before a move: W:WKc1,Ke1:BKa7, card no card, tile hidden, ended agreed, winner -1, drawn 5
   rating 839, rated 3, medium's skill 32, played 3, history's last winner -1
   undo lit false

@@ -91,7 +91,7 @@ On a worker the frame loop draws as it would without the computer
   settings, start over, and take back still work.
 - **Undo move** takes back the child's last move and the computer's reply, so it is the
   child's turn again; while the computer thinks, it drops the search and takes back the
-  child's move. Before the child's first move it does nothing.
+  child's move. Before the child's first move it does nothing, and is dim.
 - **Clocks**: the computer's clock runs while it thinks and pauses, from the start of the
   child's move as for any player, and its move adds the increment, as any move does.
 - **The seed** of a move is the game's number times 1000 plus the ply: replies vary from

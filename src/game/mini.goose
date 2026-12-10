@@ -111,7 +111,8 @@ fn chase_now(gm: Game&) -> i64, i64 {
 // whose turn it is or who won.
 fn goal_help(gm: Game&, h: panel::Help&) {
     guard gm.mini >= 0 else { return; }
-    h.undo = !ended(gm);
+    // A mini-game's end stands: undo is dim then, as with nothing to take back.
+    h.undo = h.undo && !ended(gm);
     h.wins = MINI[gm.mini].wins;
     h.turns = MINI[gm.mini].turns;
     h.looks = [side_look(gm.mini, 0), side_look(gm.mini, 1)];

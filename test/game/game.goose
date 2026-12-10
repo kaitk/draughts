@@ -1,6 +1,7 @@
 // The game screen (game/), headless, driven through the pointer as the app drives it:
 // take back takes back one move at a time, also one still animating, and brings back the
-// last move's marks; start over goes back to where the game began, a FEN start too; home
+// last move's marks, and is lit only when it has something to take back or a capture
+// is partway; start over goes back to where the game began, a FEN start too; home
 // and settings ask the shell for them; a press that starts on a panel never moves a
 // piece and one that starts on the board never presses a tile; a win starts the
 // celebration once the move has shown, its card comes after the pieces have answered,
@@ -129,6 +130,32 @@ fn main() {
     drive::frame(gm, g, l, undo_at, true, false, false, 8.1);
     drive::frame(gm, g, l, undo_at, false, false, true, 8.2);
     show(gm, "press on f6, released on take back");
+
+    // Undo move is lit only when it does something: not at a game's start, after a move,
+    // with a capture partway (taken back to its start), and not after the first move of
+    // a computer that began, which undo leaves (it takes back the child's and the reply).
+    var u = game::new(rules::RUSSIAN);
+    drive::frame(u, g, l, away, false, false, false, 9.0);
+    print("undo lit at the start ", game::help(u).undo);
+    drive::tap(u, g, l, drive::at(l.board, "c3"), 9.1);
+    drive::tap(u, g, l, drive::at(l.board, "d4"), 9.2);
+    drive::frame(u, g, l, away, false, false, false, 10.0);
+    print("  after c3-d4 ", game::help(u).undo);
+    board::set(u.b, p);
+    drive::frame(u, g, l, away, false, false, false, 10.1);
+    drive::tap(u, g, l, drive::at(l.board, "c3"), 10.2);
+    drive::tap(u, g, l, drive::at(l.board, "e5"), 10.3);
+    drive::frame(u, g, l, away, false, false, false, 11.0);
+    print("  a capture partway at e5 ", game::help(u).undo, ", stop ", drive::name(v, board::capture_stop_square(u.b)));
+    game::start(u, rules::RUSSIAN, clock::NONE, rules::WHITE, game::EASY, 0, 1);
+    board::play_chosen(u.b, 0, 11.0);
+    board::update(u.b, 20.0);
+    print("  after the first move of a computer playing white ", game::help(u).undo, ", history ", u.b.rec.history.len);
+    game::start_mini(u, game::MINI_RACE, rules::RUSSIAN, -1, game::EASY, 0, 1);
+    print("  a mini-game before a move ", game::help(u).undo);
+    board::play_chosen(u.b, 0, 21.0);
+    board::update(u.b, 30.0);
+    print("  and after one ", game::help(u).undo);
 
     // A win: c3 takes d4 and black has nothing left.
     let w, ok_w = rules::parse_fen("W:Wc3,a1:Bd4", rules::RUSSIAN);

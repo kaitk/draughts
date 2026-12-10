@@ -799,9 +799,13 @@ fn watch(gm: Game&) -> bool {
 // What the play panel shows of the lookout and the hint.
 fn help(gm: Game&) -> panel::Help {
     let side = clamp(gm.b.pos.side as i64, 0, 1);
-    // Undo move is dim once the game has ended with nothing it would take back: a draw
-    // agreed before a move, or a clock run out, which undo leaves as it is.
-    let undo = !ended(gm) || (gm.clock.flag < 0 && can_take_back(gm));
+    // Undo move is lit only when it does something: a capture partway, which it takes
+    // back to its start, or a move to take back (none at a game's start, nor after the
+    // computer's first when it began), never once a clock has run out, which undo leaves
+    // as it is. So it is dim after a draw agreed before a move too.
+    let b .= gm.b;
+    let partway = board::capture_stop_square(b) >= 0 && !b.moving;
+    let undo = partway || (gm.clock.flag < 0 && can_take_back(gm));
     var h = panel::Help { look: gm.lookout_on, left: gm.hints[side], stage: gm.hint_stage, can: can_hint(gm),
                           draw: draw_tile(gm), offer: gm.computer >= 0, undo: undo };
     goal_help(gm, h);

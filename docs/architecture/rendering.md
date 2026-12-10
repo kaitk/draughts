@@ -354,8 +354,10 @@ otherwise, and with the 3D board, portrait: a bar above the board and the play b
 - **An inline icon** in a line of text: a marker `@` in the string, which each language
   puts where its grammar wants, lays out as `gui::glyph_icon` on the line
   (`gui::text_with_icon`); a line break counts it as a word.
-- Undo move takes back one move (against the computer, the child's and the reply); start
-  over goes to the game's start; back goes home. There is no move-hints toggle on the
+- Undo move takes back one move (against the computer, the child's and the reply), or a
+  capture tapped partway to its start; it is lit only when it has one of these to take
+  back (`game::help`), so it is dim at a game's start, after the first move of a computer
+  that began, and once a clock has run out; start over goes to the game's start; back goes home. There is no move-hints toggle on the
   panel. Against the computer the child's pieces are at the bottom; while it thinks its
   piece pulses and its move comes after a pause, or as a player of its level would spend
   its clock ([computer player](ai.md#in-the-game)).

@@ -14,6 +14,12 @@ home asks for home: true
 settings asks for settings: true
 press on take back, released on d4: moving false, selected c3
 press on f6, released on take back: B:Wa1,c1,e1,g1,b2,d2,f2,h2,a3,e3,g3,d4:Bb6,d6,f6,h6,a7,c7,e7,g7,b8,d8,f8,h8, history 1, last c3-d4
+undo lit at the start false
+  after c3-d4 true
+  a capture partway at e5 true, stop e5
+  after the first move of a computer playing white false, history 1
+  a mini-game before a move false
+  and after one true
 while the capture shows: celebrating false
 after: celebrating since 11.0, over the UI white 1.0 1.0; white 1.0 0.0; white 1.0 0.0; white 1.0 0.0; white 1.0 0.0; white 1.0 0.0; white 1.0 0.0; white 1.0 0.0; white 1.0 0.0; white 1.0 0.0; white 1.0 0.0; black 1.0 0.0; black 1.0 0.0; black 1.0 0.0; black 1.0 0.0; black 1.0 0.0; black 1.0 0.0; black 1.0 0.0; black 1.0 0.0; black 1.0 0.0; black 1.0 0.0; black 1.0 0.0; black 1.0 0.0; tiles 5
 at 2.0 s: over the UI white 1.0 1.0; white 1.0 0.0; white 1.0 0.0; white 1.0 0.0; white 1.0 0.0; white 1.0 0.0; white 1.0 0.0; white 1.0 0.0; white 1.0 0.0; white 1.0 0.0; white 1.0 0.0; black 1.0 0.0; black 1.0 0.0; black 1.0 0.0; black 1.0 0.0; black 1.0 0.0; black 1.0 0.0; black 1.0 0.0; black 1.0 0.0; black 1.0 0.0; black 1.0 0.0; black 1.0 0.0; black 1.0 0.0; white 1.0 1.0; the winner crowned 1.0, tiles 7, animating at 8 s false
