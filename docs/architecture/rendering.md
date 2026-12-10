@@ -307,8 +307,9 @@ history ([where](../decisions/rendering.md#controls)).
   play while lit, else Rules in action; the mini-games' first game; the library's Today
   row while today has puzzles, else the first theme; the results' top game shown. A
   screen with none falls back to its first control. Mouse movement lets the focus go. `--keys down,enter` presses keys for
-  a shot. A puzzle solved while the keys hold a focus hands it to next
-  (`puzzle::Play.to_next`).
+  a shot. A puzzle solved, How to play's step played, or a First steps level
+  done while the keys hold a focus hands it to next (`to_next` in `puzzle::Play`,
+  `tutorial::Lesson`, `first_steps::Run`).
 - **The board with the keys** is one control, a grid of squares (`gui::grid`,
   `board::keys`): arrows move a cursor as the screen shows the board, Enter on a dark
   square is a tap (`board::press`), an arrow past the edge leaves for the nearest control.

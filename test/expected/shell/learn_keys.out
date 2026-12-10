@@ -1,0 +1,7 @@
+How to play, step 2: the first arrow focuses the board
+  played by Enter: played true, focus on next
+  Enter: step 3
+  step 3 played by taps: played true, focus on none
+First steps, Walk 1: the first arrow focuses the board
+  walked by Enter: done true, focus on next
+  Enter: level 2

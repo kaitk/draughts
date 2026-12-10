@@ -101,6 +101,9 @@ struct Lesson {
     grab:    float2           = float2 { 0.0, 0.0 }, // on the 3D board, a held piece against the finger (board::touch)
     cam:     rig::Rig         = rig::Rig {},  // and the camera its buttons move
     steps:   i64[..MAX_STEPS] = [],           // steps(variant), as it was opened
+    // Played with the keys leading: next takes their focus as it is declared (panel_frame),
+    // as a puzzle's does.
+    to_next: bool = false,
 }
 
 fn new() -> Lesson {
@@ -156,6 +159,7 @@ fn restart(ls: Lesson&) {
     ls.state = PLAYING;
     ls.played = 0;
     ls.glowed = false;
+    ls.to_next = false;
 }
 
 // How many dp taller the play is in portrait, so back stands over next, each a tap tall.
@@ -260,6 +264,7 @@ fn frame(ls: Lesson&, g: gui::Gui&, l: panel::Layout, area: float4, screen: floa
     if panel::board_keys(g, l, b, mine, now) { changed = true; }
     if mine && handle_player_move(ls, history) {
         ev.learned = ls.step + 1;
+        if g.focus != 0 { ls.to_next = true; }
         changed = true;
     }
     if ending {
@@ -345,6 +350,11 @@ fn panel_frame(ls: Lesson&, g: gui::Gui&, l: panel::Layout, now: f64) -> i64 {
     if out == panel::RESTART { ask = gui::ASK_RESTART; }
     var right = panel::play_area(g, l);
     let played = ls.state == PLAYED || ls.state == END;
+    // Played with the keys: next takes their focus, unless the pointer took the lead since.
+    if ls.to_next && played {
+        if g.focus != 0 { g.focus = panel::EYE_ID; }
+        ls.to_next = false;
+    }
     let style = if played { gui::CHOSEN } else { gui::PLAIN };
     let word = strings::get(if last(ls) { strings::HOW_FINISH } else { strings::PUZZLE_NEXT });
     let icon = if last(ls) { gui::CHECK } else { gui::NEXT };

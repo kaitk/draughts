@@ -199,6 +199,9 @@ struct Run {
     glowed:  bool        = false,            // the piece to move has glowed for this turn
     grab:    float2      = float2 { 0.0, 0.0 }, // on the 3D board, a held piece against the finger (board::touch)
     cam:     rig::Rig    = rig::Rig {},         // and the camera its buttons move
+    // Done with the keys leading: next takes their focus as it is declared (panel_frame),
+    // as a puzzle's does.
+    to_next: bool = false,
 }
 
 fn new() -> Run {
@@ -230,6 +233,7 @@ fn restart(r: Run&) {
     board::set(b, p);
     r.state = PLAYING;
     r.glowed = false;
+    r.to_next = false;
 }
 
 // Whether this is the set's last level.
@@ -299,7 +303,10 @@ fn frame(r: Run&, g: gui::Gui&, l: panel::Layout, now: f64, ui_pieces: board::Ov
     ui_pieces.clear();
     var ev = Event {};
     if r.state == LANDING && !b.moving {
-        if landed(r, now) { ev.done = r.level + 1; }
+        if landed(r, now) {
+            ev.done = r.level + 1;
+            if g.focus != 0 { r.to_next = true; }
+        }
         changed = true;
     }
     if r.state == DEAD_END && !b.moving && now >= r.at + BACK_PAUSE {
@@ -500,6 +507,11 @@ fn panel_frame(r: Run&, g: gui::Gui&, l: panel::Layout, now: f64, ui_pieces: boa
     if out == panel::RESTART { ask = gui::ASK_RESTART; }
     var right = panel::play_area(g, l);
     let met = r.state == DONE;
+    // Done with the keys: next takes their focus, unless the pointer took the lead since.
+    if r.to_next && met {
+        if g.focus != 0 { g.focus = panel::EYE_ID; }
+        r.to_next = false;
+    }
     let style = if met { gui::CHOSEN } else { gui::PLAIN };
     let word = strings::get(if last(r) { strings::HOW_FINISH } else { strings::PUZZLE_NEXT });
     let icon = if last(r) { gui::CHECK } else { gui::NEXT };
