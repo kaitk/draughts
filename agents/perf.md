@@ -89,6 +89,9 @@ nothing in headless shots: frame with `--plan-eye`/`--plan-at` (plan metres) ins
   272 B was its non-physical pipeline, made beside the physical one and never drawn under
   `--light physical` (task 156). Tell whose event it is by a scratch build that makes one
   pipeline's shader return at once, as above.
+- A function inlined twice (`box_face_seen` in `room_seen_parts`) doubles its registers: the
+  compiler overlaps the copies. A loop of two compiles it once (task 158: the metals 624 to 176
+  bytes).
 - Delete every trace export (`build/perf/trace/`, XML) once read: the disk filled once.
 - A branch around code that stays compiled saves little on the Mac (`agents/goose.md`,
   "Speed"): leave code out with a define or a separate pipeline, and measure both.
