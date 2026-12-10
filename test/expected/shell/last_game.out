@@ -7,3 +7,8 @@ lost to easy: watch replay, note "You lost · easy"; the first row outlined, the
 a friend's game: watch replay, note "White wins"; the first row outlined, the second lit
 lost on time: watch replay, note "You lost on time · easy"; the first row outlined, the second lit
 a new game: continue, note ""; the first row lit, the second outlined
+lost, taken back, lost again: lines 1, rated 1, rating moved once true
+a friend's game agreed drawn: lines 1, the last a draw true
+  the draw taken back, white won: watch replay, note "White wins"; the first row outlined, the second lit
+  lines 1, the last won by 0 (white 0)
+  a tap on it: a replay, won by 0

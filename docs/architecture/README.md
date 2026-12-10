@@ -293,7 +293,9 @@ so a change rewrites only that player's and no section parser is needed:
   the moves in PDN, and the best move from the position before each as the judge found
   it (`best=`, `-` for an only move or one not judged; older lines have none), for the
   replay. A game is written when it ends, and its line again once its last moves are
-  judged (`src/shell/record.goose`). The player's file keeps `moves =
+  judged (`src/shell/record.goose`). An ending taken back by undo and the game ended
+  again writes over the game's line, the last one: the last ending wins, with the rating
+  as the first moved it (`game::Event.ended_again`). The player's file keeps `moves =
   hidden|list|marks` and, per draughts with rated games, `rating.<draughts>` and
   `rated.<draughts>`.
 

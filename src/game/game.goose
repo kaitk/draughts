@@ -37,7 +37,8 @@ struct Event {
     restarted:         bool = false, // started over: the shell gives it a skill and number
     lookout_toggled:   bool = false,  // the lookout's eye turned on or off
     camera_tapped:     bool = false,  // a camera button tapped: the view or the zoom perhaps changed
-    ended_for_history: bool = false,    // any game ended, the first time, for the history
+    ended_for_history: bool = false,    // any game ended, for the history: the first time, or again after undo
+    ended_again:       bool = false,    // and again: its line in the history rewritten, the game not counted again
     winner:            i64  = -1, // its winner's side, or -1 for a draw
     other_side:        bool = false, // a mini-game's end asked for the other side (King's chase)
 }
@@ -131,6 +132,9 @@ struct Game {
     judge_request_id:     i64             = 0,
     judge_ply:            i64             = 0,
     end_sent_for_history: bool            = false, // the end was given to the shell (Event.ended_for_history)
+    // An end given to the shell was taken back by undo (take_back): the next end replaces
+    // it in the history (Event.ended_again).
+    end_taken_back: bool = false,
     // The moves' sheet (sheet.goose): open or not; the note whose mark's tip shows, or -1,
     // and whether under the mouse; the marked move a touch went down on, or -1, and whether
     // the tip then took that press; the marked moves as the panel last showed them.
@@ -215,6 +219,7 @@ fn start(gm: Game&, variant: u8, kind: i64, computer: i64, level: i64, skill: i6
     gm.drawn_at = -1.0;
     gm.end_sent_for_rating = false;
     gm.end_sent_for_history = false;
+    gm.end_taken_back = false;
     gm.ai_request_id = 0;
     gm.judge_request_id = 0;
     gm.lookout_cache = Watch {};
@@ -258,6 +263,7 @@ fn restart(gm: Game&, now: f64 = 0.0) {
     gm.drawn_at = -1.0;
     gm.end_sent_for_rating = false;
     gm.end_sent_for_history = false;
+    gm.end_taken_back = false;
     gm.ai_request_id = 0;
     gm.judge_request_id = 0;
     new_offers(gm);
@@ -464,6 +470,11 @@ fn take_back(gm: Game&) -> bool {
         gm.ai_request_id = 0;
         gm.ended_by = BY_BOARD;
         gm.offer_due = false;
+        // An ending taken back: the next one is the game's, written over its line.
+        if gm.end_sent_for_history && gm.mini < 0 && !ended(gm) {
+            gm.end_sent_for_history = false;
+            gm.end_taken_back = true;
+        }
     }
     return done;
 }
@@ -635,6 +646,8 @@ fn frame(gm: Game&, g: gui::Gui&, l: panel::Layout, now: f64, ui_pieces: board::
         if !gm.end_sent_for_history {
             gm.end_sent_for_history = true;
             ev.ended_for_history = true;
+            ev.ended_again = gm.end_taken_back;
+            gm.end_taken_back = false;
             ev.winner = -1;
         }
         if gm.computer >= 0 && !gm.end_sent_for_rating {
@@ -653,6 +666,8 @@ fn frame(gm: Game&, g: gui::Gui&, l: panel::Layout, now: f64, ui_pieces: board::
         if !gm.end_sent_for_history {
             gm.end_sent_for_history = true;
             ev.ended_for_history = true;
+            ev.ended_again = gm.end_taken_back;
+            gm.end_taken_back = false;
             ev.winner = won;
         }
         if gm.computer >= 0 && !gm.end_sent_for_rating {

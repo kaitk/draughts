@@ -3,6 +3,8 @@
 // it lit; its note says how the game ended, against whom. A tap opens that game's replay
 // at its end, and the replay's back goes home, not to the results. A game won, lost, and
 // a friend's, and one lost on time each read their own note; a new game set up brings Continue back.
+// An ending taken back by undo and the game ended again: the last ending wins, written
+// over the game's line, home's note and the replay alike, and the rating moves once.
 //
 // The games, Russian: against the computer (black, easy) W:Wc3:Bd4, c3:e5 takes its last
 // piece; then W:Wh2:Bf4, h2-g3, and the computer's capture takes white's; a friend's
@@ -184,4 +186,59 @@ fn main() {
     now = run(sh, g, e, now + 1.0, 0.2);
     now = home(sh, g, now);
     show(sh, g, "a new game");
+
+    // The last ending wins: an ending taken back by undo and the game ended again writes
+    // over its own line in the history, and the rating moves once. Lost to the computer,
+    // taken back, and lost again: still one line, rated once.
+    let rated = sh.prefs.rated[rules::RUSSIAN];
+    let rating = sh.prefs.rating[rules::RUSSIAN];
+    let before = kept_games(sh);
+    setup(sh, "W:Wh2:Bf4", rules::BLACK);
+    now = run(sh, g, e, now + 1.0, 0.2);
+    play(sh, "h2-g3", now);
+    now = run(sh, g, e, now, 4.0);
+    drive::tap(sh, g, drive::middle(spot(g, gui::PANEL_IDS + 3)), now);
+    now = run(sh, g, e, now + 0.1, 1.0);
+    play(sh, "h2-g3", now);
+    now = run(sh, g, e, now, 4.0);
+    print("lost, taken back, lost again: lines ", kept_games(sh) - before, ", rated ", sh.prefs.rated[rules::RUSSIAN] - rated,
+          ", rating moved once ", sh.prefs.rating[rules::RUSSIAN] == last_kept(sh).after && last_kept(sh).before == rating);
+    // A friend's game agreed drawn after a move each, the draw taken back, and white then
+    // winning: one line, white's win, which home's note and the replay say.
+    let friends = kept_games(sh);
+    setup(sh, "W:WKc1,Kh2:BKa7", -1);
+    now = run(sh, g, e, now + 1.0, 0.2);
+    play(sh, "h2-g1", now);
+    now = run(sh, g, e, now, 1.0);
+    play(sh, "a7-b8", now);
+    now = run(sh, g, e, now, 1.0);
+    drive::tap(sh, g, drive::middle(spot(g, panel::DRAW_ID)), now);
+    now = run(sh, g, e, now + 0.1, 1.0);
+    print("a friend's game agreed drawn: lines ", kept_games(sh) - friends, ", the last a draw ", last_kept(sh).winner == history::DRAW);
+    drive::tap(sh, g, drive::middle(spot(g, gui::PANEL_IDS + 3)), now);
+    now = run(sh, g, e, now + 0.1, 1.0);
+    play(sh, "a7-b6", now);
+    now = run(sh, g, e, now, 1.0);
+    play(sh, "g1:a7", now);
+    now = run(sh, g, e, now, 2.0);
+    now = home(sh, g, now);
+    show(sh, g, "  the draw taken back, white won");
+    print("  lines ", kept_games(sh) - friends, ", the last won by ", last_kept(sh).winner, " (white ", rules::WHITE, ")");
+    drive::tap(sh, g, drive::tile(g, 0), now);
+    now = run(sh, g, e, now + 0.1, 0.5);
+    print("  a tap on it: ", NAMES[sh.screen], ", won by ", sh.past.replay.game.winner);
+}
+
+// The games in the playing player's history.
+fn kept_games(sh: shell::Shell&) -> i64 {
+    var games: history::Game[..history::MAX_GAMES] = [];
+    shell::read_history(sh, games);
+    return games.len;
+}
+
+// The last game in the playing player's history.
+fn last_kept(sh: shell::Shell&) -> history::Game {
+    var last = history::Game {};
+    shell::last_kept(sh, last);
+    return last;
 }

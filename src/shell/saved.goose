@@ -125,8 +125,10 @@ fn bring_back(sh: Shell&, s: Saved&) {
     gm.turn = b.pos.side;
     sh.unset = s.unset;
     // A game kept after its end was put in the player's history then
-    // (Event.ended_for_history).
+    // (Event.ended_for_history); one against the computer counted and since taken back
+    // has its line there, which its next end replaces (Event.ended_again).
     gm.end_sent_for_history = game::ended(gm);
+    gm.end_taken_back = !game::ended(gm) && s.end_sent_for_rating;
 }
 
 // The game in progress set aside while a game played from a replay shows (play_from_here):

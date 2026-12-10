@@ -158,6 +158,14 @@ nothing, so a loss could be dodged and never reached the rating.
   player first was a lot of code for a corner case.
 - Each counts once: an ending taken back by undo and ended again counts no more, as a
   win taken back does.
+- **The last ending wins the history (2026-12-10)**: a game ended again after its ending
+  was taken back writes over its own line in the history, so home's Replay note and the
+  replay tell the same ending; the rating, the skill, and the games played stay as the
+  first ending moved them (counted once, above). It replaces keeping the first ending's
+  line, which left home's note saying one ending and the replay another. Rejected: a line
+  for each ending, which would list one game twice. A friend's game reopened after the
+  app was ended between the undo and the next ending gets a line of its own, as nothing
+  kept says it had one.
 
 ## Mini-games (2026-12-05, task 113)
 

@@ -21,24 +21,55 @@ struct Kept {
 fn wall_time(sh: Shell&) -> i64 { if sh.wall >= 0.0 { sh.wall as i64 } else { time() as i64 } }
 
 // The game on the game screen ended (Event.ended_for_history, `winner` a side or -1): its
-// rating moved against the computer, and the game written to the player's history.
-fn keep_game(sh: Shell&, winner: i64) {
+// rating moved against the computer, and the game written to the player's history. Ended
+// again after its end was taken back (`again`, Event.ended_again), the last end wins: the
+// game's line, the history's last, is written over with the rating as its first end
+// moved it, which this end leaves as it is (the game counts once).
+fn keep_game(sh: Shell&, winner: i64, again: bool = false) {
     let gm .= sh.game;
     var g = history::Game { time: wall_time(sh), variant: gm.b.variant, winner: winner, .. };
+    var first = history::Game {};
+    let over = again && last_kept(sh, first) && first.variant == g.variant;
     if gm.computer >= 0 {
         let p .= sh.prefs;
         let v = gm.b.variant as i64;
         g.level = clamp(gm.level, game::EASY, game::HARD);
         g.skill = gm.skill;
         g.side = 1 - gm.computer;
-        g.before = p.rating[v];
-        g.after = ai::rate(p.rating[v], ai::skill_rating(gm.skill), history::result(g), p.rated[v]);
-        p.rating[v] = g.after;
-        p.rated[v] += 1;
-        sh.changed = true;
+        if over {
+            g.before = first.before;
+            g.after = first.after;
+        } else if again {
+            g.before = p.rating[v];
+            g.after = p.rating[v];
+        } else {
+            g.before = p.rating[v];
+            g.after = ai::rate(p.rating[v], ai::skill_rating(gm.skill), history::result(g), p.rated[v]);
+            p.rating[v] = g.after;
+            p.rated[v] += 1;
+            sh.changed = true;
+        }
     }
     sh.kept = Kept { open: true, plies: gm.notes.len, game: g };
-    write_kept(sh, false);
+    write_kept(sh, over);
+}
+
+// The last game in the playing player's history into out; false with none.
+fn last_kept(sh: Shell&, out: history::Game&) -> bool {
+    let ps .= sh.players;
+    guard ps.games && ps.list.len > 0 else { return false; }
+    let path = players::history_path(ps, ps.list[ps.playing].id);
+    var text: u8[>..] = [];
+    guard file_exists(path) && read_file(path, text) else { return false; }
+    var found = false;
+    for l in split(text, '\n') {
+        let g, ok = history::parse_game(l);
+        if ok {
+            out = g;
+            found = true;
+        }
+    }
+    return found;
 }
 
 // Each frame: the kept game written again once its marks are all in, or let go when the

@@ -826,7 +826,7 @@ fn game_screen(sh: Shell&, g: gui::Gui&, area: float4, now: f64, frozen: bool) -
     // A game against the computer ended: won or lost, the child meets a stronger or weaker
     // one next; drawn, the same, a game played on its level all the same.
     let gm .= sh.game;
-    if ev.ended_for_history { keep_game(sh, ev.winner); }
+    if ev.ended_for_history { keep_game(sh, ev.winner, ev.ended_again); }
     if ev.ended {
         let k = clamp(gm.level, game::EASY, game::HARD);
         sh.prefs.skill[k] = ai::adapt(sh.prefs.skill[k], k, ev.result, sh.prefs.played[k]);
