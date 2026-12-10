@@ -281,6 +281,42 @@ frame is 0.07 ms more GPU than before, gfx's the same as before; ngfx's 3D frame
 comparable (MSAA now against SMAA then). Rest is within a tick or two of gfx's, both
 quantized at 0.06%. Memory at rest is 66 to 122 MB under gfx's.
 
+## Windows uncapped tail
+
+2026-12-10, the same PC: is the 2 ms tail above ours? 0.9.5 (`v0.9.5`, Goose v2026.4,
+goose_gfx `6fbd1c1f`, gfx alone, built from a `git archive` copy) against main
+`a316e175` (Goose v2026.6, goose_gfx `b35a495`), gfx and ngfx (`--renderer ngfx`), in
+turn, three rounds, medians. The scene and flags were the same as above (`FLAGS=--no-vsync REST=0`,
+`--bench 1000`, `DRAUGHTS_DATA` a scratch folder), with `nvidia-smi
+--query-gpu=clocks.gr,clocks.mem,pstate -lms 100` alongside.
+
+| | fps avg / 1% low | CPU ms | GPU busy P50 / P99 |
+| --- | --- | --- | --- |
+| Flat, 0.9.5 gfx | 2,302 / 834 | 0.021 | 0.40 / 0.88 ms |
+| Flat, main gfx | 2,367 / 1,251 | 0.021 | 0.39 / 0.79 ms |
+| Flat, main ngfx | 2,727 / 1,158 | 0.032 | 0.30 / 0.83 ms |
+| 3D 4× MSAA, 0.9.5 gfx | 1,686 / 876 | | 0.56 / 1.02 ms |
+| 3D 4× MSAA, main gfx | 1,695 / 878 | | 0.56 / 0.99 ms |
+| 3D 4× MSAA, main ngfx | 1,815 / 696 | | 0.52 / 1.14 ms |
+
+The tail was gone on every build: no present near 2 ms of GPU, the P99 0.8 to 1.1 ms
+against 1.8 to 2.3 ms on 2026-12-08. 0.9.5 and main were alike within the spread of the runs
+(0.9.5's flat 1% low ran 824 to 1,239), so nothing between them made it. The GPU held
+P0 at 2,550 to 2,745 MHz and its memory at 10,501 MHz through every bench, apart from the clock rising at the start of
+one run. With the two implicit layers that load without being asked for turned off
+(`DISABLE_RTSS_LAYER=1`, `DISABLE_VULKAN_OBS_CAPTURE=1`; neither RTSS nor OBS was
+running), two rounds read the same (flat main gfx 0.39 / 0.80 to 0.83 ms, ngfx 0.28 /
+0.78 to 0.83 ms). The other implicit layers (Steam's, GOG's, EOS's, RenderDoc's, Nsight
+2026.4's) each need an enable variable that isn't set. The driver (617.42, installed
+2026-10-06) is the one 065/02 measured on.
+
+So the tail was the PC's state on 2026-12-08, not the code: most likely another
+program's work on the GPU that day. Not chased further, because it doesn't come back.
+The P99 is still above 2026-11-12's 0.52 ms (1% lows 800 to 1,250 against 1,781), on
+0.9.5 as much as on main, so that too is the PC (Windows updates of 2026-11-12 and 11-21,
+other programs drawing) rather than ours. At 165 Hz none of it shows. Nothing changed in
+the code.
+
 ## Linux
 
 2026-12-08, the `draughts-jammy` Docker container on the PC (Ubuntu 22.04, Clang 20.1.8,
