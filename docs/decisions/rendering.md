@@ -4080,6 +4080,31 @@ to be is in tasks 042, 059, 071, 081, and 086.
   still give that look). The corners' map is RG8 (9.7 MB against 4.9) wherever the mahogany is
   drawn, every tier including the phone's, which reads the same shader; R8 where it isn't
   (`glazed_wood` other than 2).
+- **The glazed case's view out: from the case, with the 3D trees and the real sun**
+  (2026-12-10, task 162; `render3d::outside_pano`, `case_maple`, `shaders::OUTSIDE_PANO`).
+  Replaces the 2026-12-08 entry's choice that the 3D oak and maple stay out of the panorama
+  and its sun, the sky's disc held to `MIRROR_PEAK` 16 as the floor's mirror keeps it. The
+  user saw the woods in the case's reflection nearer and bigger than outside: the panorama
+  was right, but the windows the case shows look out 40° to 60° off straight, onto the
+  right-hand wood's near edge, while the room's own view is mostly the maple and the oak,
+  which the panorama lacked.
+  - The panorama is drawn from the middle of the case's glass, not the room's probe, so
+    what stands near the house slides least across the glass. It draws the 3D oak and its
+    mound as the main view does, by the tree card's pipelines; the oak's far leaves keep
+    their cover at the panorama's size (`TREE_FAR_LEAVES`).
+  - The maple is a layer of its own, baked once from the glass toward it (1024², 11 MB) and
+    met on a vertical plane through its crown parallel to the window wall: drawn into the
+    direction map it would stand at the wrong distance and slide wrongly across the glass.
+  - The panorama leaves the sun's disc out and keeps its halo, uncapped, and holds the open
+    sky as its alpha. The glass draws the disc with the view out's own lines, uncapped,
+    times the panorama's open sky there and under the maple's cover, then through what the
+    view out already passes: the windows' panes and the glass's Fresnel. In the panorama's
+    512 texels the disc would be two texels across, and a cap held it far below the sun's
+    light; now it matches the sun seen straight in size and colour, 0.11 of its light where
+    the case's line out crosses the lace.
+  - Rejected: the 3D trees drawn into the direction map (the maple at the wrong place); a
+    larger panorama for the disc; a disc kept in the panorama with its cap raised. The
+    desktop tier under the physical light only; the phone tier and ngfx are unchanged.
 
 ## When a frame reaches the screen
 
