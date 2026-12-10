@@ -1376,7 +1376,7 @@ so they don't break into bright dashes.
 The light tuner's `--glazed-wood today|new` shows the two walnuts it replaced (`walnut`,
 `walnut_new`), its `--case-wood` and `--case-polish` the atlas's and the polish's knobs,
 `--case-dark`, `--case-mid` and `--case-light` the atlas's three colours
-(`render3d::case_colours`, browner since task 157), `--case-veneer 1` the leaves as task 146
+(`render3d::case_colours`), `--case-veneer 1` the leaves as task 146
 laid them and `0` the one half leaf mirrored alike on every field; the default 2 turns the
 leaf, its grain along the wall, wavy and mottled (`--case-figure`). Each book's spine in its
 shelves takes the share of the room before it that the boards over and under it leave

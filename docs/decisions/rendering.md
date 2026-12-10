@@ -4288,6 +4288,18 @@ to be is in tasks 042, 059, 071, 081, and 086.
   still give that look). The corners' map is RG8 (9.7 MB against 4.9) wherever the mahogany is
   drawn, every tier including the phone's, which reads the same shader; R8 where it isn't
   (`glazed_wood` other than 2).
+- **The glazed case's mahogany calmer, take 2** (2026-12-10; `render3d::case_wood`,
+  `case_figure`, `case_grain`, `case_colours`; `build/notes/case-tone/`). The case was overdone
+  for its dark corner: the references the earlier rounds matched were of a lighter room. The
+  defaults are take 2 of that page: the turned leaf at about half its contrast (`--case-wood
+  1.75,1.5,0.25,0.36 --case-figure 0.25,0.03,1,0.85 --case-grain 1,0.25,1,0`) with the
+  colours from before task 157 (`--case-dark 0.022,0.0054,0.003 --case-mid 0.112,0.0265,0.0122
+  --case-light 0.27,0.072,0.0295`). This replaces the 2026-12-09 task 157 entry's palette and
+  its turned leaf's strength (`--case-wood 3.5,1.5,0.25,0.36 --case-figure 0.5,0.05,1,0.85`),
+  and the patina entry's flames (`--case-grain 1,0.5,1,0`); those values stay behind the
+  flags. Kept: the turned leaf itself, task 157's glass and spines, the patina at its middle
+  tone. Chosen over take 1 (the same leaf with task 157's colours) and over the upright leaf
+  with all the old values.
 - **The glazed case's view out: from the case, with the 3D trees and the real sun**
   (2026-12-10, task 162; `render3d::outside_pano`, `case_maple`, `shaders::OUTSIDE_PANO`).
   Replaces the 2026-12-08 entry's choice that the 3D oak and maple stay out of the panorama

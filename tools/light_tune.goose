@@ -139,13 +139,13 @@
 //       [--glazed-case on|off (task 138)] [--glazed-wood today|new|mahogany (its wood: task 139's first walnut, the finer one with
 //       its figure kept at a distance, or French-polished mahogany from its atlas, render3d::glazed_wood; mahogany)]
 //       [--case-wood LEAF,FRAME,PORES,LIGHT (the mahogany atlas's figure's contrast on the leaves and the frame, the filled
-//       pores' darkness, the figure's middle on its colours; render3d::case_wood; 3.5,1.5,0.25,0.36)] [--case-polish WEIGHT,ROUGH,DEPTH,LEAN (its polish:
+//       pores' darkness, the figure's middle on its colours; render3d::case_wood; 1.75,1.5,0.25,0.36, before 2026-12-10 3.5,1.5,0.25,0.36)] [--case-polish WEIGHT,ROUGH,DEPTH,LEAN (its polish:
 //       the coat's weight and roughness, its undulations' depth in mm, the fibres' lean; render3d::case_coat, case_wood;
 //       0.7,0.17,0.03,1, before task 146's second pass 1,0.08,0.03,1)] [--case-veneer 1|0 (its doors' and drawers' leaves,
 //       at the start: 1 each field's own and the halves apart, 0 one half-leaf mirrored alike, 2 turned, its grain along
 //       the wall, wavy and mottled; render3d::case_veneer; 2, round 2's 1)] [--case-figure DARKS,FLECKS,SWAY,BANDS (the turned leaf's:
 //       how near CASE_DARK its darkest streaks go, the flecks' share, the waves' sway, the broad bands' contrast;
-//       render3d::case_figure; 0.5,0.05,1,0.85, round 3's first 0.85,0.04,1,1)]
+//       render3d::case_figure; 0.25,0.03,1,0.85, before 2026-12-10 0.5,0.05,1,0.85, round 3's first 0.85,0.04,1,1)]
 //       [--case-patina RECESS,REACH,BLOTCH,PIECE (its patina, at the start, baked with the corners' map: how far the deepest
 //       recess darkens the wood, the reach in metres it is measured in, the blotches' and each piece's stain in stops either
 //       way; render3d::case_patina; 0,0.03,0,0 off)] [--case-patina-shape FULL,LIFT,LIFT_REACH,0 (the share of the sky hidden
@@ -156,7 +156,7 @@
 //       blotches, stops; 0,0,0,0)] [--case-grime BANDS,WIDTH,PILASTER,0 (the grime's darkness along the cornice's and the
 //       waist's inside corners, the bands' width in metres, the pilasters' sunk panels'; 0,0.008,0,0)]
 //       [--case-grain LEAF,FLAME,FRAME,0 (in the mahogany's atlas: how irregular the turned leaf's waves are, its flame
-//       streaks, how irregular the frame's straight grain is; render3d::case_grain; 0,0,0,0)]
+//       streaks, how irregular the frame's straight grain is; render3d::case_grain; 1,0.25,1,0, before 2026-12-10 1,0.5,1,0)]
 //       [--case-glass WINDOWS,GLASS (its glass under --light physical, 1 task 146's and 0 as before:
 //       the windows in its reflection, its waves, dust and Fresnel; render3d::case_glass; 1,1)]
 //       [--case-look ROLLS,SEAT,DUST,VIEW (its glass's look: the windows' cylinder rolls' share, their seating tilt's and
@@ -165,7 +165,7 @@
 //       share of the two faces' Fresnel and most, the faint film's share, the level the room's reflection is read at;
 //       render3d::case_refl; 1,0.4,0,0, round 2's first 1,0.4,1,0.3, round 1 0.8,0.4)]
 //       [--case-dark R,G,B --case-mid R,G,B --case-light R,G,B (the mahogany's colours under its polish, linear, at the start;
-//       render3d::case_colours; 0.013,0.0072,0.0042 0.14,0.034,0.013 0.5,0.095,0.014, before task 157 0.022,0.0054,0.003 0.112,0.0265,0.0122 0.27,0.072,0.0295)]
+//       render3d::case_colours; 0.022,0.0054,0.003 0.112,0.0265,0.0122 0.27,0.072,0.0295, task 157's 0.013,0.0072,0.0042 0.14,0.034,0.013 0.5,0.095,0.014)]
 //       [--case-hollow on|off (the glazed case's upper storey hollow in the bake, the probes among its books lit through
 //       its panes; room_light::glazed_hollow; on)] [--case-spines seen|painted (its books' spines' occlusion: their
 //       view past the boards over and under them, or painted as the hall's; books::spines_seen_on; seen)]

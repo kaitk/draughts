@@ -1351,12 +1351,13 @@ fn case_look_block(g: Gpu&) -> CaseLookBlock {
 // The mahogany atlas's knobs (BAKE_FRAG's case_at: light_sq, light_fig): the figure's contrast
 // on the leaves and on the frame, the filled pores' darkness, the figure's middle on its
 // colours; the polish's undulations' depth (mm), the fibres' lean. The light tuner's
-// --case-wood and --case-polish.
-var case_wood: float4[2] = [float4 { 3.5, 1.5, 0.25, 0.36 }, float4 { 0.03, 1.0, 0.0, 0.0 }];
+// --case-wood and --case-polish; the leaves' 3.5 before 2026-12-10.
+var case_wood: float4[2] = [float4 { 1.75, 1.5, 0.25, 0.36 }, float4 { 0.03, 1.0, 0.0, 0.0 }];
 // The mahogany's colours under its polish (BAKE_FRAG's case_ramp, linear): its dark figure, its
-// middle, its gold (the light tuner's --case-dark, --case-mid, --case-light).
-var case_colours: float4[3] = [float4 { 0.013, 0.0072, 0.0042, 0.0 }, float4 { 0.14, 0.034, 0.013, 0.0 },
-                               float4 { 0.50, 0.095, 0.014, 0.0 }];
+// middle, its gold (the light tuner's --case-dark, --case-mid, --case-light; task 157's browner
+// 0.013,0.0072,0.0042 0.14,0.034,0.013 0.5,0.095,0.014 from 2026-12-09 to 12-10).
+var case_colours: float4[3] = [float4 { 0.022, 0.0054, 0.003, 0.0 }, float4 { 0.112, 0.0265, 0.0122, 0.0 },
+                               float4 { 0.27, 0.072, 0.0295, 0.0 }];
 // Its patina (task 159, the user's middle tone of round 2, 2026-12-10; 0,0.03,0,0 and the second
 // pass's zeros give the look before), baked with the corners' map into its second byte (corner_map::patina_at,
 // read by ROOM_FRAG's mahogany): x how far the deepest recess darkens the wood, y the reach the
@@ -1376,11 +1377,11 @@ var case_patina_shape = float4 { 0.3, 0.0, 0.12, 0.0 };
 // patina's lighter stops are a little redder, its darker browner (ROOM_FRAG's case_patina). In
 // the mahogany's atlas: case_grain x how irregular the turned leaf's waves are, y its flame
 // streaks and the dark patches between them, z how irregular the frame's straight grain is
-// (--case-grain).
+// (--case-grain; its flames 0.5 before 2026-12-10).
 var case_frame = float4 { 0.4, 0.45, 0.5, 0.0 };
 var case_stain = float4 { 0.5, 0.25, 0.6, 0.0 };
 var case_grime = float4 { 0.9, 0.02, 0.6, 0.0 };
-var case_grain = float4 { 1.0, 0.5, 1.0, 0.0 };
+var case_grain = float4 { 1.0, 0.25, 1.0, 0.0 };
 // Its French polish (ROOM_FRAG's coat on it): its weight and roughness, the light tuner's
 // --case-polish (1, 0.08 before task 146's second pass).
 var case_coat = float2 { 0.7, 0.17 };
@@ -1393,8 +1394,9 @@ var case_veneer: f32 = 2.0;
 // The turned leaf's figure (case_veneer 2, task 157's round 3: the grain along the wall, wavy and
 // mottled, its darks near CASE_DARK, small flecks of CASE_LIGHT): x how near CASE_DARK its darkest
 // streaks go (0 as the upright leaf's, 1 all the way), y the flecks' share, z the waves' sway, w the
-// broad bands' contrast against the fine streaks' (the light tuner's --case-figure).
-var case_figure = float4 { 0.5, 0.05, 1.0, 0.85 };
+// broad bands' contrast against the fine streaks' (the light tuner's --case-figure; 0.5,0.05,1,0.85
+// before 2026-12-10).
+var case_figure = float4 { 0.25, 0.03, 1.0, 0.85 };
 // The rows a shader reads for wood `k`: its way 2 only with its picture there, else 1. The
 // panelling's carry the glazed case's wood in its tile's y (glazed_wood, and a half more for
 // the mahogany's leaves as before, case_veneer 0, a quarter less for the turned leaf, case_veneer 2), its
