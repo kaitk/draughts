@@ -1,6 +1,6 @@
 # 162: The glazed case's view out: from the case, with the 3D trees and the real sun
 
-Status: in-progress (steps 1 to 4 done)
+Status: done (2026-12-10)
 
 Under the physical light the glazed case's glass shows the view out through the windows it
 reflects from `outside_pano`, a 512 octahedral map baked by `pano_pass` and used only by
@@ -24,9 +24,10 @@ tier and ngfx unchanged. Plan approved 2026-12-10; replaces the 2026-12-08 decis
 - [x] Step 4: the sun's disc left out of the panorama's sky and added in the glass shader
       with the outside's disc code, uncapped, through what the view out already passes, behind
       the maple's layer and the panorama's open sky at the sun.
-- [ ] Bake time, memory and the case view's 4K frame time measured before and after each
-      step; the average frame time unchanged.
-- [ ] Shots of the case's angled and close views, sunlit too, against the window seen straight.
+- [x] Bake time, memory and the case view's 4K frame time measured before and after each
+      step; the average frame time unchanged (the bakes each step, the frame time once over
+      all four, below).
+- [x] Shots of the case's angled and close views, sunlit too, against the window seen straight.
 
 ## Views and flags
 
@@ -199,8 +200,27 @@ the case's lace, which that line out of window 0 crosses at its left panel (`CAS
 0.59 plus the lace's own light, which pales it): the straight view crosses the real lace there
 too, its threads across the disc (0.75 of the open sun through a gap).
 
-## Where it stands (2026-12-10) and what is next
+## The frame time (2026-12-10)
 
-Steps 1 to 4 done. Not yet: the 4K frame-time bench (`mac_room_bench.py`, `--views
-case,corner`), the decision entry and `docs/architecture/rendering.md`, the full
-`scripts/test.sh`.
+`tools/perf/mac_room_bench.py build/lt-e8d8e57b build/lt-head --views case,corner --extra
+"--light physical --season autumn --woods ours"`, 3840 × 2160, two rounds, quiet (the
+lock held, no other tuner running), from the worktree's `tools/` with the oak's and the
+maple's data linked under it (the park's sun map logged the scanned maple): room-light's head
+before step 1 against step 4's.
+
+| View | Round | Before (ms) | After (ms) |
+|---|---|---|---|
+| case | 1 | 30.05 | 17.40 |
+| case | 2 | 17.30 | 17.40 |
+| corner | 1 | 18.00 | 18.10 |
+| corner | 2 | 18.00 | 18.10 |
+
+The first case run of the base was its fresh binary's warm-up (the bench's means: case 23.68
+against 17.40, corner 18.00 against 18.10). Warm, both views 0.1 ms slower, under the bench's
+0.3 ms noise: unchanged. The bakes run only when their keys change, so they don't reach it.
+
+## Where it stands (2026-12-10)
+
+Done: steps 1 to 4, the bench, the decision entry (`docs/decisions/rendering.md`, 2026-12-10)
+and `docs/architecture/rendering.md`, the full `scripts/test.sh`. Caustics through the glass
+are postponed.
