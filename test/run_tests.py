@@ -54,6 +54,7 @@ SLOW = {
     "ai/hare",          # not timed through TinyCC, 5 at -O2
     "ai/catch",         # not timed through TinyCC, 15 at -O2
     "ai/two_ahead",     # not timed through TinyCC, 8 at -O2
+    "shell/sweep",      # 21, 3 on the Windows PC (2026-12-10)
 }
 # What `goose --multi-test` ends each file's part of stdout and stderr with.
 MULTIMARK = "==== goose --multi-test: exit"

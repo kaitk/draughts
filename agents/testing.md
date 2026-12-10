@@ -50,7 +50,14 @@ before committing a change to `rules/`.
     player's sheet with eight players, printing each sheet's pages to compare with the
     prototype's (task 116's table); `player_pages` drives the
     pages' arrows, swipes, and keys. `faces` checks the title and clock faces hold every
-    character drawn in them.
+    character drawn in them. `sweep` walks to every screen from home by pressing, for four
+    states of progress, and presses each control `g.spots` offers from a copy of the
+    screen (`var c = sh;` copies a Shell), printing any press that changes nothing seen
+    unless its `allowed` names why (it ends `findings: 0`); a new screen is a view in its
+    `reach`. `control_ids`: no two controls a frame offers share an id. `list_keys`: a list
+    screen's first Enter presses its primary. `learn_keys`: How to play and First steps
+    played with the keys, the focus going to next. `kept_screen`: each screen's kept game
+    comes back, on the screen it should.
   - `strings`: every language file has every key.
   - `badges`: each badge's SVG baked into its distance field; bless after replacing one.
   - `ai`: the search against plain minimax, levels in known shots, no skill from 15 on
@@ -60,7 +67,8 @@ before committing a change to `rules/`.
     measures in the shaders' GLSL equal to the mesh's (`geometry`), and the slow board's
     fallback on Android (`frame_pace`).
   - `puzzles`: the file format and refusals, `puzzles::check`, goals, and every built-in
-    set (`set`, `russian_set`, `brazilian_set`) with its counts by theme and level.
+    set (`set`, `russian_set`, `brazilian_set`) with its counts by theme and level;
+    `order`: no set's theme steps back a level.
 - `test/perft.py`: an independent generator sharing no code with `rules/`, and the only
   check of Russian. `test/perft.py moves VARIANT FEN` gives a new test position's expected
   moves before blessing; `compare` sweeps random games after any change to move

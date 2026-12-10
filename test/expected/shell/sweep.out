@@ -1,0 +1,213 @@
+fresh player:
+  home: 6/6, controls 8, pressed 48 (by Enter 0), allowed 0, inert 0; back: not taken (the system's)
+  home: new game's setup: 6/6, controls 15, pressed 90 (by Enter 24), allowed 24, inert 0; back: stays, screen,board,layout,quads
+  game (new, against the computer): 6/6, controls 6, pressed 36 (by Enter 6), allowed 6, inert 0; back: home
+  game (continued): not reached
+  settings: 6/6, controls 29, pressed 174 (by Enter 90), allowed 24, inert 0; back: home
+  settings: languages: 6/6, controls 31, pressed 186 (by Enter 66), allowed 0, inert 0; back: stays, card,layout,quads
+  settings: about: 6/6, controls 2, pressed 12 (by Enter 0), allowed 0, inert 0; back: stays, card,layout,quads
+  who's playing: 6/6, controls 4, pressed 24 (by Enter 0), allowed 0, inert 0; back: stays, card,layout,quads
+  who's playing: the player's sheet: 6/6, controls 13, pressed 78 (by Enter 6), allowed 6, inert 0; back: stays, card,layout,quads
+  who's playing: a new player's sheet: 6/6, controls 11, pressed 66 (by Enter 6), allowed 6, inert 0; back: stays, card,layout,quads
+  who's playing: do you know how to play: 6/6, controls 2, pressed 12 (by Enter 0), allowed 0, inert 0; back: stays, card,layout,quads
+  puzzles: library: 6/6, controls 14, pressed 84 (by Enter 6), allowed 6, inert 0; back: home
+  puzzles: captures: 6/6, controls 12, pressed 72 (by Enter 0), allowed 0, inert 0; back: stays, screen,scroll,layout,quads; stays, screen,layout,quads
+  puzzles: crowning: 6/6, controls 12-14, pressed 76 (by Enter 0), allowed 0, inert 0; back: stays, screen,scroll,layout,quads; stays, screen,layout,quads
+  puzzles: shots: 6/6, controls 16-28, pressed 120 (by Enter 0), allowed 0, inert 0; back: stays, screen,scroll,layout,quads; stays, screen,layout,quads
+  puzzles: king shots: 6/6, controls 12, pressed 72 (by Enter 0), allowed 0, inert 0; back: stays, screen,scroll,layout,quads; stays, screen,layout,quads
+  puzzles: safe move: 6/6, controls 12-16, pressed 80 (by Enter 0), allowed 0, inert 0; back: stays, screen,scroll,layout,quads; stays, screen,layout,quads
+  puzzle (a theme's first): 6/6, controls 4, pressed 24 (by Enter 12), allowed 12, inert 0; back: puzzles
+  puzzle (practice): 6/6, controls 4, pressed 24 (by Enter 12), allowed 12, inert 0; back: puzzles
+  puzzle (today's first): 6/6, controls 4, pressed 24 (by Enter 10), allowed 10, inert 0; back: puzzles
+  puzzle, solved (seeded): 6/6, controls 5, pressed 30 (by Enter 6), allowed 6, inert 0; back: puzzles
+  mini-games: 6/6, controls 9, pressed 54 (by Enter 0), allowed 0, inert 0; back: home
+  mini setup: race: 6/6, controls 12, pressed 72 (by Enter 18), allowed 18, inert 0; back: mini-games
+  mini setup: king's chase: 6/6, controls 12, pressed 72 (by Enter 18), allowed 18, inert 0; back: mini-games
+  mini setup: give-away: 6/6, controls 12, pressed 72 (by Enter 18), allowed 18, inert 0; back: mini-games
+  mini setup: fewer men: 6/6, controls 14-15, pressed 86 (by Enter 24), allowed 24, inert 0; back: mini-games
+  mini setup: hare: 6/6, controls 9, pressed 54 (by Enter 12), allowed 12, inert 0; back: mini-games
+  mini setup: mini draughts: 6/6, controls 9, pressed 54 (by Enter 12), allowed 12, inert 0; back: mini-games
+  mini setup: catch: 6/6, controls 12, pressed 72 (by Enter 18), allowed 18, inert 0; back: mini-games
+  mini setup: 8th: 6/6, controls 12, pressed 72 (by Enter 18), allowed 18, inert 0; back: mini-games
+  mini-game (race): 6/6, controls 4, pressed 24 (by Enter 6), allowed 6, inert 0; back: mini-games
+  results: 6/6, controls 4, pressed 24 (by Enter 6), allowed 6, inert 0; back: home
+  replay (results' first): not reached
+  game from a replay: not reached
+  replay (home's last game): not reached
+  learn: 6/6, controls 9, pressed 54 (by Enter 6), allowed 6, inert 0; back: home
+  how to play: 6/6, controls 4, pressed 24 (by Enter 12), allowed 12, inert 0; back: learn
+  how to play: the end's card: 6/6, controls 4, pressed 24 (by Enter 0), allowed 0, inert 0; back: learn
+  rules in action: 6/6, controls 4, pressed 24 (by Enter 12), allowed 12, inert 0; back: learn
+  rules in action, solved (seeded): 6/6, controls 5, pressed 30 (by Enter 6), allowed 6, inert 0; back: learn
+  first steps: walk: 6/6, controls 4, pressed 24 (by Enter 12), allowed 12, inert 0; back: learn
+  first steps: king walk: 6/6, controls 4, pressed 24 (by Enter 12), allowed 12, inert 0; back: learn
+  first steps: take them all: 6/6, controls 4, pressed 24 (by Enter 12), allowed 12, inert 0; back: learn
+  first steps: walk's last level done (seeded): 6/6, controls 5, pressed 30 (by Enter 6), allowed 6, inert 0; back: learn
+  first steps: king walk's last level done (seeded): 6/6, controls 6, pressed 36 (by Enter 6), allowed 6, inert 0; back: learn
+  first steps: take them all's last level done (seeded): 6/6, controls 6, pressed 36 (by Enter 6), allowed 6, inert 0; back: learn
+  game won (seeded): 6/6, controls 6, pressed 36 (by Enter 0), allowed 0, inert 0; back: home
+  puzzle, a theme's last, solved (seeded): 6/6, controls 5, pressed 30 (by Enter 6), allowed 6, inert 0; back: puzzles
+  puzzle (practice), solved (seeded): 6/6, controls 5, pressed 30 (by Enter 6), allowed 6, inert 0; back: puzzles
+  puzzle (today's last), solved (seeded): 6/6, controls 5, pressed 30 (by Enter 6), allowed 6, inert 0; back: puzzles
+  rules in action's last, solved (seeded): 6/6, controls 5, pressed 30 (by Enter 6), allowed 6, inert 0; back: learn
+  settings from the game: 6/6, controls 29, pressed 174 (by Enter 90), allowed 24, inert 0; back: game
+part of the way:
+  home: 6/6, controls 9, pressed 54 (by Enter 0), allowed 0, inert 0; back: not taken (the system's)
+  home: new game's setup: 6/6, controls 15, pressed 90 (by Enter 24), allowed 24, inert 0; back: stays, screen,board,layout,quads
+  game (new, against the computer): 6/6, controls 6, pressed 36 (by Enter 6), allowed 6, inert 0; back: home
+  game (continued): 6/6, controls 6-8, pressed 43 (by Enter 6), allowed 6, inert 0; back: home
+  settings: 6/6, controls 29, pressed 174 (by Enter 90), allowed 24, inert 0; back: home
+  settings: languages: 6/6, controls 31, pressed 186 (by Enter 66), allowed 0, inert 0; back: stays, card,layout,quads
+  settings: about: 6/6, controls 2, pressed 12 (by Enter 0), allowed 0, inert 0; back: stays, card,layout,quads
+  who's playing: 6/6, controls 4, pressed 24 (by Enter 0), allowed 0, inert 0; back: stays, card,layout,quads
+  who's playing: the player's sheet: 6/6, controls 13, pressed 78 (by Enter 6), allowed 6, inert 0; back: stays, card,layout,quads
+  who's playing: a new player's sheet: 6/6, controls 11, pressed 66 (by Enter 6), allowed 6, inert 0; back: stays, card,layout,quads
+  who's playing: do you know how to play: 6/6, controls 2, pressed 12 (by Enter 0), allowed 0, inert 0; back: stays, card,layout,quads
+  puzzles: library: 6/6, controls 14, pressed 84 (by Enter 6), allowed 6, inert 0; back: home
+  puzzles: captures: 6/6, controls 12, pressed 72 (by Enter 0), allowed 0, inert 0; back: stays, screen,scroll,layout,quads; stays, screen,layout,quads
+  puzzles: crowning: 6/6, controls 12-14, pressed 76 (by Enter 0), allowed 0, inert 0; back: stays, screen,scroll,layout,quads; stays, screen,layout,quads
+  puzzles: shots: 6/6, controls 16-28, pressed 120 (by Enter 0), allowed 0, inert 0; back: stays, screen,scroll,layout,quads; stays, screen,layout,quads
+  puzzles: king shots: 6/6, controls 12, pressed 72 (by Enter 0), allowed 0, inert 0; back: stays, screen,scroll,layout,quads; stays, screen,layout,quads
+  puzzles: safe move: 6/6, controls 12-16, pressed 80 (by Enter 0), allowed 0, inert 0; back: stays, screen,scroll,layout,quads; stays, screen,layout,quads
+  puzzle (a theme's first): 6/6, controls 4, pressed 24 (by Enter 12), allowed 12, inert 0; back: puzzles
+  puzzle (practice): 6/6, controls 4, pressed 24 (by Enter 10), allowed 10, inert 0; back: puzzles
+  puzzle (today's first): 6/6, controls 4, pressed 24 (by Enter 8), allowed 8, inert 0; back: puzzles
+  puzzle, solved (seeded): 6/6, controls 5, pressed 30 (by Enter 6), allowed 6, inert 0; back: puzzles
+  mini-games: 6/6, controls 9, pressed 54 (by Enter 0), allowed 0, inert 0; back: home
+  mini setup: race: 6/6, controls 12, pressed 72 (by Enter 18), allowed 18, inert 0; back: mini-games
+  mini setup: king's chase: 6/6, controls 12, pressed 72 (by Enter 18), allowed 18, inert 0; back: mini-games
+  mini setup: give-away: 6/6, controls 12, pressed 72 (by Enter 18), allowed 18, inert 0; back: mini-games
+  mini setup: fewer men: 6/6, controls 14-15, pressed 86 (by Enter 24), allowed 24, inert 0; back: mini-games
+  mini setup: hare: 6/6, controls 9, pressed 54 (by Enter 12), allowed 12, inert 0; back: mini-games
+  mini setup: mini draughts: 6/6, controls 9, pressed 54 (by Enter 12), allowed 12, inert 0; back: mini-games
+  mini setup: catch: 6/6, controls 12, pressed 72 (by Enter 18), allowed 18, inert 0; back: mini-games
+  mini setup: 8th: 6/6, controls 12, pressed 72 (by Enter 18), allowed 18, inert 0; back: mini-games
+  mini-game (race): 6/6, controls 4, pressed 24 (by Enter 6), allowed 6, inert 0; back: mini-games
+  results: 6/6, controls 7, pressed 42 (by Enter 6), allowed 6, inert 0; back: home
+  replay (results' first): 6/6, controls 12-31, pressed 128 (by Enter 6), allowed 6, inert 0; back: results
+  game from a replay: 6/6, controls 5, pressed 30 (by Enter 12), allowed 12, inert 0; back: replay
+  replay (home's last game): not reached
+  learn: 6/6, controls 9, pressed 54 (by Enter 6), allowed 6, inert 0; back: home
+  how to play: 6/6, controls 5, pressed 30 (by Enter 12), allowed 12, inert 0; back: learn
+  how to play: the end's card: 6/6, controls 4, pressed 24 (by Enter 0), allowed 0, inert 0; back: learn
+  rules in action: 6/6, controls 4, pressed 24 (by Enter 10), allowed 10, inert 0; back: learn
+  rules in action, solved (seeded): 6/6, controls 5, pressed 30 (by Enter 6), allowed 6, inert 0; back: learn
+  first steps: walk: 6/6, controls 4, pressed 24 (by Enter 12), allowed 12, inert 0; back: learn
+  first steps: king walk: 6/6, controls 4, pressed 24 (by Enter 12), allowed 12, inert 0; back: learn
+  first steps: take them all: 6/6, controls 4, pressed 24 (by Enter 12), allowed 12, inert 0; back: learn
+  first steps: walk's last level done (seeded): 6/6, controls 5, pressed 30 (by Enter 6), allowed 6, inert 0; back: learn
+  first steps: king walk's last level done (seeded): 6/6, controls 6, pressed 36 (by Enter 6), allowed 6, inert 0; back: learn
+  first steps: take them all's last level done (seeded): 6/6, controls 6, pressed 36 (by Enter 6), allowed 6, inert 0; back: learn
+  game won (seeded): 6/6, controls 6, pressed 36 (by Enter 0), allowed 0, inert 0; back: home
+  puzzle, a theme's last, solved (seeded): 6/6, controls 5, pressed 30 (by Enter 6), allowed 6, inert 0; back: puzzles
+  puzzle (practice), solved (seeded): 6/6, controls 5, pressed 30 (by Enter 6), allowed 6, inert 0; back: puzzles
+  puzzle (today's last), solved (seeded): 6/6, controls 5, pressed 30 (by Enter 6), allowed 6, inert 0; back: puzzles
+  rules in action's last, solved (seeded): 6/6, controls 5, pressed 30 (by Enter 6), allowed 6, inert 0; back: learn
+  settings from the game: 6/6, controls 29, pressed 174 (by Enter 90), allowed 24, inert 0; back: game
+everything done:
+  home: 6/6, controls 9, pressed 54 (by Enter 0), allowed 0, inert 0; back: not taken (the system's)
+  home: new game's setup: 6/6, controls 15, pressed 90 (by Enter 24), allowed 24, inert 0; back: stays, screen,board,layout,quads
+  game (new, against the computer): 6/6, controls 6, pressed 36 (by Enter 6), allowed 6, inert 0; back: home
+  game (continued): not reached
+  settings: 6/6, controls 29, pressed 174 (by Enter 90), allowed 24, inert 0; back: home
+  settings: languages: 6/6, controls 31, pressed 186 (by Enter 66), allowed 0, inert 0; back: stays, card,layout,quads
+  settings: about: 6/6, controls 2, pressed 12 (by Enter 0), allowed 0, inert 0; back: stays, card,layout,quads
+  who's playing: 6/6, controls 4, pressed 24 (by Enter 0), allowed 0, inert 0; back: stays, card,layout,quads
+  who's playing: the player's sheet: 6/6, controls 13, pressed 78 (by Enter 6), allowed 6, inert 0; back: stays, card,layout,quads
+  who's playing: a new player's sheet: 6/6, controls 11, pressed 66 (by Enter 6), allowed 6, inert 0; back: stays, card,layout,quads
+  who's playing: do you know how to play: 6/6, controls 2, pressed 12 (by Enter 0), allowed 0, inert 0; back: stays, card,layout,quads
+  puzzles: library: 6/6, controls 14, pressed 84 (by Enter 6), allowed 6, inert 0; back: home
+  puzzles: captures: 6/6, controls 12, pressed 72 (by Enter 0), allowed 0, inert 0; back: stays, screen,scroll,layout,quads; stays, screen,layout,quads
+  puzzles: crowning: 6/6, controls 12-14, pressed 76 (by Enter 0), allowed 0, inert 0; back: stays, screen,scroll,layout,quads; stays, screen,layout,quads
+  puzzles: shots: 6/6, controls 16-28, pressed 120 (by Enter 0), allowed 0, inert 0; back: stays, screen,scroll,layout,quads; stays, screen,layout,quads
+  puzzles: king shots: 6/6, controls 12, pressed 72 (by Enter 0), allowed 0, inert 0; back: stays, screen,scroll,layout,quads; stays, screen,layout,quads
+  puzzles: safe move: 6/6, controls 12-16, pressed 80 (by Enter 0), allowed 0, inert 0; back: stays, screen,scroll,layout,quads; stays, screen,layout,quads
+  puzzle (a theme's first): 6/6, controls 4, pressed 24 (by Enter 12), allowed 12, inert 0; back: puzzles
+  puzzle (practice): 6/6, controls 4, pressed 24 (by Enter 10), allowed 10, inert 0; back: puzzles
+  puzzle (today's first): 6/6, controls 4, pressed 24 (by Enter 8), allowed 8, inert 0; back: puzzles
+  puzzle, solved (seeded): 6/6, controls 5, pressed 30 (by Enter 6), allowed 6, inert 0; back: puzzles
+  mini-games: 6/6, controls 9, pressed 54 (by Enter 0), allowed 0, inert 0; back: home
+  mini setup: race: 6/6, controls 12, pressed 72 (by Enter 18), allowed 18, inert 0; back: mini-games
+  mini setup: king's chase: 6/6, controls 12, pressed 72 (by Enter 18), allowed 18, inert 0; back: mini-games
+  mini setup: give-away: 6/6, controls 12, pressed 72 (by Enter 18), allowed 18, inert 0; back: mini-games
+  mini setup: fewer men: 6/6, controls 14-15, pressed 86 (by Enter 24), allowed 24, inert 0; back: mini-games
+  mini setup: hare: 6/6, controls 9, pressed 54 (by Enter 12), allowed 12, inert 0; back: mini-games
+  mini setup: mini draughts: 6/6, controls 9, pressed 54 (by Enter 12), allowed 12, inert 0; back: mini-games
+  mini setup: catch: 6/6, controls 12, pressed 72 (by Enter 18), allowed 18, inert 0; back: mini-games
+  mini setup: 8th: 6/6, controls 12, pressed 72 (by Enter 18), allowed 18, inert 0; back: mini-games
+  mini-game (race): 6/6, controls 4, pressed 24 (by Enter 6), allowed 6, inert 0; back: mini-games
+  results: 6/6, controls 7, pressed 42 (by Enter 6), allowed 6, inert 0; back: home
+  replay (results' first): 6/6, controls 12-31, pressed 128 (by Enter 6), allowed 6, inert 0; back: results
+  game from a replay: 6/6, controls 5, pressed 30 (by Enter 12), allowed 12, inert 0; back: replay
+  replay (home's last game): 6/6, controls 12-31, pressed 128 (by Enter 6), allowed 6, inert 0; back: home
+  learn: 6/6, controls 9, pressed 54 (by Enter 6), allowed 6, inert 0; back: home
+  how to play: 6/6, controls 4, pressed 24 (by Enter 12), allowed 12, inert 0; back: learn
+  how to play: the end's card: 6/6, controls 4, pressed 24 (by Enter 0), allowed 0, inert 0; back: learn
+  rules in action: 6/6, controls 4, pressed 24 (by Enter 12), allowed 12, inert 0; back: learn
+  rules in action, solved (seeded): 6/6, controls 5, pressed 30 (by Enter 6), allowed 6, inert 0; back: learn
+  first steps: walk: 6/6, controls 4, pressed 24 (by Enter 12), allowed 12, inert 0; back: learn
+  first steps: king walk: 6/6, controls 4, pressed 24 (by Enter 12), allowed 12, inert 0; back: learn
+  first steps: take them all: 6/6, controls 4, pressed 24 (by Enter 12), allowed 12, inert 0; back: learn
+  first steps: walk's last level done (seeded): 6/6, controls 5, pressed 30 (by Enter 6), allowed 6, inert 0; back: learn
+  first steps: king walk's last level done (seeded): 6/6, controls 6, pressed 36 (by Enter 6), allowed 6, inert 0; back: learn
+  first steps: take them all's last level done (seeded): 6/6, controls 6, pressed 36 (by Enter 6), allowed 6, inert 0; back: learn
+  game won (seeded): 6/6, controls 6, pressed 36 (by Enter 0), allowed 0, inert 0; back: home
+  puzzle, a theme's last, solved (seeded): 6/6, controls 5, pressed 30 (by Enter 6), allowed 6, inert 0; back: puzzles
+  puzzle (practice), solved (seeded): 6/6, controls 5, pressed 30 (by Enter 6), allowed 6, inert 0; back: puzzles
+  puzzle (today's last), solved (seeded): 6/6, controls 5, pressed 30 (by Enter 6), allowed 6, inert 0; back: puzzles
+  rules in action's last, solved (seeded): 6/6, controls 5, pressed 30 (by Enter 6), allowed 6, inert 0; back: learn
+  settings from the game: 6/6, controls 29, pressed 174 (by Enter 90), allowed 24, inert 0; back: game
+four players:
+  home: 6/6, controls 9, pressed 54 (by Enter 0), allowed 0, inert 0; back: not taken (the system's)
+  home: new game's setup: 6/6, controls 15, pressed 90 (by Enter 24), allowed 24, inert 0; back: stays, screen,board,layout,quads
+  game (new, against the computer): 6/6, controls 6, pressed 36 (by Enter 6), allowed 6, inert 0; back: home
+  game (continued): 6/6, controls 6-8, pressed 43 (by Enter 6), allowed 6, inert 0; back: home
+  settings: 6/6, controls 29, pressed 174 (by Enter 90), allowed 24, inert 0; back: home
+  settings: languages: 6/6, controls 31, pressed 186 (by Enter 66), allowed 0, inert 0; back: stays, card,layout,quads
+  settings: about: 6/6, controls 2, pressed 12 (by Enter 0), allowed 0, inert 0; back: stays, card,layout,quads
+  who's playing: 6/6, controls 7, pressed 42 (by Enter 0), allowed 0, inert 0; back: stays, card,layout,quads
+  who's playing: the player's sheet: 6/6, controls 11, pressed 66 (by Enter 6), allowed 6, inert 0; back: stays, card,layout,quads
+  who's playing: a new player's sheet: 6/6, controls 8, pressed 48 (by Enter 6), allowed 6, inert 0; back: stays, card,layout,quads
+  who's playing: do you know how to play: 6/6, controls 2, pressed 12 (by Enter 0), allowed 0, inert 0; back: stays, card,layout,quads
+  puzzles: library: 6/6, controls 14, pressed 84 (by Enter 6), allowed 6, inert 0; back: home
+  puzzles: captures: 6/6, controls 12, pressed 72 (by Enter 0), allowed 0, inert 0; back: stays, screen,scroll,layout,quads; stays, screen,layout,quads
+  puzzles: crowning: 6/6, controls 12-14, pressed 76 (by Enter 0), allowed 0, inert 0; back: stays, screen,scroll,layout,quads; stays, screen,layout,quads
+  puzzles: shots: 6/6, controls 16-28, pressed 120 (by Enter 0), allowed 0, inert 0; back: stays, screen,scroll,layout,quads; stays, screen,layout,quads
+  puzzles: king shots: 6/6, controls 12, pressed 72 (by Enter 0), allowed 0, inert 0; back: stays, screen,scroll,layout,quads; stays, screen,layout,quads
+  puzzles: safe move: 6/6, controls 12-16, pressed 80 (by Enter 0), allowed 0, inert 0; back: stays, screen,scroll,layout,quads; stays, screen,layout,quads
+  puzzle (a theme's first): 6/6, controls 4, pressed 24 (by Enter 12), allowed 12, inert 0; back: puzzles
+  puzzle (practice): 6/6, controls 4, pressed 24 (by Enter 10), allowed 10, inert 0; back: puzzles
+  puzzle (today's first): 6/6, controls 4, pressed 24 (by Enter 8), allowed 8, inert 0; back: puzzles
+  puzzle, solved (seeded): 6/6, controls 5, pressed 30 (by Enter 6), allowed 6, inert 0; back: puzzles
+  mini-games: 6/6, controls 9, pressed 54 (by Enter 0), allowed 0, inert 0; back: home
+  mini setup: race: 6/6, controls 12, pressed 72 (by Enter 18), allowed 18, inert 0; back: mini-games
+  mini setup: king's chase: 6/6, controls 12, pressed 72 (by Enter 18), allowed 18, inert 0; back: mini-games
+  mini setup: give-away: 6/6, controls 12, pressed 72 (by Enter 18), allowed 18, inert 0; back: mini-games
+  mini setup: fewer men: 6/6, controls 14-15, pressed 86 (by Enter 24), allowed 24, inert 0; back: mini-games
+  mini setup: hare: 6/6, controls 9, pressed 54 (by Enter 12), allowed 12, inert 0; back: mini-games
+  mini setup: mini draughts: 6/6, controls 9, pressed 54 (by Enter 12), allowed 12, inert 0; back: mini-games
+  mini setup: catch: 6/6, controls 12, pressed 72 (by Enter 18), allowed 18, inert 0; back: mini-games
+  mini setup: 8th: 6/6, controls 12, pressed 72 (by Enter 18), allowed 18, inert 0; back: mini-games
+  mini-game (race): 6/6, controls 4, pressed 24 (by Enter 6), allowed 6, inert 0; back: mini-games
+  results: 6/6, controls 7, pressed 42 (by Enter 6), allowed 6, inert 0; back: home
+  replay (results' first): 6/6, controls 12-31, pressed 128 (by Enter 6), allowed 6, inert 0; back: results
+  game from a replay: 6/6, controls 5, pressed 30 (by Enter 12), allowed 12, inert 0; back: replay
+  replay (home's last game): not reached
+  learn: 6/6, controls 9, pressed 54 (by Enter 6), allowed 6, inert 0; back: home
+  how to play: 6/6, controls 5, pressed 30 (by Enter 12), allowed 12, inert 0; back: learn
+  how to play: the end's card: 6/6, controls 4, pressed 24 (by Enter 0), allowed 0, inert 0; back: learn
+  rules in action: 6/6, controls 4, pressed 24 (by Enter 10), allowed 10, inert 0; back: learn
+  rules in action, solved (seeded): 6/6, controls 5, pressed 30 (by Enter 6), allowed 6, inert 0; back: learn
+  first steps: walk: 6/6, controls 4, pressed 24 (by Enter 12), allowed 12, inert 0; back: learn
+  first steps: king walk: 6/6, controls 4, pressed 24 (by Enter 12), allowed 12, inert 0; back: learn
+  first steps: take them all: 6/6, controls 4, pressed 24 (by Enter 12), allowed 12, inert 0; back: learn
+  first steps: walk's last level done (seeded): 6/6, controls 5, pressed 30 (by Enter 6), allowed 6, inert 0; back: learn
+  first steps: king walk's last level done (seeded): 6/6, controls 6, pressed 36 (by Enter 6), allowed 6, inert 0; back: learn
+  first steps: take them all's last level done (seeded): 6/6, controls 6, pressed 36 (by Enter 6), allowed 6, inert 0; back: learn
+  game won (seeded): 6/6, controls 6, pressed 36 (by Enter 0), allowed 0, inert 0; back: home
+  puzzle, a theme's last, solved (seeded): 6/6, controls 5, pressed 30 (by Enter 6), allowed 6, inert 0; back: puzzles
+  puzzle (practice), solved (seeded): 6/6, controls 5, pressed 30 (by Enter 6), allowed 6, inert 0; back: puzzles
+  puzzle (today's last), solved (seeded): 6/6, controls 5, pressed 30 (by Enter 6), allowed 6, inert 0; back: puzzles
+  rules in action's last, solved (seeded): 6/6, controls 5, pressed 30 (by Enter 6), allowed 6, inert 0; back: learn
+  settings from the game: 6/6, controls 29, pressed 174 (by Enter 90), allowed 24, inert 0; back: game
+findings: 0
