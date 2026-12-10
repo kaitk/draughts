@@ -132,7 +132,8 @@ struct Pages {
 }
 
 // A fresh install's first run: the sheet for the one player there is, so the child picks
-// their badge and perhaps a name; done or back closes it, and home shows.
+// their badge and perhaps a name; done, back, or a tap outside it keeps them and asks
+// whether they know how to play.
 fn first_run(w: PlayerCard&, ps: players::Players&) {
     sheet_for(w, ps, 0);
     w.first = true;
@@ -146,10 +147,17 @@ fn open(w: PlayerCard&) {
     w.typing = false;
 }
 
-// Android's back: the sheet goes back to the card, the card closes.
-fn back(w: PlayerCard&) {
+// Android's back: the sheet goes back to the card, the card closes; the first run's
+// sheet goes on to the question, as done does. True then, for the shell to save the
+// sheet's picture and name (SAVE).
+fn back(w: PlayerCard&) -> bool {
     w.typing = false;
-    w.state = if w.state == SHEET && !w.first { PICKING } else { CLOSED };
+    if w.state == SHEET && w.first {
+        finish(w, false, true, NOTHING);
+        return true;
+    }
+    w.state = if w.state == SHEET { PICKING } else { CLOSED };
+    return false;
 }
 
 // A face's tile on the card: its width in dp, and its height, the face `face` of the
@@ -194,6 +202,8 @@ fn frame(w: PlayerCard&, ps: players::Players&, g: gui::Gui&, area: float4, scre
     } else {
         ask, index = picker(w, ps, g, area);
     }
+    // The first run's sheet goes on to the question, as done does.
+    if ask == NOTHING && outside && w.state == SHEET && w.first { return finish(w, false, true, NOTHING); }
     if ask == NOTHING && outside {
         w.state = CLOSED;
         w.typing = false;
@@ -613,12 +623,14 @@ fn sheet(w: PlayerCard&, ps: players::Players&, g: gui::Gui&, area: float4) -> i
 
     var row = gui::cut_top(c, tap * u);
     gui::cut_top(c, GAP * u);
-    if glass_tile(g, SHEET_BACK_ID, gui::cut_left(row, tap * u), gui::BACK, gui::PLAIN) {
-        w.state = if w.first { CLOSED } else { PICKING };
+    // Back on the first run's sheet goes on to the question, as done does.
+    let back = glass_tile(g, SHEET_BACK_ID, gui::cut_left(row, tap * u), gui::BACK, gui::PLAIN);
+    if back && !w.first {
+        w.state = PICKING;
         w.typing = false;
         ask = CHANGED;
     }
-    let done = glass_tile(g, DONE_ID, gui::cut_right(row, tap * u), gui::CHECK, gui::PRIMARY) || entered;
+    let done = glass_tile(g, DONE_ID, gui::cut_right(row, tap * u), gui::CHECK, gui::PRIMARY) || entered || (back && w.first);
     gui::cut_left(row, gui::PAD_WIDE * u);
     gui::cut_right(row, gui::PAD_WIDE * u);
     if line {

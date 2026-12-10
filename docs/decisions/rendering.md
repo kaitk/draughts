@@ -362,6 +362,11 @@ Task 026, `tutorial.html`, 2026-11-13, replacing the earlier first-start pages:
 - A new player is asked "Do you know how to play?" on their card; the tutorial teaches
   their own draughts rather than asking which (one question; the library's switch reaches
   the others).
+- A fresh install's first sheet goes on to the question on back, Android's back, or a tap
+  outside it, as on done, keeping the badge chosen (2026-12-10). Back or a tap outside
+  closed it unasked, and the question never came again, so home's How to play row never
+  lit. Rejected: closing it and asking at the next start, which leaves the first visit
+  without the tutorial's offer.
 - How to play is lit in Continue's place on home until learned, skipped, or a game begun,
   and always the library's first row. Rejected: a row on home always, the library alone.
 - Each step is played on the board. The icon is a finger tapping.

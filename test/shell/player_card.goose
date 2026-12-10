@@ -9,8 +9,9 @@
 // the player playing, started again, is asked at once, their game one nobody set up. The
 // last player has no remove. Back goes from the sheet to the card and closes
 // the card; a tap outside the card closes it. A fresh install's first run opens on the
-// sheet of its one player, whose done and back both go home, with none of home's pieces
-// (the wordmark's crown) drawn over it.
+// sheet of its one player, whose done, back, a tap outside, and Android's back all keep the
+// picture and ask whether they know how to play, with none of home's pieces (the
+// wordmark's crown) drawn over it.
 //
 // Then the card and the sheet laid out at the tablet's and a 20:9 phone's proportions,
 // both orientations, the phone at 480 dp, with one and eight players and in English and
@@ -275,6 +276,22 @@ fn main() {
     shell::back(fresh, tick());
     drive::idle(fresh, g, tick());
     print("back: screen ", fresh.screen, ", home's how to play row ", shell::resume(fresh).learn);
+
+    // Back on the first run's sheet, a tap outside it, or Android's back: on to the
+    // question as done is, the frog chosen kept.
+    let ways = ["back", "a tap outside", "Android's back"];
+    for way in 3 {
+        var f = shell::new(rules::INTERNATIONAL);
+        f.unset = true;
+        player_card::first_run(f.player_card, f.players);
+        drive::idle(f, g, tick());
+        drive::tap(f, g, card_tile(g, home_tiles(f, g, t), 2 + 4), tick());
+        if way == 0 { drive::tap(f, g, spot(g, player_card::SHEET_BACK_ID), tick()); }
+        else if way == 1 { drive::tap(f, g, float2 { 4.0, drive::size.y - 4.0 }, tick()); }
+        else { shell::back(f, tick()); }
+        drive::idle(f, g, tick());
+        print(ways[way], " on the first sheet: ", state(f), ", asked ", f.prefs.first_start_done);
+    }
 
     // The layouts.
     var many = shell::new(rules::INTERNATIONAL);

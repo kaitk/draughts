@@ -316,4 +316,5 @@ a tap, never while idle; the photograph loads two frames later as for a season's
 with the fox and no name, `game.bin` becomes `game-1.bin`, and `settings.txt` is
 rewritten with `language` and `player = 1` last, so a kill at any point loses nothing
 (`test/shell/players`). A fresh install starts the same way and opens on its one
-player's sheet, so the child picks a badge.
+player's sheet, so the child picks a badge; done, back, or a tap outside it goes on to
+the question whether they know how to play.

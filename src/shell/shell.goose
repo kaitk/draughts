@@ -444,7 +444,8 @@ fn back(sh: Shell&, now: f64) -> bool {
         return true;
     }
     if sh.screen == HOME && sh.player_card.state != player_card::CLOSED {
-        player_card::back(sh.player_card);
+        let w .= sh.player_card;
+        if player_card::back(w) { edit_player(sh, w.target, w.picture, w.name); }
     } else if sh.screen == HOME && sh.quitting {
         sh.quitting = false;
     } else if sh.screen == HOME {

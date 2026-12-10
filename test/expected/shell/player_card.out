@@ -35,6 +35,9 @@ home's pieces over the sheet: 0
 a frog, done: the question; *1 frog; season -1, game 10 after 0, changed true
 show me: screen 7 (how to play 7), step 0 of 10, won false
 back: screen 0, home's how to play row true
+back on the first sheet: the question; *1 frog; season -1, game 10 after 0, asked true
+a tap outside on the first sheet: the question; *1 frog; season -1, game 10 after 0, asked true
+Android's back on the first sheet: the question; *1 frog; season -1, game 10 after 0, asked true
 en:
   tablet landscape, 1 players, who's playing: 4 tiles, the card centred, all in place
   tablet landscape, a new player: 12 tiles, the card centred, all in place
