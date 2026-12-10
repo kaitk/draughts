@@ -382,8 +382,9 @@ struct Gpu {
     room_for:      float4,          // what the mesh was made for: the shell's key
     shell_table:   float2,          // the games table's place in the plan the shell's mesh and view out were made round
     mesh_ms:       f64,             // the mesh's making (measuring)
-    // The shell's corners' shade (model3d::corner_map), baked with its mesh: the atlas, R8,
-    // the room's corners it was baked for, and the bake's time (measuring).
+    // The shell's corners' shade (model3d::corner_map), baked with its mesh: the atlas, RG8
+    // (r the shade, g the glazed case's patina), the room's corners it was baked for, and the
+    // bake's time (measuring).
     corner_map:         Texture,
     corner_for:         float4,
     corner_ms:          f64,
@@ -1297,6 +1298,30 @@ var case_wood: float4[2] = [float4 { 3.5, 1.5, 0.25, 0.36 }, float4 { 0.03, 1.0,
 // middle, its gold (the light tuner's --case-dark, --case-mid, --case-light).
 var case_colours: float4[3] = [float4 { 0.013, 0.0072, 0.0042, 0.0 }, float4 { 0.14, 0.034, 0.013, 0.0 },
                                float4 { 0.50, 0.095, 0.014, 0.0 }];
+// Its patina (task 159, the user's middle tone of round 2, 2026-12-10; 0,0.03,0,0 and the second
+// pass's zeros give the look before), baked with the corners' map into its second byte (corner_map::patina_at,
+// read by ROOM_FRAG's mahogany): x how far the deepest recess darkens the wood, y the reach the
+// recesses are measured in (metres), z the soft blotches' and w each piece's stain, in stops
+// either way. 0,0.03,0,0 leaves it out (the light tuner's --case-patina, at the start). Its shape
+// (--case-patina-shape): x the share of the sky hidden that darkens fully, y how much lighter
+// (stops) a broad face's middle is, rubbed, z how far in from its edge (metres) that is, from 3 cm.
+var case_patina = float4 { 0.4, 0.03, 0.0, 0.0 };
+var case_patina_shape = float4 { 0.3, 0.0, 0.12, 0.0 };
+// Task 159's second pass, as chosen (0 as before, 0,0.008,0,0 for the grime). In the corners' map: case_frame x how much lighter
+// (stops) the frame, stiles, pilasters and sides are, y the drawers' fronts, z how much of
+// mahogany_age's darkening of the lower doors' ring round their fields is taken back (the light
+// tuner's --case-frame); case_stain x each board's own tone (stops either way, changing at its
+// joins), y how much lighter the frieze is, z the blotches (stops) (--case-stain); case_grime x
+// the grime's darkness in the bands along the cornice's, the frieze's and the waist's inside
+// corners, y the bands' width (metres), z the pilasters' sunk panels' (--case-grime). The
+// patina's lighter stops are a little redder, its darker browner (ROOM_FRAG's case_patina). In
+// the mahogany's atlas: case_grain x how irregular the turned leaf's waves are, y its flame
+// streaks and the dark patches between them, z how irregular the frame's straight grain is
+// (--case-grain).
+var case_frame = float4 { 0.4, 0.45, 0.5, 0.0 };
+var case_stain = float4 { 0.5, 0.25, 0.6, 0.0 };
+var case_grime = float4 { 0.9, 0.02, 0.6, 0.0 };
+var case_grain = float4 { 1.0, 0.5, 1.0, 0.0 };
 // Its French polish (ROOM_FRAG's coat on it): its weight and roughness, the light tuner's
 // --case-polish (1, 0.08 before task 146's second pass).
 var case_coat = float2 { 0.7, 0.17 };
@@ -2877,6 +2902,7 @@ fn bake_case<O>(o: O&, g: Gpu&, half: bool) {
     t.dark_fig = float4 { case_colours[1].x, case_colours[1].y, case_colours[1].z, case_figure.y };
     t.inlay = float4 { case_colours[2].x, case_colours[2].y, case_colours[2].z, case_figure.z };
     t.light_fig.w = case_figure.w;
+    t.frame = float4 { 0.0, case_grain.z, case_grain.x, case_grain.y };
     o.bake(g, g.case_albedo, g.case_normal, w, h, 6.0, float2 { CASE_TEXELS.x * CASE_TEXEL, CASE_TEXELS.y * CASE_TEXEL }, t, 0, -1,
            true, fine);
     o.gpu_flush();
@@ -3182,9 +3208,20 @@ fn room_surfaces<O>(o: O&, g: Gpu&) {
     }
     g.corner_for = corners;
     let t1 = clock();
-    corner_map::bake(planes, verts, indices);
-    g.corner_map = o.gpu_sampled(corner_map::WIDTH, corner_map::rows, 1, R8);
-    o.gpu_upload(g.corner_map, 0, corner_map::atlas[0..corner_map::WIDTH * corner_map::rows]);
+    // R8, or RG8 with the glazed case's patina in g (only when one of its knobs is on).
+    var pair: u8[>..] = [];
+    // The map's second byte is read only by the mahogany (glazed_wood 2): R8 where it isn't drawn.
+    let none = float4 { 0.0, 0.03, 0.0, 0.0 };
+    let off = glazed_wood != 2;
+    corner_map::bake(planes, verts, indices, [if off { none } else { case_patina }, if off { float4_0 } else { case_patina_shape },
+                     if off { float4_0 } else { case_frame }, if off { float4_0 } else { case_stain }, if off { none } else { case_grime }], pair);
+    if pair.len > 0 {
+        g.corner_map = o.gpu_sampled(corner_map::WIDTH, corner_map::rows, 1, RG8);
+        o.gpu_upload(g.corner_map, 0, pair[..]);
+    } else {
+        g.corner_map = o.gpu_sampled(corner_map::WIDTH, corner_map::rows, 1, R8);
+        o.gpu_upload(g.corner_map, 0, corner_map::atlas[0..corner_map::WIDTH * corner_map::rows]);
+    }
     g.corner_ms = (clock() - t1) * 1000.0;
 }
 

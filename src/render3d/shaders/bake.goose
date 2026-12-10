@@ -1364,6 +1364,11 @@ let BAKE_FRAG = """
     #define CASE_DARK dark_sq.rgb
     #define CASE_MID dark_fig.rgb
     #define CASE_LIGHT inlay.rgb
+    // Task 159's second pass (render3d::case_grain, 0 as before, in the theme's frame row):
+    // how irregular the frame's straight grain is, the turned leaf's waves, its flame streaks.
+    #define FRAME_WILD frame.y
+    #define LEAF_WILD frame.z
+    #define LEAF_FLAME frame.w
 
     // Value noise repeating every `per` cells (whole numbers).
     float pnoise(vec2 p, vec2 per) {
@@ -1404,18 +1409,36 @@ let BAKE_FRAG = """
                 float sway = inlay.a;
                 vec2 w1 = vec2(fbm(q * vec2(2.2, 4.0) + vec2(2.3, 7.1)), fbm(q * vec2(2.2, 4.0) + vec2(8.4, 1.6))) - 0.5;
                 float w2 = fbm(q * vec2(6.0, 11.0) + w1 * 1.5 + vec2(5.2, 1.9)) - 0.5;
+                // LEAF_WILD: the waves' length and height wander over the leaf, and the bands
+                // drift a few degrees in their direction, slowly.
+                vec2 w0 = vec2(fbm(q * vec2(1.4, 2.0) + vec2(4.7, 2.2)), fbm(q * vec2(1.6, 1.3) + vec2(1.9, 6.3))) - 0.5;
+                float wave = q.x / 0.24 + 0.8 * w1.y + LEAF_WILD * 2.2 * w0.y;
+                float high = max(1.0 + LEAF_WILD * 1.8 * w0.x, 0.3);
+                float drift = LEAF_WILD * 0.16 * (fbm(q * vec2(1.7, 0.9) + vec2(3.3, 8.8)) - 0.5);
                 // Along the grain s, across it g (metres), the streamlines swaying.
                 float s = q.x + 0.05 * w1.y;
-                float g = q.y + sway * (0.04 * w1.x + 0.006 * w2 + 0.012 * sin(6.2832 * (q.x / 0.24 + 0.8 * w1.y)));
-                float band = fbm(vec2(s * 4.0, g * 30.0) + 0.6 * w1);
+                float g = q.y + drift + sway * (0.04 * w1.x + 0.006 * w2 + 0.012 * high * sin(6.2832 * wave));
+                float band = fbm(vec2(s * 4.0, g * 30.0 * (1.0 + LEAF_WILD * 0.5 * w0.y)) + 0.6 * w1);
                 float streak = fbm(vec2(s * 10.0, g * 170.0) + vec2(3.1, 0.7) * w2) - 0.5;
                 float fibre = vnoise(vec2(s * 40.0, g * 420.0) + 2.0 * w2) - 0.5;
                 float mottle = fbm(vec2(s * 30.0, g * 45.0) + 9.3) - 0.5;
                 // Flecks: the brightest of the streaks where the mottle lifts them.
                 float fl = vnoise(vec2(s * 22.0, g * 520.0) + 4.4) + 0.6 * mottle;
                 float fleck = smoothstep(1.0 - 2.5 * dark_fig.a, 1.05 - 2.5 * dark_fig.a, fl);
-                a = light_sq.x * (0.8 * light_fig.w * (band - 0.5) + 0.45 * streak + 0.25 * mottle) + 0.9 * fibre
-                    + 0.45 * fleck;
+                // (LEAF_WILD's taller waves raise the contrast: the broad bands a little fainter.)
+                a = light_sq.x * (0.8 * light_fig.w * (1.0 - 0.3 * LEAF_WILD) * (band - 0.5) + 0.45 * streak + 0.25 * mottle)
+                    + 0.9 * fibre + 0.45 * fleck;
+                // LEAF_FLAME: a few long orange flames along the grain where broad patches
+                // lift them, darker patches between.
+                if (LEAF_FLAME > 0.0) {
+                    float patch_ = fbm(vec2(s * 2.4, g * 7.0) + vec2(7.7, 3.3) + 0.5 * w1);
+                    float lick = fbm(vec2(s * 5.0, g * 48.0) + 1.4 * w1 + vec2(11.0, 2.0));
+                    float flame = smoothstep(0.44, 0.66, lick) * smoothstep(0.4, 0.62, patch_);
+                    float shade = 1.0 - smoothstep(0.28, 0.46, patch_);
+                    // Fibrous: lit in thin streaks along the grain, not as a flat wash.
+                    float fib = vnoise(vec2(s * 14.0, g * 240.0) + 1.5 * w2 + 3.7);
+                    a += LEAF_FLAME * (flame * (0.3 + 2.0 * smoothstep(0.45, 0.8, fib)) - 0.35 * shade - 0.12);
+                }
                 pore = smoothstep(0.72, 0.90, vnoise(vec2(s * 18.0, g * 280.0)));
                 w.tilt = clamp(1.4 * mottle + 1.0 * streak + 0.6 * (band - 0.5), -1.0, 1.0);
                 w.own = vnoise(vec2(s * 1.3 + 5.1, g * 22.0 + 31.7)) - 0.5;
@@ -1477,14 +1500,28 @@ let BAKE_FRAG = """
             // stronger and fainter along the board.
             vec2 c = vec2(p.x / size.z, (p.y - CASE_LEAF_TOP - CASE_GUTTER) / CASE_RIBBON);
             float wander = pfbm(c * vec2(6.0, 1.0), vec2(6.0, 1.0)) - 0.5;
-            float ph = c.x * 56.0 + 0.5 * wander + 0.3 * (pnoise(c * vec2(24.0, 1.0), vec2(24.0, 1.0)) - 0.5);
+            // FRAME_WILD: the stripes' spacing wanders more, they come and go along the board
+            // and fade, and long streaks of their own lightness run through them.
+            float ph = c.x * 56.0 + (0.5 + 2.5 * FRAME_WILD) * wander
+                     + (0.3 + 0.9 * FRAME_WILD) * (pnoise(c * vec2(24.0, 1.0), vec2(24.0, 1.0)) - 0.5);
             float s = sin(6.2832 * ph);
             s = sign(s) * pow(abs(s), 0.7);
             float shows = smoothstep(0.2, 0.8, pnoise(c * vec2(8.0, 3.0) + 3.7, vec2(8.0, 3.0)));
-            w.tilt = s * (0.35 + 0.65 * shows);
+            if (FRAME_WILD > 0.0) {
+                float gone = pnoise(c * vec2(12.0, 5.0) + 8.1, vec2(12.0, 5.0));
+                shows *= 1.0 - FRAME_WILD * 0.6 * smoothstep(0.4, 0.75, gone);
+            }
+            w.tilt = s * (0.35 + 0.65 * shows) * (1.0 - 0.35 * FRAME_WILD);
             float broad = pfbm(c * vec2(10.0, 2.0) + 11.0, vec2(10.0, 2.0)) - 0.5;
             float fibre = pnoise(c * vec2(400.0, 60.0), vec2(400.0, 60.0)) - 0.5;
             a = light_sq.y * (1.0 * broad + 0.12 * w.tilt) + 0.3 * fibre;
+            if (FRAME_WILD > 0.0) {
+                float fine = pnoise(c * vec2(150.0, 2.0) + 1.7, vec2(150.0, 2.0)) - 0.5;
+                float long_ = pnoise(c * vec2(48.0, 1.0) + 6.2, vec2(48.0, 1.0)) - 0.5;
+                float knot = pnoise(c * vec2(20.0, 4.0) + 2.9, vec2(20.0, 4.0)) - 0.5;
+                // Less a little: the ramp steepens past its middle, so the streaks lift the mean.
+                a += FRAME_WILD * (1.1 * fine + 0.8 * long_ + 0.3 * knot - 0.12);
+            }
             pore = smoothstep(0.72, 0.9, pnoise(c * vec2(1200.0, 45.0) + 5.3, vec2(1200.0, 45.0)));
             ripple = pfbm(c * vec2(24.0, 10.0) + 23.0, vec2(24.0, 10.0)) - 0.5;
             w.own = 0.0;
