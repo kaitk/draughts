@@ -206,7 +206,8 @@ whose puzzle it is. Their look is in [rendering](rendering.md#controls).
   names the variant (`stars.russian` for Russian's set, beside International's); a
   file's older `stars` is read as International's. Home's count is over the set: the
   stars of an id no longer in the file aren't counted. A puzzle under way isn't saved
-  with the game: when the app is paused on one, it comes back on the picker.
+  with the game: when the app is paused on one, it comes back on the picker, or on
+  Learn for one of Rules in action opened from Learn.
 - **The set** is that of the player's draughts, the setup's choice (`puzzles::set_of`).
   The draughts change in home's setup, in settings, or with the player; home, where
   every way to the puzzles starts, reads the other set then (`shell::sync_puzzles`), and

@@ -50,10 +50,11 @@ fn checksum(data: const u8[:]) -> u64 {
 
 // What is kept of the game on the game screen, and the screen it comes back on (KINDS'
 // `kept`: a puzzle's the puzzles to pick from, the results', a replay's, and how to play's
-// home).
+// home), Learn for a puzzle of Rules in action opened from Learn.
 fn kept_of(sh: Shell&) -> Saved {
     let b .= sh.game.b;
-    return Saved { version: VERSION, unset: sh.unset, screen: KINDS[sh.screen].kept, variant: b.variant, start: b.rec.start,
+    let screen = if sh.screen == PUZZLE && sh.puzzle_from == LEARN { LEARN } else { KINDS[sh.screen].kept };
+    return Saved { version: VERSION, unset: sh.unset, screen: screen, variant: b.variant, start: b.rec.start,
                    pos:        b.pos, last_from: b.last.from, last_to: b.last.to, has_last: b.has_last, history: b.rec.history,
                    clock:      sh.game.clock, computer: sh.game.computer, level: sh.game.level, skill: sh.game.skill,
                    number:     sh.game.number, end_sent_for_rating: sh.game.end_sent_for_rating, ended_by: sh.game.ended_by,
@@ -96,8 +97,9 @@ fn restore(sh: Shell&, file: const u8[:]) -> bool {
           && s.clock.kind >= 0 && s.clock.kind < clock::KINDS && s.skill >= 0 && s.skill <= 100
     else { return false; }
     bring_back(sh, s);
-    // A screen comes back as KINDS' `kept` names it: a puzzle as the puzzles to pick from.
-    sh.screen = KINDS[s.screen].kept;
+    // A screen comes back as KINDS' `kept` names it: a puzzle as the puzzles to pick from;
+    // Learn, kept only for a puzzle opened from it (kept_of), as Learn.
+    sh.screen = if s.screen == LEARN { LEARN } else { KINDS[s.screen].kept };
     apply_prefs(sh);
     return true;
 }
