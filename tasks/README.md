@@ -48,7 +48,7 @@ Done and cancelled tasks are listed in `000-archive/README.md`; the MVP in
 - Menus and layout: 072 keyboard and controller focus; 098 How to play within reach while learning.
 - Small fixes: 091, built; the mouse drag on Windows left to check.
 - Settings: 092 About and the battery saver's cap, built; the devices left to check.
-- The 3D board: 163 the turned wood's fine figure from a noise texture (the tablet's timing
+- The 3D board: 163 the turned wood's fine figure from a noise texture (done, timed on the Pixel 7a; the tablet's timing
   left), 042 the idle wakeup, 071 its memory, 094 the pieces' materials, 095 a
   table under it, then 099 the taken pieces on it before its props, 100 an antique chess clock on it, 102 the pieces' box, 103 the score sheet and pencil. 101 a
   progress bar while it is set up.

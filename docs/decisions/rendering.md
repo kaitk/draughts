@@ -844,6 +844,16 @@ to be is in tasks 042, 059, 071, 081, and 086.
   most 14 of 255, and zoomed in the maple and walnut faces lose a fine streaky texture.
   Rejected for now: baking each piece's figure at prepare (no look cost, more memory and
   a longer prepare), Classic pieces by default on slow devices.
+- The turned wood's fine figure comes from a noise texture on every platform
+  (2026-12-10, task 163), replacing the wood's part of the 2026-12-08 cut above: its four
+  `noise3` calls read one 128 × 64 × 32 R8 texture of random lattice bytes (256 KB, made at
+  setup), the fraction smoothstepped before one trilinear fetch, the same value noise, so
+  Android draws the full figure again. The Pixel 7a's wood board, portrait, 300 frames
+  twice each: waited P50 12.9 and 13.2 ms against the cut's 13.6 and 13.9, 60 fps and none
+  dropped either way; the Mac at 4K 5.00 → 4.63 ms. The black marble's finer veins stay out
+  on Android: their cell edges would need about 100 texels a cell. Rejected: baking each
+  piece's figure at prepare (10 to 130 MB), and the cut on every platform (the walnut loses
+  its grain at 4K playing size, `build/notes/wood-cut/`). The Tab A11+ is not yet timed.
 - Open: at rest the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3 (task 042).
 

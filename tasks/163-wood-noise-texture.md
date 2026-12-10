@@ -1,6 +1,6 @@
 # 163: The turned wood's fine figure from a noise texture
 
-Status: in-progress
+Status: done (2026-12-10; the Tab A11+ not timed, the Pixel 7a stood in)
 
 The turned wood's fibres, streaks, and pores are four `noise3` calls of the lit shader,
 eight hashes each, at fixed scales. Android leaves them out (`57aa1442`, task 114: the Tab
@@ -31,10 +31,9 @@ the full figure.
       scale and character, no tiling or repetition across pieces, no shimmer in motion
 - [x] Both renderers draw it (gfx and ngfx at parity); nothing allocates in the frame loop
 - [x] The Mac's board view no slower
-- [ ] The tablet's wood board timed against the cut (14.4 ms landscape) and the full
-      procedural figure (17.7 ms)
-- [ ] `docs/decisions/rendering.md` and `docs/architecture/rendering.md` updated once the
-      tablet confirms
+- [x] An Android device's wood board timed against the cut: the Pixel 7a, in place of the
+      tablet, which was not at hand
+- [x] `docs/decisions/rendering.md` and `docs/architecture/rendering.md` updated
 
 ## Done on the Mac (2026-12-10)
 
@@ -68,6 +67,20 @@ after: no more shimmer. ngfx against gfx, wood zoomed: at most 14 levels, 3 pixe
 **Mac timing**: the app's `--bench 300`, headless, 3840 × 2160, Russian, wood, before and
 after alternated three times; waited with the shadow map 5.00 / 4.99 / 5.01 ms before,
 4.60 / 4.63 / 4.64 after (the pass alone 4.94 → 4.58 median): about 0.37 ms, 7%, faster.
+
+## The Pixel 7a (2026-12-10)
+
+The tablet was not at hand; the user took the Pixel 7a's quick runs as enough. Portrait,
+`BOARDS=3d ./device_perf_test.sh 300`, each package in turn, twice (the copied script's
+activity fixed to `$P/io.github.kaitk.draughts.DraughtsActivity`):
+
+| Run | Main, the cut | This branch, the full figure |
+| --- | --- | --- |
+| 1 | P50 13.63 / P99 16.13 ms | 12.90 / 20.79 |
+| 2 | 13.87 / 17.13 | 13.22 / 17.22 |
+
+Both held 60 / 60 fps on the compositor with none dropped. The full figure from the
+texture draws about 0.6 ms faster than the cut drew without it.
 
 ## The tablet run
 
