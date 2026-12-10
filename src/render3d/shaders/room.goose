@@ -2760,6 +2760,35 @@ let ROOM_FRAG = """
         disc *= 1.0 - sun_disc.y * (1.0 - mu);
         return disc;
     }
+    // The map holds the lace as the room's middle sees it, before the window wall: where the
+    // line from there to the box's point h crosses a panel (lace_edges, each window's two), h is
+    // mirrored along the wall about the panel's edge, CASE_LACE_CLEAR past it (the inner edge
+    // where h is in the window's opening, the outer on the wall), so the map shows what is
+    // beside the cloth. The lace term draws the cloth where r itself crosses it.
+    const float CASE_LACE_CLEAR = 0.03;
+    vec3 case_past_lace(vec3 h) {
+        vec2 nw = -axes.zw;
+        float start = dot(refl.xz, nw);
+        float s = (shell.y - shell_glass.z - start) / (dot(h.xz, nw) - start);
+        if (!(s > 0.0 && s < 1.0) || shell.x < 0.5) return h;
+        float metre = shell.w;
+        vec3 q = refl.xyz + (h - refl.xyz) * s;
+        float yl = (q.y - shell.z) / metre;
+        if (yl < 0.05 || yl > 3.7) return h;
+        vec2 e = lace_edges(yl) + vec2(-CASE_LACE_CLEAR, CASE_LACE_CLEAR);
+        float along = dot(q.xz, axes.xy);
+        float yh = (h.y - shell.z) / metre;
+        for (int i = 0; i < 3; i++) {
+            if (float(i) >= shell.x) break;
+            float x = (along - shell_mids[i]) / metre;
+            float ax = abs(x);
+            if (ax <= e.x || ax >= e.y) continue;
+            bool opening = abs(dot(h.xz, axes.xy) - shell_mids[i]) / metre < shell_niche.x && yh > shell_niche.y;
+            float to = opening ? max(2.0 * e.x - ax, 0.0) : 2.0 * e.y - ax;
+            return h + vec3(axes.x, 0.0, axes.y) * (sign(x) * (to - ax) * metre / s);
+        }
+        return h;
+    }
     #endif
     vec3 case_glass_seen(vec3 p, vec3 r, float fp) {
     #ifdef CASE_VIEW_OUT
@@ -2774,10 +2803,15 @@ let ROOM_FRAG = """
         float tz = abs(lr.z) < 1e-4 ? big : ((lr.z > 0.0 ? room_box.w : room_box.z) - lp.z) / lr.z;
         float ty = abs(lr.y) < 1e-4 ? big : ((lr.y > 0.0 ? room_heights.x : shell.z) - lp.y) / lr.y;
         float t = max(min(tx, min(ty, tz)), 0.0);
+    #ifdef CASE_VIEW_OUT
+        vec3 h = case_past_lace(p + r * t);
+    #else
+        vec3 h = p + r * t;
+    #endif
     #if defined(CASE_SHARP)
-        vec3 c = case_refl_sharp(glass_octa_uv((p + r * t) - refl.xyz), case_refl.w);
+        vec3 c = case_refl_sharp(glass_octa_uv(h - refl.xyz), case_refl.w);
     #elif defined(GLASS_PHYSICAL)
-        vec3 c = textureLod(refl_map, glass_octa_uv((p + r * t) - refl.xyz), case_refl.w).rgb;
+        vec3 c = textureLod(refl_map, glass_octa_uv(h - refl.xyz), case_refl.w).rgb;
     #else
         // No map: the surface the ray meets, lit by the room's light on it (facing back along
         // the ray) times its albedo: the ceiling's paint, the floor's oak, or the walls'
