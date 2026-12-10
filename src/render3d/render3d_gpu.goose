@@ -1186,13 +1186,17 @@ fn refl_pass(own: Own&, g: render3d::Gpu&) {
     g.refl_depth = gfx::Texture { 0 };
 }
 
-// The view out by direction for the glazed case's glass (render3d::outside_pano, task 146): the
-// view out's sky, park and cards drawn from the middle of the case's glass (render3d::pano_at)
-// in its six views as the floor's mirror draws them (the light itself, its exposure's z over
-// the room's), each packed into the octahedral map in the room's units, as refl_pass packs the
-// room. The trees drawn in 3D (the oak, the maple) are left out, as from the mirror.
+// The view out by direction for the glazed case's glass (render3d::outside_pano, tasks 146 and
+// 162): the view out's sky, park and cards drawn from the middle of the case's glass
+// (render3d::pano_at) in its six views as the floor's mirror draws them (the light itself, its
+// exposure's z over the room's), each packed into the octahedral map in the room's units, as
+// refl_pass packs the room. As the main view draws them: the view out's far layers (the oak's
+// picture left out where the 3D trees are drawn), the park's cards, then the 3D oak and its
+// mound in the views that frame it, their light alone as the tree's card takes it
+// (shaders::TREE_CARD) at the mirror's exposure.
 fn pano_pass(own: Own&, g: render3d::Gpu&) {
     if g.refl_map.id == 0 { make_refl(g); }
+    make_card_pipes(g);
     let n = render3d::pano_size as i32;
     if g.outside_pano.id == 0 { g.outside_pano = gfx::render_target(n, n, gfx::RGBA16F); }
     let face = render3d::pano_face;
@@ -1209,9 +1213,15 @@ fn pano_pass(own: Own&, g: render3d::Gpu&) {
         pass.color[0] = view;
         gfx::begin_pass(pass);
         g.frame = f;
-        draw_outside(own, g, true);
+        draw_outside(own, g, true, true);
         if render3d::park_cards_drawn(g) { draw_park_cards(own, g, true); }
         if render3d::tree_card_in_mirror(g) { draw_tree_card(own, g, true); }
+        if render3d::oak_drawn(g) && render3d::room_box_in_frustum(g, g.oak.room_lo, g.oak.room_hi, false) {
+            var tb = render3d::oak_block(g, 1);
+            tb.look.x = tb.look.x * z;
+            draw_oak_with(own, g, g.tree.card_tube, g.oak.card_leaf, g.tree.card_ribbon, tb);
+            if render3d::mound_drawn(g) { draw_mound(own, g, true); }
+        }
         gfx::end_pass();
         g.frame = kept;
         var into = gfx::PassDesc { clear_color: k == 0, color_value: float4_0 };
@@ -1872,7 +1882,8 @@ fn depth_show_pass(own: Own&, g: render3d::Gpu&, target: Texture, show: render3d
 
 // The view out of the shell's windows (model3d::view_out), first in the pass in place of
 // the photograph: one draw, the sky, then the band, then the oak, each over the last.
-fn draw_outside(own: Own&, g: render3d::Gpu&, in_mirror: bool = false) {
+// as_seen: as many of its layers as the main view draws, though in the mirror's light.
+fn draw_outside(own: Own&, g: render3d::Gpu&, in_mirror: bool = false, as_seen: bool = false) {
     gfx::bind(if g.hdr && !in_mirror { g.hdr_pipes.outside } else { g.outside });
     gfx::bind_texture(gfx::FRAGMENT, 0, g.outside_band, g.linear);
     gfx::bind_texture(gfx::FRAGMENT, 1, if render3d::grove_drawn(g) { g.grove.alb } else { g.outside_oak }, g.linear);
@@ -1893,7 +1904,7 @@ fn draw_outside(own: Own&, g: render3d::Gpu&, in_mirror: bool = false) {
     gfx::uniforms(gfx::FRAGMENT, 1, render3d::outside_block(g, in_mirror));
     gfx::bind_vertex_buffer(g.outside_vb);
     gfx::bind_index_buffer(g.outside_ib, 4);
-    gfx::draw_indexed(render3d::outside_drawn(g, in_mirror));
+    gfx::draw_indexed(render3d::outside_drawn(g, in_mirror && !as_seen));
 }
 
 // The tree's pipelines (render3d::TreeGpu): its tubes' and ribbons', 8-bit and HDR, made
@@ -2142,10 +2153,15 @@ fn draw_tree(own: Own&, g: render3d::Gpu&) {
 // maple's live bark, leaf, wind, and lighting pipelines with its own TreeBlock and buffers.
 fn draw_oak(own: Own&, g: render3d::Gpu&) {
     let t = g.tree;
+    draw_oak_with(own, g, if g.hdr { t.hdr_tube } else { t.tube }, if g.hdr { g.oak.hdr_leaf } else { g.oak.leaf },
+                  if g.hdr { t.hdr_ribbon } else { t.ribbon }, render3d::oak_block(g, own.samples));
+}
+// The oak with these pipelines and its block.
+fn draw_oak_with(own: Own&, g: render3d::Gpu&, tube: gfx::Pipeline, leaf: gfx::Pipeline, ribbon: gfx::Pipeline, tb: render3d::TreeBlock) {
+    let t = g.tree;
     let oak = g.oak;
-    let tb = render3d::oak_block(g, own.samples);
     if oak.tube_count > 0 {
-        gfx::bind(if g.hdr { t.hdr_tube } else { t.tube });
+        gfx::bind(tube);
         gfx::bind_texture(gfx::FRAGMENT, 0, t.bark_height, g.aniso);
         gfx::bind_texture(gfx::FRAGMENT, 1, t.bark_cavity, g.aniso);
         gfx::bind_texture(gfx::FRAGMENT, 2, t.bark_detail, g.aniso);
@@ -2158,7 +2174,7 @@ fn draw_oak(own: Own&, g: render3d::Gpu&) {
         gfx::draw_indexed(oak.tube_count);
     }
     if oak.leaf_count > 0 {
-        gfx::bind(if g.hdr { oak.hdr_leaf } else { oak.leaf });
+        gfx::bind(leaf);
         gfx::bind_storage_buffer(gfx::VERTEX, 0, oak.leaves);
         gfx::bind_texture(gfx::FRAGMENT, 0, t.oak_leaf_shape, g.aniso);
         gfx::bind_texture(gfx::FRAGMENT, 1, t.oak_leaf_marks, g.aniso);
@@ -2169,7 +2185,7 @@ fn draw_oak(own: Own&, g: render3d::Gpu&) {
         gfx::draw_instanced(6, oak.leaf_count);
     }
     if oak.ribbon_count > 0 {
-        gfx::bind(if g.hdr { t.hdr_ribbon } else { t.ribbon });
+        gfx::bind(ribbon);
         gfx::uniforms(gfx::VERTEX, 0, g.frame);
         gfx::uniforms(gfx::FRAGMENT, 0, g.frame);
         gfx::uniforms(gfx::VERTEX, 1, tb);
@@ -2183,9 +2199,9 @@ fn draw_oak(own: Own&, g: render3d::Gpu&) {
 // The lawn's mound round the solitary oak's roots (view_out::oak_mound) drawn again after the
 // oak, its depth the oak's (OUTSIDE_MOUND), so its front hides the trunk's foot and the trunk
 // hides its back.
-fn draw_mound(own: Own&, g: render3d::Gpu&) {
+fn draw_mound(own: Own&, g: render3d::Gpu&, in_mirror: bool = false) {
     let tb = render3d::oak_block(g, own.samples);
-    gfx::bind(if g.hdr { g.hdr_pipes.outside_mound } else { g.outside_mound });
+    gfx::bind(if g.hdr && !in_mirror { g.hdr_pipes.outside_mound } else { g.outside_mound });
     gfx::bind_texture(gfx::FRAGMENT, 0, g.outside_band, g.linear);
     gfx::bind_texture(gfx::FRAGMENT, 1, g.grove.alb, g.linear);
     gfx::bind_texture(gfx::FRAGMENT, 2, render3d::tree_or_stand_in(g), g.linear);
@@ -2201,39 +2217,48 @@ fn draw_mound(own: Own&, g: render3d::Gpu&) {
     gfx::uniforms(gfx::VERTEX, 0, g.frame);
     gfx::uniforms(gfx::VERTEX, 1, tb.depth);
     gfx::uniforms(gfx::FRAGMENT, 0, g.frame);
-    gfx::uniforms(gfx::FRAGMENT, 1, render3d::outside_block(g, false));
+    gfx::uniforms(gfx::FRAGMENT, 1, render3d::outside_block(g, in_mirror));
     gfx::bind_vertex_buffer(g.outside_vb);
     gfx::bind_index_buffer(g.outside_ib, 4);
     gfx::draw_indexed(view_out::mound_count, 1, view_out::mound_first, 0, 0);
 }
 
-// The tree's card (render3d::tree_card): the pipelines the first time, then the geometry,
-// still, its light exposed with no toe (shaders::TREE_CARD), into a 4× multisampled RGBA16F
-// target cleared to nothing, resolved into the card, whose mips follow; the multisampled
-// targets given back after. Outside a pass, the frame's block `f` the card's.
-fn tree_card_pass(own: Own&, g: render3d::Gpu&, f: render3d::Frame, b: render3d::TreeBlock) {
+// The pipelines drawing the trees' light alone, exposed, with no toe (shaders::TREE_CARD): the
+// tree's card's (tree_card_pass) and the panorama's oak (pano_pass), with the card's quads'; made
+// the first time either is drawn, outside a pass.
+fn make_card_pipes(g: render3d::Gpu&) {
     let t .= g.tree;
-    if t.card_tube.id == 0 {
-        let tube_vs = embed_shader("vert", shaders::VS_SET, shaders::FRAME, shaders::TREE_HEAD, shaders::TREE_FN, shaders::TREE_WOOD_VERT);
-        let ribbon_vs = embed_shader("vert", shaders::TREE_RIBBON, shaders::VS_SET, shaders::FRAME, shaders::TREE_HEAD, shaders::TREE_FN,
-                                     shaders::TREE_WOOD_VERT);
-        let leaf_vs = embed_shader("vert", shaders::VS_SET, shaders::FRAME, shaders::TREE_HEAD, shaders::TREE_FN, shaders::TREE_LEAF_VERT);
-        t.card_tube = gfx::pipeline(tube_vs, embed_shader("frag", shaders::TREE_CARD, shaders::FS_SET, shaders::FRAME, shaders::TREE_HEAD,
-                                                          shaders::TONE_FN, shaders::TREE_LIGHT_FN, shaders::TREE_WOOD_FRAG),
-                                    gfx::PipelineDesc { cull: gfx::CULL_BACK, depth_test: true, depth_write: true });
-        t.card_ribbon = gfx::pipeline(ribbon_vs, embed_shader("frag", shaders::TREE_RIBBON, shaders::TREE_CARD, shaders::FS_SET, shaders::FRAME,
-                                                              shaders::TREE_HEAD, shaders::TONE_FN, shaders::TREE_LIGHT_FN,
-                                                              shaders::TREE_WOOD_FRAG),
-                                      gfx::PipelineDesc { cull: gfx::CULL_NONE, depth_test: true, blend: gfx::BLEND_PREMULTIPLIED });
-        t.card_leaf = gfx::pipeline(leaf_vs, embed_shader("frag", shaders::TREE_CARD, shaders::FS_SET, shaders::FRAME, shaders::TREE_HEAD,
-                                                          shaders::TONE_FN, shaders::TREE_LIGHT_FN, shaders::TREE_LEAF_FRAG),
+    guard t.card_tube.id == 0 else { return; }
+    let tube_vs = embed_shader("vert", shaders::VS_SET, shaders::FRAME, shaders::TREE_HEAD, shaders::TREE_FN, shaders::TREE_WOOD_VERT);
+    let ribbon_vs = embed_shader("vert", shaders::TREE_RIBBON, shaders::VS_SET, shaders::FRAME, shaders::TREE_HEAD, shaders::TREE_FN,
+                                 shaders::TREE_WOOD_VERT);
+    let leaf_vs = embed_shader("vert", shaders::VS_SET, shaders::FRAME, shaders::TREE_HEAD, shaders::TREE_FN, shaders::TREE_LEAF_VERT);
+    t.card_tube = gfx::pipeline(tube_vs, embed_shader("frag", shaders::TREE_CARD, shaders::FS_SET, shaders::FRAME, shaders::TREE_HEAD,
+                                                      shaders::TONE_FN, shaders::TREE_LIGHT_FN, shaders::TREE_WOOD_FRAG),
+                                gfx::PipelineDesc { cull: gfx::CULL_BACK, depth_test: true, depth_write: true });
+    t.card_ribbon = gfx::pipeline(ribbon_vs, embed_shader("frag", shaders::TREE_RIBBON, shaders::TREE_CARD, shaders::FS_SET, shaders::FRAME,
+                                                          shaders::TREE_HEAD, shaders::TONE_FN, shaders::TREE_LIGHT_FN,
+                                                          shaders::TREE_WOOD_FRAG),
+                                  gfx::PipelineDesc { cull: gfx::CULL_NONE, depth_test: true, blend: gfx::BLEND_PREMULTIPLIED });
+    t.card_leaf = gfx::pipeline(leaf_vs, embed_shader("frag", shaders::TREE_CARD, shaders::FS_SET, shaders::FRAME, shaders::TREE_HEAD,
+                                                      shaders::TONE_FN, shaders::TREE_LIGHT_FN, shaders::TREE_LEAF_FRAG),
+                                gfx::PipelineDesc { cull: gfx::CULL_NONE, depth_test: true, depth_write: true });
+    let card_vs = embed_shader("vert", shaders::VS_SET, shaders::FRAME, shaders::CARD_VERT);
+    let over = gfx::PipelineDesc { cull: gfx::CULL_NONE, depth_test: true, blend: gfx::BLEND_PREMULTIPLIED };
+    t.card_draw = gfx::pipeline(card_vs, embed_shader("frag", shaders::FS_SET, shaders::FRAME, shaders::TONE_FN, shaders::CARD_FRAG), over);
+    t.hdr_card_draw = gfx::pipeline(card_vs, embed_shader("frag", shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::TONE_FN,
+                                                          shaders::CARD_FRAG), over);
+    g.oak.card_leaf = gfx::pipeline(leaf_vs, embed_shader("frag", shaders::TREE_OAK, shaders::TREE_CARD, shaders::FS_SET, shaders::FRAME,
+                                                          shaders::TREE_HEAD, shaders::TONE_FN, shaders::TREE_LIGHT_FN, shaders::TREE_LEAF_FRAG),
                                     gfx::PipelineDesc { cull: gfx::CULL_NONE, depth_test: true, depth_write: true });
-        let card_vs = embed_shader("vert", shaders::VS_SET, shaders::FRAME, shaders::CARD_VERT);
-        let over = gfx::PipelineDesc { cull: gfx::CULL_NONE, depth_test: true, blend: gfx::BLEND_PREMULTIPLIED };
-        t.card_draw = gfx::pipeline(card_vs, embed_shader("frag", shaders::FS_SET, shaders::FRAME, shaders::TONE_FN, shaders::CARD_FRAG), over);
-        t.hdr_card_draw = gfx::pipeline(card_vs, embed_shader("frag", shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::TONE_FN,
-                                                              shaders::CARD_FRAG), over);
-    }
+}
+
+// The tree's card (render3d::tree_card): the geometry, still, its light exposed with no toe
+// (shaders::TREE_CARD), into a 4× multisampled RGBA16F target cleared to nothing, resolved
+// into the card, whose mips follow; the multisampled targets given back after. Outside a pass, the frame's block `f` the card's.
+fn tree_card_pass(own: Own&, g: render3d::Gpu&, f: render3d::Frame, b: render3d::TreeBlock) {
+    make_card_pipes(g);
+    let t .= g.tree;
     let w = render3d::TREE_CARD_W;
     let h = render3d::TREE_CARD_H;
     if t.card.id == 0 {

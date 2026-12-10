@@ -744,6 +744,7 @@ struct OakGpu {
     leaf_count:   i64,
     leaf:         Pipeline,     // flat-card oak leaf pipeline (shaders::TREE_OAK)
     hdr_leaf:     Pipeline,
+    card_leaf:    Pipeline,     // its leaves' light alone (shaders::TREE_CARD), the panorama's
     layers:       float4,
     bounds:       float4,       // as TreeGpu's
     room_lo:      float3,       // room-frame AABB padded for wind + mound (oak_visible)
@@ -2140,13 +2141,16 @@ fn pano_at(g: Gpu&) -> float3 {
     let xz = f.along * r.x + f.into * r.y;
     return float3 { xz.x, surfaces::FLOOR_Y + h * surfaces::METRE, xz.y };
 }
-let PANO_KEY = 5;
+let PANO_KEY = 8;
 fn pano_key(g: Gpu&) -> float4[PANO_KEY] {
     let at = pano_at(g);
+    let oak = oak_drawn(g);
     return [outside_block(g, true).exposure, g.frame.light_dir,
             float4 { g.outside_vb.id, g.grove.alb.id, g.park_grass.id, g.park_sun.map.id },
-            float4 { g.outside_count as f32, if park_cards_drawn(g) { 1.0 } else { 0.0 }, if tree_card_in_mirror(g) { 1.0 } else { 0.0 }, outside_sky },
-            float4 { at.x, at.y, at.z, g.frame.params.x * g.room.room_exposure }];
+            float4 { outside_drawn(g, false) as f32, if park_cards_drawn(g) { 1.0 } else { 0.0 }, if tree_card_in_mirror(g) { 1.0 } else { 0.0 }, outside_sky },
+            float4 { at.x, at.y, at.z, g.frame.params.x * g.room.room_exposure },
+            float4 { if oak { 1.0 } else { 0.0 }, g.oak.wood_vb.id, g.oak.leaf_count as f32, if oak && mound_drawn(g) { 1.0 } else { 0.0 } },
+            tree_light, float4 { tree_shade, tree_tint.x, tree_tint.y, tree_tint.z }];
 }
 fn outside_pano<O>(o: O&, g: Gpu&) {
     guard pano_shown(g) else { return; }

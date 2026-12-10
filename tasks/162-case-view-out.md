@@ -1,6 +1,6 @@
 # 162: The glazed case's view out: from the case, with the 3D trees and the real sun
 
-Status: in-progress
+Status: in-progress (steps 1 and 2 done; stopped 2026-12-10 before step 3)
 
 Under the physical light the glazed case's glass shows the view out through the windows it
 reflects from `outside_pano`, a 512 octahedral map baked by `pano_pass` and used only by
@@ -14,9 +14,9 @@ tier and ngfx unchanged. Plan approved 2026-12-10; replaces the 2026-12-08 decis
 
 ## Acceptance criteria
 
-- [ ] Step 1: the panorama's six views from the middle of the case's glass, looked up by
+- [x] Step 1: the panorama's six views from the middle of the case's glass, looked up by
       direction; still 512.
-- [ ] Step 2: the 3D oak and its mound in the panorama, in the main view's order, by
+- [x] Step 2: the 3D oak and its mound in the panorama, in the main view's order, by
       mirror-output pipelines; the oak's flat picture dropped as the main view drops it.
 - [ ] Step 3: the maple as its own layer, baked once from the case's glass toward it, met
       on a vertical plane through its crown parallel to the window wall, composited over the
@@ -64,3 +64,50 @@ turned; `refl_frame_at` and `refl_pack_at` take it, `pano_key` keys it.
 
 Bake 2.2 to 3.3 ms (2.1 to 3.3 before, 7.0 on a cold first run), 2 MB as before. Shots against before: the case's glass only (angled 998 pixels over 8 levels, the
 side view 347, the close view none, its reflection shows no window).
+
+## Step 2: the 3D oak and its mound
+
+`pano_pass` draws, in each view, what the main view draws: the view out's layers as seen
+(`draw_outside`'s `as_seen`, `outside_drawn(g, false)`: the oak's flat picture left out
+where the 3D trees are drawn; with the grove the two counts are equal), the park's cards,
+then, in the views whose frustum holds the oak's box (`room_box_in_frustum`, no portal test),
+the oak (`draw_oak_with`) and its mound (`draw_mound`'s `in_mirror`). The oak's pipelines are
+the tree card's (`shaders::TREE_CARD`: its light alone, exposed, no toe), now made by
+`make_card_pipes`, plus `OakGpu.card_leaf` (`TREE_OAK` with `TREE_CARD`, the plain card
+leaves, no wind); its block `oak_block(g, 1)` with `look.x` times the mirror's z, which the
+pack divides out. `pano_key` adds the oak's and mound's presence, its mesh and leaf count,
+`tree_light`, the shade and tint.
+
+Checked with a scratch build drawing the panorama through the glass by screen position
+(`build/notes/case-view-out/s1/dumpoak.png` against `s2/dumpoak.png`): the oak stands in the
+panorama, drawn in view 1 (-x) only. From the case it stands about 2° right of straight out,
+and the glass reflects only toward the left looking out, so the six case views are unchanged
+against step 1 (at most 1 level in 3 pixels). Bake 2.4 to 3.9 ms (2.2 to 3.3 at step 1), 2 MB
+as before. The habit oak (no `build/notes/tree/oak-splat/oak.txt` in the worktree) drew with
+sparse leaves in the dump: whether the card leaves show the main view's density is not yet
+checked.
+
+## Where it stands (2026-12-10) and what is next
+
+Stopped on request after step 2. Not done:
+
+- Step 3, the maple's layer. Found: the existing card (`tree_card`, off by default) can't be
+  used as it is: it is drawn from `TREE_CARD_EYE` by the games table, about 3.7 m from the
+  case, and its rectangle is cut to what the windows show from there. Its machinery fits:
+  `tree_card_place` already puts its plane through the leaves' mean depth parallel to the
+  window wall, and `tree_card_view` projects onto it, so the plan is to give both an eye
+  (the glass's middle) and the window cut from the glass's four corners, bake through
+  `tree_card_pass` into a 1024² RGBA16F texture of its own with mips, and add to `CaseLook`
+  the bake's view and the plane's room v, with the texture at binding 7 of the physical case
+  glass. The card's pass draws every leaf, with no `tree_sector_visible` culling. Its
+  pipelines have no wind: the reflection's maple stands still. The maple stands about 6.8 m
+  past the wall (`WHOLE_OUT`), some 11 m from the case at 36°, mostly seen through window 1.
+- Step 4, the sun. Plan: `OUTSIDE_PANO` define (the sky's disc left out of `sky_px`, the sky's
+  alpha 0 so the view's alpha is the geometry's cover, no `mirror_light` cap) on a pipeline of
+  the panorama's own (the tuner's park frags need a third `tuned_frags` entry); the pack for
+  the panorama unblended (`BLEND_ADD` keeps the target's alpha), writing the open sky as
+  alpha; in the glass shader `sky_px`'s disc lines over `fwidth` of the angle taken before any
+  branch, in `CaseLook` (only the physical case glass declares it, ngfx doesn't), with a
+  test that the two copies of the lines stay equal.
+- Not yet: the 4K frame-time bench (`mac_room_bench.py`, `--views case,corner`), the
+  decision entry and `docs/architecture/rendering.md`, the full `scripts/test.sh`.
