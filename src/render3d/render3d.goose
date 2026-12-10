@@ -171,7 +171,29 @@ let OCC_SIZE = 512;
 // texel 0.7 px on a piece 140 px across.
 let CROWN_SIZE = 256;
 
-let MAX_INSTANCES = 96;     // view3d::MAX_INSTANCES: two for each of board::MAX_PIECES
+// The turned wood's fine figure (shaders::LIT_FRAG's noise3_tex): a random byte a
+// lattice point, tiling, across the grain, up the piece, and along it. A piece is 132
+// fibres across, so it barely repeats them.
+let WOOD_NOISE_W = 128;
+let WOOD_NOISE_H = 64;
+let WOOD_NOISE_D = 32;
+
+fn wood_noise() -> u8[>..] {
+    var px: u8[>..] = [];
+    for i in WOOD_NOISE_W * WOOD_NOISE_H * WOOD_NOISE_D {
+        // Wellons' lowbias32 of the index.
+        var x = (i as u32) + 0x9E3779B9;
+        x ^= x >> 16;
+        x *= 0x7FEB352D;
+        x ^= x >> 15;
+        x *= 0x846CA68B;
+        x ^= x >> 16;
+        px.push((x >> 24) as! u8);
+    }
+    return px;
+}
+
+let MAX_INSTANCES = 96;    // view3d::MAX_INSTANCES: two for each of board::MAX_PIECES
 
 let SQUARES = 100;          // the field's squares, 10 × 10 at most
 let SQUARE_ENTRIES = 2 * SQUARES;   // the occlusion's two float4s a square (place's `squares`)
@@ -200,6 +222,7 @@ struct Gpu {
     alphas:          f32[MAX_INSTANCES],    // how opaque each fading one is
     squares:         Buffer,
     crown_map:       Texture,          // the crown's distance (shaders::CROWN_FRAG), drawn at setup
+    wood_noise:      Texture,          // wood_noise(), at setup
     occ_map:         Texture,          // the pieces' occlusion of the field (occlusion())
     occ_n:           i64,                    // the squares a side it was drawn for, 0 none yet
     occ_squares:     float4[SQUARE_ENTRIES], // the squares it was drawn from

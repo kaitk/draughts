@@ -112,6 +112,7 @@ fn board_pass(own: Own&, g: render3d::Gpu&, target: Texture, size: int2, backdro
     gfx::bind_texture(gfx::FRAGMENT, 4, g.shadow_map, g.compare);
     gfx::bind_texture(gfx::FRAGMENT, 5, g.occ_map, g.linear);
     gfx::bind_texture(gfx::FRAGMENT, 6, g.crown_map, g.linear);
+    gfx::bind_texture(gfx::FRAGMENT, 7, g.wood_noise, g.aniso);
     gfx::uniforms(gfx::VERTEX, 0, f);
     gfx::uniforms(gfx::FRAGMENT, 0, f);
     draw_meshes(own, g, 0.0);
@@ -606,6 +607,10 @@ fn setup(own: Own&, g: render3d::Gpu&, samples: i32 = SAMPLES, look: i32 = rende
     gfx::end_pass();
     gfx::release(crown);
     gfx::release(icons);
+    g.wood_noise = gfx::texture3d(render3d::WOOD_NOISE_W, render3d::WOOD_NOISE_H, render3d::WOOD_NOISE_D, gfx::R8,
+                                  gfx::SAMPLED);
+    let noise = render3d::wood_noise();
+    gfx::update_texture(g.wood_noise, noise[..]);
     g.frame = default<render3d::Frame>();
     g.frame.view_proj = gfx::mat4_identity;
     g.frame.params.w = 8.0;
@@ -758,7 +763,7 @@ fn warm(own: Own&, g: render3d::Gpu&, k: i64) {
 // Everything setup() and the frames made given back (the app's board back to flat): the
 // targets, surfaces, buffers, samplers, and pipelines. g is set up again from scratch.
 fn release(own: Own&, g: render3d::Gpu&) {
-    let textures = [g.plan_albedo, g.plan_normal, g.frame_albedo, g.frame_normal, g.table_albedo, g.table_normal, g.table_wear, g.table_wear_n, g.photo, g.shadow_map, g.occ_map, g.crown_map, g.color,
+    let textures = [g.plan_albedo, g.plan_normal, g.frame_albedo, g.frame_normal, g.table_albedo, g.table_normal, g.table_wear, g.table_wear_n, g.photo, g.shadow_map, g.occ_map, g.crown_map, g.wood_noise, g.color,
                     g.depth, g.image, g.kept_backdrop, g.kept_depth, g.small, g.across, g.warm_color, g.warm_depth,
                     own.warm_kept, g.edges, g.weights, g.area, g.search];
     for t in textures { if t.id != 0 { gfx::release(t); } }

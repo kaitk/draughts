@@ -592,6 +592,11 @@ fn setup(own: Own&, g: Gpu&, samples: i32 = SAMPLES, look: i32 = render3d::SHADO
     ngfx::flush();
     nx::release(crown);
     nx::release(icons);
+    g.wood_noise = nx::texture(ngfx::TextureDesc { kind: ngfx::TEXTURE_3D, format: ngfx::R8, usage: ngfx::SAMPLED,
+                                                   width: render3d::WOOD_NOISE_W, height: render3d::WOOD_NOISE_H,
+                                                   depth: render3d::WOOD_NOISE_D });
+    let noise = render3d::wood_noise();
+    nx::update_texture(g.wood_noise, noise[..]);
     g.frame = default<render3d::Frame>();
     g.frame.view_proj = mat_identity;
     g.frame.params.w = 8.0;
@@ -635,7 +640,7 @@ fn antialias(own: Own&, g: Gpu&, target: nx::Texture, size: int2) {
 }
 
 // The lit module's root (r3d_lit.slang's header): the frame, the instances, the vertices,
-// and its seven textures.
+// and its eight textures.
 fn lit_root(own: Own&, g: Gpu&, f: u64, vb: nx::Buffer) -> Root {
     var r = no_root();
     r.frame = f;
@@ -648,6 +653,7 @@ fn lit_root(own: Own&, g: Gpu&, f: u64, vb: nx::Buffer) -> Root {
     slot(r, 4, g.shadow_map, g.compare);
     slot(r, 5, g.occ_map, g.linear);
     slot(r, 6, g.crown_map, g.linear);
+    slot(r, 7, g.wood_noise, g.aniso);
     return r;
 }
 
@@ -815,7 +821,7 @@ fn warm(own: Own&, g: Gpu&, k: i64) {
 fn release(own: Own&, g: Gpu&) {
     ngfx::flush();
     let textures = [g.plan_albedo, g.plan_normal, g.frame_albedo, g.frame_normal, g.table_albedo, g.table_normal, g.table_wear, g.table_wear_n, g.photo, g.shadow_map, g.occ_map,
-                    g.crown_map, g.color, g.depth, g.image, g.kept_backdrop, g.kept_depth, g.small, g.across,
+                    g.crown_map, g.wood_noise, g.color, g.depth, g.image, g.kept_backdrop, g.kept_depth, g.small, g.across,
                     g.warm_color, g.warm_depth, own.warm_kept, g.edges, g.weights, g.area, g.search];
     for t in textures { if t.id != 0 { nx::release(t); } }
     let buffers = [g.board_vb, g.board_ib, g.piece_vb, g.piece_ib, g.table_vb, g.table_ib, g.instances, g.squares, g.marks,

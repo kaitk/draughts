@@ -12,6 +12,8 @@ picture as gfx draws it.
 import re
 
 TYPES = {"float": 1, "vec2": 2, "vec3": 3, "vec4": 4}
+# GLSL's samplers as glsl.slang's types.
+SAMPLERS = {"sampler2D": "Tex", "sampler2DShadow": "ShadowTex", "sampler3D": "Tex3"}
 
 
 def strings(path):
@@ -100,7 +102,7 @@ class Stage:
         self.outs = []       # (location, type, name, flat)
         self.blocks = []     # (name, [(type, field, count)])
         self.buffers = []    # name of the vec4 array
-        self.textures = []   # (name, shadow)
+        self.textures = []   # (name, Slang type: Tex, ShadowTex, Tex3)
         self.body = self.parse(text, fix)
 
     def parse(self, text, fix):
@@ -124,9 +126,9 @@ class Stage:
             if m:
                 self.buffers.append(m.group(1))
                 continue
-            m = re.match(r"\s*layout\(set = \d+, binding = \d+\) uniform (sampler2D|sampler2DShadow) (\w+);", line)
+            m = re.match(r"\s*layout\(set = \d+, binding = \d+\) uniform (sampler2D|sampler2DShadow|sampler3D) (\w+);", line)
             if m:
-                self.textures.append((m.group(2), m.group(1) == "sampler2DShadow"))
+                self.textures.append((m.group(2), SAMPLERS[m.group(1)]))
                 continue
             lines.append(line)
         body = "\n".join(lines)
@@ -177,8 +179,8 @@ def write_stage(w, st, kind, load):
             w(f"static {t} {f}{f'[{n}]' if n > 1 else ''};")
     for b in st.buffers:
         w(f"static vec4* {b};")
-    for t, shadow in st.textures:
-        w(f"static {'ShadowTex' if shadow else 'Tex'} {t};")
+    for t, kind in st.textures:
+        w(f"static {kind} {t};")
     w("void load() {")
     for line in load:
         w(f"    {line}")

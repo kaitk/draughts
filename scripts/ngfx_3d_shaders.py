@@ -107,8 +107,8 @@ def module(name, vs_parts, fs_parts):
         w(f"//   u[{at}..]: {bname}")
     for i, b in enumerate(buffers):
         w(f"//   buf{i}: {b}")
-    for i, (t, shadow) in enumerate(textures):
-        w(f"//   tex{i}: {t}{' (compare sampler)' if shadow else ''}")
+    for i, (t, kind) in enumerate(textures):
+        w(f"//   tex{i}: {t}{' (compare sampler)' if kind == 'ShadowTex' else ''}")
     w('#include "r3d.slang"')
     w("")
     if uses_frame:
@@ -127,9 +127,9 @@ def module(name, vs_parts, fs_parts):
                 at += n
         for b in st.buffers:
             lines.append(f"{b} = root.buf{buffers.index(b)};")
-        for t, shadow in st.textures:
+        for t, kind in st.textures:
             i = [x[0] for x in textures].index(t)
-            lines.append(f"{t} = {'ShadowTex' if shadow else 'Tex'}(root.tex{i // 4}[{i % 4}], root.smp{i // 4}[{i % 4}]);")
+            lines.append(f"{t} = {kind}(root.tex{i // 4}[{i % 4}], root.smp{i // 4}[{i % 4}]);")
         if kind == "vs" and st.ins:
             # The vertex's attributes, pulled from root.verts: mesh::Vertex, packed floats.
             stride = sum(TYPES[t] for _, t, _, _ in st.ins)
