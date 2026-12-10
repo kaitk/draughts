@@ -1189,28 +1189,35 @@ fn refl_pass(own: Own&, g: render3d::Gpu&) {
 // The view out by direction for the glazed case's glass (render3d::outside_pano, tasks 146 and
 // 162): the view out's sky, park and cards drawn from the middle of the case's glass
 // (render3d::pano_at) in its six views as the floor's mirror draws them (the light itself, its
-// exposure's z over the room's), each packed into the octahedral map in the room's units, as
-// refl_pass packs the room. As the main view draws them: the view out's far layers (the oak's
-// picture left out where the 3D trees are drawn), the park's cards, then the 3D oak and its
-// mound in the views that frame it, their light alone as the tree's card takes it
-// (shaders::TREE_CARD) at the mirror's exposure.
+// exposure's z over the room's), then packed at once into the octahedral map in the room's
+// units, the open sky as alpha (PANO_PACK_FRAG). As the main view draws them: the view out's far
+// layers (the oak's picture left out where the 3D trees are drawn) with the sky's disc left to
+// the case's glass (shaders::OUTSIDE_PANO), the park's cards, then the 3D oak and its mound in
+// the views that frame it, their light alone as the tree's card takes it (shaders::TREE_CARD)
+// at the mirror's exposure.
 fn pano_pass(own: Own&, g: render3d::Gpu&) {
     if g.refl_map.id == 0 { make_refl(g); }
     make_card_pipes(g);
+    if g.pano_pack.id == 0 {
+        g.pano_outside = gfx::pipeline(embed_shader("vert", shaders::VS_SET, shaders::FRAME, shaders::OUTSIDE_VERT),
+                                       tuned_or(TUNED_OUTSIDE_PANO, embed_shader("frag", shaders::OUTSIDE_PANO, shaders::FS_SET, shaders::FRAME, shaders::OUTSIDE_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TONE_FN, shaders::OUTSIDE_FRAG, shaders::OUTSIDE_MAIN)),
+                                       gfx::PipelineDesc { cull: gfx::CULL_NONE, depth_test: true, blend: gfx::BLEND_PREMULTIPLIED });
+        g.pano_pack = gfx::pipeline(embed_shader("vert", shaders::FULL_VERT), embed_shader("frag", shaders::OCTA_FN, shaders::PANO_PACK_FRAG));
+    }
     let n = render3d::pano_size as i32;
     if g.outside_pano.id == 0 { g.outside_pano = gfx::render_target(n, n, gfx::RGBA16F); }
     let face = render3d::pano_face;
-    g.pano_view = gfx::render_target(face, face, gfx::RGBA16F);
+    for k in 6 { g.pano_views[k] = gfx::render_target(face, face, gfx::RGBA16F); }
     g.pano_depth = gfx::texture2d(face, face, gfx::DEPTH16, gfx::DEPTH_TARGET);
-    let view = g.pano_view;
     let kept = g.frame;
     let z = max(render3d::outside_block(g, true).exposure.z, 1e-3);
     let at = render3d::pano_at(g);
+    var pack = render3d::PanoPack { [float4_0; 24], float4_0, float4 { n as f32, n as f32, 0.0, 0.0 } };
     for k in 6 {
         var f = render3d::refl_frame_at(g, k, at);
         f.screen = float4 { face as f32, face as f32, 0.0, 0.0 };
-        var pass = gfx::PassDesc { depth: g.pano_depth, color_value: float4 { 0.0, 0.0, 0.0, 1.0 } };
-        pass.color[0] = view;
+        var pass = gfx::PassDesc { depth: g.pano_depth, color_value: float4_0 };
+        pass.color[0] = g.pano_views[k];
         gfx::begin_pass(pass);
         g.frame = f;
         draw_outside(own, g, true, true);
@@ -1224,22 +1231,24 @@ fn pano_pass(own: Own&, g: render3d::Gpu&) {
         }
         gfx::end_pass();
         g.frame = kept;
-        var into = gfx::PassDesc { clear_color: k == 0, color_value: float4_0 };
-        into.color[0] = g.outside_pano;
-        gfx::begin_pass(into);
-        gfx::bind(g.refl_pack);
-        gfx::bind_texture(gfx::FRAGMENT, 0, view, g.planar_sampler);
-        var pack = render3d::refl_pack_at(g, f, k, at);
-        pack.at.w = pack.at.w / z;
-        pack.size = float4 { n as f32, n as f32, k as f32, 0.0 };
-        gfx::uniforms(gfx::FRAGMENT, 0, pack);
-        gfx::draw(3);
-        gfx::end_pass();
+        let r = render3d::refl_pack_at(g, f, k, at);
+        for c in 4 { pack.faces[4 * k + c] = r.face[c]; }
+        pack.at = float4 { r.at.x, r.at.y, r.at.z, r.at.w / z };
     }
+    var into = gfx::PassDesc { clear_color: false };
+    into.color[0] = g.outside_pano;
+    gfx::begin_pass(into);
+    gfx::bind(g.pano_pack);
+    for k in 6 { gfx::bind_texture(gfx::FRAGMENT, k, g.pano_views[k], g.planar_sampler); }
+    gfx::uniforms(gfx::FRAGMENT, 0, pack);
+    gfx::draw(3);
+    gfx::end_pass();
     gfx::flush();
-    gfx::release(g.pano_view);
+    for k in 6 {
+        gfx::release(g.pano_views[k]);
+        g.pano_views[k] = gfx::Texture { 0 };
+    }
     gfx::release(g.pano_depth);
-    g.pano_view = gfx::Texture { 0 };
     g.pano_depth = gfx::Texture { 0 };
 }
 
@@ -1882,9 +1891,10 @@ fn depth_show_pass(own: Own&, g: render3d::Gpu&, target: Texture, show: render3d
 
 // The view out of the shell's windows (model3d::view_out), first in the pass in place of
 // the photograph: one draw, the sky, then the band, then the oak, each over the last.
-// as_seen: as many of its layers as the main view draws, though in the mirror's light.
+// as_seen: for the case's panorama (pano_pass): as many of its layers as the main view draws,
+// though in the mirror's light, by the panorama's own pipeline.
 fn draw_outside(own: Own&, g: render3d::Gpu&, in_mirror: bool = false, as_seen: bool = false) {
-    gfx::bind(if g.hdr && !in_mirror { g.hdr_pipes.outside } else { g.outside });
+    gfx::bind(if as_seen { g.pano_outside } else if g.hdr && !in_mirror { g.hdr_pipes.outside } else { g.outside });
     gfx::bind_texture(gfx::FRAGMENT, 0, g.outside_band, g.linear);
     gfx::bind_texture(gfx::FRAGMENT, 1, if render3d::grove_drawn(g) { g.grove.alb } else { g.outside_oak }, g.linear);
     gfx::bind_texture(gfx::FRAGMENT, 2, render3d::tree_or_stand_in(g), g.linear);
@@ -2997,11 +3007,12 @@ fn lit_frag(look: i32, pieces: i32) -> const u8[:] {
 
 // The light tuner's own fragment shaders, embedded by the tuner alone, in place of the
 // app's: the view out with the park on the ground (render3d::park_ground), then the same
-// into the HDR target. Empty, the app's.
+// into the HDR target and into the case's panorama (OUTSIDE_PANO). Empty, the app's.
 let TUNED_OUTSIDE = 0;
 let TUNED_OUTSIDE_HDR = 1;
-let TUNED_FRAGS = 2;
-var tuned_frags: const u8[:][TUNED_FRAGS] = ["", ""];
+let TUNED_OUTSIDE_PANO = 2;
+let TUNED_FRAGS = 3;
+var tuned_frags: const u8[:][TUNED_FRAGS] = ["", "", ""];
 fn tuned_or(i: i64, frag: const u8[:]) -> const u8[:] { if tuned_frags[i].len > 0 { tuned_frags[i] } else { frag } }
 
 // The table's shader with its shadow filtered as `look` says, as the lit one's (lit_frag).

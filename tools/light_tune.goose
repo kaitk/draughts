@@ -305,8 +305,12 @@ let SQUARES = ["8", "10"];
 // and round the trunks), their shadows. Chosen at the start only.
 let PARK_NAMES = ["off", "ground", "no-shading", "no-leaves", "no-grounding", "no-shadows"];
 let PARK_NO_LEAVES = 3;
-fn park_frag(part: i64, hdr: bool) -> const u8[:] {
-    if hdr {
+// park_frag's targets: the 8-bit view, the HDR one, the glazed case's panorama.
+let PARK_INTO_8BIT = 0;
+let PARK_INTO_HDR = 1;
+let PARK_INTO_PANO = 2;
+fn park_frag(part: i64, into: i64) -> const u8[:] {
+    if into == PARK_INTO_HDR {
         return match part {
             2 => embed_shader("frag", shaders::PARK_NO_SHADING, shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::OUTSIDE_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TONE_FN, shaders::OUTSIDE_FRAG, shaders::PARK_SUN_FN, shaders::PARK_FN, shaders::OUTSIDE_MAIN),
             3 => embed_shader("frag", shaders::PARK_NO_LEAVES, shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::OUTSIDE_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TONE_FN, shaders::OUTSIDE_FRAG, shaders::PARK_SUN_FN, shaders::PARK_FN, shaders::OUTSIDE_MAIN),
@@ -314,6 +318,16 @@ fn park_frag(part: i64, hdr: bool) -> const u8[:] {
             5 => embed_shader("frag", shaders::PARK_NO_SHADOWS, shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::OUTSIDE_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TONE_FN, shaders::OUTSIDE_FRAG, shaders::PARK_SUN_FN, shaders::PARK_FN, shaders::OUTSIDE_MAIN),
             6 => embed_shader("frag", shaders::PARK_GROVE, shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::OUTSIDE_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TONE_FN, shaders::OUTSIDE_FRAG, shaders::PARK_SUN_FN, shaders::PARK_FN, shaders::OUTSIDE_MAIN),
             _ => embed_shader("frag", shaders::PARK, shaders::HDR_OUT, shaders::FS_SET, shaders::FRAME, shaders::OUTSIDE_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TONE_FN, shaders::OUTSIDE_FRAG, shaders::PARK_SUN_FN, shaders::PARK_FN, shaders::OUTSIDE_MAIN),
+        };
+    }
+    if into == PARK_INTO_PANO {
+        return match part {
+            2 => embed_shader("frag", shaders::PARK_NO_SHADING, shaders::OUTSIDE_PANO, shaders::FS_SET, shaders::FRAME, shaders::OUTSIDE_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TONE_FN, shaders::OUTSIDE_FRAG, shaders::PARK_SUN_FN, shaders::PARK_FN, shaders::OUTSIDE_MAIN),
+            3 => embed_shader("frag", shaders::PARK_NO_LEAVES, shaders::OUTSIDE_PANO, shaders::FS_SET, shaders::FRAME, shaders::OUTSIDE_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TONE_FN, shaders::OUTSIDE_FRAG, shaders::PARK_SUN_FN, shaders::PARK_FN, shaders::OUTSIDE_MAIN),
+            4 => embed_shader("frag", shaders::PARK_NO_GROUNDING, shaders::OUTSIDE_PANO, shaders::FS_SET, shaders::FRAME, shaders::OUTSIDE_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TONE_FN, shaders::OUTSIDE_FRAG, shaders::PARK_SUN_FN, shaders::PARK_FN, shaders::OUTSIDE_MAIN),
+            5 => embed_shader("frag", shaders::PARK_NO_SHADOWS, shaders::OUTSIDE_PANO, shaders::FS_SET, shaders::FRAME, shaders::OUTSIDE_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TONE_FN, shaders::OUTSIDE_FRAG, shaders::PARK_SUN_FN, shaders::PARK_FN, shaders::OUTSIDE_MAIN),
+            6 => embed_shader("frag", shaders::PARK_GROVE, shaders::OUTSIDE_PANO, shaders::FS_SET, shaders::FRAME, shaders::OUTSIDE_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TONE_FN, shaders::OUTSIDE_FRAG, shaders::PARK_SUN_FN, shaders::PARK_FN, shaders::OUTSIDE_MAIN),
+            _ => embed_shader("frag", shaders::PARK, shaders::OUTSIDE_PANO, shaders::FS_SET, shaders::FRAME, shaders::OUTSIDE_HEAD, shaders::WIND_FN, shaders::LIGHT_FN, shaders::TONE_FN, shaders::OUTSIDE_FRAG, shaders::PARK_SUN_FN, shaders::PARK_FN, shaders::OUTSIDE_MAIN),
         };
     }
     return match part {
@@ -1714,12 +1728,14 @@ fn tune<O>(r3d: O&) {
     if park > 0 {
         let part = if season != looks::AUTUMN && park == 1 { PARK_NO_LEAVES } else { park };
         render3d::park_ground = true;
-        render3d::tuned_frags[render3d::TUNED_OUTSIDE] = park_frag(part, false);
-        render3d::tuned_frags[render3d::TUNED_OUTSIDE_HDR] = park_frag(part, true);
+        render3d::tuned_frags[render3d::TUNED_OUTSIDE] = park_frag(part, PARK_INTO_8BIT);
+        render3d::tuned_frags[render3d::TUNED_OUTSIDE_HDR] = park_frag(part, PARK_INTO_HDR);
+        render3d::tuned_frags[render3d::TUNED_OUTSIDE_PANO] = park_frag(part, PARK_INTO_PANO);
     } else if grove {
         render3d::park_ground = true;
-        render3d::tuned_frags[render3d::TUNED_OUTSIDE] = park_frag(6, false);
-        render3d::tuned_frags[render3d::TUNED_OUTSIDE_HDR] = park_frag(6, true);
+        render3d::tuned_frags[render3d::TUNED_OUTSIDE] = park_frag(6, PARK_INTO_8BIT);
+        render3d::tuned_frags[render3d::TUNED_OUTSIDE_HDR] = park_frag(6, PARK_INTO_HDR);
+        render3d::tuned_frags[render3d::TUNED_OUTSIDE_PANO] = park_frag(6, PARK_INTO_PANO);
     }
     r3d.setup(g, render3d::SAMPLES, if phone_tier { render3d::SHADOW_4 } else { render3d::SHADOW_16 });
     // --aa off|smaa|msaa: the scene's antialiasing, SMAA by default in the room (task 115:

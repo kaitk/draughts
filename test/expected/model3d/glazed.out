@@ -10,6 +10,7 @@ the shader read: true
   GLAZED_PANE matches the model
   GLAZED_HANDS matches the model
   GLAZED_TOPS matches the model
+  the sun's disc matches the view out's
   shelf 0: 38 books, 94.0% full, 39.0 to 48.0 mm behind the glass
   shelf 1: 39 books, 93.0% full, 38.0 to 48.0 mm behind the glass
   shelf 2: 41 books, 93.0% full, 38.0 to 48.0 mm behind the glass

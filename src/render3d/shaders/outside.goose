@@ -45,6 +45,11 @@ let OUTSIDE_MOUND = """
     layout(set = FRAME_SET, binding = 1) uniform MoundDepth { vec4 mound_depth; };
     """;
 
+// OUTSIDE_FRAG for the glazed case's panorama (render3d_gpu's pano_pass): the sky without the
+// sun's disc, which the case's glass draws itself (ROOM_FRAG's case_glass_seen), and with alpha
+// 0, so the view's alpha is what covers the sky; the light itself, uncapped.
+let OUTSIDE_PANO = "#define OUTSIDE_PANO 1\n";
+
 // The view out's textures, before LIGHT_FN, which reads the tree's map (OUTSIDE_FRAG's
 // tree_seen): the band, the oak, the tree as the sun sees it.
 let OUTSIDE_HEAD = """
@@ -137,6 +142,9 @@ let OUTSIDE_FRAG = """
         float disc = 1.0 - smoothstep(r - 0.5 * edge, r + 0.5 * edge, ang);
         float mu = sqrt(max(1.0 - (ang / r) * (ang / r), 0.0));
         disc *= 1.0 - sun_disc.y * (1.0 - mu);
+    #ifdef OUTSIDE_PANO
+        disc = 0.0;
+    #endif
         float core = sun_glare.x * exp(-(ang / sun_glare.y) * (ang / sun_glare.y));
         float glow = sun_glare.z * exp(-(ang / sun_glare.w) * (ang / sun_glare.w));
         float veil = aureole_a.w > 0.0 ? 0.0 : exposure.w * SUN_VEIL * exp(-(ang / 10.0) * (ang / 10.0));
@@ -204,7 +212,11 @@ let OUTSIDE_MAIN = """
             // the look's, whose exposure is set through the tonemap's shoulder, where the
             // sky reads white whatever it is: a clear sky by a low sun is some 13 times a
             // sunlit dark oak floor, the look's about 3.
+    #ifdef OUTSIDE_PANO
+            result = vec4(c * exposure.z * t.a, v_mat < 12.5 ? 0.0 : t.a);
+    #else
             result = vec4(mirror_light(c * exposure.z) * t.a, t.a);
+    #endif
             return;
         }
     #ifdef HDR_OUT

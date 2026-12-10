@@ -238,6 +238,8 @@ language (a Finnish or Estonian programmer), who should never need the body to k
   the second `frame()` returns.
 - `gfx::uniforms` takes its block by value: bind it with `=`, not `.=`.
 - `gfx::BLEND_ADD` weights the source by its alpha: an additive glow writes alpha 1.
+  It keeps the target's alpha: an alpha summed over several passes can't be blended; draw
+  the parts apart and add them in one unblended pass (`PANO_PACK_FRAG` takes six views).
 - `gl_InstanceIndex` doesn't count `first_instance`: a second group of instances gets its
   own storage buffer.
 - A storage buffer block holds one runtime-sized array (`vec4 squares[];`), its name

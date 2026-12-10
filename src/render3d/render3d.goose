@@ -557,10 +557,13 @@ struct Gpu {
     // The view out by direction as the windows show it, for the glazed case's glass (pano_pass,
     // task 146): the view out's sky, park and cards drawn from the probe in its six views as the
     // floor's mirror draws them, packed octahedral at pano_size in the room's units, RGBA16F;
-    // its views drawn into pano_view and pano_depth, released after.
+    // its views drawn into pano_views and pano_depth, released after, by pano_outside (the view
+    // out's sky open, OUTSIDE_PANO) and packed at once by pano_pack, the open sky as alpha.
     outside_pano: Texture,
-    pano_view:    Texture,
+    pano_views:   Texture[6],
     pano_depth:   Texture,
+    pano_outside: Pipeline,
+    pano_pack:    Pipeline,
     pano_for:     float4[PANO_KEY],
     pano_ms:      f64,
     // The outside's radiance by direction through the glazing, for the floor's view out in its
@@ -1303,10 +1306,14 @@ var case_look = float4 { 0.04, 0.25, 0.05, 1.0 };
 var case_refl = float4 { 1.0, 0.4, 0.0, 0.0 };
 // With it the maple's picture (case_maple): maple_u and maple_v a world point's place on it,
 // maple_at x the card's plane as the room's v, y the picture's texels a world unit, z 1 where
-// it is drawn. Its level is taken by its finer side's texels.
-struct CaseLookBlock { look: float4, refl: float4, maple_u: float4, maple_v: float4, maple_at: float4 }
+// it is drawn. Its level is taken by its finer side's texels. sun_disc the sun's disc the
+// panorama leaves out (OUTSIDE_PANO), w its light over its colour as the outside's sky has it
+// (outside_block's exposure x and y, its sky gain) in the room's units.
+struct CaseLookBlock { look: float4, refl: float4, maple_u: float4, maple_v: float4, maple_at: float4, sun_disc: float4 }
 fn case_look_block(g: Gpu&) -> CaseLookBlock {
-    var b = CaseLookBlock { case_look, case_refl, float4_0, float4_0, float4_0 };
+    var sun = sun_look.disc;
+    sun.w = sun.w * outside_sky * g.room.outside / max(g.frame.params.x * g.room.room_exposure, 1e-3);
+    var b = CaseLookBlock { case_look, case_refl, float4_0, float4_0, float4_0, sun };
     guard g.tree.case_layer.id != 0 && case_maple_shown(g) else { return b; }
     let o = rooms::tree_origin(g.room);
     let axes = g.frame.room_axes;
@@ -2149,7 +2156,7 @@ fn refl_map<O>(o: O&, g: Gpu&) {
 // takes it (case_look.w): drawn again when the view out, its light or its exposure change, or the
 // park's parts arrive (its pictures, the grove's cards, the park's sun map).
 // pano_face: a view's side, pano_size its map's (the light tuner's --pano-face and --pano-size,
-// at the start; 256 and 512 before the antialiased pass); packed as refl_taps says.
+// at the start; 256 and 512 before the antialiased pass); packed at four places a texel.
 var pano_face = 512;
 var pano_size = 512;
 fn pano_shown(g: Gpu&) -> bool { refl_shown(g) && outside_shown(g) && case_look.w > 0.5 && case_glass.x > 0.5 }
@@ -2222,6 +2229,10 @@ fn refl_pack_at(g: Gpu&, f: Frame, face: i64, at: float3) -> ReflPack {
     ReflPack { [f.view_proj.c0, f.view_proj.c1, f.view_proj.c2, f.view_proj.c3], float4 { at.x, at.y, at.z, 1.0 / exposure },
                float4 { refl_size as f32, refl_size as f32, face as f32, 0.0 } }
 }
+
+// The panorama's pack (PANO_PACK_FRAG): its six views' view_proj, four columns each; at the
+// point it is drawn from and 1 / the exposure the views hold; size x and y the map's side.
+struct PanoPack { faces: float4[24], at: float4, size: float4 }
 
 fn box_map<O>(o: O&, g: Gpu&) {
     guard box_map_shown(g) else { return; }

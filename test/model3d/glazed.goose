@@ -2,9 +2,10 @@
 // what it keeps clear of (the window wall's wainscot cap, the salon's door and its
 // architrave, the window's niche); the numbers ROOM_FRAG's sun shade repeats from it
 // (glazed_shade's GLAZED_* constants, read from the shader's source) against the model's,
-// so the two can't drift apart; each shelf's books behind the glass filled densely, none
-// taller than its compartment, deeper than its shelf, or nearer the glass than 30 mm or
-// farther than 50; and the triangles the case and its books add to the shell.
+// so the two can't drift apart, and the sun's disc its glass copies from the view out's
+// shader; each shelf's books behind the glass filled densely, none taller than its
+// compartment, deeper than its shelf, or nearer the glass than 30 mm or farther than 50; and
+// the triangles the case and its books add to the shell.
 import std;
 import vec;
 import math;
@@ -19,7 +20,7 @@ let SHADER_BUILT = "../../../../src/render3d/shaders/room.goose";
 // The numbers of `const vec4 NAME = vec4(...)` or `const float NAME[6] = float[6](...)` in
 // the shader's text, up to `want` of them.
 fn shader_numbers(text: const u8[:], name: const u8[:], want: i64) -> f32[6], bool {
-    var out: f32[6] = [0.0; 6];
+    var out: f32[6]  = [0.0; 6];
     var key: u8[>..] = [];
     format(key, " ", name, " ");
     var at = -1;
@@ -43,6 +44,25 @@ fn shader_numbers(text: const u8[:], name: const u8[:], want: i64) -> f32[6], bo
         n++;
     }
     return out, n == want;
+}
+
+// The view out's shader, whose sun's disc the case's glass copies (ROOM_FRAG's case_sun_disc).
+let OUTSIDE = "src/render3d/shaders/outside.goose";
+let OUTSIDE_BUILT = "../../../../src/render3d/shaders/outside.goose";
+
+// The sun's disc in a shader's text, its lines without their indents: the colour's line
+// (`const vec3 CORE`), then the disc's, from its edge to its limb.
+fn disc_lines(text: const u8[:]) -> u8[>..] {
+    var out: u8[>..] = [];
+    var inside = false;
+    for line in split(text, "\n") {
+        let l = trim(line);
+        if starts_with(l, "const vec3 CORE = ") { format(out, l, "\n"); }
+        if starts_with(l, "float edge = max(max(") { inside = true; }
+        if inside { format(out, l, "\n"); }
+        if inside && starts_with(l, "disc *= 1.0 - sun_disc.y") { break; }
+    }
+    return out;
 }
 
 fn main() {
@@ -99,6 +119,12 @@ fn main() {
     var same = ok;
     for c in 6 { if abs(got[c] - tops[c]) > 0.0005 { same = false; } }
     print("  GLAZED_TOPS", if same { " matches the model" } else { " WRONG" });
+    // The sun's disc in its glass, a copy of the view out's.
+    var outside: u8[>..] = [];
+    let read_out = read_file(OUTSIDE, outside) || read_file(OUTSIDE_BUILT, outside);
+    let ours = disc_lines(text[..]);
+    let theirs = disc_lines(outside[..]);
+    print("  the sun's disc ", if read_out && ours.len > 200 && ours[..] == theirs[..] { "matches the view out's" } else { "WRONG" });
 
     // The books behind the glass.
     let b = room_shell::glazed_builder(s);
@@ -107,8 +133,8 @@ fn main() {
     var total = 0;
     for sh, i in shs {
         let row = books::fill(sh, uses, true);
-        var used: f32 = 0.0;
-        var pile: f32 = 0.0;
+        var used:  f32     = 0.0;
+        var pile:  f32     = 0.0;
         var wrong: u8[>..] = [];
         var lean = 0;
         var lying = 0;

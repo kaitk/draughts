@@ -408,10 +408,12 @@ let ROOM_HEAD = """
     // Fresnel, y its most, z the faint film's share, w the room's reflection's level (lod); the
     // maple's picture from the glass before it (render3d::case_maple), premultiplied:
     // maple_u and maple_v a world point's place on it, maple_at x its plane as the room's v, y
-    // its texels a world unit, z 1 where it is drawn.
+    // its texels a world unit, z 1 where it is drawn; sun_disc the sun's disc the panorama leaves
+    // out, as the outside's (x its radius, y its limb's darkening, z its edge's softness), w its
+    // light at its middle over its colour in the room's units.
     layout(set = 2, binding = 6) uniform sampler2D outside_pano;
     layout(set = 2, binding = 7) uniform sampler2D case_maple;
-    layout(set = 3, binding = 2) uniform CaseLook { vec4 case_look; vec4 case_refl; vec4 maple_u; vec4 maple_v; vec4 maple_at; };
+    layout(set = 3, binding = 2) uniform CaseLook { vec4 case_look; vec4 case_refl; vec4 maple_u; vec4 maple_v; vec4 maple_at; vec4 sun_disc; };
     #endif
     #endif
     #endif
@@ -2745,7 +2747,26 @@ let ROOM_FRAG = """
         return mix(sharp, textureLod(refl_map, uv, 1.0).rgb, lod);
     }
     #endif
+    #ifdef CASE_VIEW_OUT
+    // The sun's disc as the outside draws it, its lines and colour OUTSIDE_FRAG's (sky_px, CORE;
+    // test/model3d/glazed keeps the copies equal): ang the angle from the sun, px a pixel's
+    // (degrees).
+    const vec3 CORE = vec3(1.0, 0.9529, 0.8392);
+    float case_sun_disc(float ang, float px) {
+        float edge = max(max(px, 1e-3), sun_disc.z);
+        float r = sun_disc.x;
+        float disc = 1.0 - smoothstep(r - 0.5 * edge, r + 0.5 * edge, ang);
+        float mu = sqrt(max(1.0 - (ang / r) * (ang / r), 0.0));
+        disc *= 1.0 - sun_disc.y * (1.0 - mu);
+        return disc;
+    }
+    #endif
     vec3 case_glass_seen(vec3 p, vec3 r, float fp) {
+    #ifdef CASE_VIEW_OUT
+        // The sun's angle and a pixel's, before any branch.
+        float sun_ang = degrees(acos(clamp(dot(r, normalize(light_dir.xyz)), -1.0, 1.0)));
+        float sun_px = fwidth(sun_ang);
+    #endif
         vec3 lp = vec3(dot(p.xz, axes.xy), p.y, dot(p.xz, axes.zw));
         vec3 lr = vec3(dot(r.xz, axes.xy), r.y, dot(r.xz, axes.zw));
         float big = 1e6;
@@ -2791,7 +2812,11 @@ let ROOM_FRAG = """
         vec3 view;
         if (case_look.w > 0.5) {
             float lets = 1.0 - min(0.65 * fresnel, 0.54);
-            view = textureLod(outside_pano, glass_octa_uv(r), 0.0).rgb;
+            // The sun's disc where the panorama's sky is open (its alpha), uncapped, as bright as
+            // the outside's, the panes and the glass's Fresnel all that dim it.
+            vec4 far = textureLod(outside_pano, glass_octa_uv(r), 0.0);
+            vec3 sun = case_sun_disc(sun_ang, sun_px) * sun_disc.w * pow((CORE + 0.055) / 1.055, vec3(2.4)) * step(0.0, r.y);
+            view = far.rgb + sun * far.a;
             // The maple over it where the line meets its card's plane, at the level a pixel of
             // the glass (fp metres) spans there.
             if (maple_at.z > 0.5) {

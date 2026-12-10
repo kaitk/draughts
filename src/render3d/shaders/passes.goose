@@ -915,6 +915,55 @@ let REFL_PACK4_FRAG = """
     }
     """;
 
+// The glazed case's panorama (render3d_gpu's pano_pass) packed from its six views at once,
+// unblended: REFL_PACK4_FRAG's four places in the texel, each from the view holding it, and as
+// alpha the open sky, the share of the four no layer covers (the sky draws alpha 0 there,
+// OUTSIDE_PANO). pano_faces: the six views' view_proj (columns, four each).
+let PANO_PACK_FRAG = """
+    layout(location = 0) in vec2 v_uv;
+    layout(location = 0) out vec4 result;
+    layout(set = 2, binding = 0) uniform sampler2D pano_view0;
+    layout(set = 2, binding = 1) uniform sampler2D pano_view1;
+    layout(set = 2, binding = 2) uniform sampler2D pano_view2;
+    layout(set = 2, binding = 3) uniform sampler2D pano_view3;
+    layout(set = 2, binding = 4) uniform sampler2D pano_view4;
+    layout(set = 2, binding = 5) uniform sampler2D pano_view5;
+    layout(set = 3, binding = 0) uniform PanoPack { vec4 pano_faces[24]; vec4 pano_at; vec4 pano_size; };
+    // The view holding d: 0 +x, 1 -x, 2 +y, 3 -y, 4 +z, 5 -z.
+    int pano_view_of(vec3 d) {
+        vec3 a = abs(d);
+        if (a.x >= a.y && a.x >= a.z) return d.x >= 0.0 ? 0 : 1;
+        if (a.y >= a.z) return d.y >= 0.0 ? 2 : 3;
+        return d.z >= 0.0 ? 4 : 5;
+    }
+    vec4 pano_tap(int k, vec2 uv) {
+        if (k == 0) return textureLod(pano_view0, uv, 0.0);
+        if (k == 1) return textureLod(pano_view1, uv, 0.0);
+        if (k == 2) return textureLod(pano_view2, uv, 0.0);
+        if (k == 3) return textureLod(pano_view3, uv, 0.0);
+        if (k == 4) return textureLod(pano_view4, uv, 0.0);
+        return textureLod(pano_view5, uv, 0.0);
+    }
+    void main() {
+        vec2 grid[4] = vec2[4](vec2(0.125, 0.375), vec2(0.375, -0.125), vec2(-0.125, -0.375), vec2(-0.375, 0.125));
+        vec3 sum = vec3(0.0);
+        float cover = 0.0;
+        for (int i = 0; i < 4; i++) {
+            vec3 d = octa_dir((gl_FragCoord.xy + grid[i]) / pano_size.xy);
+            int k = pano_view_of(d);
+            mat4 m = mat4(pano_faces[4 * k], pano_faces[4 * k + 1], pano_faces[4 * k + 2], pano_faces[4 * k + 3]);
+            vec4 c = m * vec4(pano_at.xyz + d, 1.0);
+            vec2 uv = clamp(vec2(0.5, -0.5) * c.xy / c.w + 0.5, vec2(0.0), vec2(1.0));
+            vec4 l = pano_tap(k, uv);
+            float y = dot(l.rgb, vec3(0.2126, 0.7152, 0.0722));
+            if (!(y >= 0.0 && y <= 1e4)) l.rgb = vec3(0.0);
+            sum += clamp(l.rgb, vec3(0.0), vec3(1e4));
+            cover += clamp(l.a, 0.0, 1.0);
+        }
+        result = vec4(sum * (0.25 * pano_at.w), 1.0 - 0.25 * cover);
+    }
+    """;
+
 // A level of the room's reflection for one roughness: the GGX lobe (α refl_level.y, the
 // normal and the eye along the texel's direction, as Karis's split sum takes them) over the
 // map's mips, each sample from the mip whose texel is as wide as its share of the lobe

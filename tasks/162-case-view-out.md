@@ -1,6 +1,6 @@
 # 162: The glazed case's view out: from the case, with the 3D trees and the real sun
 
-Status: in-progress (steps 1 to 3 done; stopped 2026-12-10 before step 4)
+Status: in-progress (steps 1 to 4 done)
 
 Under the physical light the glazed case's glass shows the view out through the windows it
 reflects from `outside_pano`, a 512 octahedral map baked by `pano_pass` and used only by
@@ -21,7 +21,7 @@ tier and ngfx unchanged. Plan approved 2026-12-10; replaces the 2026-12-08 decis
 - [x] Step 3: the maple as its own layer, baked once from the case's glass toward it, met
       on a vertical plane through its crown parallel to the window wall, composited over the
       panorama.
-- [ ] Step 4: the sun's disc left out of the panorama's sky and added in the glass shader
+- [x] Step 4: the sun's disc left out of the panorama's sky and added in the glass shader
       with the outside's disc code, uncapped, through what the view out already passes, behind
       the maple's layer and the panorama's open sky at the sun.
 - [ ] Bake time, memory and the case view's 4K frame time measured before and after each
@@ -154,16 +154,53 @@ Checked against the window: a scratch build whose glass shows the view out from 
 along the eye's ray turned a quarter turn, against the main view from the glass toward window
 1 the same way (`mpair25.png`, `mcrop.png`): the limbs at the same heights and size.
 
+## Step 4: the sun in the glass
+
+The panorama's view out is drawn by a pipeline of its own, `pano_outside`, with
+`shaders::OUTSIDE_PANO` (the tuner's park frags a third `tuned_frags` entry,
+`TUNED_OUTSIDE_PANO`, `park_frag`'s `PARK_INTO_PANO`): `sky_px` leaves the disc out and keeps
+the halo, the sky writes alpha 0 so a view's alpha is what covers the sky, and the light goes
+out uncapped (no `mirror_light`). The six views are drawn into six targets (`pano_views`, the
+clear's alpha 0) and packed at once, unblended, by `PANO_PACK_FRAG`: `REFL_PACK4_FRAG`'s four
+places a texel, each from the view holding it, and as alpha the open sky, one less their mean
+cover. A pack a view, as before, can't sum alpha: `BLEND_ADD` keeps the target's.
+`PanoPack` carries the six views' matrices.
+
+The glass (`case_glass_seen`, `CASE_VIEW_OUT` with the panorama) takes the sun's angle from
+its reflected ray and `fwidth` of it at the function's top, before any branch, and adds
+`case_sun_disc` (`sky_px`'s disc lines, and `CORE`, copied; `test/model3d/glazed` checks the
+copies equal) times the colour, times the panorama's alpha there, before the maple's layer,
+so the maple covers it by its alpha, and the panes' loss and the glass's Fresnel after, as for
+the rest of the view out. `CaseLook` gains `sun_disc`: `SunLook.disc`, its w the disc's light
+over its colour in the room's units (`disc.w` times `outside_sky` times the room's `outside`
+over `params.x` times `room_exposure`). Only the physical case glass declares it; ngfx and the
+phone tier are unchanged.
+
+Small details decided: six 512² RGBA16F targets during the bake (12 MB, given back after, as
+the maple's 40 MB) rather than a texture array, which nothing here uses yet; the pack always
+at four places (the `refl_taps` 1 path is the room's alone); the disc above the horizon only
+(`step(0, r.y)`), as `sky_px` has it.
+
+Bake (14 runs, from the logs): the panorama 2.4 to 5.0 ms against step 3's 2.6 to 3.7 in the
+same batch, 2 MB kept as before; the maple 3.6 to 4.9 ms, 11.2 MB, unchanged.
+
+Shots (`build/notes/case-view-out/s4/`, `s3-*.png` step 3's build at the same flags): the
+angled, close and side views, plain and with `--place case-sun`, are byte-identical to step
+3's: none of them sees the sun in the glass, and the halo's cap never reached them. The
+reflected sun: `--place case-sun --fov 10`, the eye at 1.25,3.864,1.182 on the line back from
+the glass's 0.403,5.6,1.7 (`sun-reflected.png`; step 3 showed no disc there,
+`sun-reflected-s3-s4.png`), against the sun seen straight through window 0 from 0.645,6.1,1.69
+(`sun-direct.png`), its linear light by `--tone-probe 0.00001` (`*-probe.png`) and both discs
+cropped and scaled to their peak (`discs.png`): the same size (about 32 pixels across, 0.53°)
+and round. Its peak 5951, 5448, 4092 against the open sun's 54572, 47932, 35640 (through the
+open casement at 40°, `sun-open-probe.png`), 0.11 of it, the hue a little paler. The glass's
+Fresnel there (65° off the normal) gives 0.184 and the windows' panes 0.95, 0.175; the rest is
+the case's lace, which that line out of window 0 crosses at its left panel (`CASE_LACE_OPEN`
+0.59 plus the lace's own light, which pales it): the straight view crosses the real lace there
+too, its threads across the disc (0.75 of the open sun through a gap).
+
 ## Where it stands (2026-12-10) and what is next
 
-Stopped after step 3. Not done:
-
-- Step 4, the sun. Plan: `OUTSIDE_PANO` define (the sky's disc left out of `sky_px`, the sky's
-  alpha 0 so the view's alpha is the geometry's cover, no `mirror_light` cap) on a pipeline of
-  the panorama's own (the tuner's park frags need a third `tuned_frags` entry); the pack for
-  the panorama unblended (`BLEND_ADD` keeps the target's alpha), writing the open sky as
-  alpha; in the glass shader `sky_px`'s disc lines over `fwidth` of the angle taken before any
-  branch, in `CaseLook` (only the physical case glass declares it, ngfx doesn't), with a
-  test that the two copies of the lines stay equal.
-- Not yet: the 4K frame-time bench (`mac_room_bench.py`, `--views case,corner`), the
-  decision entry and `docs/architecture/rendering.md`, the full `scripts/test.sh`.
+Steps 1 to 4 done. Not yet: the 4K frame-time bench (`mac_room_bench.py`, `--views
+case,corner`), the decision entry and `docs/architecture/rendering.md`, the full
+`scripts/test.sh`.
