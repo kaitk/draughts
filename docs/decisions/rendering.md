@@ -4340,6 +4340,13 @@ to be is in tasks 042, 059, 071, 081, and 086.
   fewer. Rejected: the shadow alone computed at the old plane (the folds stay flat, which the
   user called the worse fault); the map at a finer level (its probe's view is from the other
   side of the room, so it still lands on one plane). Not timed; the scene is rebenched later.
+  Its light at 0.15 (`CASE_LACE_LEVEL`, the same day): the user found the reflected lace an
+  almost opaque cream sheet, more visible than the window. Nothing the rest of the
+  reflection takes was skipped (the same units, Fresnel and mix; lit as the lace's own
+  shader), but with the reflection at 0.12, near linear, the sunlit cloth measured 0.219
+  against the reflected window's sunlit niche paint 0.038 and the view out 0.013 (the user's
+  view), and 0.362 against the window's 0.214 where the sun is behind it. At 0.15 it is
+  0.038 and 0.205: no brighter than the window in either view.
 - **The glazed case's glass: the windows' outer opening** (2026-12-10; `case_niche`'s
   `CASE_OUTER`). Past the casements a reflected ray now meets the outer opening's reveal, 1.1 m
   wide at 0.65 m into the 0.8 m wall, where it heads past its edge: the step's face or the

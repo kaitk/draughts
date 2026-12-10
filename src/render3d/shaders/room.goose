@@ -2794,6 +2794,11 @@ let ROOM_FRAG = """
     // How much more of the room's light a crest takes on its room side than the mean, and a
     // valley less (the lace's fold_hidden), its window side the other way.
     const float CASE_LACE_CREST = 0.3;
+    // The reflected lace's light: the sunlit cloth is 6 times the reflected window's sunlit
+    // niche and 17 the view out beside it, so it read as a sheet over the books; at this
+    // level it is no brighter than the niche, and under the view out where the sun is behind
+    // it (2026-12-10).
+    const float CASE_LACE_LEVEL = 0.15;
     // The fold's offset into the room at s across a panel (0 its inner edge) and y metres up,
     // -1.3 to 1.3 of the row's depth, panel `seed`'s folds.
     float case_fold(float seed, float s, float y) {
@@ -3124,7 +3129,7 @@ let ROOM_FRAG = """
         // The lace before the windows, its folds met as case_lace takes them, over what is
         // behind.
         vec4 lace = case_lace(p, r, toward, fp);
-        c = lace.rgb * lace.a + c * (1.0 - lace.a);
+        c = lace.rgb * (CASE_LACE_LEVEL * lace.a) + c * (1.0 - lace.a);
     #endif
         return c;
     }

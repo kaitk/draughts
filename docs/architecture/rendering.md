@@ -1407,7 +1407,8 @@ The lace panels before the window are met at their folds (`case_lace`): the refl
 stepped through the folds' depth, a quarter fold at a time, against the panels' own fold shape,
 and where it crosses the cloth the lace is lit as its own shader lights it, the sun through the
 casements and the trees on the fold's facing and the cloth's mean light on its two sides, more
-on a crest than in a valley; its cover from the lace's mask lets the rest of the view through.
+on a crest than in a valley, at 0.15 of that light (`CASE_LACE_LEVEL`), so the sunlit cloth is
+no brighter than the window beside it; its cover from the lace's mask lets the rest of the view through.
 The map holds the lace too, as the room's middle sees it on its way to the wall: where that line
 crosses a panel, the room's reflection is read on the wall beside the panel (`case_past_lace`),
 so the cloth shows once, where the reflected ray crosses it. Each pane is tilted a little and waves a little, so the reflection
