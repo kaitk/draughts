@@ -17,12 +17,14 @@ profiling") holds the tools' details; `agents/goose.md` ("Speed") the code's rul
   of `scripts/test.sh` before pushing (`agents/testing.md`). Must pass.
 - No other build commands, flags or toolchains. ngfx compiles the same GLSL from
   `src/render3d/shaders/` (`scripts/ngfx_3d_shaders.py`) and stays at parity with gfx.
-- At the end of a finished change, in the main checkout only: copy `build/light_tune` to
-  `build/stable/light_tune-<short hash>`, point `build/stable/run-tuner.sh`'s `exec` line and
-  header comment at it, and remove the previous stable binary if no process runs it
-  (`pgrep -f`). The user tries changes with `build/stable/run-tuner.sh`; the physical light's
-  with `--light physical --season autumn --woods ours` (no flags shows the old light). While
-  another agent renders a review, leave the script's target alone.
+- At the end of a finished change, once it is on room-light: copy its tuner to
+  `build/stable/light_tune.new`, `mv` it over `build/stable/light_tune` (a rename, safe while
+  the old one runs), write the short hash to `build/stable/light_tune.commit`, and say what
+  it adds in the first line of `build/stable/run-tuner.sh`'s header. One stable binary only,
+  no copies named by hash (2026-12-10). The user tries changes with
+  `build/stable/run-tuner.sh`, which prints the commit; the physical light's with `--light
+  physical --season autumn --woods ours` (no flags shows the old light). While another agent
+  renders a review, leave the stable binary alone.
 
 - The phone tier's room shaders take `src/render3d/room_fixed.goose`'s constants. After a change
   to a look, the shell, or the `Surfaces` block, write it again from the tuner's phone tier:

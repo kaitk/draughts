@@ -98,7 +98,8 @@ Local IRL Estonian October reference photographs stay in `design/manor/outside/r
   without `PHYSICAL_COAT`, so they don't show the oak's coat: for the walls under the
   physical light, compare a scratch build with the panelling and plaster grey 0.5 instead.
 - "Before" shots for a page come from a clean export of the older commit (`git archive`
-  into a scratch folder, as below) or from `build/stable/`'s binaries, never from editing
+  into a scratch folder, as below) or from `build/stable/light_tune` while it is that commit
+  (`light_tune.commit`), never from editing
   the shared checkout: other agents build from it.
 - Look at the reference up close before writing a shader: crop and enlarge with
   `magick ref.png -crop WxH+X+Y +repage -resize 300% crop.png`, and read the crop.
