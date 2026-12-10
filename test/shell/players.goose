@@ -7,7 +7,8 @@
 // before players migrates to player 1 (the fox, no name, the first start done) with
 // game.bin as game-1.bin, and settings.txt keeps only the language and the player; the
 // app killed after any step migrates again to the same files. A fresh install starts
-// with one player at the defaults. Adding a player takes the lowest free id and switches
+// with one player at the defaults, its game nobody's (no Continue) when read back after a
+// pause, as a new player's is after a switch away and back. Adding a player takes the lowest free id and switches
 // to them at the defaults with a new game; switching writes the leaving player's game
 // and settings and reads the other's; starting again clears the stars, the daily
 // puzzles' rating, its flawless record, the puzzles had, and today's, the computer's skill and games, and the
@@ -177,6 +178,11 @@ fn main() {
     sh = start(fresh);
     print("a fresh install: ", listed(sh), "; ", state(sh), ", first start done ", sh.prefs.first_start_done);
     files(fresh);
+    // Its game, which nobody set up, written as the app pauses and read at the next
+    // start: still nobody's, so home shows no Continue.
+    shell::write_game(sh);
+    sh = start(fresh);
+    print("started again after a pause: nobody's game ", sh.unset, ", Continue ", shell::resume(sh).on);
 
     // Adding, switching, starting again, removing.
     let dir2 = folder();
@@ -301,6 +307,13 @@ fn main() {
     shell::add_player(sh, players::free_picture(sh.players, -1), none);
     written(sh);
     print("a fifth: ", listed(sh));
+    // Away to another player and back: the fifth's game, which nobody set up, is still
+    // nobody's.
+    shell::switch_player(sh, 0);
+    written(sh);
+    shell::switch_player(sh, 4);
+    written(sh);
+    print("back to the fifth: nobody's game ", sh.unset, ", Continue ", shell::resume(sh).on);
 }
 
 // Every file in dir, its name and its bytes, appended to out.

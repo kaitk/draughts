@@ -168,11 +168,12 @@ fn write_game(sh: Shell&) {
 
 // Brings back the playing player's game from their file, where games are kept, the
 // screen too (at start); false, leaving the game as it is, with none, which is then one
-// nobody set up (`unset`).
+// nobody set up (`unset`). A game read keeps its own `unset`, as it was written.
 fn read_game(sh: Shell&) -> bool {
     let ps .= sh.players;
     guard ps.games && ps.list.len > 0 else { return false; }
     var saved: u8[>..] = [];
-    sh.unset = !read_file(players::game_path(ps, ps.list[ps.playing].id), saved) || !restore(sh, saved);
-    return !sh.unset;
+    let ok = read_file(players::game_path(ps, ps.list[ps.playing].id), saved) && restore(sh, saved);
+    if !ok { sh.unset = true; }
+    return ok;
 }

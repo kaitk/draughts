@@ -55,6 +55,7 @@ killed after the rename: *1 fox; stars 5, puzzle rating 0 0, seen 0, day -1, 4 a
 a fresh install: *1 fox; stars 0, puzzle rating 0 0, seen 0, day -1, 4 a day, skill 8 40 90, games 0, season -1, hints 0, game 10x10 after 0 moves, language -1, first start done false
   player-1.txt: picture = fox;season = by-date;background = photo;table = off;board = 2d;material = auto;pieces = matching;turn = off;hints = mistakes;lookout = off;view = rest;zoom = off;kings = auto;opponent = computer;draughts = international;level = easy;color = white;clock = none;skill_easy = 8;skill_medium = 40;skill_hard = 90;played_easy = 0;played_medium = 0;played_hard = 0;games = 0;moves = marks;daily_count = 4;
   settings.txt: language = system;player = 1;
+started again after a pause: nobody's game true, Continue false
 the first free picture: hare
 added: 1 fox, *2 hare Mia; stars 0, puzzle rating 0 0, seen 0, day -1, 4 a day, skill 8 40 90, games 0, season -1, hints 0, game 10x10 after 0 moves, language 1, first start done false
 back to the fox: *1 fox, 2 hare Mia; stars 5, puzzle rating 0 0, seen 0, day -1, 4 a day, skill 12 44 95, games 7, season 1, hints 1, game 8x8 after 1 moves, language 1
@@ -93,3 +94,4 @@ renamed: *1 hare, 4 frog Isa
   settings.txt: language = et;player = 1;
 four from before: 1 owl Mia, 2 fox, *3 hedgehog Grandad, 4 bear Leo; game after 3 moves, files unchanged true
 a fifth: 1 owl Mia, 2 fox, 3 hedgehog Grandad, 4 bear Leo, *5 hare
+back to the fifth: nobody's game true, Continue false
