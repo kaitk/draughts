@@ -4067,6 +4067,17 @@ to be is in tasks 042, 059, 071, 081, and 086.
   sRGB filtering and the roughness in alpha. The sampled normal components need
   linear encoding. A GPU encoder would also add work when the room opens.
 
+- **The glazed case's patina, middle tone** (2026-12-10, task 159; `render3d::case_patina`,
+  `case_patina_shape`, `case_frame`, `case_stain`, `case_grime`, `case_grain`). The defaults
+  are `--case-frame 0.4,0.45,0.5,0 --case-stain 0.5,0.25,0.6,0 --case-grime 0.9,0.02,0.6,0
+  --case-grain 1,0.5,1,0 --case-patina 0.4,0.03,0,0 --case-patina-shape 0.3,0,0.12,0`, the
+  user's choice of round 2's middle tone. Rejected: the target tone (0.8 stops), which was
+  borderline overdoing it, the reference image being in a clearly more lit-up room. Replaces
+  the earlier entries that left the patina and the second pass off in the app (zero values
+  still give that look). The corners' map is RG8 (9.7 MB against 4.9) wherever the mahogany is
+  drawn, every tier including the phone's, which reads the same shader; R8 where it isn't
+  (`glazed_wood` other than 2).
+
 ## When a frame reaches the screen
 
 goose_gfx records a frame and its blit into the window's image in one command buffer.

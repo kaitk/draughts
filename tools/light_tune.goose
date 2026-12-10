@@ -58,7 +58,7 @@
 //       [--base-rings K (the rings the column's cut crosses, 0 none; 0)] [--base-place U (where across the map it
 //       reads, 0 to 1; 0.5)] [--base-colour K (the colour's strength, 1 the map's; 0.75)]
 //       [--board-turn DEG (the board's own z, the players' axis, from the window wall's line in the plan; sets the key's azimuth)]
-//       [--place free|concept|concept-high|along-wall|less-turned|concept-pier|more-turned (PLACE_NAMES: a verified sun, table and
+//       [--place free|concept|concept-high|along-wall|less-turned|concept-pier|more-turned|case-sun (PLACE_NAMES: a verified sun, table and
 //       board together, the table-window view's eye with them; less-turned without the flag, free the other flags' own;
 //       A cycles them, the Table section shows the sun-check)]
 //       [--place-then NAME (that placement taken on the third frame, as A takes it: a check of the room built again)]
@@ -146,6 +146,17 @@
 //       the wall, wavy and mottled; render3d::case_veneer; 2, round 2's 1)] [--case-figure DARKS,FLECKS,SWAY,BANDS (the turned leaf's:
 //       how near CASE_DARK its darkest streaks go, the flecks' share, the waves' sway, the broad bands' contrast;
 //       render3d::case_figure; 0.5,0.05,1,0.85, round 3's first 0.85,0.04,1,1)]
+//       [--case-patina RECESS,REACH,BLOTCH,PIECE (its patina, at the start, baked with the corners' map: how far the deepest
+//       recess darkens the wood, the reach in metres it is measured in, the blotches' and each piece's stain in stops either
+//       way; render3d::case_patina; 0,0.03,0,0 off)] [--case-patina-shape FULL,LIFT,LIFT_REACH,0 (the share of the sky hidden
+//       that darkens fully, how much lighter in stops a broad face's middle is, how far in from its edge in metres; 0.5,0,0.15,0)]
+//       [--case-frame TONE,DRAWERS,RING,0 (its second pass, baked with the corners' map: how much lighter in stops the frame,
+//       pilasters and sides are, the drawers' fronts, and how much of the lower doors' dark ring is taken back;
+//       render3d::case_frame; 0,0,0,0)] [--case-stain PIECE,FRIEZE,BLOTCH,0 (each board's tone, the frieze lighter, the
+//       blotches, stops; 0,0,0,0)] [--case-grime BANDS,WIDTH,PILASTER,0 (the grime's darkness along the cornice's and the
+//       waist's inside corners, the bands' width in metres, the pilasters' sunk panels'; 0,0.008,0,0)]
+//       [--case-grain LEAF,FLAME,FRAME,0 (in the mahogany's atlas: how irregular the turned leaf's waves are, its flame
+//       streaks, how irregular the frame's straight grain is; render3d::case_grain; 0,0,0,0)]
 //       [--case-glass WINDOWS,GLASS (its glass under --light physical, 1 task 146's and 0 as before:
 //       the windows in its reflection, its waves, dust and Fresnel; render3d::case_glass; 1,1)]
 //       [--case-look ROLLS,SEAT,DUST,VIEW (its glass's look: the windows' cylinder rolls' share, their seating tilt's and
@@ -599,21 +610,23 @@ let SUN_GLOWS: float4[2] = [float4 { 0.06, 1.0, 0.5, 0.65 }, float4 { 0.06, 1.0,
 // the window wall's glow in the room view adds about what today's does (task 122, step 5).
 let AGX_GLOW = float4 { 0.015, 16.0, 8.0, 0.65 };
 
-let PLACE_NAMES = ["free", "concept", "concept-high", "along-wall", "less-turned", "concept-pier", "more-turned"];
+// case-sun (task 159) is less-turned with the sun turned to 26°, across the right half of the
+// glazed case from its cornice to its base: the check of its wood partly in the sun.
+let PLACE_NAMES = ["free", "concept", "concept-high", "along-wall", "less-turned", "concept-pier", "more-turned", "case-sun"];
 let PLACE_DEFAULT = 4;
-let PLACE_SUN: float4[7] = [float4_0, float4 { 20.0, 12.0, -20.0, 25.0 }, float4 { 20.0, 29.0, -20.0, 25.0 },
+let PLACE_SUN: float4[8] = [float4_0, float4 { 20.0, 12.0, -20.0, 25.0 }, float4 { 20.0, 29.0, -20.0, 25.0 },
                             float4 { 20.0, 12.0, 0.0, 25.0 }, float4 { 12.0, 15.0, -12.0, 25.0 },
-                            float4 { 20.0, 12.0, -20.0, 25.0 }, float4 { 25.0, 12.0, -25.0, 25.0 }];
-let PLACE_TABLE: float2[7] = [float2_0, float2 { 4.125, 5.8 }, float2 { 4.125, 5.8 }, float2 { 4.125, 5.8 },
-                              float2 { 4.4, 5.8 }, float2 { 3.625, 5.8 }, float2 { 3.975, 5.8 }];
+                            float4 { 20.0, 12.0, -20.0, 25.0 }, float4 { 25.0, 12.0, -25.0, 25.0 }, float4 { 26.0, 15.0, -12.0, 25.0 }];
+let PLACE_TABLE: float2[8] = [float2_0, float2 { 4.125, 5.8 }, float2 { 4.125, 5.8 }, float2 { 4.125, 5.8 },
+                              float2 { 4.4, 5.8 }, float2 { 3.625, 5.8 }, float2 { 3.975, 5.8 }, float2 { 4.4, 5.8 }];
 // build/b30/eyes.py: the eye on the line back from the sun's point in the left leaf (2.6 m
 // up, the upper sash's lowest panes; 2.86 m for the high sun), standing (1.6 m) unless
 // that is nearer the window than 4.5 m from the hall wall; the target 8 degrees right of
 // the sun, pitched half-way between the sun and the board.
-let PLACE_EYE: float3[7] = [float3_0, float3 { 3.203, 2.979, 1.6 }, float3 { 3.757, 4.5, 1.15 }, float3 { 3.203, 2.979, 1.6 },
-                            float3 { 4.037, 3.75, 1.6 }, float3 { 3.203, 2.979, 1.6 }, float3 { 2.824, 3.136, 1.6 }];
-let PLACE_AT: float3[7] = [float3_0, float3 { 3.827, 5.912, 1.507 }, float3 { 4.376, 7.414, 1.5 }, float3 { 3.827, 5.912, 1.507 },
-                           float3 { 4.245, 6.737, 1.426 }, float3 { 3.827, 5.912, 1.491 }, float3 { 3.701, 6.003, 1.498 }];
+let PLACE_EYE: float3[8] = [float3_0, float3 { 3.203, 2.979, 1.6 }, float3 { 3.757, 4.5, 1.15 }, float3 { 3.203, 2.979, 1.6 },
+                            float3 { 4.037, 3.75, 1.6 }, float3 { 3.203, 2.979, 1.6 }, float3 { 2.824, 3.136, 1.6 }, float3 { 4.037, 3.75, 1.6 }];
+let PLACE_AT: float3[8] = [float3_0, float3 { 3.827, 5.912, 1.507 }, float3 { 4.376, 7.414, 1.5 }, float3 { 3.827, 5.912, 1.507 },
+                           float3 { 4.245, 6.737, 1.426 }, float3 { 3.827, 5.912, 1.491 }, float3 { 3.701, 6.003, 1.498 }, float3 { 4.245, 6.737, 1.426 }];
 
 // The table-window view's eye and target with placement `place` (0 free: the view's own,
 // moved with the table), each moved with the table from where the placement put it.
@@ -2056,6 +2069,12 @@ fn tune<O>(r3d: O&) {
     render3d::case_wood[0] = four(argv, "--case-wood", render3d::case_wood[0]);
     render3d::case_veneer = number(argv, "--case-veneer", render3d::case_veneer);
     render3d::case_figure = four(argv, "--case-figure", render3d::case_figure);
+    render3d::case_patina = four(argv, "--case-patina", render3d::case_patina);
+    render3d::case_patina_shape = four(argv, "--case-patina-shape", render3d::case_patina_shape);
+    render3d::case_frame = four(argv, "--case-frame", render3d::case_frame);
+    render3d::case_stain = four(argv, "--case-stain", render3d::case_stain);
+    render3d::case_grime = four(argv, "--case-grime", render3d::case_grime);
+    render3d::case_grain = four(argv, "--case-grain", render3d::case_grain);
     render3d::case_colours[0] = four(argv, "--case-dark", render3d::case_colours[0]);
     render3d::case_colours[1] = four(argv, "--case-mid", render3d::case_colours[1]);
     render3d::case_colours[2] = four(argv, "--case-light", render3d::case_colours[2]);
@@ -3047,6 +3066,12 @@ fn tune<O>(r3d: O&) {
                                                          render3d::case_wood[1].y });
                 flag_one(line, "--case-veneer", render3d::case_veneer);
                 if render3d::case_veneer > 1.5 { flag_four(line, "--case-figure", render3d::case_figure); }
+                flag_four(line, "--case-patina", render3d::case_patina);
+                flag_four(line, "--case-patina-shape", render3d::case_patina_shape);
+                flag_four(line, "--case-frame", render3d::case_frame);
+                flag_four(line, "--case-stain", render3d::case_stain);
+                flag_four(line, "--case-grime", render3d::case_grime);
+                flag_four(line, "--case-grain", render3d::case_grain);
             }
             if room_shell::box_window_on { flag_four(line, "--window-metal", room_shell::window_metal); }
             if st.halo.x > 0.0 || st.halo.y > 0.0 { format(line, " --halo ", st.halo.x, " --halo-reach ", st.halo.y); }

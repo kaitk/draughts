@@ -698,8 +698,8 @@ board's light:
   The window wall's brass, in no chart, takes the same shade in its vertices' occlusion at
   the mesh's build (`render3d::room_surfaces`, its mean over the six axes' ways). Every
   tier; the sun is never darkened by it. Baked on the CPU
-  into an R8 atlas (4096 × 1186, 4.9 MB, about 650 ms on an M1 Pro with the shutters,
-  about 420 ms without; 2026-12-08) when the shell's mesh
+  into an R8 atlas (4096 × 1187, 4.9 MB; RG8, 9.7 MB, only with the glazed case's patina on; about
+  650 ms on an M1 Pro with the shutters, about 420 ms without; 2026-12-08) when the shell's mesh
   is made or the corners change: the mesh cut into planar charts, each laid flat at 2.5 mm
   to 2 cm a texel; `ROOM_FRAG` reads it with one tap held inside the vertex's chart.
 - **Ambient occlusion from the screen** (`render3d::ssao_pass`, `rooms::Room.ssao`), in
@@ -1226,7 +1226,16 @@ of its own, and the case a century's restrained wear: thinner polish on the arri
 where hands go (the drawers' bails and keyholes, the right base door's keyhole, and round
 the upper lock, most on the right door's meeting stile, where the model puts them:
 `GLAZED_HANDS`), dark wax in the coves, the side toward the windows a little faded, dust on
-the cornice. Under the physical light a clear coat of an aged French polish (weight 0.7,
+the cornice. A patina can be baked into the corners' map's second byte, which `mahogany`
+multiplies its albedo by (`corner_map::patina_at`, the light tuner's `--case-patina`, on
+in the app at the middle tone): old wax and grime by how deep a point lies in a recess (the share of its sky
+the case's own wood hides within a few centimetres), each piece's stain a shade apart, and
+soft blotches 10 to 30 cm across; and a second pass's (`--case-frame`, `--case-stain`,
+`--case-grime`): the frame and drawers lifted toward the doors' fields, each board's tone and
+blotches read in its own map so they change at its joins, the frieze lighter, and grime in
+bands along the inside corners. Its lighter stops are a little redder, its darker browner.
+The atlas's own knobs (`--case-grain`; zeros give the look before) make the turned leaf's waves and the frame's straight
+grain less regular and add flame streaks. Under the physical light a clear coat of an aged French polish (weight 0.7,
 roughness 0.17, `render3d::case_coat`) reflects the room as a soft warm sheen, along the
 normal faded toward the case's face where the pilasters' chamfers, the beads and the
 arrises turn within a pixel, its lobe and its look into the room widened by their spread,
