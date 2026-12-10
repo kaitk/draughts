@@ -1187,10 +1187,10 @@ fn refl_pass(own: Own&, g: render3d::Gpu&) {
 }
 
 // The view out by direction for the glazed case's glass (render3d::outside_pano, task 146): the
-// view out's sky, park and cards drawn from the probe in its six views as the floor's mirror
-// draws them (the light itself, its exposure's z over the room's), each packed into the
-// octahedral map in the room's units, as refl_pass packs the room. The trees drawn in 3D (the
-// oak, the maple) are left out, as from the mirror.
+// view out's sky, park and cards drawn from the middle of the case's glass (render3d::pano_at)
+// in its six views as the floor's mirror draws them (the light itself, its exposure's z over
+// the room's), each packed into the octahedral map in the room's units, as refl_pass packs the
+// room. The trees drawn in 3D (the oak, the maple) are left out, as from the mirror.
 fn pano_pass(own: Own&, g: render3d::Gpu&) {
     if g.refl_map.id == 0 { make_refl(g); }
     let n = render3d::pano_size as i32;
@@ -1201,8 +1201,9 @@ fn pano_pass(own: Own&, g: render3d::Gpu&) {
     let view = g.pano_view;
     let kept = g.frame;
     let z = max(render3d::outside_block(g, true).exposure.z, 1e-3);
+    let at = render3d::pano_at(g);
     for k in 6 {
-        var f = render3d::refl_frame(g, k);
+        var f = render3d::refl_frame_at(g, k, at);
         f.screen = float4 { face as f32, face as f32, 0.0, 0.0 };
         var pass = gfx::PassDesc { depth: g.pano_depth, color_value: float4 { 0.0, 0.0, 0.0, 1.0 } };
         pass.color[0] = view;
@@ -1218,7 +1219,7 @@ fn pano_pass(own: Own&, g: render3d::Gpu&) {
         gfx::begin_pass(into);
         gfx::bind(g.refl_pack);
         gfx::bind_texture(gfx::FRAGMENT, 0, view, g.planar_sampler);
-        var pack = render3d::refl_pack_of(g, f, k);
+        var pack = render3d::refl_pack_at(g, f, k, at);
         pack.at.w = pack.at.w / z;
         pack.size = float4 { n as f32, n as f32, k as f32, 0.0 };
         gfx::uniforms(gfx::FRAGMENT, 0, pack);

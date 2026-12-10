@@ -2128,9 +2128,21 @@ fn refl_map<O>(o: O&, g: Gpu&) {
 var pano_face = 512;
 var pano_size = 512;
 fn pano_shown(g: Gpu&) -> bool { refl_shown(g) && outside_shown(g) && case_look.w > 0.5 && case_glass.x > 0.5 }
+// Where the panorama is drawn from: the middle of the glazed case's glass (room_shell's
+// glazed_case: GLAZED_GAP + GLAZED_GLASS off the stove's wall, at GLAZED_MID along it, half
+// way up its glazed doors), in the world as the room is turned now. The glass looks it up by
+// direction alone, so what stands near the house slides least across the glass from here.
+fn pano_at(g: Gpu&) -> float3 {
+    let plan = float2 { room_shell::GLAZED_GAP + room_shell::GLAZED_GLASS, room_shell::GLAZED_MID };
+    let h = 0.5 * (room_shell::DOORS_LOW + room_shell::DOORS_HIGH);
+    let r = room_shell::room_of(room_shell::LIBRARY, plan);
+    let f = g.room_frame;
+    let xz = f.along * r.x + f.into * r.y;
+    return float3 { xz.x, surfaces::FLOOR_Y + h * surfaces::METRE, xz.y };
+}
 let PANO_KEY = 5;
 fn pano_key(g: Gpu&) -> float4[PANO_KEY] {
-    let at = refl_probe(g);
+    let at = pano_at(g);
     return [outside_block(g, true).exposure, g.frame.light_dir,
             float4 { g.outside_vb.id, g.grove.alb.id, g.park_grass.id, g.park_sun.map.id },
             float4 { g.outside_count as f32, if park_cards_drawn(g) { 1.0 } else { 0.0 }, if tree_card_in_mirror(g) { 1.0 } else { 0.0 }, outside_sky },
@@ -2161,8 +2173,9 @@ fn refl_bytes() -> i64 {
     return map;
 }
 // The frame of the probe's view `face` (+x, -x, +y, -y, +z, -z), 90° square.
-fn refl_frame(g: Gpu&, face: i64) -> Frame {
-    let at = refl_probe(g);
+fn refl_frame(g: Gpu&, face: i64) -> Frame { refl_frame_at(g, face, refl_probe(g)) }
+// The same from `at` (the world's).
+fn refl_frame_at(g: Gpu&, face: i64, at: float3) -> Frame {
     let dirs = [float3 { 1.0, 0.0, 0.0 }, float3 { -1.0, 0.0, 0.0 }, float3 { 0.0, 1.0, 0.0 },
                 float3 { 0.0, -1.0, 0.0 }, float3 { 0.0, 0.0, 1.0 }, float3 { 0.0, 0.0, -1.0 }];
     let up = if face == 2 { float3 { 0.0, 0.0, -1.0 } } else if face == 3 { float3 { 0.0, 0.0, 1.0 } } else { float3 { 0.0, 1.0, 0.0 } };
@@ -2175,8 +2188,8 @@ fn refl_frame(g: Gpu&, face: i64) -> Frame {
 // The pack's block for view `face` (f its frame): size x and y the map's side, z the view's
 // number (refl_frame's).
 struct ReflPack { face: float4[4], at: float4, size: float4 }
-fn refl_pack_of(g: Gpu&, f: Frame, face: i64) -> ReflPack {
-    let at = refl_probe(g);
+fn refl_pack_of(g: Gpu&, f: Frame, face: i64) -> ReflPack { refl_pack_at(g, f, face, refl_probe(g)) }
+fn refl_pack_at(g: Gpu&, f: Frame, face: i64, at: float3) -> ReflPack {
     let exposure = max(g.frame.params.x * g.room.room_exposure, 1e-3);
     ReflPack { [f.view_proj.c0, f.view_proj.c1, f.view_proj.c2, f.view_proj.c3], float4 { at.x, at.y, at.z, 1.0 / exposure },
                float4 { refl_size as f32, refl_size as f32, face as f32, 0.0 } }
