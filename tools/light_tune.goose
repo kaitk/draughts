@@ -181,8 +181,8 @@
 //       [--niche-map on|off (--light physical: those sides' light but the sun's from the niches' map, baked with the
 //       room's reflection, cheaper, a few pixels changed where two faces meet, or worked out a pixel as before;
 //       render3d::niche_map_on; on)]
-//       [--books-gilt sharp|wide (--light physical: the books' gilt sees the room's box sharply, or the room's wide light,
-//       cheaper, its glints dimmer; render3d::books_gilt_wide; sharp)]
+//       [--books-gilt map|sharp|wide (--light physical: the books' gilt sees the room's baked reflection, or the room's box
+//       sharply, or the room's wide light, its glints dimmer; render3d::books_gilt_map, books_gilt_wide; map)]
 //       [--sun-vis on|off (--light physical, SMAA: the sun's visibility in a pass of its own before the main pass, which
 //       the room's and the props' shaders read in place of their trace, cheaper, a few pixels changed; render3d::sun_vis_on;
 //       on)]
@@ -1901,6 +1901,7 @@ fn tune<O>(r3d: O&) {
     render3d::refl_wall_cheap = flag_value(argv, "--refl-wall") > 0 && argv[flag_value(argv, "--refl-wall")] == "cheap";
     render3d::niche_map_on = !(flag_value(argv, "--niche-map") > 0 && argv[flag_value(argv, "--niche-map")] == "off");
     render3d::books_gilt_wide = flag_value(argv, "--books-gilt") > 0 && argv[flag_value(argv, "--books-gilt")] == "wide";
+    render3d::books_gilt_map = !(flag_value(argv, "--books-gilt") > 0 && argv[flag_value(argv, "--books-gilt")] != "map");
     if flag_value(argv, "--sun-vis") > 0 { render3d::sun_vis_on = argv[flag_value(argv, "--sun-vis")] == "on"; }
     let case_glass = four(argv, "--case-glass", float4 { 1.0, 1.0, 0.0, 0.0 });
     render3d::case_glass = float2 { case_glass.x, case_glass.y };

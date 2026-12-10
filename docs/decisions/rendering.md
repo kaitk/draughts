@@ -3982,6 +3982,70 @@ to be is in tasks 042, 059, 071, 081, and 086.
   does, `agents/perf.md`). Also rejected: the gilt's sharp box worked out first, while little
   else is live (no gain once the loop is in); the gilt without the box's sun or without the second
   face (each ends the spill, but the glints change: the close-up case up to 109 and 62 levels).
+- **The books' gilt sees the room's baked reflection** (2026-12-10, task 161; the user approved
+  the fixed map as the gilt's default; `shaders::GILT_MAP`, `render3d::books_gilt_map`, on; the
+  light tuner's `--books-gilt sharp` and `wide` still select the others): under the physical light
+  the gilt reads `refl_seen`, as the stove's cream glaze since task 156, in a books' pipeline
+  without `SHARP_BOX`, the rest of the book the room's wide light, with the stove's horizon fade
+  on the specular occlusion. Where the glazed case's warm glints came from was measured: the
+  sharp box's sun lit every sun-facing face of the box with the shade's floor, `1 - room.y` (10 to
+  15%) of the full sun, a light the room's own surfaces don't have under the physical light
+  (`shade_fill` 0; the floor's entry below). The sun the room has, its patches and the sun on the
+  books, the map holds: the hall case's glints are the same. No sun term in the map's bake was
+  needed. The map's first gilt was dull, one flat brown toward the window wall, because
+  `glazed_between` took the case as standing before the gilt (the next entry); with that fixed,
+  the glazed close-up's gilt reads mean 44.6 levels, p95 75.1 (the sharp box without its floor
+  42.5 and 71.6), across a spine 14–79 levels against the dull map's 14–45. Against the old sharp
+  box at 3840 × 2160 (pixels over 8, largest): the glazed close-up's gilt 67,082 up to 61, the hall
+  case's close-up 7,370 up to 79, the case view 71.6k and the room 22.7k with the next entry's.
+  The map alone was 0.3 ms faster than the box in the case view (16.70 to 16.40 ms at 4K).
+  Replaces the gilt's sharp box (`SHARP_BOX` in the metals' and then the books' pipeline, the
+  2026-11-22 room groups' entry, kept by the 2026-12-09 entry on the box's two faces in a loop)
+  and the two proposals of 2026-12-09 (task 161's rounds 1 and 2). ngfx draws the books with the
+  metals' pipeline and no room's reflection: unchanged. Rejected: the box's warm glints kept (they
+  need the shade's floor back, which the room doesn't have), `--books-gilt wide` (its glints dimmer).
+- **A point inside its own occluder looks out of it in the room's reflection** (2026-12-10, task
+  161; the user approved the fix wherever it makes sense; `own_box` in `glazed_between`, and
+  `refl_wall`): every surface that reads `refl_look` was surveyed with a debug build that marks a
+  pixel whose lookup started inside an occluder or past the room's box. Two cases hit:
+  - The glazed case's own surfaces: its shelves' fronts, its inner and outer wood, the base's
+    doors (2 cm inside the ledge's lip box), the cornice's face and the gilt. From inside a box of
+    the case the chord starts at once (`enter` 0), so every direction toward the window wall read
+    the map at the point itself, the case seen from the probe. Now a box that holds the point is
+    left out where the line leaves through its front (the doors, the upper case's glass), soft
+    over the lobe's width at the front's edges; where it leaves through a side, the back, or a top
+    or bottom board the box stays (the case's own wood), and the case's other boxes hide the room
+    as before. The shelves' fronts and the doors catch the window wall's light (glazed close-up,
+    not the gilt: 75.6k pixels over 8, up to 43 levels, at 3840 × 2160; a low view of the base 36k,
+    up to 86, at 1920 × 1080).
+  - The window niches' own surfaces: the reveals, the shutters and the casements past the wall's
+    face. From there the room's box is behind the line (`t` 0, the map at the point itself) and
+    `refl_wall` worked the niche out from where the line had crossed the face behind the point,
+    with negative lobe widths. Now a point past the face is in its niche from the start: the
+    glass's outline alone bounds the view out, the rest meets the lining, and past the inner
+    glass the line meets the glass at once (its view out along the line). The reveals darken a
+    little and the shutters lighten by about 5 levels (the menu view at 1920 × 1080: 14k pixels
+    over 8, up to 77 levels, on the niches).
+  Not hit: the wainscot and the paper next to and behind the case (behind it they keep its
+  shade), the hall cases and their books, the stove, the floor (its taps leave the occluders
+  out), the sitting group (no room surface stands in its boxes), the table and the chairs (their
+  own reflection, not the map). The hall door's reveal hits in a few hundred pixels (lines) and is
+  left: the room's box ends at the door's face and nothing past it is modelled, so the map at the
+  point (its own reveal) is the nearest stand-in. The phone's tier and ngfx have no room's
+  reflection: unchanged. This replaces, for these two cases, the 2026-12-07 entry's test as it
+  was (a point inside the case was its own occluder) and round 2's skip under `GILT_MAP` alone.
+  With the gilt's map, at 4K: the case view 16.83 to 17.57 ms, the corner 17.43 to 18.07, steady
+  to ±0.2 ms on a GPU not quiet; likely the shared walls' and paint's code, left for the room's
+  later remeasure (task 161).
+- The sharp box's sun keeps the shade's floor only where the room keeps one (2026-12-09, task
+  161, round 2; the user agreed the 10% floor should go): `box_sun` lights the box's shadowed
+  faces with `1 - room.y` of the sun only while `render3d::shade_fill` is over 0, so under the
+  physical light the box is as dark there as the room draws it, and the non-physical light keeps
+  its fill. It replaces the box's floor everywhere. The glazed case's gilt (sharp) loses its warm
+  glints (75k pixels over 8 levels in its close-up); the brass, the cream stove glaze and the
+  floor with its map don't change; the old and new stove glazes lose some sheen on their shaded
+  faces (a close-up: 200k pixels over 8, up to 111 levels), the floor on the box (`--refl off`)
+  a little (382 over 8).
 - Open: at rest the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3 (task 042).
 

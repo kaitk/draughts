@@ -1263,6 +1263,10 @@ var niche_map_on = true;
 // box seen sharply (room_reflection): cheaper, the gilt's glints dimmer (the light tuner's --books-gilt
 // wide, at the start; with the window's map; task 155).
 var books_gilt_wide = false;
+// The gilt under the physical light seeing the room's baked reflection (refl_map) instead of the
+// box seen sharply, its pipeline without the sharp box (shaders::GILT_MAP; task 161). On; the light
+// tuner's --books-gilt sharp or wide turns it off, at the start.
+var books_gilt_map = true;
 // The sun's visibility in a pass of its own (render3d_gpu::sun_vis_pass, the light tuner's
 // --sun-vis, task 155): before the main pass, over its depth, the room's opaque groups and the
 // props drawn with shaders that trace only the sun (shaders::SUN_VIS_PASS), open times kept into

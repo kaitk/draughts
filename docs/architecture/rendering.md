@@ -857,7 +857,11 @@ board's light:
   spilled their registers unused (task 155), the books also without the probe volumes. The light
   tuner's `--books-gilt wide` (an option, off) gives their gilt the room's wide light instead of
   the box seen sharply (no `SHARP_BOX`): 0.8 ms less facing the glazed case at 2318 × 1932, the
-  gilt's glints dimmer. Glass
+  gilt's glints dimmer. Under the physical light the gilt sees the room's baked reflection
+  (`refl_seen`, `shaders::GILT_MAP`, `render3d::books_gilt_map`, on; task 161) in a pipeline
+  without `SHARP_BOX`, with the stove's horizon fade on the specular occlusion; the tuner's
+  `--books-gilt sharp` gives it the box seen sharply again. The box's sun lights its shadowed faces
+  with the shade's floor only where the room keeps one (`shade_fill` over 0). Glass
   and lace have separate
   index ranges in the window mesh. Both renderers blend glass first and lace second after
   the opaque surfaces in the room and floor mirror. The lace writes no depth, so it is
@@ -998,7 +1002,11 @@ light differs (`tools/blender/README.md`).
   window wall, the ray's run through its base, upper case and cornice hands that share of
   the lobe to the map at the case's face, which only ever darkens it (`glazed_between`); the
   paper's print and the panelling's coat beside the case no longer show the window through
-  it. The sitting group does the same where the chairs stand (`suite_between`): one box round
+  it. A point inside one of the case's boxes (its shelves, its wood, its doors' face, the gilt)
+  leaves that box out where the line leaves through its front, soft over the lobe at the
+  front's edges, and keeps it where the line meets the case's own side, back or boards
+  (`own_box`). A point past the window wall's face (a reveal, a shutter, a casement) is in its
+  niche from the start: `refl_wall` bounds its view out by the glass's outline alone. The sitting group does the same where the chairs stand (`suite_between`): one box round
   the group first, then the settee's seat and backrest and each armchair's, turned into its
   frame. On the walls each window, its glass and its lace count by the share
   of the lobe's footprint they cover (the lobe's width at that distance, stretched along the
