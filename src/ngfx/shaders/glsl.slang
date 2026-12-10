@@ -51,6 +51,15 @@ ivec2 glsl_texture_size(Tex t, int lod) {
     return ivec2(int(w), int(h));
 }
 
+// sampler3D: a 3D texture and its sampler.
+struct Tex3 {
+    uint t; uint s;
+    __init(uint t_, uint s_) { t = t_; s = s_; }
+};
+vec4 glsl_texture_lod(Tex3 t, vec3 p, float lod) {
+    return gpu_texture<Texture3D<float4>>(t.t).SampleLevel(gpu_sampler(t.s), p, lod);
+}
+
 // sampler2DShadow: a depth texture and a comparison sampler.
 struct ShadowTex {
     uint t; uint s;

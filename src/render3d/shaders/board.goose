@@ -386,6 +386,25 @@ let LIT_FRAG = """
     float hash_of(float seed, float k) { return hash13(vec3(seed, k, 7.31)); }
 
     #ifdef PIECES_WOOD
+    // noise3's value noise from a tiling lattice of random bytes (render3d::wood_noise):
+    // the fraction smoothstepped between texels (Quilez's smooth filtering), so one
+    // trilinear fetch blends the eight corners as noise3 does. Callers fade it where it is
+    // finer than a pixel, so it has one mip. Its binding follows LIT_HEAD's samplers and
+    // LIT_SHELL's and LIT_PROPS's where the shader has them.
+    #if defined(PROPS_LIGHT)
+    layout(set = 2, binding = 10) uniform sampler3D wood_noise;
+    #elif defined(SHELL_WINDOWS)
+    layout(set = 2, binding = 9) uniform sampler3D wood_noise;
+    #else
+    layout(set = 2, binding = 8) uniform sampler3D wood_noise;
+    #endif
+    const vec3 WOOD_NOISE_SIZE = vec3(128.0, 64.0, 32.0);   // render3d::WOOD_NOISE_..
+    float noise3_tex(vec3 p) {
+        vec3 i = floor(p);
+        vec3 f = fract(p);
+        return textureLod(wood_noise, (i + f * f * (3.0 - 2.0 * f) + 0.5) / WOOD_NOISE_SIZE, 0.0).r;
+    }
+
     // Turned wood (frame_map.y -1), the board's growth rings (BAKE_FRAG's rings()) in
     // the disc's own 3D space, so a ring is one surface through the face, the lip and
     // the turned side. The disc is cut from a plank, its grain along `along` at the
@@ -440,29 +459,20 @@ let LIT_FRAG = """
         // Fibres along the grain as the board's (BAKE_FRAG's rings()): fine across it
         // (in across and the height), long along, three widths, each fading to its mean
         // where it is finer than a pixel; at playing size the middle one is the streaks
-        // the squares show.
-    #ifdef SHADOW_MANY
+        // the squares show. Each a texture fetch (noise3_tex), not eight hashes.
         vec3 fq = vec3(across * 150.0, lp.y * 150.0, along * 2.0);
         float fine = 1.0 - smoothstep(0.5, 1.2, fwidth(fq.x) + fwidth(fq.y));
-        float fibre = 0.5 + fine * (0.6 * noise3(fq + o) + 0.4 * noise3(fq * vec3(0.37, 0.37, 0.35) + o.yzx) - 0.5);
+        float fibre = 0.5 + fine * (0.6 * noise3_tex(fq + o) + 0.4 * noise3_tex(fq * vec3(0.37, 0.37, 0.35) + o.yzx) - 0.5);
         // Walnut's streaks are denser, as on its squares.
         float sf = dark ? 80.0 : 40.0;
         vec3 sq = vec3(across * sf, lp.y * sf, along * 0.6 * sf / 40.0) + o.zxy;
-        float streak = noise3(sq);
+        float streak = noise3_tex(sq);
         streak = mix(0.5, streak, 1.0 - smoothstep(0.4, 1.0, fwidth(sq.x) + fwidth(sq.y)));
         // Pores, filled by the varnish: faint darker dashes along the grain, more in the
         // early wood, never rough.
         vec3 pq = vec3(across * 110.0, lp.y * 110.0, along * 9.0);
-        float pore = smoothstep(0.8, 0.92, noise3(pq + o.zxy)) * pores * mix(0.6, 1.4, early);
+        float pore = smoothstep(0.8, 0.92, noise3_tex(pq + o.zxy)) * pores * mix(0.6, 1.4, early);
         pore *= 1.0 - smoothstep(0.6, 1.4, fwidth(pq.x) + fwidth(pq.y));
-    #else
-        // Android's phones and tablets (SHADOW_FEW and the 9) leave out the fibres, the
-        // streaks, and the pores, about a pixel or finer at playing size: four of the ten
-        // noise lookups, their means in their place. Rings and broad figure stay.
-        float fibre = 0.5;
-        float streak = 0.5;
-        float pore = 0.0;
-    #endif
         float broad = noise3(vec3(across * 1.2, lp.y * 1.2, along * 0.25) + o);
         // End grain: where the turned side faces along the grain, soaking the finish.
         float end = abs(dot(ng.xz, dir)) * (1.0 - abs(ng.y));

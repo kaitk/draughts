@@ -1829,6 +1829,11 @@ fn setup(own: Own&, g: Gpu&, samples: i32 = SAMPLES, look: i32 = render3d::SHADO
     ngfx::flush();
     nx::release(crown);
     nx::release(icons);
+    g.wood_noise = nx::texture(ngfx::TextureDesc { kind: ngfx::TEXTURE_3D, format: ngfx::R8, usage: ngfx::SAMPLED,
+                                                   width: render3d::WOOD_NOISE_W, height: render3d::WOOD_NOISE_H,
+                                                   depth: render3d::WOOD_NOISE_D });
+    let noise = render3d::wood_noise();
+    nx::update_texture(g.wood_noise, noise[..]);
     g.frame = default<render3d::Frame>();
     g.frame.view_proj = mat_identity;
     g.frame.params.w = 8.0;
@@ -1871,8 +1876,6 @@ fn antialias(own: Own&, g: Gpu&, target: nx::Texture, size: int2) {
     barrier_between_passes();
 }
 
-// The lit module's root (r3d_lit.slang's header): the frame, the instances, the vertices,
-// and its eight textures.
 // The lit modules' u: the draw's float4, then in the shell its windows (LIT_SHELL's Shell),
 // and lit from the room's probes (lit_probes) their grid and the room's box (LIT_PROPS's
 // PropsLight).
@@ -1891,7 +1894,12 @@ fn lit_block(g: Gpu&, draw: float4, in_shell: bool) -> u64 {
 fn lit_probes(g: Gpu&) -> bool { g.hdr && g.hdr_pipes.board_probes }
 fn lit_shell_slots(r: Root&, g: Gpu&) {
     slot(r, 8, render3d::lace_or_stand_in(g), g.linear);
-    if lit_probes(g) { slot(r, 9, render3d::props_probes_or_stand_in(g), g.linear); }
+    if lit_probes(g) {
+        slot(r, 9, render3d::props_probes_or_stand_in(g), g.linear);
+        slot(r, 10, g.wood_noise, g.aniso);
+    } else {
+        slot(r, 9, g.wood_noise, g.aniso);
+    }
 }
 
 // The table's u: its block, then in the room its shell's windows (TABLE_SHELL's Shell), and
@@ -1911,6 +1919,8 @@ fn table_u(g: Gpu&, table: render3d::TableBlock, in_room: bool, props: bool) -> 
     return ngfx::frame_data(bytes_of(tb));
 }
 
+// The lit module's root (r3d_lit.slang's header): the frame, the instances, the vertices,
+// and its eight textures, nine with the wood's noise.
 fn lit_root(own: Own&, g: Gpu&, f: u64, vb: nx::Buffer) -> Root {
     var r = no_root();
     r.frame = f;
@@ -1924,6 +1934,9 @@ fn lit_root(own: Own&, g: Gpu&, f: u64, vb: nx::Buffer) -> Root {
     slot(r, 5, g.occ_map, g.linear);
     slot(r, 6, g.crown_map, g.linear);
     slot(r, 7, render3d::tree_or_stand_in(g), g.linear);
+    // The wood's noise comes after the textures each module declares before LIT_FRAG's:
+    // LIT_HEAD's here, LIT_SHELL's and LIT_PROPS's in lit_shell_slots.
+    slot(r, 8, g.wood_noise, g.aniso);
     return r;
 }
 
@@ -2093,7 +2106,7 @@ fn warm(own: Own&, g: Gpu&, k: i64) {
 fn release(own: Own&, g: Gpu&) {
     ngfx::flush();
     let textures = [g.plan_albedo, g.plan_normal, g.frame_albedo, g.frame_normal, g.table_albedo, g.table_normal, g.table_wear, g.table_wear_n, g.photo, g.shadow_map, g.occ_map,
-                    g.crown_map, g.tree_map, g.color, g.depth, g.image, g.kept_backdrop, g.kept_depth, g.small, g.across,
+                    g.crown_map, g.wood_noise, g.tree_map, g.color, g.depth, g.image, g.kept_backdrop, g.kept_depth, g.small, g.across,
                     g.warm_color, g.warm_depth, own.warm_kept, g.edges, g.weights, g.area, g.search, g.floor_albedo,
                     g.floor_normal, g.floor_noise, g.scratch_tile, g.wall_albedo, g.wall_normal, g.case_albedo, g.case_normal, g.paper_mask, g.plaster_tone, g.lace_mask,
                     g.outside_band, g.outside_oak, g.light_volume, g.props_probes, g.outside_map, g.bloom_a, g.bloom_b, g.book_atlas, g.rug_map, g.tapestry_map, g.carving_map, g.stove_relief, g.corner_map, g.table_map, g.shell_map,

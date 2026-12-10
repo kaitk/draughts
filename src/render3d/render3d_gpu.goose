@@ -198,14 +198,20 @@ fn board_pass(own: Own&, g: render3d::Gpu&, target: Texture, size: int2, backdro
     gfx::bind_texture(gfx::FRAGMENT, 5, g.occ_map, g.linear);
     gfx::bind_texture(gfx::FRAGMENT, 6, g.crown_map, g.linear);
     gfx::bind_texture(gfx::FRAGMENT, 7, render3d::tree_or_stand_in(g), g.linear);
+    // The wood's noise after the samplers the shader declares before LIT_FRAG's (its
+    // wood_noise): LIT_HEAD's, then LIT_SHELL's and LIT_PROPS's where they are.
+    var wood_at = 8;
     if g.hdr || in_shell {
         gfx::bind_texture(gfx::FRAGMENT, 8, render3d::lace_or_stand_in(g), g.linear);
         gfx::uniforms(gfx::FRAGMENT, 1, render3d::shell_block(g));
+        wood_at = 9;
     }
     if g.hdr && h.board_probes {
         gfx::bind_texture(gfx::FRAGMENT, 9, render3d::props_probes_or_stand_in(g), g.linear);
         gfx::uniforms(gfx::FRAGMENT, 2, render3d::props_light_block(g));
+        wood_at = 10;
     }
+    gfx::bind_texture(gfx::FRAGMENT, wood_at, g.wood_noise, g.aniso);
     gfx::uniforms(gfx::VERTEX, 0, f);
     gfx::uniforms(gfx::FRAGMENT, 0, f);
     if g.hdr {
@@ -3245,6 +3251,10 @@ fn setup(own: Own&, g: render3d::Gpu&, samples: i32 = SAMPLES, look: i32 = rende
     gfx::end_pass();
     gfx::release(crown);
     gfx::release(icons);
+    g.wood_noise = gfx::texture3d(render3d::WOOD_NOISE_W, render3d::WOOD_NOISE_H, render3d::WOOD_NOISE_D, gfx::R8,
+                                  gfx::SAMPLED);
+    let noise = render3d::wood_noise();
+    gfx::update_texture(g.wood_noise, noise[..]);
     g.frame = default<render3d::Frame>();
     g.frame.view_proj = gfx::mat4_identity;
     g.frame.params.w = 8.0;
@@ -3397,7 +3407,7 @@ fn warm(own: Own&, g: render3d::Gpu&, k: i64) {
 // Everything setup() and the frames made given back (the app's board back to flat): the
 // targets, surfaces, buffers, samplers, and pipelines. g is set up again from scratch.
 fn release(own: Own&, g: render3d::Gpu&) {
-    let textures = [g.plan_albedo, g.plan_normal, g.frame_albedo, g.frame_normal, g.table_albedo, g.table_normal, g.table_wear, g.table_wear_n, g.photo, g.shadow_map, g.occ_map, g.crown_map, g.tree_map, g.color,
+    let textures = [g.plan_albedo, g.plan_normal, g.frame_albedo, g.frame_normal, g.table_albedo, g.table_normal, g.table_wear, g.table_wear_n, g.photo, g.shadow_map, g.occ_map, g.crown_map, g.wood_noise, g.tree_map, g.color,
                     g.depth, g.image, g.kept_backdrop, g.kept_depth, g.small, g.across, g.warm_color, g.warm_depth,
                     own.warm_kept, g.edges, g.weights, g.area, g.search, g.floor_albedo, g.floor_normal, g.floor_noise, g.scratch_tile, g.wall_albedo,
                     g.wall_normal, g.case_albedo, g.case_normal, g.paper_mask, g.plaster_tone, g.lace_mask, g.outside_band, g.outside_oak, g.light_volume, g.props_probes, g.outside_map, g.floor_view, g.bloom_a, g.bloom_b, g.book_atlas, g.rug_map, g.tapestry_map, g.carving_map, g.stove_relief, g.corner_map,

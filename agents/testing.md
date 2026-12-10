@@ -208,6 +208,9 @@ How to run everything: `docs/development.md`, "Test the rules".
   same moments. To compare two commits, `git archive` each into the scratchpad with
   `third_party/goose_gfx` and `build/goose-v2026.6-macos-arm64` linked in and build each
   from its `src/main` with `build/mac/goose/goose build`. Never commit such copies.
+- The look's season and the 3D camera's zoom and top view have no flag: copy a headless
+  run's `draughts-data/` aside, set `season = autumn` (or another), `zoom = on`, `view = top`
+  in its `player-1.txt`, and put that folder in each shot's working folder (task 163).
 - State with no flag (a daily puzzle, a scrolled list, the camera, a season mid-run, a
   held piece) is set from a temporary flag in the copy only, never committed.
 - Compare with ImageMagick (Pillow is installed only for `tools/materials/`; the tests don't use it): `magick a.png b.png -compose

@@ -54,7 +54,7 @@ def module(name, vs_parts, fs_parts):
     blocks = unique((vs, fs), "blocks")
     buffers = unique((vs, fs), "buffers")
     textures = unique((vs, fs), "textures")
-    assert not any(shadow for _, shadow in textures), "a compare sampler in a 2D shader"
+    assert all(kind == "Tex" for _, kind in textures), "a compare or 3D sampler in a 2D shader"
     for bname, fields in blocks:
         assert all(t in VEC4S and n == 1 for t, _, n in fields), f"{bname}: only vec4s are laid out here"
     uints = [t for t, _ in textures] + (["smp"] if textures else [])

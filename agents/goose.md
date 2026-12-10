@@ -275,6 +275,8 @@ looks wrong). A bare carriage return in a source is an error (CRLF is fine).
 - A GLSL local named like a uniform block's member hides it; read the member through a
   function declared beside the block.
 - `float4` has no swizzles.
+- A 3D texture: `gfx::texture3d` and ngfx's `TEXTURE_3D`, filled whole by `update_texture`;
+  a shader's `sampler3D` reaches ngfx as `Tex3` (`glsl.slang`), which has `textureLod` only.
 - A shader's big function is compiled once per call site (unrolled loops too): one call
   site in a uniform-counted loop took a Mali pipeline from 2.5 s to 0.6 s. The size costs
   at run time too, even where the code returns at once: nine unrolled boxes in the
@@ -334,10 +336,14 @@ looks wrong). A bare carriage return in a source is an error (CRLF is fine).
   identical to before.
 - gfx counts a shader's samplers from slot 0 and wants every one bound: a variant that
   drops a texture declares the rest without a gap (`ROOM_HEAD`'s per-group slots); ngfx's
-  root takes them in declaration order, so both follow one list.
-- `scripts/ngfx_glsl.py` preprocesses only `#ifdef`, `#ifndef`, `#else` and `#endif`: a
-  condition over several defines is a define string of its own in the pipeline's parts
-  (`shaders::SHARP_BOX`), and one string may hold several `#define`s (`MIRROR_PASS`).
+  root takes them in declaration order, so both follow one list. A sampler declared after
+  parts some variants leave out takes its binding by `#if defined(..)` / `#elif` (board.goose's
+  `wood_noise`: 8 after `LIT_HEAD`, 9 after `LIT_SHELL`, 10 after `LIT_PROPS`), and both
+  renderers bind it at that slot.
+- `scripts/ngfx_glsl.py` preprocesses `#ifdef`, `#ifndef`, `#else`, `#endif`, and `#if` /
+  `#elif` over `defined(NAME)` joined by `!`, `&&` and `||`; no `#define` with a value
+  inside a part. A condition used often is a define string of its own in the pipeline's
+  parts (`shaders::SHARP_BOX`), and one string may hold several `#define`s (`MIRROR_PASS`).
 - A program that opens gfx itself (the tuners) calls `draughts_choose_gpu()` (display.c,
   in its `.build`) first, or SDL takes Direct3D 12 on Windows. There, and on the
   `direct3d12` branch, a GLSL name that is an HLSL keyword (`line`, `point`, `triangle`,
