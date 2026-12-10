@@ -33,6 +33,9 @@ fn enter(sh: Shell&, index: i64, s: settings::Settings) {
     sh.setup = home::NO_SETUP;
     sh.changed = true;
     apply_prefs(sh);
+    // A player never asked whether they know how to play (one started again) is asked
+    // now, as a new player is (shell::who_card).
+    if !sh.prefs.first_start_done { sh.player_card.state = player_card::ASKING; }
 }
 
 // Switches to the player at `index`: the leaving player's settings and game are written,
@@ -83,9 +86,11 @@ fn edit_player(sh: Shell&, index: i64, picture: i64, name: players::Name) {
     players::store(ps, p.id, s);
 }
 
-// Starts the player at `index` again: their stars, the computer's skill and games, and
-// their saved game, rating, and games played are cleared; their picture, name, look, and
-// setup stay.
+// Starts the player at `index` again: everything they have won or learned, the computer's
+// skill and games, and their saved game, rating, and games played are cleared
+// (players::clear_progress); their picture, name, look, and setup stay. The player
+// playing gets a new game nobody set up and is asked whether they know how to play, as a
+// new player is; another is asked when they next play (enter).
 fn start_again(sh: Shell&, index: i64) {
     let ps .= sh.players;
     guard index >= 0 && index < ps.list.len else { return; }
@@ -95,9 +100,11 @@ fn start_again(sh: Shell&, index: i64) {
     if index == ps.playing {
         players::clear_progress(sh.prefs);
         sh.game = game::new(sh.prefs.variant as u8);
+        sh.unset = true;
         sh.puzzle = puzzle::new();
         sh.theme = -1;
         sh.changed = true;
+        sh.player_card.state = player_card::ASKING;
         apply_prefs(sh);
         return;
     }

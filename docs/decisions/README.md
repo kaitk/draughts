@@ -166,6 +166,12 @@ larger family or a classroom.
   nothing at rest. Rejected: every animal in a grid scrolling down where they don't fit,
   and a strip scrolling sideways, which `gui` doesn't have and which shows fewest at once
   on a phone.
+- Start again clears everything (2026-12-10): besides the stars, the ratings, and the
+  computer's skill and games, the mini-games' bests, First steps' levels, How to play's
+  steps, the win against the computer, and the first start, so the player is asked again
+  whether they know how to play, as a new player is: at once when playing, else when
+  next played. It replaces clearing only the stars, ratings, skill, and games, which left
+  a child started again with home's Learn row gone and the mini-games' levels beaten.
 - Later, not now: a classroom's many children on one tablet would need more players,
   perhaps sharing animals, and who's playing paged too.
 

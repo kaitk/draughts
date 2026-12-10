@@ -68,12 +68,16 @@ to Mia: 1 fox, *2 hare Mia; stars 2, puzzle rating 700 3, seen 21, day 20406, 8 
 four: 1 fox, 2 hare Mia, 3 bear, *4 hedgehog, free id 5
 eight: 1 fox, 2 hare Mia, 3 bear, 4 hedgehog, 5 owl, 6 frog, 7 squirrel, *8 moose, a ninth added false, free id 0, the first free picture boar
 four again: 1 fox, 2 hare Mia, 3 bear, *4 hedgehog
+  the hedgehog asked false
 the fox started again: *1 fox, 2 hare Mia, 3 bear, 4 hedgehog; stars 0, puzzle rating 0 0, seen 0, day -1, 4 a day, skill 8 40 90, games 0, season 1, hints 1, game 8x8 after 0 moves, language 1
+  race best -1, first steps 0, how to play 0, won false, first start done false, nobody's game true, Continue false, asked true
+Mia before: race best 2, first steps 3, how to play 4, won true, first start done true, nobody's game false, Continue true, asked false
 Mia started again: 1 fox, *2 hare Mia, 3 bear, 4 hedgehog; stars 0, puzzle rating 0 0, seen 0, day -1, 8 a day, skill 8 40 90, games 0, season 3, hints 0, game 10x10 after 0 moves, language 1, flawless true
+  race best -1, first steps 0, how to play 0, won false, first start done false, nobody's game true, Continue false, asked true
   game-1.bin
   game-3.bin
   game-4.bin
-  player-1.txt: picture = fox;first_start = done;season = winter;background = photo;table = off;board = 2d;material = auto;pieces = matching;turn = off;hints = moves;lookout = off;view = rest;zoom = off;kings = stack;opponent = computer;draughts = russian;level = hard;color = black;clock = 5+3;skill_easy = 8;skill_medium = 40;skill_hard = 90;played_easy = 0;played_medium = 0;played_hard = 0;games = 0;moves = marks;daily_count = 4;
+  player-1.txt: picture = fox;season = winter;background = photo;table = off;board = 2d;material = auto;pieces = matching;turn = off;hints = moves;lookout = off;view = rest;zoom = off;kings = stack;opponent = computer;draughts = russian;level = hard;color = black;clock = 5+3;skill_easy = 8;skill_medium = 40;skill_hard = 90;played_easy = 0;played_medium = 0;played_hard = 0;games = 0;moves = marks;daily_count = 4;
   player-2.txt: picture = hare;name = Mia;season = summer;background = photo;table = off;board = 2d;material = auto;pieces = matching;turn = off;hints = mistakes;lookout = off;view = rest;zoom = off;kings = auto;opponent = computer;draughts = international;level = easy;color = white;clock = none;skill_easy = 8;skill_medium = 40;skill_hard = 90;played_easy = 0;played_medium = 0;played_hard = 0;games = 0;moves = marks;daily_count = 8;
   player-3.txt: picture = bear;season = by-date;background = photo;table = off;board = 2d;material = auto;pieces = matching;turn = off;hints = mistakes;lookout = off;view = rest;zoom = off;kings = auto;opponent = computer;draughts = international;level = easy;color = white;clock = none;skill_easy = 8;skill_medium = 40;skill_hard = 90;played_easy = 0;played_medium = 0;played_hard = 0;games = 0;moves = marks;daily_count = 4;
   player-4.txt: picture = hedgehog;season = by-date;background = photo;table = off;board = 2d;material = auto;pieces = matching;turn = off;hints = mistakes;lookout = off;view = rest;zoom = off;kings = auto;opponent = computer;draughts = international;level = easy;color = white;clock = none;skill_easy = 8;skill_medium = 40;skill_hard = 90;played_easy = 0;played_medium = 0;played_hard = 0;games = 0;moves = marks;daily_count = 4;

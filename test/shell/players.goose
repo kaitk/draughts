@@ -12,7 +12,9 @@
 // to them at the defaults with a new game; switching writes the leaving player's game
 // and settings and reads the other's; starting again clears the stars, the daily
 // puzzles' rating, its flawless record, the puzzles had, and today's, the computer's skill and games, and the
-// saved game, and keeps the rest (the puzzles a day too); removing deletes the files,
+// saved game, the mini-games' bests, First steps, How to play, the win, and the first
+// start, so the player is asked again whether they know how to play (at once when playing,
+// else when next played), and keeps the rest (the puzzles a day too); removing deletes the files,
 // never the last player, and removing the player who is playing makes the first left
 // play.
 import std;
@@ -79,6 +81,15 @@ fn state(sh: shell::Shell&) -> u8[>..] {
                sh.prefs.games, ", season ", sh.prefs.season, ", hints ", sh.prefs.hints, ", game ",
                rules::VARIANTS[sh.game.b.variant].size, "x", rules::VARIANTS[sh.game.b.variant].size, " after ",
                sh.game.b.rec.history.len, " moves, language ", sh.prefs.language);
+}
+
+// What else the playing player has won or learned, whether their game is one nobody set
+// up and home shows Continue, and whether they are being asked if they know how to play.
+fn learning(sh: shell::Shell&) -> u8[>..] {
+    return str("race best ", sh.prefs.mini_best[game::MINI_RACE][0][rules::WHITE], ", first steps ", sh.prefs.first_steps[0],
+               ", how to play ", sh.prefs.learned[rules::INTERNATIONAL], ", won ", sh.prefs.won, ", first start done ",
+               sh.prefs.first_start_done, ", nobody's game ", sh.unset, ", Continue ", shell::resume(sh).on, ", asked ",
+               sh.player_card.state == player_card::ASKING);
 }
 
 // A fresh shell reading the players from dir, as the app does at start.
@@ -238,16 +249,30 @@ fn main() {
     }
     print("four again: ", listed(sh));
     // The fox started again from another player.
+    sh.player_card.state = player_card::CLOSED;
     shell::start_again(sh, 0);
+    print("  the hedgehog asked ", sh.player_card.state == player_card::ASKING);
     shell::switch_player(sh, 0);
     written(sh);
     print("the fox started again: ", listed(sh), "; ", state(sh));
-    // Mia, playing, started again.
+    print("  ", learning(sh));
+    sh.player_card.state = player_card::CLOSED;
+    // Mia, playing, started again, after a game set up, a mini-game won, First steps and
+    // How to play played, a win against the computer, and the question answered.
     shell::switch_player(sh, 1);
     written(sh);
+    sh.unset = false;
+    sh.prefs.mini_best[game::MINI_RACE][0][rules::WHITE] = 2;
+    sh.prefs.first_steps[0] = 3;
+    sh.prefs.learned[rules::INTERNATIONAL] = 4;
+    sh.prefs.won = true;
+    sh.prefs.first_start_done = true;
+    sh.player_card.state = player_card::CLOSED;
+    print("Mia before: ", learning(sh));
     shell::start_again(sh, 1);
     written(sh);
     print("Mia started again: ", listed(sh), "; ", state(sh), ", flawless ", sh.prefs.puzzle_flawless[rules::INTERNATIONAL]);
+    print("  ", learning(sh));
     files(dir2);
     // Removing the bear (not playing), then Mia (playing): the fox, first left, plays.
     shell::remove_player(sh, 2);

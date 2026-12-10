@@ -298,9 +298,12 @@ so a change rewrites only that player's and no section parser is needed:
   `rated.<draughts>`.
 
 Each is written whole and atomically. Starting a player again deletes their game and
-their games played and clears their stars, the computer's skill, the games against it,
-and the rating, keeping the badge,
-the name, the look, and the setup. Removing deletes their game, then their settings, so
+their games played and clears everything they have won or learned, as a new player has
+it (`players::clear_progress`): their stars and puzzle rating, the computer's skill, the
+games against it, the rating, the mini-games' bests, First steps' levels, How to play's
+steps, the win against the computer, and the first start, keeping the badge, the name,
+the look, and the setup. The player is then asked whether they know how to play, at once
+if playing (their game one nobody set up, with no Continue), else when they next play. Removing deletes their game, then their settings, so
 one killed halfway is left as one started again. The last player can't be removed;
 removing the one playing makes the first left play.
 

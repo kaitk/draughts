@@ -5,7 +5,9 @@
 // and a face then opens its sheet, where the name is typed (a name's characters, Erase,
 // Return) and done saves it. Start again and remove are holds: let go at 0.5 s and
 // nothing happens; held 1.5 s the ring fills and they act, the frames running only while
-// held. The last player has no remove. Back goes from the sheet to the card and closes
+// held. A player never asked whether they know how to play is asked on coming to play;
+// the player playing, started again, is asked at once, their game one nobody set up. The
+// last player has no remove. Back goes from the sheet to the card and closes
 // the card; a tap outside the card closes it. A fresh install's first run opens on the
 // sheet of its one player, whose done and back both go home, with none of home's pieces
 // (the wordmark's crown) drawn over it.
@@ -202,8 +204,10 @@ fn main() {
     let card = home_tiles(sh, g, t);
     drive::tap(sh, g, card_tile(g, card, 2), tick());
     print("the fox's face: ", state(sh), ", changed ", sh.changed);
-    // The pencil, then Mia's face: her sheet. The fox, never asked, has no How to play
-    // row, Mia had: the card's tiles come after fewer of home's.
+    // The fox, never asked (as a player started again), is asked on coming to play.
+    drive::tap(sh, g, card_tile(g, home_tiles(sh, g, t), 1), tick());
+    print("I know how: ", state(sh), ", asked ", sh.prefs.first_start_done);
+    // The pencil, then Mia's face: her sheet.
     let fox = home_tiles(sh, g, t);
     drive::tap(sh, g, drive::tile(g, fox - 2), tick());
     drive::tap(sh, g, card_tile(g, fox, 1), tick());
@@ -237,6 +241,18 @@ fn main() {
     drive::tap(sh, g, drive::tile(g, home_tiles(sh, g, t) - 2), tick());
     drive::tap(sh, g, float2 { 4.0, drive::size.y - 4.0 }, tick());
     print("a tap outside the card: ", state(sh));
+    // The fox, playing, started again: a game nobody set up, and the question, as for a
+    // new player.
+    drive::tap(sh, g, drive::tile(g, home_tiles(sh, g, t) - 2), tick());
+    let mine = home_tiles(sh, g, t);
+    drive::tap(sh, g, card_tile(g, mine, 1), tick());
+    drive::tap(sh, g, card_tile(g, mine, 2), tick());
+    print("the fox's own sheet, start again held:");
+    sh.unset = false;
+    print("  before: Continue ", shell::resume(sh).on);
+    hold(sh, g, spot(g, player_card::AGAIN_ID), tick(), 1.6);
+    print("  ", state(sh), "; asked ", sh.prefs.first_start_done, ", nobody's game ", sh.unset, ", Continue ",
+          shell::resume(sh).on);
 
     // A fresh install's first run.
     var fresh = shell::new(rules::INTERNATIONAL);

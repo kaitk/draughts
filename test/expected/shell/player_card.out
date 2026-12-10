@@ -6,7 +6,8 @@ the name tapped: the sheet (typing); *1 fox; season -1, game 10 after 0, keyboar
 typed, Return: 'Mia', the question; 1 fox, *2 owl Mia; season -1, game 10 after 0, changed true
   asked true, the question's tiles 2
 I know how: closed; 1 fox, *2 owl Mia; season -1, game 10 after 0, won false, home's how to play row true
-the fox's face: closed; *1 fox, 2 owl Mia; season -1, game 10 after 0, changed true
+the fox's face: the question; *1 fox, 2 owl Mia; season -1, game 10 after 0, changed true
+I know how: closed; *1 fox, 2 owl Mia; season -1, game 10 after 0, asked true
 the pencil: who's playing (editing); *1 fox, 2 owl Mia; season -1, game 10 after 0
 Mia's face: the sheet (editing); *1 fox, 2 owl Mia; season -1, game 10 after 0, the sheet's tiles 14
 start again, let go early:
@@ -25,6 +26,10 @@ the last player's sheet: the sheet (editing); *1 fox; season -1, game 10 after 0
 back: who's playing (editing); *1 fox; season -1, game 10 after 0
 back: closed (editing); *1 fox; season -1, game 10 after 0
 a tap outside the card: closed; *1 fox; season -1, game 10 after 0
+the fox's own sheet, start again held:
+  before: Continue true
+  held 1.6 s: animating while held true, after false
+  the question (editing); *1 fox; season -1, game 10 after 0; asked true, nobody's game true, Continue false
 first run: the sheet; *1 fox; season -1, game 10 after 0, tiles 12
 home's pieces over the sheet: 0
 a frog, done: the question; *1 frog; season -1, game 10 after 0, changed true

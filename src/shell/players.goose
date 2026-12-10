@@ -311,11 +311,13 @@ fn delete_files(ps: Players&, id: i64) {
     if file_exists(path) { delete_file(path); }
 }
 
-// Starting again clears these of settings s: the stars, the daily puzzles' rating, the
-// puzzles had, and today's, and the computer's skill and games; the picture, the name,
-// the look, the setup, and the puzzles a day stay.
+// Starting again clears these of settings s, to a new player's: the stars, the daily
+// puzzles' rating, the puzzles had, and today's, the computer's skill and games, the
+// mini-games' bests, First steps' levels, How to play's steps, the win against the
+// computer, and the first start, so they are asked again whether they know how to play;
+// the picture, the name, the look, the setup, and the puzzles a day stay.
 fn clear_progress(s: settings::Settings&) {
-    let fresh = settings::Settings {};
+    let fresh = settings::defaults();
     s.stars = fresh.stars;
     s.skill = fresh.skill;
     s.played = fresh.played;
@@ -327,4 +329,9 @@ fn clear_progress(s: settings::Settings&) {
     s.puzzle_flawless = fresh.puzzle_flawless;
     s.seen = fresh.seen;
     s.today = fresh.today;
+    s.mini_best = fresh.mini_best;
+    s.first_steps = fresh.first_steps;
+    s.learned = fresh.learned;
+    s.won = fresh.won;
+    s.first_start_done = fresh.first_start_done;
 }
