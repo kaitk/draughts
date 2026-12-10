@@ -379,12 +379,19 @@ fn main() {
     drive::idle(sh, g, tick());
     print("on: ", shown(sh), ", the bulb on ", sh.past.replay.best, ", ", hint(sh));
     if forced_at >= 0 {
+        let bulb = spot(g, replay::BULB_ID);
         replay::go(sh.past.replay, forced_at + 1, 0.0);
         drive::idle(sh, g, tick());
         print("move ", forced_at + 1, ", forced: ", shown(sh), ", ", hint(sh), "; the bulb still on ", sh.past.replay.best);
-        press(sh, g, replay::BULB_ID);
+        drive::tap(sh, g, drive::middle(bulb), tick());
         drive::idle(sh, g, tick());
         print("  the bulb there, dimmed, changes nothing: on ", sh.past.replay.best);
+        // Nor takes the keys' focus (2026-12-10): down from the last step stays there.
+        g.focus = replay::STEP_ID + 3;
+        drive::key(sh, g, gui::STEP_DOWN, false, tick());
+        drive::idle(sh, g, tick());
+        print("  down from the last step: focus on the bulb ", g.focus == replay::BULB_ID);
+        g.focus = 0;
     }
     replay::go(sh.past.replay, free_at + 1, 0.0);
     drive::idle(sh, g, tick());

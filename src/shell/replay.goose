@@ -399,10 +399,11 @@ fn play_fit(g: gui::Gui&, head: f32, with_back: bool = true) -> i64, f32, f32, b
 
 // One step's tap, dimmed where it would change nothing (at the start or the end),
 // though it still takes the press and the keys' focus. True when tapped and `on`. The
-// bulb is one too, gui::ON while the best move shows.
-fn step(g: gui::Gui&, id: i64, r: float4, icon: i64, on: bool, style: i64 = gui::PLAIN) -> bool {
+// bulb is one too, gui::ON while the best move shows; dimmed (no best move), it takes
+// neither (`dim_takes` false).
+fn step(g: gui::Gui&, id: i64, r: float4, icon: i64, on: bool, style: i64 = gui::PLAIN, dim_takes: bool = true) -> bool {
     let u = g.scale;
-    let clicked, p = gui::press_widget(g, id, r);
+    let clicked, p = gui::press_widget_if_on(g, id, r, on || dim_takes);
     let a: f32 = if on { 1.0 } else { 0.35 };
     gui::add(g, gui::Quad { rect: r, color: float4 { 1.0, 1.0, 1.0, a }, look: float4 { gui::BUTTON, 22.0 * u, 0.0, p },
                             extra: float4 { u, style, gui::hover(g, id), 0.0 } });
@@ -696,7 +697,7 @@ fn frame(r: Replay&, g: gui::Gui&, area: float4, l: board::Layout&, ui_pieces: b
         if i == 2 { gui::mark_primary(g, STEP_ID + i); }
     }
     var toggled = false;
-    if o.five && step(g, BULB_ID, o.bulb, gui::HINT, has_best(r), if r.best { gui::ON } else { gui::PLAIN }) { toggled = true; }
+    if o.five && step(g, BULB_ID, o.bulb, gui::HINT, has_best(r), if r.best { gui::ON } else { gui::PLAIN }, false) { toggled = true; }
 
     // The head: back, the title and the game where they fit, and play from here.
     gui::group(g, GROUP_HEAD);

@@ -23,6 +23,7 @@ the bulb: on true, move 14 of 80, the board right, the best move b8-d6 on the bo
 on: move 15 of 80, the board right, the bulb on true, the best move b2-c3 on the board, 0 stops ringed, the move played ghosted on c5, right
 move 4, forced: move 4 of 80, the board right, last d6-b4, no best move on the board; the bulb still on true
   the bulb there, dimmed, changes nothing: on true
+  down from the last step: focus on the bulb false
 the bulb again: on false, move 14 of 80, the board right, last b8-d6, no best move on the board
 move 12, marked 6: the line about the best a tap true
   tapped: move 12 of 80, the board right, the bulb on true, the best move c7-d6 on the board, 0 stops ringed, the move played ghosted on b6, right
