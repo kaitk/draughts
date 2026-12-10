@@ -1398,6 +1398,19 @@ let ROOM_FRAG = """
         }
         return c;
     }
+    // A box of the glazed case that holds p itself (the line runs in it from its start): the
+    // case's own wood or books, or its doors' face. Where the line leaves through the box's front
+    // (the doors, the upper case's glass) it looks out, and the box doesn't hide the room; through
+    // a side, the back, or a top or bottom board it meets the case's own wood, which stays. Soft
+    // over the lobe's width where it leaves (a, d: the line in plan metres).
+    vec2 own_box(vec2 c, vec3 a, vec3 d, vec3 inv, vec3 lo, vec3 hi, float alpha) {
+        if (c.x <= 0.0 || c.y > 1e-4 || d.x <= 0.0) return c;
+        float t = (hi.x - a.x) * inv.x;
+        vec3 q = a + d * t;
+        float edge = min(min(q.y - lo.y, hi.y - q.y), min(q.z - lo.z, hi.z - q.z));
+        float w = 0.005 + alpha * t * length(d);
+        return vec2(c.x * (1.0 - smoothstep(-w, w, edge)), c.y);
+    }
     // How much of a reflection's lobe alpha wide along p to e (world units) the glazed case
     // keeps from e, and where along it (0 to 1) the case begins (task 143): the length the line
     // runs inside its base to the ledge's lip, its upper case and its cornice (room_light's
@@ -1414,16 +1427,18 @@ let ROOM_FRAG = """
         vec3 d = b - a;
         vec3 inv = vec3(abs(d.x) < 1e-5 ? 1e5 : 1.0 / d.x, abs(d.y) < 1e-5 ? 1e5 : 1.0 / d.y, abs(d.z) < 1e-5 ? 1e5 : 1.0 / d.z);
         float gap = GLAZED_AT.x;
-        vec2 c0 = box_chord(a, inv, vec3(gap, y0, 0.0), vec3(gap + GLAZED_DEEP.y, y1, GLAZED_UP.y), 1.0);
-        vec2 c1 = box_chord(a, inv, vec3(gap, y0 + GLAZED_AT.w, GLAZED_UP.y), vec3(gap + GLAZED_DEEP.z, y1 - GLAZED_AT.w, GLAZED_UP.z), 1.0);
-        vec2 c2 = box_chord(a, inv, vec3(gap, y0, GLAZED_UP.z), vec3(gap + GLAZED_DEEP.w, y1, GLAZED_UP.w), 1.0);
+        vec3 lo0 = vec3(gap, y0, 0.0);
+        vec3 hi0 = vec3(gap + GLAZED_DEEP.y, y1, GLAZED_UP.y);
+        vec3 lo1 = vec3(gap, y0 + GLAZED_AT.w, GLAZED_UP.y);
+        vec3 hi1 = vec3(gap + GLAZED_DEEP.z, y1 - GLAZED_AT.w, GLAZED_UP.z);
+        vec3 lo2 = vec3(gap, y0, GLAZED_UP.z);
+        vec3 hi2 = vec3(gap + GLAZED_DEEP.w, y1, GLAZED_UP.w);
+        vec2 c0 = own_box(box_chord(a, inv, lo0, hi0, 1.0), a, d, inv, lo0, hi0, alpha);
+        vec2 c1 = own_box(box_chord(a, inv, lo1, hi1, 1.0), a, d, inv, lo1, hi1, alpha);
+        vec2 c2 = own_box(box_chord(a, inv, lo2, hi2, 1.0), a, d, inv, lo2, hi2, alpha);
         float inside = c0.x + c1.x + c2.x;
         if (inside <= 0.0) return vec2(0.0);
         float enter = min(min(c0.x > 0.0 ? c0.y : 1.0, c1.x > 0.0 ? c1.y : 1.0), c2.x > 0.0 ? c2.y : 1.0);
-    #ifdef GILT_MAP
-        // The gilt inside the case looks out through its glass: the case doesn't hide the room.
-        if (enter <= 0.0) return vec2(0.0);
-    #endif
         float len = length(d);
         return vec2(smoothstep(0.0, 0.01 + alpha * enter * len, inside * len), enter);
     }
@@ -1489,15 +1504,25 @@ let ROOM_FRAG = """
         if (toward < 1e-3) return base;
         float t_face = (shell.y - dot(p.xz, nw)) / toward;
         float t_glass = (shell.y + shell_glass.x - dot(p.xz, nw)) / toward;
+        // p past the face stands in a niche itself (a reveal, the sill, the head, a casement): the
+        // line runs in that niche from its start, and the glass's outline alone bounds the view out.
+        // Past the inner glass (the box window's cavity) it meets the glass at once.
+        bool own = t_face < 0.0;
+        t_face = max(t_face, 0.0);
+        t_glass = max(t_glass, 0.0);
         vec3 hw = p + r * t_face;
         vec3 g = p + r * t_glass;
         vec3 inside = niche_cover(dot(hw.xz, axes.xy), (hw.y - shell.z) / metre, lobe_spread(r, t_face, alpha), vec2(0.0));
+        if (own) {
+            float along_p = dot(p.xz, axes.xy);
+            for (int i = 0; i < 3; i++) inside[i] = float(i) < shell.x && abs(along_p - shell_mids[i]) < (shell_niche.x + 0.05) * metre ? 1.0 : 0.0;
+        }
         float in_all = min(inside.x + inside.y + inside.z, 1.0);
         if (in_all < 0.001) return base;
         vec2 sg = lobe_spread(r, t_glass, alpha);
         float along_g = dot(g.xz, axes.xy);
         float yg = (g.y - shell.z) / metre;
-        vec3 glass = min(niche_cover(along_g, yg, sg, vec2(along_g - dot(hw.xz, axes.xy), g.y - hw.y) / metre), inside);
+        vec3 glass = min(niche_cover(along_g, yg, sg, own ? vec2(0.0) : vec2(along_g - dot(hw.xz, axes.xy), g.y - hw.y) / metre), inside);
         float half_w = shell_niche.x;
         float rise = shell_niche.w;
         float radius = (half_w * half_w + rise * rise) / (2.0 * rise);
@@ -1530,7 +1555,7 @@ let ROOM_FRAG = """
     #ifdef OUTSIDE_MAP
                 vec3 l = vec3(0.0, shell.z + wg.y * metre, 0.0);
                 l.xz = axes.xy * (shell_mids[i] + wg.x * metre) + nw * (shell.y + shell_glass.x);
-                l = normalize(l - p);
+                l = t_glass > 1e-3 ? normalize(l - p) : r;
                 float az = (degrees(atan(-dot(l.xz, axes.xy), dot(l.xz, nw))) + 85.0) / 170.0;
                 float el = clamp((degrees(asin(clamp(l.y, -1.0, 1.0))) + 30.0) / 120.0, 0.5 / 24.0, 23.5 / 24.0);
                 float upper = clamp((yg - (shell_niche.y + shell_niche.z * 2.0 / 3.0)) / (2.0 * sg.y) + 0.5, 0.0, 1.0);
@@ -4759,7 +4784,7 @@ let ROOM_STOVE = "#define ROOM_STOVE 1\n";
 let STOVE_PHYSICAL = "#define STOVE_PHYSICAL 1\n";
 let STOVE_PROBE = "#define STOVE_PROBE 1\n";
 // With ROOM_BOOKS under the physical light, the gilt sees the room's baked reflection
-// (refl_seen) in place of the sharp box (render3d::books_gilt_map, task 161).
+// (refl_seen) in place of the sharp box (render3d::books_gilt_map, on; task 161).
 let GILT_MAP = "#define GILT_MAP 1\n";
 let ROOM_GLASS = "#define ROOM_WINDOW 1\n#define ROOM_GLASS 1\n";
 // The glazed bookcase's glass in ROOM_GLASS's place (room_shell's glazed_case, task 138).
