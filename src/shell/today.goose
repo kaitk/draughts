@@ -56,14 +56,28 @@ fn opened_themes(stars: const u8[:], rating: i64) -> u64 {
 }
 
 // Picks today's puzzles for the playing player in the set shown, and saves them: the
-// rating seeded first if it has none (first_rating).
+// rating seeded first if it has none (first_rating). Where the themes opened have too
+// few left not had, the day is topped up with puzzles had before, picked as if none
+// were, so Today never runs dry (docs/decisions/puzzles.md, 2026-12-10).
 fn new_day(sh: Shell&) {
     let set = puzzles::loaded;
     let p .= sh.prefs;
     if p.puzzle_rating[set] == 0 { p.puzzle_rating[set] = first_rating(p); }
     let t .= p.today[set];
-    puzzles::pick(puzzles::library, sh.day, playing_id(sh), p.puzzle_rating[set], opened_themes(p.stars[set], p.puzzle_rating[set]),
-                  p.seen[set], p.daily_count, t.picked);
+    let themes = opened_themes(p.stars[set], p.puzzle_rating[set]);
+    puzzles::pick(puzzles::library, sh.day, playing_id(sh), p.puzzle_rating[set], themes, p.seen[set], p.daily_count, t.picked);
+    let count = min(p.daily_count, puzzles::MAX_DAILY);
+    if t.picked.list.len < count {
+        var none: u64[puzzles::SEEN_WORDS] = [0; puzzles::SEEN_WORDS];
+        var again = puzzles::Day { list: [] };
+        puzzles::pick(puzzles::library, sh.day, playing_id(sh), p.puzzle_rating[set], themes, none, count, again);
+        for id in again.list {
+            guard t.picked.list.len < count else { break; }
+            var taken = false;
+            for x in t.picked.list { if x == id { taken = true; } }
+            if !taken { t.picked.list.push(id); }
+        }
+    }
     t.day = sh.day;
     t.stars = [0; puzzles::MAX_DAILY];
     for id in t.picked.list { p.seen[set][id / 64] |= rules::bit(id % 64); }

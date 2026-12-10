@@ -286,7 +286,9 @@ and King shots from 600, Safe move from 800, of the themes the set has. The day 
 the last a stretch 250 over it, those between at it, a theme the day hasn't had yet taken first (within 200 of the target) so a hard day, mostly shots, still mixes; each one of the 60 nearest its
 target within 75 of it, chosen by a hash of the day, player, and slot. The same day gives
 the same set all day; a missed day's puzzles are gone. Picked puzzles are marked had, so
-none comes again. The puzzle screen names the warm-up and the stretch under the goal
+none comes again while the themes opened have others left; once they have too few, the
+day is topped up by the same pick as if none were had, skipping those already picked, so
+Today never runs dry (`shell::new_day`). The puzzle screen names the warm-up and the stretch under the goal
 ("Warm-up", "A bit harder"); the puzzles between say nothing
 ([rendering](rendering.md)).
 

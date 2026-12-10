@@ -593,6 +593,9 @@ fn main() {
     // A theme's Practice.
     practice(text, g);
 
+    // Every puzzle of the themes opened had: Today tops up with ones had before.
+    dry(text, g);
+
     // The layouts.
     layouts(text, g, 4);
     layouts(text, g, 8);
@@ -692,6 +695,31 @@ fn practice(text: const u8[:], g: gui::Gui&) {
     sh.theme = puzzles::KING_SHOTS;
     drive::idle(sh, g, 22.0);
     print("King shots' page: Practice's marks ", icons(g, gui::NEXT), ", play ", shell::play_practice(sh, puzzles::KING_SHOTS, 22.1));
+}
+
+// Today with every puzzle of the themes opened had (Captures alone, nothing solved): the
+// day still picks its four, had before, which the library shows as tiles, not the moon,
+// and home as dots; and with all but one had, that one and three had before. A day that
+// came back short showed the moon for good (2026-12-10).
+fn dry(text: const u8[:], g: gui::Gui&) {
+    for left in [0, 1] {
+        var sh = fresh(text);
+        var kept = -1;
+        for e in puzzles::library.list {
+            guard e.theme == puzzles::CAPTURES else { continue; }
+            if kept < 0 && left > 0 { kept = e.id; continue; }
+            sh.prefs.seen[SET][e.id / 64] |= rules::bit(e.id % 64);
+        }
+        home(sh, g, 0.0);
+        let picked .= sh.prefs.today[SET].picked.list;
+        var has_kept = false;
+        for id in picked { if id == kept { has_kept = true; } }
+        print("every Captures puzzle had but ", left, ": ", picked.len, " picked", if left > 0 { str(", the one left among them ", has_kept) } else { str("") },
+              "; ", record(sh));
+        print("  home: ", home_line(g));
+        library(sh, g, 0.5);
+        print("  the library: ", library_line(sh, g));
+    }
 }
 
 // The themes the day may pick with Learn alone solved, by the rating; then four first

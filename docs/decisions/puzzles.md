@@ -280,6 +280,15 @@ A tester found the easy daily puzzles "just forced moves" (2026-11-19, task 097)
   moving the rating up to its stretch, a jump past what the player has shown; and
   starting the fall from 96 at the first miss, which keeps the step large just when the
   rating has met the player's level.
+- **Today tops up with puzzles had before** (2026-12-10): where the themes opened have
+  fewer puzzles left not had than the day's count, the day is filled by the pick again as
+  if none were had, skipping those already picked, as a theme's Practice comes round
+  again. A player under 600 has only Captures open, and once every Captures puzzle was
+  had (79 Brazilian, 92 Russian, 169 International; sooner with Practice), the pick came
+  back empty every day: the library showed the moon and "New ones tomorrow" for good,
+  home no dots, and the rating never moved again. A puzzle had before rates its first
+  try of the day as any daily puzzle does. Rejected: opening more themes when Captures
+  runs out, which puts shots before a child the rating hasn't opened them to.
 - **On 8×8 a one-move puzzle is kept once by its line and the men near it** (2026-12-06):
   the generator and `tools/library.py` keep each puzzle once by its position and by its
   line with the side to move, but on 8×8 a one-move line (a safe move, a crown or a
