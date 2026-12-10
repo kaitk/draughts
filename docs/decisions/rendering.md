@@ -3998,7 +3998,7 @@ to be is in tasks 042, 059, 071, 081, and 086.
   42.5 and 71.6), across a spine 14–79 levels against the dull map's 14–45. Against the old sharp
   box at 3840 × 2160 (pixels over 8, largest): the glazed close-up's gilt 67,082 up to 61, the hall
   case's close-up 7,370 up to 79, the case view 71.6k and the room 22.7k with the next entry's.
-  The case view 0.3 ms faster (16.70 to 16.40 ms at 4K), the room and corner within noise.
+  The map alone was 0.3 ms faster than the box in the case view (16.70 to 16.40 ms at 4K).
   Replaces the gilt's sharp box (`SHARP_BOX` in the metals' and then the books' pipeline, the
   2026-11-22 room groups' entry, kept by the 2026-12-09 entry on the box's two faces in a loop)
   and the two proposals of 2026-12-09 (task 161's rounds 1 and 2). ngfx draws the books with the
@@ -4034,6 +4034,9 @@ to be is in tasks 042, 059, 071, 081, and 086.
   point (its own reveal) is the nearest stand-in. The phone's tier and ngfx have no room's
   reflection: unchanged. This replaces, for these two cases, the 2026-12-07 entry's test as it
   was (a point inside the case was its own occluder) and round 2's skip under `GILT_MAP` alone.
+  With the gilt's map, at 4K: the case view 16.83 to 17.57 ms, the corner 17.43 to 18.07, steady
+  to ±0.2 ms on a GPU not quiet; likely the shared walls' and paint's code, left for the room's
+  later remeasure (task 161).
 - The sharp box's sun keeps the shade's floor only where the room keeps one (2026-12-09, task
   161, round 2; the user agreed the 10% floor should go): `box_sun` lights the box's shadowed
   faces with `1 - room.y` of the sun only while `render3d::shade_fill` is over 0, so under the

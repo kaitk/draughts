@@ -256,6 +256,23 @@ edges. The phone tier (`room_fixed.goose`; case and room views) is byte-identica
 its constants were already stale before this task (`plank`). ngfx has no room's reflection
 (`refl_pass` empty) and draws the books with the metals' pipeline: unchanged.
 
+### Timing (round 3)
+
+`tools/perf/mac_room_bench.py`, 3840 × 2160, the pinned flags, room-light at 5222b85d against this
+branch merged with it, three rounds alternated, ms a frame (the rounds in brackets):
+
+| View | before | after |
+|---|---|---|
+| Case | 16.83 (16.70, 16.70, 17.00; a first batch 33.80, 16.80, 16.70) | 17.57 (17.50, 17.40, 17.80; a first batch 28.30, 17.40, 17.50) |
+| Corner | 17.43 (17.40, 17.50, 17.40; a first batch 17.50, 17.50, 20.40) | 18.07 (18.00, 18.10, 18.10; a first batch 18.40, 18.00, 28.55) |
+| Room (first batch only) | 16.60, 19.90, 22.80 | 17.10, 17.20, 17.30 |
+
+### Follow-up
+
+The change costs about 0.6–0.7 ms in the case and corner views, steady to ±0.2 ms. The GPU wasn't
+quiet (WindowServer, Chrome). The cost likely sits in the shared walls and paint code, not the gilt
+map (round 2: the map 0.3 ms less than the box). Left for the room's later remeasure.
+
 ## Open
 
 - The room's reflection on ngfx (task 131's step 5) would bring these fixes there.
