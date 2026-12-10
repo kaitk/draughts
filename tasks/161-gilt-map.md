@@ -1,6 +1,6 @@
 # 161: The books' gilt on the room's reflection map
 
-Status: in-progress (waiting for the user's look)
+Status: done
 
 Task 155 found the gilt's sharp box costs about 0.8 ms facing the glazed case, and rejected
 `--books-gilt wide` because it loses the warm glints. This task puts the gilt on the room's
@@ -20,7 +20,9 @@ tuner flag, and asks where the glints come from and whether the map keeps them.
 - [x] ngfx builds (it draws the books with the metals' pipeline, no physical light: unchanged);
   the phone tier untouched
 - [x] Round 2: the box's floor off under the physical light; the map's dull gilt found and fixed
-- [ ] The user's choice
+- [x] The user's choice: the fixed map, the default (2026-12-10)
+- [x] Round 3: the inside-the-case fix for every surface it fits, and every reader of the map
+  surveyed for the same bug
 
 ## What changed
 
@@ -176,9 +178,84 @@ The floor's removal costs nothing; the fixed map is 0.3 ms less in the case view
 
 Page: `build/notes/gilt-map/index.html`, "Round 2".
 
+## Round 3 (2026-12-10)
+
+The user approved the fixed map as the gilt's default, and the inside-the-case fix wherever it
+makes sense ("I think all will benefit from it").
+
+### What changed
+
+- `render3d::books_gilt_map` on: the gilt sees the map; `--books-gilt sharp` or `wide` turns it off.
+- `glazed_between`'s `own_box`, for every pipeline (round 2's skip under `GILT_MAP` alone is gone):
+  a box of the case that holds the point is left out where the line leaves through its front,
+  soft over the lobe's width at the front's edges (a hard switch drew a step along a shelf's
+  front); it stays where the line leaves through a side, the back, or a top or bottom board (the
+  case's own wood). The case's other boxes hide the room as before.
+- `refl_wall` for a point past the window wall's face (in a niche): the line is in that niche from
+  its start, the glass's outline alone bounds the view out, and past the inner glass the line meets
+  the glass at once, its view out along the line. Before, the niche was worked out from where the
+  line had crossed the face behind the point, with negative lobe widths, and the rest read the map
+  at the point itself.
+
+### The survey
+
+A debug build (not in the tree) marked each pixel whose `refl_look` started inside a glazed case's
+box, inside a sitting group's box, or past the room's box, at 1920 × 1080 in 15 views (glazed
+close-up, case, room, hall close-up, corner, stove, window, sitting group, menu, the case's side, the
+case by the window, the case's base low, the gap beside the case, the sofa, along the hall wall).
+
+| Surface | Result |
+|---|---|
+| Glazed case: shelves' fronts, inner and outer wood, base's doors, cornice, door frames | hit, fixed (`own_box`) |
+| Glazed case's gilt | hit, fixed (round 2's skip, now `own_box`) |
+| Glazed case's other book surfaces | not hit (the room's wide light, not the map) |
+| Window niches: reveals, shutters, casements, the head | hit, fixed (`refl_wall`) |
+| The hall door's reveal | hit in lines (828 pixels in the hall close-up); left: nothing past the door's face is modelled, the map at the point (its own reveal) is the nearest stand-in |
+| Wainscot and paper beside and behind the glazed case | not hit; behind it they keep its shade |
+| Hall cases and their books | not hit (no occluder test for them) |
+| Stove (cream glaze) | not hit |
+| Floor near the cases | not hit (its taps leave the occluders out) |
+| Sitting group (`suite_between`) | not hit (no room surface stands in its boxes: 0 to 24 pixels, edges) |
+| Table and chairs | not readers (their own reflection) |
+
+Split of the change at 1920 × 1080, before (the branch at round 2, the sharp gilt) against after
+(pixels differing / over 8 / largest, levels), by the survey's masks; "rest" is mostly the gilt:
+
+| View | case | niche | rest |
+|---|---|---|---|
+| Glazed close-up | 84,428 / 18,718 / 43 | 0 | 56,203 / 16,654 / 60 |
+| Case | 65,532 / 663 / 41 | 56,170 / 4,108 / 36 | 54,752 / 11,890 / 30 |
+| Room | 13,119 / 361 / 21 | 30,616 / 2,906 / 54 | 11,437 / 2,161 / 45 |
+| Hall close-up | 0 | 0 | 10,131 / 1,792 / 54 |
+| Corner | 10,697 / 947 / 65 | 20,266 / 840 / 30 | 12,333 / 1,284 / 36 |
+| Stove | 14,966 / 117 / 24 | 40,552 / 7,524 / 52 | 21,491 / 5,062 / 38 |
+| Window | 36,737 / 6,810 / 74 | 36,558 / 2,271 / 46 | 16,466 / 1,436 / 46 |
+| Menu | 10 / 1 / 66 | 94,414 / 14,223 / 77 | 25,610 / 7,744 / 53 |
+| Base, low | 472,786 / 36,212 / 86 | 0 | 5,753 / 1,200 / 71 |
+| Case by the window | 4,760 / 0 / 5 | 80,498 / 68 / 32 | 236,958 / 74,253 / 51 (the shutter, past the flagged pixels, and the gilt) |
+| Sofa | 0 | 5,982 / 226 / 33 | 3,272 / 81 / 33 |
+| Along the hall wall | 0 | 0 | 37,783 / 472 / 74 (the hall case's gilt) |
+
+### Shots
+
+3840 × 2160, the pinned flags, before (round 2's branch, the sharp gilt) against after (pixels
+differing / over 8 / largest):
+
+| View | Change |
+|---|---|
+| Glazed close-up | 556,244 / 141,843 / 61 (the gilt 67,082 over 8 up to 61; the rest 75,597 up to 43) |
+| Case | 706,241 / 71,634 / 65 |
+| Room | 217,493 / 22,700 / 55 |
+| Hall close-up | 36,824 / 7,370 / 79 (the gilt alone; the same as round 2's fixed map) |
+
+Against round 2's fixed map (`--books-gilt map`), the glazed close-up's gilt moved in 5,191 pixels
+over 8, up to 21 (where the line meets the case's own sides and boards): mean 45.0 to 44.6 levels,
+p95 75.3 to 75.1. The sharp gilt before: 42.5, 71.6. No new step along the shelves' fronts: 43
+pixels in the close-up's shelf rows gained a column-to-column step over 4 levels, all at geometry
+edges. The phone tier (`room_fixed.goose`; case and room views) is byte-identical before and after;
+its constants were already stale before this task (`plank`). ngfx has no room's reflection
+(`refl_pass` empty) and draws the books with the metals' pipeline: unchanged.
+
 ## Open
 
-- The user's choice: the map (cheaper, as the room is lit), or keep the box's glints.
-- The user's choice between the box without its floor (sunfill, default) and the fixed map
-  (`--books-gilt map`) for the gilt.
-- The inside-the-case skip for the glazed case's shelves too.
+- The room's reflection on ngfx (task 131's step 5) would bring these fixes there.
