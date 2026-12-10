@@ -1219,14 +1219,14 @@ where hands go (the drawers' bails and keyholes, the right base door's keyhole, 
 the upper lock, most on the right door's meeting stile, where the model puts them:
 `GLAZED_HANDS`), dark wax in the coves, the side toward the windows a little faded, dust on
 the cornice. A patina can be baked into the corners' map's second byte, which `mahogany`
-multiplies its albedo by (`corner_map::patina_at`, the light tuner's `--case-patina`, off
-in the app): old wax and grime by how deep a point lies in a recess (the share of its sky
+multiplies its albedo by (`corner_map::patina_at`, the light tuner's `--case-patina`, on
+in the app at the middle tone): old wax and grime by how deep a point lies in a recess (the share of its sky
 the case's own wood hides within a few centimetres), each piece's stain a shade apart, and
 soft blotches 10 to 30 cm across; and a second pass's (`--case-frame`, `--case-stain`,
 `--case-grime`): the frame and drawers lifted toward the doors' fields, each board's tone and
 blotches read in its own map so they change at its joins, the frieze lighter, and grime in
 bands along the inside corners. Its lighter stops are a little redder, its darker browner.
-The atlas's own knobs (`--case-grain`) make the turned leaf's waves and the frame's straight
+The atlas's own knobs (`--case-grain`; zeros give the look before) make the turned leaf's waves and the frame's straight
 grain less regular and add flame streaks. Under the physical light a clear coat of an aged French polish (weight 0.7,
 roughness 0.17, `render3d::case_coat`) reflects the room as a soft warm sheen, along the
 normal faded toward the case's face where the pilasters' chamfers, the beads and the

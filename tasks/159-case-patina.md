@@ -1,6 +1,6 @@
 # 159: The glazed case's patina and uneven stain
 
-Status: in-progress
+Status: done
 
 The user, on task 157's preferred ChatGPT image (`build/notes/room-perf/case-look/r3/chatgpt/4-preferred-wood.png`):
 it makes the side ornaments, crevices and complex geometry darker and the flatter areas
@@ -24,7 +24,7 @@ behind a light tuner flag, today's look the default, and costs nothing per frame
 - [x] Second pass: the frame, pilasters and drawers toward the fields' level (today, a middle
   step, the target), the leaf's and the frame's grain less regular, a stain by board, grime
   bands, the corners' map R8 unless the patina is on; page `round-2.html`
-- [ ] A review of the second pass, and the user's choice of tone
+- [x] A review of the second pass, and the user's choice of tone: the middle tone (2026-12-10), now the default
 
 ## How it works
 
@@ -99,3 +99,10 @@ tone `--case-frame 0.8,0.9,1,0` if the shade view matters more than the sun's.
   CPU copy during the bake. Its bake about 1.2 s with the second pass against 0.69 s (the
   log's, no quiet timing). Without flags the close view differs from the first pass's in 41
   channels by one level.
+
+## Done (2026-12-10)
+
+The user chose the middle tone; it is the default (`docs/decisions/rendering.md`, 2026-12-10).
+The target was borderline overdoing it, the reference being in a more lit-up room. Still open:
+the door and drawer figure reads as regular waves; the cornice steps' thin black lines; the
+pilasters have a sunk panel, not flutes; the sun's salmon tint.
