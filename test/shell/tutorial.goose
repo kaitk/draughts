@@ -4,7 +4,8 @@
 // first step's answer between the child's two moves, next lit only once a step is played,
 // the steps kept in the player's settings, the end's card, and its Rules in action opening
 // the Learn theme's first puzzle in the draughts learned, whose back goes to Learn, and
-// Learn's Rules in action row opening it still once every puzzle has a star. Then
+// Learn's Rules in action row opening it still once every puzzle has a star; its New game
+// opening home's setup, whose back goes to Learn. Then
 // home's Learn row: lit for a player asked and not yet done, plain once done; shown with a
 // game kept; and plain for good once a game against the computer is won or half of Learn,
 // which opens the other themes, is solved in any draughts.
@@ -153,6 +154,31 @@ fn main() {
     shell::back(sh, tick());
     settle(sh, g, 0.5);
     print("its back: screen ", sh.screen, " (learn ", shell::LEARN, ")");
+    // The end card's New game: home's setup, whose back, on screen or Android's, goes to
+    // Learn, as Fewer men's does (the user, 2026-12-10); from home's menu, to the menu.
+    for by_key in [false, true] {
+        shell::open_how_to_play(sh, shell::LEARN, tick());
+        settle(sh, g, 0.5);
+        sh.lesson.step = n - 1;
+        sh.lesson.state = tutorial::END;
+        settle(sh, g, 0.5);
+        press(sh, g, tutorial::CARD_NEW_GAME);
+        settle(sh, g, 0.5);
+        let opened = sh.screen == shell::HOME && sh.setup == home::NEW_GAME;
+        if by_key { shell::back(sh, tick()); } else { press(sh, g, home::SETUP_BACK_ID); }
+        settle(sh, g, 0.5);
+        print("the card's New game: the setup ", opened, "; its back", if by_key { " (Android's)" } else { "" }, ": screen ",
+              sh.screen, " (learn ", shell::LEARN, ")");
+    }
+    shell::go_to(sh, shell::HOME, tick());
+    settle(sh, g, 0.5);
+    press(sh, g, home::ROW_IDS + home::NEW_GAME_ROW);
+    settle(sh, g, 0.5);
+    let opened = sh.setup == home::NEW_GAME;
+    press(sh, g, home::SETUP_BACK_ID);
+    settle(sh, g, 0.5);
+    print("home's New game: the setup ", opened, "; its back: screen ", sh.screen, " (home ", shell::HOME, "), setup ", sh.setup,
+          " (none ", home::NO_SETUP, ")");
 
     // Back from it goes where it came from; settings and back return to it.
     var lib = shell::new(rules::INTERNATIONAL);

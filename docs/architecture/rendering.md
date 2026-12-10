@@ -478,7 +478,8 @@ the first step) plays the step before again: beside next in landscape, under sta
 where the panel is narrower than two taps (a phone), and over next in portrait, whose play
 panel grows to hold both. The last opens a card offering
 Rules in action, New game (with the opponent its setup keeps), and Fewer men, with back to
-Learn under them. Steps played are kept (`learned.<draughts> = n`). Opened from Learn, its
+Learn under them; New game's and Fewer men's setups go back to Learn (`Shell.setup_from`,
+`mini_from`). Steps played are kept (`learned.<draughts> = n`). Opened from Learn, its
 back goes there; from the player's card, home. In portrait with the panel under the board,
 the card sits between the top bar and the foot, over the panel (`tutorial::card_room`).
 

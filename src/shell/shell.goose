@@ -189,6 +189,9 @@ struct Shell {
     // mini-games' list, or LEARN from First steps' or How to play's end (the user,
     // 2026-12-05).
     mini_from: i64 = MINIS,
+    // Where New game's setup was opened from, where its back goes: home's menu, or LEARN
+    // from How to play's end (the user, 2026-12-10).
+    setup_from: i64 = HOME,
     // A transition: the screen it leaves, or -1, and when it began; and this frame, how
     // far it has gone, eased, 0..1, and where the screen left and the one come to put the
     // board. `setup_when_left` is home's column as home had it when left, a setup whose
@@ -454,9 +457,7 @@ fn back(sh: Shell&, now: f64) -> bool {
             sh.quitting = true;
             return true;
         }
-        // A mini-game's setup goes back where it was opened from.
-        if sh.setup == home::MINI_PICK { go_to(sh, sh.mini_from, now); }
-        sh.setup = home::NO_SETUP;
+        setup_back(sh, now);
     } else if sh.screen == PICKER && sh.theme >= 0 {
         sh.theme = -1;
     } else {
@@ -1105,12 +1106,12 @@ fn home_screen(sh: Shell&, g: gui::Gui&, area: float4, now: f64) -> bool {
         },
         home::CONTINUE => { go_to(sh, GAME, now); },
         home::PUZZLES => { go_to(sh, PICKER, now); },
-        home::NEW_GAME => { sh.setup = home::NEW_GAME; },
-        home::MINI_GAMES => { go_to(sh, MINIS, now); },
-        home::BACK => {
-            if sh.setup == home::MINI_PICK { go_to(sh, sh.mini_from, now); }
-            sh.setup = home::NO_SETUP;
+        home::NEW_GAME => {
+            sh.setup = home::NEW_GAME;
+            sh.setup_from = HOME;
         },
+        home::MINI_GAMES => { go_to(sh, MINIS, now); },
+        home::BACK => { setup_back(sh, now); },
         home::CHANGED => {
             sh.changed = true;
             apply_prefs(sh);

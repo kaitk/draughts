@@ -570,6 +570,9 @@ Task 074 (2026-11-11) and 078 (2026-11-13):
   game's way out go to Learn, and the end card's way back says Learn; from the
   mini-games' list, back to it. It replaces back from a setup always going to the list
   (above), which took a learner who never opened the list there.
+- New game's setup from How to play's end card goes back to Learn (the user, 2026-12-10),
+  as Fewer men's beside it does; from home's menu, to the menu. It replaces its back
+  going to home's menu, which left a learner on a screen they hadn't come from.
 - No count in Give-away (the user, 2026-12-05): its panel shows none of the draw's
   counts, as "White must win in 3 moves" names as the side to win the one losing.
   Checked against the rest: Race to king ends at the first king, so no count can start;

@@ -54,6 +54,9 @@ rules in action: screen 4 (puzzle 4), theme 0 (learn 0)
 its back: screen 9 (learn 9), theme -1
 all with a star, its row: screen 4 (puzzle 4), the theme's first true
 its back: screen 9 (learn 9)
+the card's New game: the setup true; its back: screen 9 (learn 9)
+the card's New game: the setup true; its back (Android's): screen 9 (learn 9)
+home's New game: the setup true; its back: screen 0 (home 0), setup -1 (none -1)
 from the library: screen 7, step 1
 back: screen 3 (the library 3)
 four played: opens at step 5

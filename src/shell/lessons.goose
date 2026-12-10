@@ -120,6 +120,15 @@ fn open_mini_setup(sh: Shell&, mini: i64, now: f64) {
     sh.mini_from = LEARN;
 }
 
+// Back from home's setup at `now`: it closes, and one opened from elsewhere goes back
+// there, a mini-game's where its setup was opened (Shell.mini_from), New game's to Learn
+// when How to play's end opened it (Shell.setup_from).
+fn setup_back(sh: Shell&, now: f64) {
+    if sh.setup == home::MINI_PICK { go_to(sh, sh.mini_from, now); }
+    if sh.setup == home::NEW_GAME && sh.setup_from != HOME { go_to(sh, sh.setup_from, now); }
+    sh.setup = home::NO_SETUP;
+}
+
 // Where how to play puts the board and its panels: a puzzle's layout, its play in
 // portrait tall enough for back over next (tutorial::taller).
 fn tutorial_layout(sh: Shell&, area: float4, u: f32, now: f64) -> panel::Layout {
@@ -157,6 +166,7 @@ fn tutorial_screen(sh: Shell&, g: gui::Gui&, area: float4, now: f64) -> bool {
         tutorial::NEW_GAME => {
             go_to(sh, HOME, now);
             sh.setup = home::NEW_GAME;
+            sh.setup_from = LEARN;
         },
         tutorial::FEWER => {
             open_mini_setup(sh, game::MINI_FEWER, now);
