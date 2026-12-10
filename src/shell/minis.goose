@@ -94,6 +94,7 @@ fn row(ui_pieces: board::Overlay&, g: gui::Gui&, r: float4, mini: i64, best: i64
     let u = g.scale;
     gui::glass(g, r, 24.0);
     let tapped = gui::tile(g, ROW_IDS + mini, r, gui::NO_ICON, gui::ROW, 24.0);
+    if mini == 0 { gui::mark_primary(g, ROW_IDS); }     // the keys' first press: the first game
     var c = r;
     gui::cut_left(c, (if phone { 14.0 } else { 24.0 }) * u);
     gui::cut_right(c, (if phone { 14.0 } else { 24.0 }) * u);

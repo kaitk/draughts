@@ -100,9 +100,12 @@ fn frame(g: gui::Gui&, area: float4, got: Progress&, variant: i64&) -> i64, i64 
     y = rules_r.y + big_h + gap + lead;
     // How to play, lit until it is played to its end; Rules in action.
     let lit = got.how < got.how_steps;
-    if row(g, HOW_ID, how_r, gui::HOW, strings::HOW_TITLE, strings::LEARN_HOW_LINE, lit, short && wide) { pick = HOW; }
+    // The keys' first press opens How to play while it is lit, else Rules in action.
+    if row(g, HOW_ID, how_r, gui::HOW, strings::HOW_TITLE, strings::LEARN_HOW_LINE, lit, short && wide, false, lit) { pick = HOW; }
     progress_dots(g, got_line(g, how_r, short && wide), got.how, got.how_steps);
-    if row(g, RULES_ID, rules_r, gui::BOOK, strings::LEARN_RULES, strings::LEARN_RULES_LINE, false, short && wide) { pick = RULES; }
+    if row(g, RULES_ID, rules_r, gui::BOOK, strings::LEARN_RULES, strings::LEARN_RULES_LINE, false, short && wide, false, !lit) {
+        pick = RULES;
+    }
     rules_got(g, rules_r, got.won, got.stars, short && wide);
     // First steps' heading, its line beside it, or under it in one column.
     var hr = float4 { x + 4.0 * u, y, w - 8.0 * u, heading_h };
@@ -166,13 +169,14 @@ fn got_line(g: gui::Gui&, r: float4, short: bool, no_line: bool = false) -> floa
 }
 
 // A row in r: a glass card, its icon on a disc of the glow (at 40% `lit`, then a ring in
-// the glow round the card; else 20%), its name, and its line (left out with `no_line`).
-// True when tapped.
+// the glow round the card; else 20%), its name, and its line (left out with `no_line`);
+// the screen's primary for the keys with `primary`. True when tapped.
 fn row(g: gui::Gui&, id: i64, r: float4, icon: i64, name_key: i64, line_key: i64, lit: bool, short: bool,
-       no_line: bool = false) -> bool {
+       no_line: bool = false, primary: bool = false) -> bool {
     let u = g.scale;
     gui::glass(g, r, 24.0);
     let tapped = gui::tile(g, id, r, gui::NO_ICON, gui::ROW, 24.0);
+    if primary { gui::mark_primary(g, id); }
     if lit { gui::add(g, gui::Quad { rect: r, look: float4 { gui::RING, 24.0 * u, 1.0, 2.0 }, extra: float4 { u, 0.0, 0.0, 0.0 } }); }
     var c = r;
     gui::cut_left(c, (if short { 16.0 } else { 22.0 }) * u);

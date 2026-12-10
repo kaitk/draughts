@@ -1,0 +1,12 @@
+landscape:
+  Learn, How to play not played: Enter opens How to play
+  Learn, How to play played: Enter opens a puzzle, the course's 0, from Learn
+  the mini-games: Enter opens home, setup 10 mini 0
+  the library with today's puzzles: Enter opens a puzzle, today's 0, from the library
+  the library, the day not known: Enter opens the library, theme 1
+portrait:
+  Learn, How to play not played: Enter opens How to play
+  Learn, How to play played: Enter opens a puzzle, the course's 0, from Learn
+  the mini-games: Enter opens home, setup 10 mini 0
+  the library with today's puzzles: Enter opens a puzzle, today's 0, from the library
+  the library, the day not known: Enter opens the library, theme 1

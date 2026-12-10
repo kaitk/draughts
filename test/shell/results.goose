@@ -1,6 +1,7 @@
 // The results screen (shell/results.goose): reached from who's playing's results tile,
 // it reads the playing player's history; a draughts' tile shows that draughts' games and
-// rating; the draughts' tiles stand on one glass; back goes home. The move list's setting
+// rating; the draughts' tiles stand on one glass; the keys' first Enter opens the top
+// game's replay; back goes home. The move list's setting
 // is settings' alone. Laid out at the tablet's and a phone's size in both orientations: every tile at least a tap, inside the safe area, none over
 // another; the frame's quads under gui::MAX_QUADS with a full list. Sizes in dp and the
 // quad counts are printed verbose (DRAUGHTS_TEST_VERBOSE) and checked by default.
@@ -91,6 +92,15 @@ fn main() {
     // Russian's tile (the third).
     drive::tap(sh, g, drive::tile(g, 3), tick());
     print("Russian tapped: showing ", rules::VARIANT_NAMES[sh.past.variant], ", ", check(g, float4 { 0.0, 0.0, drive::size.x, drive::size.y }));
+    // The keys' first Enter, nothing focused: the top game's replay, not back (2026-12-10).
+    g.focus = 0;
+    drive::key(sh, g, gui::STEP_NONE, true, tick());
+    drive::idle(sh, g, tick());
+    print("Enter with nothing focused: screen ", sh.screen, " (replay ", shell::REPLAY, ")");
+    shell::back(sh, tick());
+    drive::idle(sh, g, tick());
+    drive::idle(sh, g, tick());
+    print("  its back: screen ", sh.screen, " (results ", shell::RESULTS, "), showing ", rules::VARIANT_NAMES[sh.past.variant]);
     drive::tap(sh, g, drive::tile(g, 0), tick());
     drive::idle(sh, g, tick());
     print("back: screen ", sh.screen);

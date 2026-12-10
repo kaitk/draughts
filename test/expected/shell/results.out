@@ -1,6 +1,8 @@
 games row tapped: screen 5 (results 5), 32 games read, showing international
   4 tiles, each a tap true, inside true, apart true, quads under the limit true
 Russian tapped: showing russian, 4 tiles, each a tap true, inside true, apart true, quads under the limit true
+Enter with nothing focused: screen 6 (replay 6)
+  its back: screen 5 (results 5), showing russian
 back: screen 0
 tablet landscape: 4 tiles, each a tap true, inside true, apart true, quads under the limit true
 tablet portrait: 4 tiles, each a tap true, inside true, apart true, quads under the limit true

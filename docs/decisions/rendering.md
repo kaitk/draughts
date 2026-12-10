@@ -181,6 +181,10 @@ fed389b.
   was too faint, a stronger fill read as chosen.
 - Enter with nothing focused focuses and presses the screen's primary (2026-11-12): a
   gamepad's first press doing nothing looked broken.
+- Every list screen names its primary (2026-12-10): Learn's How to play while it is lit,
+  else Rules in action; the mini-games' first game; the library's Today row while today
+  has puzzles, else the first theme; the results' top game shown. With none, the first
+  control declared, back, took the first Enter or gamepad A, and the screen closed.
 - A puzzle solved with the keys gives next their focus (2026-11-14), so Enter or a
   gamepad's A goes on. The keys lead while a focus is held (`gui::Gui.focus` not 0),
   which the mouse or a touch lets go, so a pointer's solve focuses nothing. Rejected:

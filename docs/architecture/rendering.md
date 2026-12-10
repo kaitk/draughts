@@ -301,8 +301,12 @@ history ([where](../decisions/rendering.md#controls)).
 - **The keys' focus** (`gui::focus_keys`): arrows move a focus among the controls each
   `gui::press_widget` offers (`gui::Spot`), Enter or Space presses it. The focused control is lit
   and ringed (2 dp, 3 dp outside, `gui::RING_W`, `RING_GAP`). The first arrow focuses the
-  screen's primary control; later ones go to the nearest control that way, weighting the
-  gap across twice. Mouse movement lets the focus go. `--keys down,enter` presses keys for
+  screen's primary control (`gui::mark_primary`), and Enter with nothing focused focuses
+  and presses it; later arrows go to the nearest control that way, weighting the gap
+  across twice. A list screen's primary is what it is for, never back: Learn's How to
+  play while lit, else Rules in action; the mini-games' first game; the library's Today
+  row while today has puzzles, else the first theme; the results' top game shown. A
+  screen with none falls back to its first control. Mouse movement lets the focus go. `--keys down,enter` presses keys for
   a shot. A puzzle solved while the keys hold a focus hands it to next
   (`puzzle::Play.to_next`).
 - **The board with the keys** is one control, a grid of squares (`gui::grid`,

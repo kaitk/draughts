@@ -242,12 +242,13 @@ fn count_of(stars: const u8[:], theme: i64, out: u8[..64]&) {
 // A theme's row in the library: its mark, name, puzzles solved ("n / total", a check once
 // all are), and a bar of them. Puzzles, not stars: a count of stars sends a child back
 // over solved puzzles for the last ones. True when tapped.
-fn theme_row(g: gui::Gui&, r: float4, theme: i64, stars: const u8[:], phone: bool) -> bool {
+fn theme_row(g: gui::Gui&, r: float4, theme: i64, stars: const u8[:], phone: bool, primary: bool) -> bool {
     let u = g.scale;
     // A glass card as a level's on a theme's page, lit only while pressed: a plain tile
     // (white at 10%) barely shows over the sharp photograph.
     gui::glass(g, r, 22.0);
     let tapped = gui::tile(g, THEME_IDS + theme, r, gui::NO_ICON, gui::ROW, 22.0);
+    if primary { gui::mark_primary(g, THEME_IDS + theme); }
     var c = r;
     gui::cut_left(c, (if phone { 12.0 } else { 20.0 }) * u);
     gui::cut_right(c, (if phone { 18.0 } else { 26.0 }) * u);
@@ -492,6 +493,7 @@ fn today_row(g: gui::Gui&, r: float4, t: settings::Today&, at: i64, spot: float4
     // The row's tile, the whole row: the puzzles' tiles, declared after it, take the
     // presses and the hover over them (gui::press_widget, the last under the pointer).
     let opened = gui::tile(g, TODAY_ID, r, gui::NO_ICON, gui::ROW, 22.0);
+    if n > 0 { gui::mark_primary(g, TODAY_ID); }
     today_mark(g, mark_at, m, if done >= n { gui::MOON } else { gui::TODAY });
     var note: u8[..64] = [];
     if done >= n { note.append(strings::get(strings::DAILY_TOMORROW)); }
@@ -600,9 +602,11 @@ fn library(g: gui::Gui&, area: float4, stars: const u8[:], at: i64, theme: i64&,
     for t in puzzles::THEMES {
         guard t != puzzles::LEARN && puzzles::theme_count(puzzles::all, t) > 0 else { continue; }
         let r = float4 { x + (k / per) * (col_w + gap), list_top - off + first + (k % per) * (row_h + gap), col_w, row_h };
+        // The keys' first press opens Today, or with no puzzles today the first theme.
+        let primary = k == 0 && n_today == 0;
         k++;
         if at >= 0 && puzzles::all.list[at].theme == t { spot = float4 { r.x, r.y, r.w, r.w }; }
-        if theme_row(g, r, t, stars, phone) {
+        if theme_row(g, r, t, stars, phone, primary) {
             theme = t;
             pick = SHOWN;
         }

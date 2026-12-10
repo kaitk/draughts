@@ -217,6 +217,7 @@ fn list(g: gui::Gui&, area: float4, gs: history::Game[..history::MAX_GAMES]&, va
         i -= 1;
         guard x.variant == variant else { continue; }
         if k >= first && row(g, ROW_ID + k, float4 { view.x, view.y + k * step - off, view.z, lk.row * u }, x, lk) { opened = i + 1; }
+        if k == first { gui::mark_primary(g, ROW_ID + k); }    // the keys' first press: the top game shown
         k += 1;
     }
     gui::scroll_end(g);
