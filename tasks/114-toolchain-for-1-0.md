@@ -47,6 +47,20 @@ ships on what upstream holds and the forks carry as little as possible.
   `d02b2b40`. `--bench 300 --board 3d --screen game` on the RTX 4090, 1280 × 800: waited
   with the shadow map P50 5.03 / P99 8.61 ms, presented 166 fps average. Not yet: the ngfx
   build, the Mac, Linux, Android, iOS.
+- 2026-12-10, the Mac, room-light merged with main (goose_gfx `b35a495`): both apps, the
+  light tuner and its ngfx build built; room-light's own code needed only `badges` declared
+  in the tuners' and `blender_export`'s roots (main's crown map reads the pieces' icons).
+  `scripts/test.sh` with NGFX passed, 142 tests (131 through TinyCC, 11 at -O2). The
+  tuner's case, corner, table and board views (`--light physical --season autumn --woods
+  ours`, 1920 × 1080) byte-identical to room-light's `e8d8e57b` on v2026.4;
+  `mac_room_bench.py --views case,corner` at 3840 × 2160, round 2: case 17.5 / 17.5 ms,
+  corner 18.3 / 18.3.
+- 2026-12-10, the turned wood's cut (`57aa1442`) tried on the Mac for every platform and
+  held back: at 3840 × 2160 playing size the walnut pieces visibly lose their grain and the
+  maple its fine streaks (app: max 53 levels, 5,328 pixels over 16; tuner's board view 78,
+  15,744), at the Mac's 2560 × 1600 window less (20, 71); the marble's finer veins are a
+  minor loss (23, 163 at 4K). The tuner's board view at 4K: 22.9 against 22.7 ms, about
+  0.2 ms saved. The gate stays on Android until decided.
 
 ## Tablet
 
