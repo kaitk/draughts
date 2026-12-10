@@ -23,7 +23,7 @@ back during it: home, from settings true, the board turned round where it was: o
 ended 7.36: home, board 8x8, mix 100.0%, quads faded none, mostly none, pieces 24 faint 0, over the UI 1, hole none, drawn true, animating false
 idle 7.5: home, board 8x8, mix 100.0%, quads faded none, mostly none, pieces 24 faint 0, over the UI 1, hole none, drawn false, animating false
 at home's place true
-portrait home 0.0: home, board 10x10, mix 100.0%, quads faded some, mostly some, pieces 40 faint 0, over the UI 1, hole none, drawn true, animating false
+portrait home 0.0: home, board 10x10, mix 100.0%, quads faded none, mostly none, pieces 40 faint 0, over the UI 1, hole none, drawn true, animating false
    1.0825: settings, board 10x10, mix 16.0%, quads faded all, mostly some, pieces 40 faint 0, over the UI 3, hole the board, drawn true, animating true
    1.145: settings, board 10x10, mix 50.0%, quads faded all, mostly some, pieces 40 faint 0, over the UI 3, hole the board, drawn true, animating true
    1.2075: settings, board 10x10, mix 84.0%, quads faded all, mostly some, pieces 40 faint 0, over the UI 3, hole the board, drawn true, animating true

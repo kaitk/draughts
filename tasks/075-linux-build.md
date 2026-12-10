@@ -25,6 +25,11 @@ run is in `docs/development.md` (Run on Linux, Desktop releases).
 - The tarball is on the draft `Draughts 0.2.0` (task 010/01 replaced it with the Wayland
   build).
 
+2026-12-08: on Goose v2026.6, goose_gfx `d02b2b40`, and goose-ngfx `fcea391` (NoGraphicsAPI
+petafab's Wayland and X11 presentation), the release built in the Docker `draughts-jammy`
+with both renderers and no change, and every test passed; running it waits for a desktop
+(task 114, Linux).
+
 Numbers on the Bazzite PC (RX 6800, RADV, 1920 × 1080 at 60 Hz) are in task 010/01.
 
 ## Acceptance criteria

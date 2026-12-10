@@ -16,9 +16,9 @@
 # 2. test/run_tests.py: the programs under test/<area>/ against their golden output.
 # 3. tools/perft.goose, built natively: move counts from each start position
 #    against published values (International, English, Brazilian) and against
-#    test/perft.py's (Russian).
+#    test/perft.py's (Russian, and Mini draughts' 6×6 boards).
 # 4. test/perft.py compare: random games, every position's moves against the
-#    independent Python generator, the four variants at once.
+#    independent Python generator, every variant at once.
 # 5. test/perft.py puzzles: every puzzle's lines played by it, each position's moves
 #    checked against build/perft, for each variant's set, at once.
 #
@@ -35,9 +35,9 @@ esac
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
 case $(uname -s) in
-    Darwin) release=goose-v2026.4-macos-arm64/goose; patched=mac/goose/goose ;;
-    Linux) release=goose-v2026.4-linux-x64/goose; patched=linux/goose/goose ;;
-    *) release=goose-v2026.4-windows-x64/goose.exe; patched=windows/goose/goose.exe ;;
+    Darwin) release=goose-v2026.6-macos-arm64/goose; patched=mac/goose/goose ;;
+    Linux) release=goose-v2026.6-linux-x64/goose; patched=linux/goose/goose ;;
+    *) release=goose-v2026.6-windows-x64/goose.exe; patched=windows/goose/goose.exe ;;
 esac
 if [ -z "$GOOSE" ] && [ -x "$root/build/$patched" ]; then GOOSE=$root/build/$patched; fi
 GOOSE=${GOOSE:-$root/build/$release}
@@ -73,6 +73,9 @@ check international 8 6483961
 check english 9 3963680
 check russian 9 4570586
 check brazilian 9 4431766
+check russian6 10 361986
+check international6 10 329982
+check brazilian6 10 329982
 
 # The independent generator's checks, each in its own process, at once; each one's output
 # kept apart and shown in order, a failure's last.
@@ -89,6 +92,9 @@ each compare russian 40 120
 each compare international 20 150
 each compare english 40 120
 each compare brazilian 40 120
+each compare russian6 40 120
+each compare international6 40 120
+each compare brazilian6 40 120
 each puzzles international src/puzzles/international.txt
 each puzzles russian src/puzzles/russian.txt
 each puzzles brazilian src/puzzles/brazilian.txt

@@ -17,6 +17,7 @@ import .pace;
 import .ending;
 import .notes;
 import .sheet;
+import .mini;
 
 let STEP = 2.0;             // seconds: the longest gap between two frames the clock counts
 let PAUSE = [0.8, 0.6, 0.45];   // seconds from the computer's turn to its move without a clock, by level
@@ -38,6 +39,7 @@ struct Event {
     camera_tapped:     bool = false,  // a camera button tapped: the view or the zoom perhaps changed
     ended_for_history: bool = false,    // any game ended, the first time, for the history
     winner:            i64  = -1, // its winner's side, or -1 for a draw
+    other_side:        bool = false, // a mini-game's end asked for the other side (King's chase)
 }
 
 // How a game ended, or ends: by the board (a win or the rules' draw, or still going on),
@@ -148,14 +150,21 @@ struct Game {
     // How the game ended (BY_*), saved with it; the card in the middle and the position it
     // shows for (board::Board.positions_shown), dropped when another shows; the plies
     // when the computer last refused a draw, or -1; whether it has offered one this game,
-    // or will once its move has shown; and its last search's score for itself.
+    // or will once its move has shown; and its last search's score for itself, or
+    // offer::NO_SCORE when its last reply wasn't searched or none was since the game began.
     ended_by:       i64  = BY_BOARD,
     card:           i64  = NO_CARD,
     card_shown_for: i64  = -1,
     refused_at:     i64  = -1,
     offered:        bool = false,
     offer_due:      bool = false,
-    score:          i64  = 0,
+    score:          i64  = offer::NO_SCORE,
+    // The mini-game played (MINI_RACE.., mini.goose), or -1 for a game; the line its
+    // end's card shows under the title, the shell's (the best kept); and the word on the
+    // card's way back (strings::*), where its setup was opened from.
+    mini:      i64      = -1,
+    mini_line: u8[..64] = [],
+    mini_back: i64      = strings::HOME_MINIGAMES,
 }
 
 // Counts what each side has taken again when the board at rest shows another position
@@ -211,8 +220,11 @@ fn start(gm: Game&, variant: u8, kind: i64, computer: i64, level: i64, skill: i6
     gm.lookout_cache = Watch {};
     gm.ply0 = 0;
     gm.no_count = false;
+    gm.mini = -1;
+    gm.mini_line.clear();
+    gm.judge_moves = true;
     new_offers(gm);
-    gm.score = 0;
+    gm.score = offer::NO_SCORE;
     new_hints(gm);
     rig::reset(gm.cam);
     rig::across_table(gm.cam, computer < 0 && !gm.turns);
@@ -223,6 +235,7 @@ fn start(gm: Game&, variant: u8, kind: i64, computer: i64, level: i64, skill: i6
 fn start_from(gm: Game&, p: rules::Position, ply: i64) {
     board::set(gm.b, p);
     gm.turn = p.side;
+    gm.score = offer::NO_SCORE;
     gm.ply0 = ply;
     gm.no_count = true;
 }
@@ -248,17 +261,20 @@ fn restart(gm: Game&, now: f64 = 0.0) {
     gm.ai_request_id = 0;
     gm.judge_request_id = 0;
     new_offers(gm);
+    gm.score = offer::NO_SCORE;
     new_hints(gm);
     rig::ease_to_rest(gm.cam, now);
 }
 
 // A new game's draws and giving up: none agreed or given up, no card, no refusal, and
-// the computer's offer still to make.
+// the computer's offer still to make, but in a mini-game, where it makes none; and a
+// mini-game's end's line gone.
 fn new_offers(gm: Game&) {
     gm.ended_by = BY_BOARD;
     gm.card = NO_CARD;
     gm.refused_at = -1;
-    gm.offered = false;
+    gm.offered = gm.mini >= 0;
+    gm.mini_line.clear();
     gm.offer_due = false;
 }
 
@@ -290,6 +306,7 @@ fn past(gm: Game&) -> rules::Past& { board::past(gm.b) }
 fn drawn(gm: Game&) -> i64 {
     guard winner(gm) < 0 && !gm.b.moving else { return rules::NO_DRAW; }
     if gm.ended_by == BY_AGREEMENT { return rules::DRAW_AGREED; }
+    if board::even(gm.b) { return rules::DRAW_EVEN; }
     return rules::draw_reason(past(gm).draw, gm.b.pos);
 }
 
@@ -372,7 +389,7 @@ fn trapped(gm: Game&, id: i64, pieces: u64) -> bool {
 // no capture due or partway through, the game going on.
 fn can_hint(gm: Game&) -> bool {
     let b .= gm.b;
-    return !b.moving && b.pos.side != gm.computer && !ended(gm) && !board::must_capture(b) && b.steps.len == 0;
+    return gm.mini < 0 && !b.moving && b.pos.side != gm.computer && !ended(gm) && !board::must_capture(b) && b.steps.len == 0;
 }
 
 // The hint's move for the ask `id`: spends one of the side's hints and lights the piece
@@ -413,7 +430,8 @@ fn answer(gm: Game&, id: i64, m: rules::Move, close: i64, score: i64 = 0, search
     gm.reply = m;
     gm.ai_answered = true;
     // Its score answers the child's offer; and it offers once a game, once its move shows.
-    if searched { gm.score = score; }
+    // A reply not searched (its only move) leaves no score: the material's check alone.
+    gm.score = if searched { score } else { offer::NO_SCORE };
     let after = rules::play(gm.b.pos, m);
     if !gm.offered && offer::offers_draw(after, gm.computer, gm.score) { gm.offer_due = true; }
     let level = clamp(gm.level, EASY, HARD);
@@ -422,6 +440,13 @@ fn answer(gm: Game&, id: i64, m: rules::Move, close: i64, score: i64 = 0, search
     gm.wait = pace::seconds(PAUSE[level], level, gm.clock.left[gm.computer], clock::INCREMENTS[gm.clock.kind],
                             gm.b.rec.history.len, gm.b.moves.len, board::must_capture(gm.b), pace::tense(gm.b.pos, m),
                             close);
+}
+
+// Whether take_back has a move to take back: against the computer with the child to
+// move, the child's and the reply, so a game the computer began has one move too few.
+fn can_take_back(gm: Game&) -> bool {
+    let n = gm.b.rec.history.len;
+    return if gm.computer < 0 || gm.b.pos.side == gm.computer { n >= 1 } else { n >= 2 };
 }
 
 // Takes back a move, also one still animating: against the computer, the child's last
@@ -455,7 +480,7 @@ fn child_moves(gm: Game&) -> i64 {
 // the child's moves after a refusal.
 fn draw_tile(gm: Game&) -> i64 {
     let b .= gm.b;
-    guard offer::kings_each(b.pos) && !ended(gm) && !b.moving && b.steps.len == 0 && b.pos.side != gm.computer
+    guard gm.mini < 0 && offer::kings_each(b.pos) && !ended(gm) && !b.moving && b.steps.len == 0 && b.pos.side != gm.computer
     else { return DRAW_TILE_HIDDEN; }
     guard gm.computer >= 0 && gm.refused_at >= 0 && b.rec.history.len < gm.refused_at + 2 * REFUSED_FOR else { return DRAW_TILE_ON; }
     return DRAW_TILE_DIM;
@@ -642,7 +667,8 @@ fn frame(gm: Game&, g: gui::Gui&, l: panel::Layout, now: f64, ui_pieces: board::
             gm.win_still_drawn = true;
             changed = true;
         }
-        let ask = celebrate(gm, g, l, won, now, ui_pieces);
+        let ask = if gm.mini >= 0 { mini_card(gm, g, l, won, now, ui_pieces) } else { celebrate(gm, g, l, won, now, ui_pieces) };
+        if ask == OTHER_SIDE { ev.other_side = true; }
         if ask == panel::RESTART {
             restart(gm, now);
             ev.restarted = true;
@@ -654,7 +680,8 @@ fn frame(gm: Game&, g: gui::Gui&, l: panel::Layout, now: f64, ui_pieces: board::
             gm.drawn_still = true;
             changed = true;
         }
-        let ask = draw_card(gm, g, l, draw, now, ui_pieces);
+        let ask = if gm.mini >= 0 { mini_card(gm, g, l, -1, now, ui_pieces) } else { draw_card(gm, g, l, draw, now, ui_pieces) };
+        if ask == OTHER_SIDE { ev.other_side = true; }
         if ask == panel::RESTART {
             restart(gm, now);
             ev.restarted = true;
@@ -727,7 +754,7 @@ fn frame(gm: Game&, g: gui::Gui&, l: panel::Layout, now: f64, ui_pieces: board::
 // on, and no capture due.
 fn watching(gm: Game&) -> bool {
     let b .= gm.b;
-    return gm.lookout_on && !b.moving && b.pos.side != gm.computer && !ended(gm) && !board::must_capture(b);
+    return gm.lookout_on && gm.mini < 0 && !b.moving && b.pos.side != gm.computer && !ended(gm) && !board::must_capture(b);
 }
 
 // The lookout's marks on the board (Board.danger, crowns), worked out again only when the
@@ -772,8 +799,13 @@ fn watch(gm: Game&) -> bool {
 // What the play panel shows of the lookout and the hint.
 fn help(gm: Game&) -> panel::Help {
     let side = clamp(gm.b.pos.side as i64, 0, 1);
-    return panel::Help { look: gm.lookout_on, left: gm.hints[side], stage: gm.hint_stage, can: can_hint(gm),
-                         draw: draw_tile(gm), offer: gm.computer >= 0 };
+    // Undo move is dim once the game has ended with nothing it would take back: a draw
+    // agreed before a move, or a clock run out, which undo leaves as it is.
+    let undo = !ended(gm) || (gm.clock.flag < 0 && can_take_back(gm));
+    var h = panel::Help { look: gm.lookout_on, left: gm.hints[side], stage: gm.hint_stage, can: can_hint(gm),
+                          draw: draw_tile(gm), offer: gm.computer >= 0, undo: undo };
+    goal_help(gm, h);
+    return h;
 }
 
 // Declares the screen as it stands, doing nothing, for a transition away from the game.
@@ -793,8 +825,10 @@ fn still(gm: Game&, g: gui::Gui&, l: panel::Layout, now: f64, ui_pieces: board::
     moves_panel(gm, g, l, ui_pieces);
     moves_line(gm, g, l, ui_pieces);
     panel::camera(g, l, gm.cam, now);
-    if gm.won_at >= 0.0 { celebrate(gm, g, l, won, now, ui_pieces); }
-    if gm.drawn_at >= 0.0 { draw_card(gm, g, l, draw, now, ui_pieces); }
+    if gm.won_at >= 0.0 && gm.mini >= 0 { mini_card(gm, g, l, won, now, ui_pieces); }
+    else if gm.won_at >= 0.0 { celebrate(gm, g, l, won, now, ui_pieces); }
+    if gm.drawn_at >= 0.0 && gm.mini >= 0 { mini_card(gm, g, l, -1, now, ui_pieces); }
+    else if gm.drawn_at >= 0.0 { draw_card(gm, g, l, draw, now, ui_pieces); }
     if gm.card != NO_CARD && gm.won_at < 0.0 && gm.drawn_at < 0.0 { middle_card(gm, g, l, gm.card); }
 }
 
@@ -842,9 +876,11 @@ fn add_ui_piece(ui_pieces: board::Overlay&, spot: float4, r: f32, side: i64, kin
 }
 
 // The countdown before a draw, as the play panel words it: the moves left of the last
-// five, or the position come twice of three.
+// five, or the position come twice of three; none in Give-away (the user, 2026-12-05).
 fn countdown(gm: Game&, note: panel::Note&) {
     guard !ended(gm) && !gm.b.moving else { return; }
+    // Give-away's are no goal of its players: the side "to win" is losing it.
+    guard gm.mini != MINI_GIVEAWAY else { return; }
     let c = rules::countdown(past(gm).draw, gm.b.pos);
     guard c.kind != rules::COUNT_NONE else { return; }
     note.of = rules::SOON;

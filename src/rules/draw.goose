@@ -41,6 +41,7 @@ let DRAW_KINGS = 2;         // only kings moved and nothing was taken, for the c
 let DRAW_LONE = 3;          // the lone king held out: the strong side didn't take it in time
 let DRAW_BALANCE = 4;       // nothing taken or crowned, both sides with kings, for the count
 let DRAW_AGREED = 5;        // the players agreed (game::BY_AGREEMENT): no count of the position's
+let DRAW_EVEN = 6;          // a mini-game's goal ended level (rules::result): King's chase two each
 
 // The lone-king counts, by the material: International's three pieces and two or
 // fewer, and the strong side's 15th and 5th move.
@@ -86,17 +87,18 @@ struct Past {
 // Whether two positions are the same for repetition.
 fn same(a: Position&, b: Position&) -> bool {
     a.pieces[WHITE] == b.pieces[WHITE] && a.pieces[BLACK] == b.pieces[BLACK] && a.kings == b.kings && a.side == b.side
+    && a.home == b.home
 }
 
-// The long diagonal a1–h8 of an 8×8 board, the main road; none on 10×10.
-// Square (i, i) is bit 5i there (rules.goose's layout, h = 4).
-fn make_road() -> u64 {
-    var r: u64 = 0;
-    for i in 8 { r |= bit(5 * i); }
-    return r;
+// Whether p's row keeps no draw counts: King's chase and Hare and hounds.
+fn no_counts(p: Position&) -> bool {
+    let goal = VARIANTS[p.variant].goal;
+    return goal == CHASE || goal == HARE;
 }
 
-let ROAD = make_road();
+// The draughts whose draw counts p runs: its row's base (Variant.base), so a row
+// played under a draughts' rules draws as that draughts does.
+fn base_of(p: Position&) -> u8 { VARIANTS[p.variant].base }
 
 // The side left with one king alone and how its opponent stands, or -1.
 fn lone_side(p: Position&) -> i64 {
@@ -114,12 +116,13 @@ fn lone_class(p: Position&) -> u8, u8 {
     let n = popcount(p.pieces[s]);
     let k = popcount(p.pieces[s] & p.kings);
     var kind: u8 = LONE_NONE;
-    if p.variant == INTERNATIONAL {
+    let base = base_of(p);
+    if base == INTERNATIONAL {
         if k >= 1 && n == 3 { kind = LONE_THREE; }
         else if k >= 1 && n <= 2 { kind = LONE_TWO; }
-    } else if p.variant == RUSSIAN {
+    } else if base == RUSSIAN {
         if k >= 3 { kind = LONE_KINGS; }
-    } else if p.variant == BRAZILIAN {
+    } else if base == BRAZILIAN {
         if k >= 3 { kind = LONE_KINGS; }
         else if k >= 1 && n <= 2 { kind = LONE_FEW; }
     }
@@ -145,18 +148,21 @@ fn lone_end(p: Position&, kind: u8, strong: u8) -> i64 {
 // Whether p has the main road's material: a lone king against three pieces (with a king
 // among them in Brazilian); and the strong side.
 fn road_class(p: Position&) -> bool, u8 {
-    guard p.variant == RUSSIAN || p.variant == BRAZILIAN else { return false, 0; }
+    let base = base_of(p);
+    guard base == RUSSIAN || base == BRAZILIAN else { return false, 0; }
     let s = lone_side(p);
     guard s >= 0 && popcount(p.pieces[s]) == 3 else { return false, 0; }
-    guard p.variant == RUSSIAN || p.pieces[s] & p.kings != 0 else { return false, 0; }
+    guard base == RUSSIAN || p.pieces[s] & p.kings != 0 else { return false, 0; }
     return true, s as u8;
 }
 
 // Whether the main road's position stands: the lone king on it, and in Russian none of
 // the strong side's pieces.
 fn on_road(p: Position&, strong: u8) -> bool {
-    guard p.pieces[1 - strong] & ROAD != 0 else { return false; }
-    return p.variant != RUSSIAN || p.pieces[strong] & ROAD == 0;
+    // The long diagonal from a1 (Variant.road): a1–h8 of 8×8, a1–f6 of Mini draughts' 6×6.
+    let road = VARIANTS[p.variant].road;
+    guard p.pieces[1 - strong] & road != 0 else { return false; }
+    return base_of(p) != RUSSIAN || p.pieces[strong] & road == 0;
 }
 
 // The main road's count after a position p reached with the material as before (`same`).
@@ -224,10 +230,10 @@ fn draw_between(d: Draw, before: Position&, after: Position&) -> Draw {
     return draw_step(d, after, men != after.pieces[s] & ~after.kings, after.pieces[1 - s] != before.pieces[1 - s], kings);
 }
 
-// The plies only kings may move with nothing taken before p's variant draws, with
+// The plies only kings may move with nothing taken before draughts `base` draws, with
 // `total` pieces on the board; 0 for no such count.
-fn kings_limit(variant: u8, total: i64) -> i64 {
-    return match variant {
+fn kings_limit(base: u8, total: i64) -> i64 {
+    return match base {
         INTERNATIONAL => 50,
         BRAZILIAN => 30,
         RUSSIAN => if total >= 4 && total <= 5 { 30 } else if total >= 6 && total <= 7 { 50 } else { 0 },
@@ -239,20 +245,24 @@ fn kings_limit(variant: u8, total: i64) -> i64 {
 // for none.
 fn calm_limit(p: Position&, total: i64) -> i64 {
     guard p.pieces[WHITE] & p.kings != 0 && p.pieces[BLACK] & p.kings != 0 else { return 0; }
-    if p.variant == RUSSIAN && total <= 3 { return 10; }
-    guard p.variant == RUSSIAN || p.variant == BRAZILIAN else { return 0; }
+    let base = base_of(p);
+    if base == RUSSIAN && total <= 3 { return 10; }
+    guard base == RUSSIAN || base == BRAZILIAN else { return 0; }
     return if total >= 4 && total <= 5 { 60 } else if total >= 6 && total <= 7 { 120 } else { 0 };
 }
 
 // Why p, with counts d, is drawn, or NO_DRAW. A position whose side to move has no move
 // is lost, not drawn: the caller asks only once the game goes on.
 fn draw_reason(d: Draw&, p: Position&) -> i64 {
+    // King's chase ends by its score: its men always move on, and its lone king against
+    // three men isn't the main road. Hare and hounds ends within its hounds' 28 steps.
+    guard !no_counts(p) else { return NO_DRAW; }
     if d.seen >= 3 { return DRAW_REPEAT; }
     if d.lone_kind != LONE_NONE && d.lone >= d.lone_end { return DRAW_LONE; }
     if d.road_state == ROAD_RUNNING && d.road >= d.road_end { return DRAW_LONE; }
     guard d.quiet >= 10 || d.calm >= 10 else { return NO_DRAW; }
     let total = popcount(occupied(p));
-    let kings = kings_limit(p.variant, total);
+    let kings = kings_limit(base_of(p), total);
     if kings > 0 && d.quiet >= kings { return DRAW_KINGS; }
     let calm = calm_limit(p, total);
     if calm > 0 && d.calm >= calm { return DRAW_BALANCE; }
@@ -263,7 +273,7 @@ fn draw_reason(d: Draw&, p: Position&) -> i64 {
 // saying why.
 fn draw_moves(p: Position&, reason: i64) -> i64 {
     let total = popcount(occupied(p));
-    return if reason == DRAW_KINGS { kings_limit(p.variant, total) / 2 } else { calm_limit(p, total) / 2 };
+    return if reason == DRAW_KINGS { kings_limit(base_of(p), total) / 2 } else { calm_limit(p, total) / 2 };
 }
 
 // What the countdown before a draw shows.
@@ -283,10 +293,11 @@ let SOON = 5;
 // to the next. Failing a count, the position come twice.
 fn countdown(d: Draw&, p: Position&) -> Countdown {
     var c = Countdown {};
+    guard !no_counts(p) else { return c; }
     if d.lone_kind != LONE_NONE { strong(c, p, d.lone_end - d.lone, d.lone_side); }
     if d.road_state == ROAD_RUNNING { strong(c, p, d.road_end - d.road, d.road_side); }
     let total = popcount(occupied(p));
-    let kings = kings_limit(p.variant, total);
+    let kings = kings_limit(base_of(p), total);
     if kings > 0 { closer(c, COUNT_DRAW, (kings - d.quiet + 1) / 2, -1); }
     let calm = calm_limit(p, total);
     if calm > 0 { closer(c, COUNT_DRAW, (calm - d.calm + 1) / 2, -1); }

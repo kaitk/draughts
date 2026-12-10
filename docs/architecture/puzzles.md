@@ -192,10 +192,11 @@ whose puzzle it is. Their look is in [rendering](rendering.md#controls).
   tile. No puzzle shows a selected piece's targets, whatever the move hints setting: the
   child is to find the move ([product](../product.md)). The selection, the
   glow, and a wrong move's flash still show.
-- **Themes**: Learn is open; the others open once half of Learn is solved, and Today
-  ([daily puzzles](#daily-puzzles)) once all of it is in any one draughts,
-  and inside a theme everything is open. A theme's page lights its first puzzle without
-  stars.
+- **Themes**: nothing is locked: every theme, Today ([daily puzzles](#daily-puzzles)),
+  and every puzzle in a theme are open from the start. Learn's theme plays as Rules in
+  action from Learn's page, its back going there ([Learn](rendering.md#learn)), and isn't
+  listed in the library. A theme's page lights its first puzzle without stars, and has
+  its [Practice](#practice).
 - **Next** opens the puzzle after it in its theme, and after the theme's last the
   library. Until the puzzle is solved it is dim and takes no tap, except while a
   capture waits partway, above. Back on a theme's page goes to the library.
@@ -214,10 +215,9 @@ whose puzzle it is. Their look is in [rendering](rendering.md#controls).
 
 ## Daily puzzles
 
-A few puzzles a day from a large library, at the player's level, in every draughts once
-Learn is solved in any one of them (`picker::today_open`, over each built-in set's ids
-and themes, `puzzles::course`). The course above stays: it teaches the motifs in order,
-keeps its stars by id, opens Today, and seeds the rating.
+A few puzzles a day from a large library, at the player's level, open from the start in
+every draughts. The course above stays: it teaches the motifs in order, keeps its stars by
+id, and seeds the rating.
 
 **The library** is a file per draughts, `src/puzzles/library-international.txt`,
 `library-russian.txt`, and `library-brazilian.txt`, built into the program, one puzzle a
@@ -242,8 +242,8 @@ day, the set, or the player changes, never while a screen is drawn.
 game-like camps for a table of kinds (a capture to find, shots of two to four moves, the
 free tempo, crowning, a king's shots, the safe move, among 8 to 15 men a side), keeps
 those with exactly one right move at each turn that pass every check above, keeps each
-once by its position and by its line, the course's included, and turns a third for
-black. Each puzzle's theme and level are read off its line: a safe move, a crown, a
+once by its position and by its line (on 8×8 a one-move line with the men within two
+squares of it), the course's included, and turns a third for black. Each puzzle's theme and level are read off its line: a safe move, a crown, a
 king's capture, men given or a free tempo (shots), else a capture. `tools/puzzles.goose
 games` takes positions from the computer's own games, where the material is even and the
 side that just moved thought its move even, and the game then won men. `tools/puzzles.goose
@@ -296,16 +296,39 @@ puzzle to 24, so a child's rating climbs fast while it is new. While every puzzl
 has moved it had three stars, the step stays 96; the first with fewer takes the step by
 the count, as if the record had never been flawless. It starts from the best the
 player has in any draughts (`shell::first_rating`): a rating there, or else one from that
-draughts' course, 350 plus 600 times the share of its stars won. Only a puzzle's first solve moves it; a
-daily puzzle may be played again the same day for stars. It isn't shown on the puzzle
-screen.
+draughts' course, 350 plus 600 times the share of its stars won. Only a library puzzle's
+first try moves it: its first solve, of today's or a [Practice](#practice)'s
+(`shell::rate_first_try`), or a Practice puzzle left unsolved, a miss;
+a daily puzzle may be played again the same day for stars. It shows beside the title on
+the library and a theme's page (`shell::shown_rating`, the first rating before any puzzle
+has moved it), not on the puzzle screen.
 
 **Kept** in the player's file beside the stars: `puzzle_rating.international = 812 14`
 (the rating and the puzzles that moved it, then `flawless` while every one of them had
 three stars; a line without it is flawless only when no puzzle has moved it), `seen.international = 0:3 5:80` (the
-library's puzzles had by id, by word of 64), `daily.international = 20406 1203:3 877:0
+library's puzzles had by id, by word of 64, today's and Practice's), `daily.international = 20406 1203:3 877:0
 ...` (the day, and each of its puzzles' ids with the stars won, 0 unsolved), and `daily_count =
 4`. Starting again clears them but the count.
+
+## Practice
+
+A theme's page offers Practice where the set's library has puzzles of the theme
+(`picker::has_practice`; Russian's and Brazilian's libraries hold only Captures, Crowning,
+and Shots), as a row under its levels laid out as theirs are
+([rendering](rendering.md#controls)): that theme's library puzzles at the player's rating, one after another, on the
+puzzle screen as today's are, with no dots and no slot's word. Play
+(`shell::play_practice`) picks one with `puzzles::pick` as a day of one puzzle, in that
+theme alone: of those not had, the nearest the rating, walking out from it where the
+band nearest is had, by the same hash of the day and the player; it marks it had. Once
+had it can't be had again, so it counts as a miss as it opens, moving the rating as a
+first try with no stars: left unsolved, or with the app closed on it, the miss stays.
+Its first solve puts the rating back as it stood (`Shell.practice_was`) and moves it by
+the solve instead (above); start over and a solve again doesn't. Next opens another, and
+back goes to the theme's page. Once every puzzle of the theme is had, Play opens one had
+before, which moves nothing: the theme's next in the library's order after the one just
+played (`shell::next_in_theme`), so each comes again before any comes twice, or coming
+from the page, the pick's near the rating. Today's puzzles stay open all day, so one left
+unsolved there counts nothing until it is solved.
 
 ## Checks
 

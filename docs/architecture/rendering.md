@@ -358,9 +358,9 @@ otherwise, and with the 3D board, portrait: a bar above the board and the play b
 - **Cards in the middle** over an undimmed board, as the end's cards stand: the
   computer's refusal (the handshake crossed out, "No draw", its icon in the line "@ wants
   to play on.", and Continue) and its own offer (its icon and the handshake, "Draw?",
-  Draw and Play on). The board takes no tap while one shows. Start over's give-up card,
-  from the child's fifth move against the computer, dims the board: a flag, "Give up this
-  game?", "It counts as a loss.", Give up and Keep playing.
+  Draw and Play on, Play on lit). The board takes no tap while one shows. Start over's
+  give-up card, from the child's fifth move against the computer, dims the board: a flag,
+  "Give up this game?", "It counts as a loss.", Give up and Keep playing, Keep playing lit.
 - **An inline icon** in a line of text: a marker `@` in the string, which each language
   puts where its grammar wants, lays out as `gui::glyph_icon` on the line
   (`gui::text_with_icon`); a line break counts it as a word.
@@ -393,18 +393,26 @@ otherwise, and with the 3D board, portrait: a bar above the board and the play b
 
 **Home** (`prototypes/home.html`): the scene and the board, and one glass column with the
 wordmark and rows 88 dp tall: Continue (when there is a game to resume, `shell::resume`),
-How to play for a player still learning (under Continue or Replay, else first and lit;
-gone once a tutorial is played to its end, a game against the computer won, or the other
-puzzle themes opened, `shell::past_basics`), New game with the setup's opponent at its
-end, Replay in Continue's place once the last game has ended
+New game with the setup's opponent at its end, Learn ([Learn](#learn); lit, with a ring in
+the glow and How to play's steps played as its note, while the player is still learning:
+until a tutorial is played to its end, a game against the computer won, or half of Rules
+in action solved, `shell::past_basics`), Replay in Continue's place once the last game has ended
 (its note how it ended and against whom, on time where a clock ran out, outlined over New game, which is lit; it opens
-that game's [replay](#a-games-replay), whose back goes home), Puzzles (solved count, or today's dots once
-[daily puzzles](puzzles.md#daily-puzzles) open, smaller where they would come within
+that game's [replay](#a-games-replay), whose back goes home), Puzzles (today's dots,
+[daily puzzles](puzzles.md#daily-puzzles), smaller where they would come within
 16 dp of the label), the games played with the rating
-([results](#the-results-screen)), and Settings. A row's note keeps 12 dp from its label,
-shrinking to fit down to 80% and left out below that (a long translation in landscape's
-360 dp column). Where the rows don't fit they scroll under
-the wordmark, fading at the foot. In portrait settings is a bare gear beside the wordmark.
+([results](#the-results-screen)), and Settings. Once the player is past the basics the
+games played come third, after New game, and Learn last (`home::PAST_ORDER`). A row's
+note keeps 12 dp from its label, shrinking to fit down to 80% and left out below that (a
+long translation in landscape's 360 dp column). Where the rows don't fit they scroll under
+the wordmark, fading at the foot. In portrait settings is a bare gear beside the wordmark,
+and the last row joins the sheet wherever the board keeps a room at least 48% of the
+width tall under the row of the player's chip and the X (`home::BOARD_LEAST`): every row
+fits on an upright tablet, while a phone such as the iPhone 13 mini scrolls its last row
+under the fade. The board above the sheet takes the whole room left, 24 dp from the sides
+and 16 dp from the sheet and from that row, or rising into the row between the chip and
+the X where that makes it larger; the 3D board, narrower at its far edge, rises furthest
+(`home::menu_board`).
 A bare X in the top right closes the app at once on a touch screen
 ([why](../decisions/rendering.md#controls)); on a desktop a Quit row replaces it where it
 fits, and quitting asks first (`home::ask_quit`). The player's chip mirrors the X at the
@@ -445,16 +453,26 @@ a tap round it. The app fills the card (`app.goose`'s `fill_about`, `about.c`): 
 at start, the system and the GPU's name (from Metal, or a Vulkan instance of its own) the
 first time it opens, the rest each frame it shows.
 
-**The puzzles** (`prototypes/puzzles.html`): a library of themes and a theme's page. The
-library has back, the title, the draughts switch (the setup's choice, one setting), and a
-glass row per theme with its mark, its puzzles solved (a check once all are), and a bar;
-locked themes show what unlocks them. How to play's row, and Today's row once open, head the list
-([daily puzzles](puzzles.md#daily-puzzles)). Today's row holds a tile per puzzle, and the
-row itself is a tile round them that opens the first unsolved, or the first once all are
-(`picker::today_row`). Rows are one column in portrait and two in
-landscape where they fit, scrolling where they don't. A theme's page lists its levels as
-rows of tiles with 0 to 3 stars, scrolling under its head where they run past the foot
-(International's three levels of Shots on a small phone in landscape).
+**The puzzles** (`prototypes/puzzles-practice.html`): a library of themes and a theme's
+page, nothing locked. The library has back, the title, the puzzle rating beside it (the
+results' bars in the glow and the number on glass, "rating" after it in a landscape not a
+phone's; at the head row's right in portrait), the draughts switch (the setup's choice, one
+setting), Today's row heading the list ([daily puzzles](puzzles.md#daily-puzzles)), and a
+glass row per theme with its mark, its puzzles solved (a check once all are), and a bar.
+Learn's theme isn't listed: it is Rules in action, opened from [Learn](#learn). Today's row
+holds a tile per puzzle, and the row itself is a tile round them that opens the first
+unsolved, or the first once all are (`picker::today_row`). Rows are one column in portrait
+and two in landscape where they fit, scrolling where they don't. A theme's page has its
+head (the mark, the name, the count, and the rating; where the page is too tall for it in
+landscape, a column under back, the name between the mark and the count on glass), its
+levels as rows of tiles with 0 to 3 stars, each its label (the level's bars and name)
+beside its tiles or over them, scrolling under its head where they run past the foot
+(International's three levels of Shots on a small phone in landscape), and its Practice
+([puzzles](puzzles.md#practice)) where the library has puzzles of the theme: one more row
+under the levels, its label the bars all lit in the glow over "Practice", one primary tile
+a puzzle's size with the arrow over Play where the levels' first tiles start, and its line
+beside the tile where 110 dp or more are left. A Practice puzzle's board grows out of
+Play.
 
 **A puzzle** (`prototypes/puzzle.html`): the game's layout; on the right whose puzzle it
 is, the goal's icon and words, the three stars at stake, and next (dim until solved). A
@@ -469,20 +487,45 @@ steps for International and Brazilian, eleven for Russian. Back a step (an arrow
 the first step) plays the step before again: beside next in landscape, under start over
 where the panel is narrower than two taps (a phone), and over next in portrait, whose play
 panel grows to hold both. The last opens a card offering
-Puzzles, New game, and Home. Steps played are kept (`learned.<draughts> = n`).
+Rules in action, New game (with the opponent its setup keeps), and Fewer men, with back to
+Learn under them. Steps played are kept (`learned.<draughts> = n`). Opened from Learn, its
+back goes there; from the player's card, home. In portrait with the panel under the board,
+the card sits between the top bar and the foot, over the panel (`tutorial::card_room`).
 
 **Players** (`prototypes/players.html`; what a player holds:
-[players](README.md#players)): home's chip opens who's playing, a card of up to four
-players' badges with + and a pencil for editing. The sheet edits the badge and name (up to
-12 characters, SDL's text input) and offers start again and remove as 1.5 s holds, not
+[players](README.md#players)): home's chip opens who's playing, a card of up to eight
+players' badges with + and a pencil for editing. The faces wrap into rows as even as they
+can be (two of four on a tablet, three of three on a portrait phone); on a landscape phone,
+where two rows are taller than the screen, the faces shrink, to half their tile's width at
+least (`player_card::face_share`). The sheet edits the badge and name (up to 12
+characters, SDL's text input) and offers start again and remove as 1.5 s holds, not
 dialogs. A new player is asked whether they know how to play.
+
+The sheet's sixteen pictures come in pages (`player_card::sheet_pages`): a page holds as
+many as fit without scrolling up to eight, the size from 88 to 112 dp that takes the
+fewest pages, three rows at most on a phone. A tablet or foldable takes 4 × 2, two pages,
+a thin chevron each side of the page. A portrait phone takes 3 × 3 holding eight, two
+pages, its arrows under the page either side of its dots (beside it they would cost a
+column); a landscape phone 4 × 2 or so beside the name, a thin chevron each side of the
+page and its dots by the heading. Each arrow is a tap across, dim and taking no tap at the
+first and last page. The arrows, a swipe (past a sixth of the page, or a flick), or the
+keys' focus moving past a page's edge (the sheet takes Left and Right on a picture,
+`gui::claim_sideways`) slide to the next page in 0.28 s, eased out; while it slides the
+pages show only inside the page's view (`gui::clip_page`, a clip of its own, apart from
+the scrolling list's that home under the card uses). The sheet opens on the page holding
+its animal. The animals other players have are dimmed and take neither a tap nor the
+focus. At rest a page index alone is kept and nothing is drawn; the frame a slide ends on
+draws once more, at rest.
 
 **A badge** is a man with an animal in the crown's place (`badge()` in
 `src/app/widgets.goose`). The animals are SVGs in `assets/badges/`, baked at start by
-`src/badges/badges.goose` into a signed distance field, 96 × 96 per animal (an R8 texture,
-54 KB). An SVG needs a viewBox and one or more paths (`d` commands M L H V C S Q T A Z,
-transforms applied, filled even-odd); fills, strokes, and other elements are ignored.
-`test/badges` checks each file.
+`src/badges/badges.goose` into a signed distance field, 96 × 96 per animal (an R8 texture
+of sixteen cells, 144 KB). An SVG needs a viewBox and one or more paths (`d` commands M L
+H V C S Q T A Z, transforms applied, filled even-odd); fills, strokes, and other elements
+are ignored. The viewBox's longer side spans the cell, 1.12 radii (56% of the piece's width), so
+each file frames its animal: centred between its box's centre and its centroid, to a
+common ink area, inside 0.57 of the radius, clear of the man's groove. `test/badges`
+checks each file.
 
 ### The lookout and the hint
 
@@ -495,9 +538,10 @@ What they show is in `docs/product.md` and [ai](ai.md#the-lookout).
 - **The marks** on the board (`board::build_frame_pieces`): a piece in danger is drained (greyed, darker,
   tinted red, `board::DRAINED`); a crowning square is shaded red under a ghost of the other
   side's king; the hint's piece takes the glow ring and its square a light ghost, pulsing
-  twice then holding. A move clears them.
+  twice then holding. A move clears them. First steps' stars (gold, with a halo, where no
+  piece stands) and rocks (grey stones) are marks too (`Marks.star`, `Marks.rock`).
 - **On the 3D board** the same state: drained pieces by a negative seed, ghosts as blended
-  instances, the shaded square in the still marks' pass. They are part of the scene, so
+  instances, the shaded square, the stars and the rocks in the still marks' pass. They are part of the scene, so
   they redraw the board once when they change.
 
 ### What each side has taken
@@ -561,6 +605,95 @@ draughts, opponent, and side, no clock, its moves numbered on from the replay's
 history and moves no rating. The game in progress is set aside (`shell::park`) and comes
 back on leaving (`unpark`). Start over goes back to the replay's position; the way out
 goes back to the replay.
+
+### Learn
+
+Home's Learn row opens Learn's page (`src/shell/learning.goose`, a `KINDS` row with no
+board): back, the title and the draughts switch, as the mini-games' list has them, over
+How to play (lit until played to its end, its steps as dots), Rules in action (its stars
+won of all, and a bar), and First steps' three sets, each with its levels done as dots.
+In wide landscape How to play and Rules in action sit side by side and the sets three to
+a line; else one column.
+
+**Rules in action** is the puzzles' Learn theme played on the puzzle screen; its back and
+the end of its theme go to Learn (`Shell.puzzle_from`). Wherever it is named, Learn's row
+and its theme's page alike, the name is `learn.rules`: the theme has no name of its own.
+
+**First steps** (`src/shell/first_steps.goose`, `prototypes/learn-level.html`): Walk (a
+man collects the stars, round rocks), King walk (a king does, stopping on each), and Take
+them all (a man or a king takes every dark piece), six levels each, on the 8 × 8 board
+under the player's draughts' rules (International's are Brazilian's there). The screen is
+How to play's: the panel holds the set's icon and name, its levels as dots, the goal, its
+line, and what is left of it (the stars, or the dark pieces, faded once taken), with next
+dim until the goal is met. Only white moves; the moves are lit on a set's first two
+levels. A move from which the goal can't be met any more (`first_steps::finishable`, a
+search of white's moves) holds for a moment and slides back, costing nothing. The board
+leaves out a quiet move that ends on a rock or passes one (`board::drop_rocks`). The last
+level's next is done, back to Learn; King walk's and Take them all's also offer King's
+chase and Give-away. The levels done are kept per set (`first_steps.<set> = n`).
+`test/shell/first_steps` solves every level in both rules.
+
+### Mini-games
+
+Home's Mini-games row opens their list (`src/shell/minis.goose`, a `KINDS` row with no
+board): back and the title, as the puzzles' library has them but with no draughts switch,
+over a glass row per game with its icon, name, idea, and the best kept over every
+draughts (each side's highest level beaten, or King's chase's most men, in whichever
+draughts; Mini draughts' in Russian), two rows to a line in landscape. A row opens home's
+setup in the mini-games' mode (`home::MINI_PICK`): the game's icon, name and goal, then
+the groups New game's setup has, lifted into functions both call (`against_group`,
+`draughts_group`, `sides_group`, `turns_group`): against a friend or the computer at a
+level; the draughts, settings' own, for every game but Hare and hounds and Mini draughts
+(`game::Mini.draughts`; Mini draughts plays Russian's 6×6 whatever was chosen,
+`Mini.base`), each tile's board the game's (bare where the start is composed); against
+the computer the side, by its name where the sides differ (`game::Mini.sides`: King's
+chase's men or king with the best of each in the draughts chosen, its tiles 100 dp tall
+to hold the piece, the name and the best, the hounds or the hare, the kings or the lone
+king, two ahead or two behind), else by its color; with a friend the board's turning;
+Fewer men's rows of men, their tiles a stacked tap tall. Where the column runs past the
+foot (`home::mini_fit`), the draughts' tiles go short (96 dp, their boards 40); in portrait
+too short for the board's smallest, they go short too; in a phone's landscape still too
+tall, the groups after the draughts and play go to a second column at the right (300 dp at
+most), play at its foot, and the board beside shrinks or goes. A goal too long for a line
+even in the small face takes two lines (`home::goal_line`). Mini draughts' 6×6 board is the flat and 3D boards' own, sized
+by the row's `size`. The board beside it shows the game's start, and back goes where
+the setup was opened from (`Shell.mini_from`): the list, or Learn from First steps' and
+How to play's ends.
+
+Play (`shell::play_mini`, `src/shell/play_mini.goose`) starts the game on the game screen
+as a game played from a replay: the game in progress set aside (`park`), nothing saved,
+nothing in Results or the history, no rating moved. `Game.mini` names the game. The
+panel shows its goal in the hint's place (King's chase: its score so far), and there is
+no hint, lookout, draw tile, or moves: no list, line or marks, the game laid out as with
+the moves hidden. Its end card (`game::mini_card`,
+`prototypes/minigame.html?view=end`) says won or lost and the best kept (with a friend
+who won, King's chase with its score: "The men win, 3 to 1"), over two tiles with their
+words, the way back (Mini-games, or Learn where the setup was opened from there,
+`Game.mini_back`) and Play again, and against the computer a row under them playing the
+other side, its piece beside its word ("Play the king", "Play the hare", "Play black"). Once it has
+ended, undo move is dimmed and takes no tap. The way out goes back where the setup was
+opened from. In Catch the king a draw is the lone king held out, its win on the card
+and in its best (`game::mini_winner`). Give-away shows no draw's count: the side the lone king's count names as
+the one to win is the one losing it. Where
+the sides differ, the panel and the card name them as the setup does ("The hare's turn",
+"The hounds win") and show a side's piece as it is on the board, a king crowned and a
+man not, the hare a white piece with its icon and a hound a black man (`game::Mini.wins`,
+`.turns`, `.looks`); a game whose sides are alike says White and Black and crowns its
+winner, as a game does.
+
+Hare and hounds' pieces carry icons in the crown's place, on both boards and over the UI:
+the hare the players' hare badge's animal, the hounds a howling wolf's head
+(`assets/badges/howling-wolf.svg`, not the wolf badge's).
+`board::look_of` gives a piece's look, `board::HARE` or `HOUND` on that game's rows, else
+a king's or a man's. `badges::piece_icons` bakes the icons from their SVGs as the badges
+are, a distance field each in a cell a margin wider than the animal, so the field is
+outside all round its border, into a texture the flat pieces read in each pixel
+(`shaders::PIECE_ICONS_FN`) and the 3D board bakes with the crown into one map, a channel
+each. The game's icon (`gui::HARE`) is the same animal from the badges' texture.
+
+The best is kept in the player's file per game, draughts and side
+(`mini.<game>.<draughts>`): the highest level beaten, or King's chase's men of four (home
+as the men, taken as the king). A friend's game keeps nothing.
 
 ### Transitions
 
@@ -1725,7 +1858,8 @@ the flat board's draw lists (`board::build_frame_pieces`), so both views follow 
 - **Drawn** by `src/render3d/` from `src/app/draw3d.goose`, meshes, looks, and the bake
   from `src/model3d/` (no graphics). The shadow map is drawn only when pieces move; the
   pieces' occlusion of the field goes into a 512² map only where squares changed; a
-  king's crown is baked once into a 256² map. One 4× multisampled forward pass (the
+  king's crown is baked once into a 256² map, the pieces' icons beside it in its other
+  channels. One 4× multisampled forward pass (the
   board's shadow, the lit board and pieces with the key light's shadow from a 1024² map,
   filtered more taps on desktop and iOS than on Android; on a desktop the spring stone
   board also lets the key light scatter through its stone) draws into a kept image, only when
@@ -1782,7 +1916,9 @@ the flat board's draw lists (`board::build_frame_pieces`), so both views follow 
   (`render3d::bake_kind`). The table's and the slab's pipelines are made the first time
   a look wants them. The lit shader comes in one per pieces' material (classic, turned
   wood, winter's stones, a mineral: `render3d::PIECES_..`) for each shadow filter, and
-  the board's scattering only in the desktop's (`SHADOW_16`). A theme whose pieces take
+  the board's scattering only in the desktop's (`SHADOW_16`). On Android's filters (4 and
+  9) the turned wood leaves out its fibres, streaks, and pores, and the black marble its
+  finer veins, about a pixel or finer at playing size. A theme whose pieces take
   another material makes the lit pipelines again and warms them (`set_pieces`). On the
   Pixel 7a the board gets ready in about 1.9 s, and with the table in about 2.8 s.
 
@@ -1877,11 +2013,12 @@ Measured with `--bench 300` ([development](../development.md#time-the-3d-board))
 - **Galaxy A33** (90 Hz): the 3D frame waited P50 23.2 ms at 4×; it draws 2×. Its
   Mali-G68 loses the device on a mip level 0 pixels high, so the bake's mips stop at the
   shorter side's 1 pixel (`render3d::baked`; [findings](../goose-findings.md)).
-- **A slow 3D board** on Android: once 60 frames average over 1.25 refreshes
-  (`src/native/display.c`), the pass draws 2× MSAA (`render3d::FEW_SAMPLES`); if still slow
-  on a display faster than 60 Hz, the app asks for 60 Hz while the 3D board draws
-  (`ANativeWindow_setFrameRate`). The log says `3D board: too slow for the display, 2x
-  MSAA`.
+- **A slow 3D board** on Android: once 60 frames of it miss more than one refresh in
+  twenty (the display's refreshes in that time less the frames drawn, a gap counting at
+  most three, `model3d`'s `frame_pace`), the pass draws 2× MSAA (`render3d::FEW_SAMPLES`); if still slow on a
+  display faster than 60 Hz, the app asks for 60 Hz while the 3D board draws
+  (`ANativeWindow_setFrameRate`, `src/native/display.c`). The log says `3D board: too slow
+  for the display, 2x MSAA`.
 - **At rest** the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3.
 

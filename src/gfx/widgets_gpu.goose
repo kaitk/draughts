@@ -16,7 +16,7 @@ let COMPOSE_FRAG = """
 
 let VERT = """
     layout(std430, set = 0, binding = 0) readonly buffer Quads { vec4 q[]; };
-    layout(set = 1, binding = 0) uniform View { vec4 screen; vec4 hole; vec4 clip; };
+    layout(set = 1, binding = 0) uniform View { vec4 screen; vec4 hole; vec4 clip; vec4 page_clip; };
     layout(set = 1, binding = 1) uniform Run { vec4 run; };   // x: the run's first quad
     layout(location = 0) out vec2 v_px;
     layout(location = 1) flat out vec4 v_rect;
@@ -63,7 +63,7 @@ let FRAG = """
     layout(set = 2, binding = 1) uniform sampler2D atlas;
     layout(set = 2, binding = 2) uniform sampler2D thumbs;   // the seasons and the board pictures, stacked (scene::thumbs)
     layout(set = 2, binding = 3) uniform sampler2D badges;   // the animals' distances, stacked
-    layout(set = 3, binding = 1) uniform View { vec4 screen; vec4 hole; vec4 clip; };
+    layout(set = 3, binding = 1) uniform View { vec4 screen; vec4 hole; vec4 clip; vec4 page_clip; };
     float cover(float d) { return clamp(0.5 - d, 0.0, 1.0); }
     // A CSS box-shadow under a rounded rect: offset y, blur, spread, all in pixels.
     float shadow(vec2 p, vec2 c, vec2 h, float r, float y, float blur, float spread) {
@@ -420,6 +420,105 @@ let FRAG = """
             }
             return min(seg(p, vec2(5.0, 22.0), vec2(5.0, 3.0)), s * sqrt(d) + 1.2);
         }
+        if (k == 59) {          // the mini-games: a row of four men over a ring
+            float s = 1e9;
+            for (int i = 0; i < 4; i++) s = min(s, length(p - vec2(3.6 + 5.6 * float(i), 6.0)) - 2.1);
+            return min(s + 1.2, abs(length(p - vec2(12.0, 17.5)) - 3.6));
+        }
+        if (k == 60) {          // Race to king: a crown, filled, over a light and a dark man, a dotted way up from each
+            const vec2 v[7] = vec2[](vec2(7.6, 9.4), vec2(6.8, 3.4), vec2(9.9, 5.6), vec2(12.0, 2.2), vec2(14.1, 5.6),
+                                     vec2(17.2, 3.4), vec2(16.4, 9.4));
+            float d = 1e9;
+            float s = 1.0;
+            for (int i = 0, j = 6; i < 7; j = i, i++) {
+                vec2 e = v[j] - v[i];
+                vec2 w = p - v[i];
+                vec2 b = w - e * clamp(dot(w, e) / dot(e, e), 0.0, 1.0);
+                d = min(d, dot(b, b));
+                bvec3 c = bvec3(p.y >= v[i].y, p.y < v[j].y, e.x * w.y > e.y * w.x);
+                if (all(c) || all(not(c))) s = -s;
+            }
+            float f = min(s * sqrt(d), length(p - vec2(19.0, 19.0)) - 3.4);
+            float dots = 1e9;
+            for (int i = 0; i < 3; i++) {
+                float t = float(i) * 0.5;
+                dots = min(dots, length(p - mix(vec2(7.6, 15.2), vec2(10.0, 12.2), t)));
+                dots = min(dots, length(p - mix(vec2(16.4, 15.2), vec2(14.0, 12.2), t)));
+            }
+            return min(min(f + 1.2, abs(length(p - vec2(5.0, 19.0)) - 3.4)), dots + 0.5);
+        }
+        if (k == 61) {          // Fewer men: two dark men over a dotted line, two light ones under it
+            float f = min(length(p - vec2(7.5, 5.5)), length(p - vec2(16.5, 5.5))) - 3.2;
+            float d = min(abs(length(p - vec2(7.5, 18.5)) - 3.2), abs(length(p - vec2(16.5, 18.5)) - 3.2));
+            float dots = 1e9;
+            for (int i = 0; i < 5; i++) dots = min(dots, length(p - vec2(3.0 + 3.7 * float(i), 12.0)));
+            return min(min(f + 1.2, d), dots - 0.3);
+        }
+        if (k == 62) {          // Give-away: a light man, a dark one, and an arrow flung from it
+            float d = abs(length(p - vec2(5.0, 19.0)) - 3.2);
+            float f = length(p - vec2(12.8, 13.2)) - 3.4;
+            vec2 a = vec2(4.6, 14.2);
+            for (int i = 1; i <= 10; i++) {
+                float t = float(i) / 10.0;
+                float r = 1.0 - t;
+                vec2 b = r * r * r * vec2(4.6, 14.2) + 3.0 * r * r * t * vec2(4.8, 7.6) + 3.0 * r * t * t * vec2(10.0, 4.2)
+                         + t * t * t * vec2(19.0, 5.0);
+                d = min(d, seg(p, a, b));
+                a = b;
+            }
+            d = min(d, min(seg(p, vec2(16.0, 2.4), vec2(19.2, 5.0)), seg(p, vec2(19.2, 5.0), vec2(16.6, 8.1))));
+            return min(d, f + 1.2);
+        }
+        if (k == 63) {          // Walk: a light man, a dotted way up from it, and a star, filled
+            const vec2 v[10] = vec2[](vec2(18.0, 2.6), vec2(19.5, 5.65), vec2(22.86, 6.14), vec2(20.43, 8.51),
+                                      vec2(21.0, 11.86), vec2(18.0, 10.28), vec2(15.0, 11.86), vec2(15.57, 8.51),
+                                      vec2(13.14, 6.14), vec2(16.5, 5.65));
+            float d = 1e9;
+            float s = 1.0;
+            for (int i = 0, j = 9; i < 10; j = i, i++) {
+                vec2 e = v[j] - v[i];
+                vec2 w = p - v[i];
+                vec2 b = w - e * clamp(dot(w, e) / dot(e, e), 0.0, 1.0);
+                d = min(d, dot(b, b));
+                bvec3 c = bvec3(p.y >= v[i].y, p.y < v[j].y, e.x * w.y > e.y * w.x);
+                if (all(c) || all(not(c))) s = -s;
+            }
+            float dots = 1e9;
+            for (int i = 0; i < 3; i++) dots = min(dots, length(p - mix(vec2(9.4, 14.6), vec2(14.4, 9.6), float(i) * 0.42)));
+            return min(min(s * sqrt(d) + 1.2, abs(length(p - vec2(5.6, 18.4)) - 3.6)), dots + 0.5);
+        }
+        if (k == 64) {          // Mini draughts: a small board, its dark squares filled
+            vec2 q = abs(p - 12.0) - 8.4;
+            float d = abs(length(max(q, 0.0)) + min(max(q.x, q.y), 0.0));
+            float f = 1e9;
+            for (int i = 0; i < 4; i++) {
+                vec2 c = vec2(i == 1 ? 6.4 : (i == 2 ? 17.6 : 12.0), i == 0 ? 6.4 : (i == 3 ? 17.6 : 12.0));
+                vec2 b = abs(p - c) - 2.8;
+                f = min(f, length(max(b, 0.0)) + min(max(b.x, b.y), 0.0));
+            }
+            return min(d, f + 1.2);
+        }
+        if (k == 65) {          // Catch the king: a crown in a ring, and a dark man
+            const vec2 v[7] = vec2[](vec2(5.6, 10.1), vec2(5.2, 6.7), vec2(6.8, 7.9), vec2(8.0, 5.6), vec2(9.2, 7.9),
+                                     vec2(10.8, 6.7), vec2(10.4, 10.1));
+            float d = 1e9;
+            float s = 1.0;
+            for (int i = 0, j = 6; i < 7; j = i, i++) {
+                vec2 e = v[j] - v[i];
+                vec2 w = p - v[i];
+                vec2 b = w - e * clamp(dot(w, e) / dot(e, e), 0.0, 1.0);
+                d = min(d, dot(b, b));
+                bvec3 c = bvec3(p.y >= v[i].y, p.y < v[j].y, e.x * w.y > e.y * w.x);
+                if (all(c) || all(not(c))) s = -s;
+            }
+            float f = min(s * sqrt(d), length(p - vec2(17.0, 17.0)) - 4.6);
+            return min(f + 1.2, abs(length(p - vec2(8.0, 8.0)) - 5.6));
+        }
+        if (k == 66) {          // Two ahead: a plus, and two dark men
+            float d = min(seg(p, vec2(2.4, 12.0), vec2(9.6, 12.0)), seg(p, vec2(6.0, 8.4), vec2(6.0, 15.6)));
+            float f = min(length(p - vec2(13.6, 12.0)), length(p - vec2(20.4, 12.0))) - 2.9;
+            return min(d, f + 1.2);
+        }
         return 1e9;
     }
     // A player's badge's animal (badges/badges.goose): its signed distance at f, in a
@@ -428,7 +527,7 @@ let FRAG = """
     // cells stacked) spans 2 BADGE_HALF radii, the crown's room on home's king.
     const float BADGE_CELL = 96.0;
     const float BADGE_SPREAD = 12.0;
-    const float BADGE_COUNT = 6.0;
+    const float BADGE_COUNT = 16.0;     // badges::COUNT
     const float BADGE_HALF = 0.56;
     float animal(int k, vec2 f) {
         vec2 t = f / (2.0 * BADGE_HALF) + 0.5;
@@ -584,7 +683,11 @@ let FRAG = """
             // round caps, in the text color.
             vec2 q = (p - v_rect.xy) / v_rect.zw * 24.0;
             float px = 24.0 / v_rect.z;         // one pixel in grid units
-            float d = icon(int(v_look.z), q) - (r > 0.0 ? 0.5 * r : 1.2);     // look.y: the stroke, if set
+            // Hare and hounds' (gui::HARE, 67): the hare badge's animal (badges::NAMES' 1),
+            // filled, its cell over the grid, as on the hare's piece.
+            int ik = int(v_look.z);
+            float d = ik == 67 ? animal(1, (q - 12.0) * (BADGE_HALF / 12.0)) * (12.0 / BADGE_HALF)
+                               : icon(ik, q) - (r > 0.0 ? 0.5 * r : 1.2);     // look.y: the stroke, if set
             float a = clamp(0.5 - d / px, 0.0, 1.0) * (style == 3 ? 0.45 : 1.0) * v_color.a;
             // CLOCK_LOW: the forced-capture red toward the text color (removing a player).
             vec3 ic = style == 2 ? glow.rgb : style == 11 ? mix(vec3(1.0, 0.353, 0.29), text.rgb, 0.45) : text.rgb;
@@ -739,9 +842,13 @@ let FRAG = """
     void main() {
         shade();
         result *= 1.0 - v_extra.w;
-        if (v_extra.z > 3.5) {
+        if (mod(v_extra.z, 8.0) > 3.5) {
             vec2 ch = 0.5 * clip.zw;
             result *= cover(box(v_px, clip.xy + ch, ch, 0.0));
+        }
+        if (v_extra.z > 7.5) {
+            vec2 ph = 0.5 * page_clip.zw;
+            result *= cover(box(v_px, page_clip.xy + ph, ph, 0.0));
         }
         if (hole.z > 0.0 && mod(v_extra.z, 4.0) < 1.5) {
             vec2 h = 0.5 * vec2(hole.z, screen.w > 0.0 ? screen.w : hole.z);

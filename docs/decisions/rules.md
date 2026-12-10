@@ -12,6 +12,12 @@ checked by perft but not offered in the app.
 The variant is data (`rules::Variant`), not code per variant, so a new one is a row of
 fields and Brazilian is International's rules on 8×8.
 
+A row names the draughts it plays under, `Variant.base` (2026-12-05, task 113), and the
+draw counts switch on it, not on the position's row: a mini-game's row plays under a
+draughts' rules and draws as it does. `VARIANT_COUNT` stays the number of draughts, which
+sizes the player's tables. Rejected: switching on the row, which would leave every new
+row silently without its draughts' draw counts.
+
 International's crowning follows FMJD's Official Rules (Annex 1), art. 3.5 and 4.15: a
 man that passes over the far row during a capture and ends elsewhere stays a man.
 
@@ -67,3 +73,71 @@ Against the computer the computer agrees or declines ([ai](ai.md#draws-offered-a
 in a friend's game the draw tile ends the game at once. The game keeps how it ended
 (`game::Game.ended_by`) beside its record, saved with it, since the record alone can't
 tell an agreed draw from a game going on.
+
+## Mini-games (2026-12-05, task 113)
+
+- **A mini-game is a row of `rules::VARIANTS`**: the draughts it plays under (`base`)
+  and what ends it (`Variant.goal`: a game, the first king wins, no move wins, or King's
+  chase). The rows go goal by goal, a row per draughts (`row_of`), then Fewer men's, one
+  per draughts and count of rows of men (`fewer_row`, 1 to 3, at most one fewer than the
+  draughts' own). Its board, moves, crowning and draws are then its draughts', with no
+  code per game. Rejected: a game kind beside the position, which every rules function
+  and the search would have to be handed.
+- **One result function**, `rules::result`, says whether a position is won, lost, drawn
+  or going on by its row's goal, for both the search and the board's `winner`, so the
+  computer and the end card can't disagree.
+- **King's chase's men home** come off the board as they reach the far row, counted in
+  `Position.home`, a byte the search's key hashes: the score is in the position, so undo,
+  the search and the record need nothing more. The saved game's `VERSION` went to 6, and a
+  game saved before is dropped once on the update. Rejected: leaving the man on the board
+  as a king, which would play on; counting from the record, which the search doesn't
+  have. A King's chase has no draw counts: its score ends it.
+- **What each side has taken** in a mini-game counts against its own row's start, never
+  pieces it didn't have, and King's chase's against its men less those home.
+- **King's chase's start**: four white men on the first row (on 10×10 the outer four), a
+  black king in the far row's middle, white first. The first guess was kept: played out
+  by the deepest search against itself it ends two each in all three draughts, so
+  neither side wins by force (`test/ai/chase`).
+- **The next four (2026-12-05, task 113's 07) are rows too**, with three fields on
+  `Variant` and no code per game beyond `result`: `captures` (false for Hare and hounds,
+  whose moves `generate` then makes without captures, so nobody takes), `start_kings`
+  (the start's pieces that are kings: the hare, Catch the king's kings), and `road` (the
+  long diagonal's squares, set by `make_variant` for each board size, replacing the 8×8
+  and 10×10 table `ROAD` that the draw counts read). Hare and hounds, Catch the king and
+  Two ahead are goals (`HARE`, `CATCH_KING`, `TWO_AHEAD`), a row per draughts as the
+  first set's; Mini draughts is a `GAME` on 6×6 with two rows of men, a row per draughts
+  after Fewer men's (`small_row`). Its perft at depth 10 agrees with `test/perft.py`'s
+  (Russian 361,986; International and Brazilian 329,982), and the random games' compare
+  is clean. The app plays only Russian's (2026-12-05, the user): the International and
+  Brazilian 6×6 rows stay in the table, unused by the app, since the rows are made per
+  draughts and the rules' tests and perft check them; dropping them would renumber the
+  table for nothing gained.
+- **Hare and hounds** is on 8×8 in every draughts, International's too, as the concept
+  has it: four hounds on their first row, men that never crown (their promotion row is
+  empty), against a hare, a king that steps one square (`flying` false), moving first.
+  The hare wins on reaching the hounds' first row; the side with no move loses, so the
+  hounds win by trapping it. It has no draw counts: the hounds only step forward, so it
+  ends.
+- **The hounds are black and the hare white (2026-12-05)**, replacing white hounds on the
+  first row against a black hare on d8 that moved first. The user wants the hounds dark
+  and the hare light, a white piece carrying its icon. The game is the same turned round:
+  the hounds on b8, d8, f8 and h8, the hare on e1, and the hare still moves first, now as
+  white does in every draughts, so the row needs no `first` of its own. The solved table
+  and the tests' positions turned with it; from every hare start the hounds still win in
+  44 plies. Rejected: drawing white's pieces dark in this game alone, which would leave
+  the rules saying white for the hounds and every name and test reading the other way.
+- **Catch the king's starts**: three white kings on a1, c1 and e1 against a black king on
+  f8 on 8×8, three on 47 to 49 against one on 23, on the long diagonal, on 10×10, white
+  first. The draughts' own draw counts end it, so the kings must catch the lone king
+  within them. On 8×8 the solved table ([ai](ai.md)) wins from the start in 21 plies, 11
+  of the kings' moves, inside the 15-move count (`test/ai/catch`). On 10×10 the start is
+  a draw with the lone king's best play, staying on the diagonal: the kings win only
+  when it leaves (the user, 2026-12-05). It replaces four kings on 47 to 50, a win in 9
+  plies that every level from about skill 30 found, so the lone king held against none
+  above easy's start; the kings' side is now won against easy's lone king only.
+  Rejected: hard's kings no stronger than easy's top there, which would make hard not
+  hard; offering only the kings' side on 10×10.
+- **Two ahead's starts**: five white men against three black (8×8: a1, c1, e1, g1, h2
+  against b6, d6, f6; 10×10: 46 to 50 against 17, 18, 19), white first. White wins by
+  taking everything or leaving black no move; black wins by making a king, the side
+  behind's way out. Hard's five win every game the tests play (`test/ai/two_ahead`).

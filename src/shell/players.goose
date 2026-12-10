@@ -1,5 +1,5 @@
 // The players on one tablet (docs/architecture/README.md, "Players"), with no graphics:
-// up to four, each a picture, an optional name, and what a child makes their own (the
+// up to eight, each a picture, an optional name, and what a child makes their own (the
 // look, move hints, a new game's setup, the computer's skill and games, puzzle stars,
 // the first start, and the game in progress). The language, the volume, and who is
 // playing belong to the device.
@@ -7,7 +7,7 @@
 // The files, in the app's storage folder: `settings.txt` keeps the device's keys
 // (`language`, `volume` and `sound` once changed, `window = full` while fullscreen,
 // `player = N`); `player-N.txt` a player's keys as settings::write writes
-// them; `game-N.bin` the player's saved game (shell::save). N is the player's id, 1 to 4,
+// them; `game-N.bin` the player's saved game (shell::save). N is the player's id, 1 to 8,
 // the lowest free one for a new player; players show in the order of their ids. Each
 // file is written whole and atomically; starting again or removing deletes files.
 //
@@ -17,10 +17,12 @@ namespace players;
 import std;
 import os;
 
-let MAX_PLAYERS = 4;
+let MAX_PLAYERS = 8;
 // The pictures (badges), as the file names them, each with its own colour; one a player
-// has is not offered to another. app/widgets.goose's badge() draws them.
-let ANIMALS = ["fox", "hare", "bear", "owl", "frog", "hedgehog"];
+// has is not offered to another. app/widgets.goose's badge() draws them; badges::NAMES
+// lists the same, in the same order, a new one at the end so a saved index keeps its animal.
+let ANIMALS = ["fox", "hare", "bear", "owl", "frog", "hedgehog", "squirrel", "moose", "boar", "wolf", "beaver", "lynx",
+               "deer", "stoat", "badger", "stork"];
 let NAME_CHARS = 12;
 let NAME_BYTES = 36;        // 12 characters of at most 3 bytes: the faces hold none longer
 let MAX_DIR = 512;
@@ -248,7 +250,7 @@ fn load(ps: Players&, dir: const u8[:], games: bool) -> settings::Settings {
     return s;
 }
 
-// The lowest id no player has, or 0 with four players.
+// The lowest id no player has, or 0 with MAX_PLAYERS players.
 fn free_id(ps: Players&) -> i64 {
     for k in 1..MAX_PLAYERS + 1 {
         var taken = false;

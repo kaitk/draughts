@@ -253,7 +253,7 @@ fn save_settings(lp: Loop&, rd: render::Renderer&, sh: shell::Shell&, system_lan
 fn draw(dv: dev::Dev&, f: flags::Flags&, rd: render::Renderer&, sh: shell::Shell&, g: gui::Gui&,
         out: shell::Frame&, size: int2, now: f64) {
     var frame = render::Frame { board: shell::build_frame_pieces(sh, now), layout: out.layout, ui_pieces: out.ui_pieces[..], quads: g.quads[..],
-                                clip:  g.scroll.view, raised: out.raised, view: out.view,
+                                clip:  g.scroll.view, page: g.page_view, raised: out.raised, view: out.view,
                                 which: shell::which(out.board_screen), hold: out.hold, place: out.place,
                                 fade:  out.fade, blur: out.blur, hole: out.hole, tall: out.tall, now: now,
                                 size: size };
@@ -323,6 +323,7 @@ fn run() {
     var g = gui::Gui {};
     var thinker = think::Thinker {};
     var lp = Loop { day: host::local_day(), zone: host::utc_offset(), day_read: host::time(), .. };
+    var pace = frame_pace::Pace { .. }; // the 3D board against an Android display
     follow_saver(lp, sh);
     var bank = sound::Bank {};
     while host::frame() {
@@ -382,10 +383,10 @@ fn run() {
             draw(dv, f, rd, sh, g, out, lp.size, now);
             lp.dirty = false;
         }
-        // A 3D board too slow for an Android display draws fewer samples, then drops the
-        // display to 60 Hz (display.c). The 3D bench's waiting frames are left out.
+        // A 3D board that misses an Android display's refreshes draws fewer samples, then
+        // drops the display to 60 Hz (frame_pace). The 3D bench's waiting frames are left out.
         let paced = drew && out.raised && ready3d && shown3d && !dev::waited3d(dv);
-        if on_android && host::pace_3d(paced, now) { render::fewer_samples(rd); }
+        if on_android && host::pace_3d(pace, paced, now) { render::fewer_samples(rd); }
         // The first idle frame after the launch's first frame shows loads settings'
         // thumbnails and gives what the launch's loads freed back to the system (memory.c).
         if !drew && !hidden && !lp.released && host::frame_count() >= 2 {

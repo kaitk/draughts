@@ -15,7 +15,7 @@ computer or a friend, or solve puzzles. No ads, no accounts, no tracking, and no
 - Play the computer at three levels, or a friend on the same device; with no clock, or
   5 or 10 minutes each
 - 166 puzzles in themes, from the rules in action to multi-piece shots, with stars
-- Up to four players on one device, each with an animal badge, their own look, hints,
+- Up to eight players on one device, each with an animal badge, their own look, hints,
   stars, and saved game
 - Move hints that wait until a move is wrong, then show the square and why
 - Four seasonal looks, each a photograph with its own board: autumn wood, winter stone,

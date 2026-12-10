@@ -4,6 +4,157 @@ Each version's notes for the GitHub release (the desktop builds) and the stores'
 new": Play's in en-GB and et (500 characters each), the App Store's in en-GB alone (no
 App Store localization yet, `app-store.md`). Newest first.
 
+## 1.0.0 (date TBD)
+
+Practice moved under a theme's levels, King shots and Safe move filled in for Russian and
+Brazilian draughts (tasks 113 and 097), and the draw offer's fixes (task 112). Play users
+come from 0.9.5; the desktop builds too. App Store users come from 0.9.4, as 0.9.5 was
+never uploaded there, so its text takes in 0.9.5's too.
+
+### GitHub release
+
+```markdown
+Practice under a theme's levels, puzzles for every theme in Russian and Brazilian draughts, and fixes to offering a draw.
+
+Draughts is open source, under the MIT or Apache 2.0 licence: the code is here, at [github.com/kaitk/draughts](https://github.com/kaitk/draughts). No ads, no tracking, no accounts; it works offline.
+
+**New**
+
+- **King shots and Safe move in Russian and Brazilian draughts** now have Practice and a place in today's puzzles: about 155 more king shots and 45 more safe moves in each library, where there had been none beyond the course.
+
+**Better**
+
+- **Practice** sits right under a theme's levels, as one more row after the hardest, with its line beside a single tile, so the player reads down the levels to the one at their level; it was a panel at the side.
+- Russian draughts' library also gains the two Crowning puzzles its easiest level lacked, and Brazilian's the two Captures puzzles.
+- Practice's line in Estonian reads "Veel ülesandeid sinu tasemel", more puzzles at your level.
+- **Keys and gamepads:** the first Enter or A on Give up?, No draw, or Draw? presses its lit answer; it went to the side panel's Back and left the game. On the computer's Draw? the lit answer is Play on, so a stray press doesn't agree a draw.
+- Undo move is dimmed once a game has ended with nothing for it to take back, as after a draw agreed before the first move.
+- In landscape, a draw's pair of pieces stands beside the Lookout's eye, not over it.
+- Fixed: the computer could offer or accept a draw while clearly ahead when its last move had been forced or the game had only just begun; it now judges those by the pieces left.
+- Fixed: First steps' squares with stars and rocks were shaded red on the 3D board.
+- The toolchain moves to Goose v2026.6.
+
+**Windows** (64-bit, Windows 10 or 11): download `Draughts-1.0.0-windows-x64-setup.exe` and run it (no administrator needed; it adds Draughts to the Start menu, and Settings › Apps removes it), or download `Draughts-1.0.0-windows-x64.zip`, extract it, and run `Draughts.exe`. Your graphics driver must support Vulkan, which current NVIDIA, AMD, and Intel drivers do. The app is not signed, so Windows shows "Windows protected your PC" once: choose **More info**, then **Run anyway**.
+
+**macOS** (Apple silicon, macOS 13.3 or later): download `Draughts-1.0.0-macos-arm64.dmg`, open it, and drag Draughts to Applications. It is signed and notarized.
+
+**Linux** (64-bit, glibc 2.35 or later: Ubuntu 22.04, Debian 12, Fedora 36, SteamOS, and their successors): download `Draughts-1.0.0-linux-x64.tar.gz`, extract it, and run `Draughts/draughts`. To add it to your applications menu, run `Draughts/install.sh` (`install.sh --remove` takes it away). Your graphics driver must support Vulkan, which Mesa and NVIDIA's driver do. Draughts draws through SDL_GPU (Vulkan) here; `Draughts/draughts --renderer ngfx` tries [NoGraphicsAPI](https://github.com/sebbbi/NoGraphicsAPI) instead, which needs `VK_EXT_descriptor_heap` (Mesa RADV 26.2 or later, or NVIDIA's driver).
+
+**Android and iPhone/iPad:** from Google Play and the App Store.
+
+SHA-256:
+- `Draughts-1.0.0-windows-x64-setup.exe`: `TBD`
+- `Draughts-1.0.0-windows-x64.zip`: `TBD`
+- `Draughts-1.0.0-macos-arm64.dmg`: `TBD`
+- `Draughts-1.0.0-linux-x64.tar.gz`: `TBD`
+```
+
+### Play, en-GB (367 of 500)
+
+```text
+• King shots and Safe move in Russian and Brazilian draughts now have Practice and show up in today's puzzles
+• Practice sits right under a theme's levels, as one more row after the hardest
+• Fixed: the computer could offer or accept a draw while clearly ahead
+• Undo move is dimmed when an ended game has nothing to take back
+• Open source: github.com/kaitk/draughts
+```
+
+### Play, et (381 of 500)
+
+```text
+• Tammi löögid ja Ohutu käik on nüüd ka vene ja Brasiilia kabes, koos Harjutamise ja tänaste ülesannetega
+• Harjuta asub teema tasemete all, viimase taseme järel eraldi reana
+• Parandatud: arvuti võis pakkuda viiki või sellega nõustuda, kuigi oli selgelt eespool
+• Võta käik tagasi on hall, kui lõppenud mängus pole midagi tagasi võtta
+• Avatud lähtekood: github.com/kaitk/draughts
+```
+
+### App Store, en-GB
+
+```text
+• Learn: How to play, Rules in action, and First steps, three slow sets for the youngest, where one piece collects stars or takes every piece on the board.
+• Mini-games: eight short games with one rule changed, against a friend or the computer at three levels: Race to king, King's chase, Give-away, Fewer men, Hare and hounds, Mini draughts on 6×6, Catch the king, and Two ahead.
+• Practice on every puzzle theme, right under its levels: its puzzles at your rating, one after another.
+• King shots and Safe move in Russian and Brazilian draughts now have Practice and show up in today's puzzles: about 155 more king shots and 45 more safe moves in each.
+• Today's puzzles and every theme are open from the start.
+• How to play in plainer words.
+• Fixed: the computer could offer or accept a draw while clearly ahead.
+• Undo move is dimmed when an ended game has nothing to take back.
+• Keyboard: the first Enter on a card presses its lit answer, and on the computer's draw offer that is Play on.
+```
+
+## 0.9.5 (2026-12-06)
+
+Learn, the mini-games, and Practice (task 113). Play users come from 0.9.4; the desktop
+builds too.
+
+### GitHub release
+
+```markdown
+A place to learn the game, eight mini-games, and every puzzle theme open from the start.
+
+Draughts is open source, under the MIT or Apache 2.0 licence: the code is here, at [github.com/kaitk/draughts](https://github.com/kaitk/draughts). No ads, no tracking, no accounts; it works offline.
+
+**New**
+
+- **Learn**, a row of its own on home: How to play; Rules in action, the twelve puzzles that were the Learn theme; and First steps, three slow sets for the youngest, where one piece collects stars round rocks or takes every piece on the board.
+- **Mini-games**: eight short games with one rule changed, against a friend or the computer at three levels: Race to king, King's chase, Give-away, Fewer men, Hare and hounds, Mini draughts on a 6×6 board, Catch the king, and Two ahead. Each keeps its best; none moves the rating or the results.
+- **Practice** on every puzzle theme: its puzzles at the player's rating, one after another, a puzzle left unsolved counting as a miss.
+
+**Better**
+
+- Today's puzzles and every theme are open from the start, and the puzzle rating shows beside the Puzzles title.
+- How to play is rewritten in plainer words, in English and Estonian, and its end leads on to Rules in action and a short first game.
+- Home puts Results above Learn once a player is past the basics, fits every row on an upright tablet, and gives the board the room left in portrait.
+- A theme's row counts the puzzles solved, not the stars.
+
+**Windows** (64-bit, Windows 10 or 11): download `Draughts-0.9.5-windows-x64-setup.exe` and run it (no administrator needed; it adds Draughts to the Start menu, and Settings › Apps removes it), or download `Draughts-0.9.5-windows-x64.zip`, extract it, and run `Draughts.exe`. Your graphics driver must support Vulkan, which current NVIDIA, AMD, and Intel drivers do. The app is not signed, so Windows shows "Windows protected your PC" once: choose **More info**, then **Run anyway**.
+
+**macOS** (Apple silicon, macOS 13.3 or later): download `Draughts-0.9.5-macos-arm64.dmg`, open it, and drag Draughts to Applications. It is signed and notarized.
+
+**Linux** (64-bit, glibc 2.35 or later: Ubuntu 22.04, Debian 12, Fedora 36, SteamOS, and their successors): download `Draughts-0.9.5-linux-x64.tar.gz`, extract it, and run `Draughts/draughts`. To add it to your applications menu, run `Draughts/install.sh` (`install.sh --remove` takes it away). Your graphics driver must support Vulkan, which Mesa and NVIDIA's driver do. Draughts draws through SDL_GPU (Vulkan) here; `Draughts/draughts --renderer ngfx` tries [NoGraphicsAPI](https://github.com/sebbbi/NoGraphicsAPI) instead, which needs `VK_EXT_descriptor_heap` (Mesa RADV 26.2 or later, or NVIDIA's driver).
+
+**Android and iPhone/iPad:** from Google Play and the App Store.
+
+SHA-256:
+- `Draughts-0.9.5-windows-x64-setup.exe`: `b9599c561af61a103e936aca2630ab5392b3d35d63e891a5a8ef0ac131eccebe`
+- `Draughts-0.9.5-windows-x64.zip`: `0267fb4321249960941469713c309d0b69146deb8b4047577162d5b1b6de7374`
+- `Draughts-0.9.5-macos-arm64.dmg`: `4f55b947a8afcbd0f805ca5848cad53481283f610d24ef9f87bc1f8df0461a64`
+- `Draughts-0.9.5-linux-x64.tar.gz`: `ad7915cdca37cb82417bd787c84b3009b3fbec38c5cdeaeafbbdca98563c9524`
+```
+
+### Play, en-GB (351 of 500)
+
+```text
+• Learn: How to play, Rules in action, and First steps, three slow sets for the youngest
+• Mini-games: eight short games with one rule changed, against a friend or the computer
+• Practice on every puzzle theme, at your rating
+• Today's puzzles and every theme open from the start
+• How to play in plainer words
+• Open source: github.com/kaitk/draughts
+```
+
+### Play, et (370 of 500)
+
+```text
+• Õpi: Kuidas mängida, Reeglid mängus ja Alustuseks, kolm aeglast harjutust kõige väiksematele
+• Minimängud: kaheksa lühikest mängu ühe muudetud reegliga, sõbra või arvutiga
+• Igal ülesannete teemal Harjuta, sinu reitingu järgi
+• Tänased ülesanded ja kõik teemad on algusest peale avatud
+• Kuidas mängida lihtsamate sõnadega
+• Avatud lähtekood: github.com/kaitk/draughts
+```
+
+### App Store, en-GB
+
+```text
+• Learn: How to play, Rules in action, and First steps, three slow sets for the youngest, where one piece collects stars or takes every piece on the board.
+• Mini-games: eight short games with one rule changed, against a friend or the computer at three levels: Race to king, King's chase, Give-away, Fewer men, Hare and hounds, Mini draughts on 6×6, Catch the king, and Two ahead.
+• Practice on every puzzle theme, at your rating.
+• Today's puzzles and every theme are open from the start.
+• How to play in plainer words.
+```
+
 ## 0.9.4 (2026-11-22, Android)
 
 Offering a draw and giving up. Play users may come from 0.9.2, so the notes keep

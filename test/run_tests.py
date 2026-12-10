@@ -39,9 +39,9 @@ ROOT = HERE.parent
 EXPECTED = HERE / "expected"
 OUT = ROOT / "build" / "test"
 DUMP = OUT / "dump"
-RELEASE = ("goose-v2026.4-windows-x64/goose.exe" if os.name == "nt" else
-           "goose-v2026.4-linux-x64/goose" if sys.platform.startswith("linux") else
-           "goose-v2026.4-macos-arm64/goose")
+RELEASE = ("goose-v2026.6-windows-x64/goose.exe" if os.name == "nt" else
+           "goose-v2026.6-linux-x64/goose" if sys.platform.startswith("linux") else
+           "goose-v2026.6-macos-arm64/goose")
 GOOSE = os.environ.get("GOOSE", str(ROOT / "build" / RELEASE))
 TIMEOUT = 300
 # Directories under test/ that hold the tests' shared packages, not tests.
@@ -56,6 +56,10 @@ SLOW = {
     "ai/levels",        # 9, 2
     "puzzles/library",  # 9, 2
     "model3d/tree_whole",  # 5, 1
+    "ai/chase",         # not timed through TinyCC, 7 at -O2
+    "ai/hare",          # not timed through TinyCC, 5 at -O2
+    "ai/catch",         # not timed through TinyCC, 15 at -O2
+    "ai/two_ahead",     # not timed through TinyCC, 8 at -O2
 }
 # What --ui leaves out: the areas of the game's logic, which a change to the scene or
 # the UI doesn't reach, and the long tests of other areas (seconds built at -O2 then run,

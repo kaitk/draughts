@@ -30,9 +30,21 @@ let MISTAKES = 0;
 let MOVES = 1;
 
 // How a king is drawn: a crown on its face, or a stack of two plain discs. A piece's
-// look.y is 0 for a man or one of these.
+// look.y is 0 for a man or one of these, or a piece's icon on its face, a man's or a
+// king's alike (shaders::PIECE_ICONS_FN): Hare and hounds' hare, and a hound, whose icon
+// is still to come, so a plain man for now.
 let CROWN = 1;
 let STACK = 2;
+let HARE = 3;
+let HOUND = 4;
+
+// The look of a piece on b's board: an icon where its row's game gives its side one
+// (Hare and hounds' hare, white, and hounds, black), else a king's as b draws kings, or a
+// man's.
+fn look_of(b: Board&, black: bool, king: bool) -> i64 {
+    if rules::VARIANTS[b.variant].goal == rules::HARE { return if black { HOUND } else { HARE }; }
+    return if king { b.king_look } else { 0 };
+}
 
 // Where the board goes, in pixels. `scale` is pixels per dp.
 struct Layout {
@@ -88,7 +100,7 @@ fn center(l: Layout, v: rules::Variant&, b: i64) -> float2 {
 // float4 and raises the shader's count (test/board/piece_layout).
 struct Piece {
     at:   float4 = float4 { 0.0, 0.0, 0.0, 0.0 },  // x, y center in pixels, radius, lift in pixels
-    look: float4 = float4 { 0.0, 0.0, 0.0, 0.0 },  // black (0 or 1), 0 or CROWN or STACK, selected glow 0..1, opacity
+    look: float4 = float4 { 0.0, 0.0, 0.0, 0.0 },  // black (0 or 1), 0 or CROWN, STACK, HARE, HOUND, selected glow 0..1, opacity
     ring: float4 = float4 { 0.0, 0.0, 0.0, 0.0 },  // x: must-capture ring, 1 pulsing, 2 still; y: a glow ring tight round it, 0 to 1; z: pieces it takes, as pips; w: DRAINED, or LIGHT a hint's ghost
     win:  float4 = float4 { 0.0, 0.0, 0.0, 0.0 },  // a win (game::cheer): x dimmed by, 0..1; y its square lit, 0..1; z the square's half side in radii; w: over the UI, 1 on the board (a win's card's piece)
     id:   f32    = 0.0,  // which piece it is, the same from move to move (piece_ids): the 3D figure's seed
@@ -110,6 +122,8 @@ struct Marks {
     via:    u32[4] = [0; 4],
     next:   u32[4] = [0; 4],    // where a piece waiting on a stop goes on to, pulsing (flash.z)
     shade:  u32[4] = [0; 4],    // the lookout's crowning squares, shaded under a dark ghost king
+    star:   u32[4] = [0; 4],    // First steps: a star to collect, where no piece stands
+    rock:   u32[4] = [0; 4],    // and a rock, a square no piece stops on or passes
 }
 
 // Piece.ring.w: drained of color (a piece in danger, a crowning ghost king), or light
@@ -215,6 +229,11 @@ struct Board {
     stops_sounded: i64                 = 0,
     finale:        i64                 = sound_event::NONE,
     hop_step:      i64                 = 0,
+    // First steps (shell/first_steps.goose): its stars still to collect and its rocks, a
+    // bit a square. The moves leave out a quiet move that ends on a rock or passes one
+    // (legal); the levels keep rocks out of capture lines.
+    stars: u64 = 0,
+    rocks: u64 = 0,
 }
 
 fn new(variant: u8) -> Board {
@@ -227,7 +246,7 @@ fn new(variant: u8) -> Board {
 // Shows position p with nothing selected, moving, or flashing.
 fn show(b: Board&, p: rules::Position) {
     b.pos = p;
-    rules::generate(b.pos, b.moves);
+    legal(b);
     b.selected = -1;
     b.steps.clear();
     b.moving = false;
@@ -282,12 +301,17 @@ fn undo(b: Board&) -> bool {
 // The game's past for draws at its position, from its record.
 fn past(b: Board&) -> rules::Past& { rules::record_past(b.rec, b.pos) }
 
-// The side that has won, the other having no move left, or -1 while the game goes on
-// or a move is still showing.
+// The side that has won by the row's goal (rules::result), in a game the other having no
+// move left, or -1 while the game goes on, it ended level, or a move is still showing.
 fn winner(b: Board&) -> i64 {
-    guard !b.moving && b.moves.len == 0 else { return -1; }
-    return 1 - b.pos.side as i64;
+    guard !b.moving else { return -1; }
+    let r = rules::result(b.pos, b.moves.len);
+    return if r == rules::WON { b.pos.side } else if r == rules::LOST { 1 - b.pos.side as i64 } else { -1 };
 }
+
+// Whether the game ended level by the row's goal (King's chase two each), once the move
+// has shown.
+fn even(b: Board&) -> bool { !b.moving && rules::result(b.pos, b.moves.len) == rules::DRAWN }
 
 // A hint (puzzles): the piece on `sq` glows, pulsing for two cycles, then lit and still.
 fn glow_on(b: Board&, sq: i64, now: f64) {
@@ -327,6 +351,27 @@ fn slide_back(b: Board&, m: rules::Move, now: f64, mistake: bool = true) -> bool
     b.ghost = true;
     b.ghost_of = float2 { side, if king { 1.0 } else { 0.0 } };
     return true;
+}
+
+// The moves of b.pos into b.moves: the rules' own, less a quiet move that ends on one of
+// b.rocks or passes one.
+fn legal(b: Board&) {
+    rules::generate(b.pos, b.moves);
+    guard b.rocks != 0 else { return; }
+    drop_rocks(rules::VARIANTS[b.pos.variant], b.moves, b.rocks);
+}
+
+// Leaves out of `moves` each quiet move that ends on a square of `rocks` or passes one.
+fn drop_rocks(v: rules::Variant&, moves: rules::Moves&, rocks: u64) {
+    var k = 0;
+    for i in moves.len {
+        let m = moves[i];
+        let blocked = m.captured == 0 && (rocks & (rules::bit(m.to) | between(v, m.from, m.to))) != 0;
+        guard !blocked else { continue; }
+        moves[k] = m;
+        k++;
+    }
+    moves.resize(k);
 }
 
 fn has_move_from(b: Board&, from: i64) -> bool {
@@ -471,7 +516,7 @@ fn start_move(b: Board&, i: i64, now: f64) {
     b.move = rules::way_of(b.pos, b.moves[i]);
     b.before = b.pos;
     b.pos = rules::play(b.pos, b.moves[i]);
-    rules::generate(b.pos, b.moves);
+    legal(b);
     b.moving = true;
     b.since = now;
     b.last = b.move;
@@ -930,14 +975,16 @@ fn move_time(b: Board&, now: f64) -> f64 {
     return if b.back { max(duration(b.move, b.on_table) - (now - b.since), 0.0) } else { now - b.since };
 }
 
-// The pieces of each color taken so far: the start's pieces less those on the board. A
-// piece taken while a king counts as a king, found from the undo history, so kings taken
-// more than rules::MAX_HISTORY moves back count as men.
+// The pieces of each color taken so far: the start's pieces, its row's (a mini-game's its
+// own), less those on the board and King's chase's men home. A piece taken while a king
+// counts as a king, found from the undo history, so kings taken more than
+// rules::MAX_HISTORY moves back count as men.
 fn taken(b: Board&) -> panel::Taken {
     var t = panel::Taken {};
     let v .= rules::VARIANTS[b.variant];
     for c in 2 {
-        let lost = max(popcount(v.start[c]) - popcount(b.pos.pieces[c]), 0);
+        let home = if c == rules::WHITE { b.pos.home as i64 } else { 0 };
+        let lost = max(popcount(v.start[c]) - popcount(b.pos.pieces[c]) - home, 0);
         var kings: i64 = 0;
         for st, i in b.rec.history {
             let a = st.pos;
@@ -1057,7 +1104,7 @@ fn drain(b: Board&) {
 fn add(b: Board&, at: float2, r: f32, lift: f32, black: bool, king: bool, glow: f32,
        alpha: f32, ring: f32, id: i64 = 0) {
     guard b.pieces.len < MAX_PIECES else { return; }
-    let look = if king { b.king_look } else { 0 };
+    let look = look_of(b, black, king);
     b.pieces.push(Piece {
         at:   float4 { at.x, at.y, r, lift },
         look: float4 { if black { 1.0 } else { 0.0 }, look, glow, alpha },
@@ -1121,8 +1168,19 @@ fn build_frame_pieces(b: Board&, l: Layout, now: f64) {
     b.dim = 0.0;
     let v .= rules::VARIANTS[b.variant];
     let r = 0.39 * l.inner.w;           // a disc fills 78% of its square
+    // First steps' rocks, and its stars where no piece stands.
+    var rocks = b.rocks;
+    while rocks != 0 {
+        mark(b, b.marks.rock, ctz(rocks));
+        rocks &= rocks - 1;
+    }
     let unit = 0.01 * l.board.z;        // 1% of the board
     let shown = if b.moving { b.before } else { b.pos };
+    var stars = b.stars & ~(shown.pieces[0] | shown.pieces[1]);
+    while stars != 0 {
+        mark(b, b.marks.star, ctz(stars));
+        stars &= stars - 1;
+    }
     let ids = piece_ids(b, shown);
     let t = move_time(b, now);
     let pulsing = now < b.pulse_end;
@@ -1214,17 +1272,25 @@ fn build_frame_pieces(b: Board&, l: Layout, now: f64) {
         if k == b.skip && b.dropped { a = b.drop; }
         let at = a + (c - a) * u as f32;
         let arc = if mv.captured != 0 { 4.0 * unit } else { 1.5 * unit };
-        let lift = arc * sin(PI * u) as f32;
-        // Crowned from the stop where it reaches the far row (Russian crowns mid-capture).
+        var lift = arc * sin(PI * u) as f32;
+        // Crowned from the stop where it reaches the far row (Russian crowns mid-capture);
+        // a man home in King's chase never is: it lifts off the board over its last hop,
+        // gone from then on (rules::lifts).
         var king = b.before.kings & rules::bit(mv.from) != 0;
-        if mv.crowned {
+        let home = rules::VARIANTS[b.variant].goal == rules::CHASE && mv.crowned && !king;
+        if mv.crowned && !home {
             let far = v.promotion[b.before.side];
             for i in to_i + 1 {
                 if i <= k && far & rules::bit(mv.path[i]) != 0 { king = true; }
             }
             if t >= n * HOP { king = true; }
         }
-        add(b, at, r, lift, b.before.side == rules::BLACK, king, 0.0, 1.0, 0.0, ids[mv.from]);
+        var a: f32 = 1.0;
+        if home && k == n - 1 {
+            a = (1.0 - u) as f32;
+            lift += 3.0 * unit * u as f32;
+        }
+        add(b, at, r, lift, b.before.side == rules::BLACK, king, 0.0, a, 0.0, ids[mv.from]);
     } else if b.dragging && b.selected >= 0 {
         add(b, b.drag_at, r * 1.06, 1.6 * unit, b.pos.side == rules::BLACK,
             b.pos.kings & rules::bit(b.selected) != 0, 1.0, 1.0, 0.0, ids[b.selected]);

@@ -22,6 +22,7 @@ struct Frame {
     ui_pieces: const board::Piece[:],
     quads:     const gui::Quad[:],
     clip:      float4,
+    page:      float4,
     raised:    bool,
     view:      view3d::View,
     which:     i64,
@@ -137,7 +138,7 @@ fn frame(r: Renderer&, f: Frame&) { backend::with() { be => draw_frame(be, r, f)
 fn draw_frame<B>(be: B&, r: Renderer&, f: Frame&) {
     let width:  f32 = f.size.x;
     let height: f32 = f.size.y;
-    widgets::prepare(be, r.w, f.quads, f.clip, r.d.scene, r.d.colors, width, height, f.hole, f.tall);
+    widgets::prepare(be, r.w, f.quads, f.clip, f.page, r.d.scene, r.d.colors, width, height, f.hole, f.tall);
     if f.raised {
         draw3d::frame(be, r.d3, f.board, f.layout, f.view, f.now, f.size, r.d.kind, r.d.scene.plain, f.which, f.hold,
                       f.place);
@@ -151,7 +152,7 @@ fn draw_frame<B>(be: B&, r: Renderer&, f: Frame&) {
     } else {
         draw::board(be, r.d, f.board, f.layout, f.blur, f.now, width, height);
     }
-    widgets::frame(be, r.w, f.quads, f.clip, r.d.scene, r.d.colors, width, height, f.hole, f.tall);
+    widgets::frame(be, r.w, f.quads, f.clip, f.page, r.d.scene, r.d.colors, width, height, f.hole, f.tall);
     draw::overlay(be, r.d, f.now, f.hole, f.tall);
     be.end_pass();
 }

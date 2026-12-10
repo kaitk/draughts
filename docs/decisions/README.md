@@ -39,6 +39,18 @@ One file per area, as the architecture has:
   gfx's C from the submodule; the Goose side is the release's. Upstream's reused upload
   buffer came with it (the 3D board's CPU a frame 0.27 to 0.03 ms on the RTX 4090). SDL
   keeps its patches in `patches/SDL/`.
+- goose_gfx's Goose side from the submodule too (2026-12-08, task 114), replacing
+  2026-11-12's "the Goose side is the release's": goose reads a blessed package's Goose
+  from its own `pkg/`, so every build goes through a copy of the release holding the
+  submodule's `gfx.goose` (`native.release_copy`). The fork's C reads structs the release
+  lacks (`PipelineDesc.alpha_to_coverage`, one byte past the release's struct), and from
+  v2026.6 the release's `gfx.goose` names functions the fork's C doesn't have yet
+  (readbacks, buffer and texture copies, indirect draws). main pins the fork at
+  `d02b2b40` with Goose v2026.6. Since 2026-12-08 the fork's main is upstream `v5`
+  (`73c7122`, what v2026.6 ships) with the five fork branches still missing upstream,
+  each one commit named `-2026.6` (iOS run-loop wait, system gamepads, samples supported,
+  alpha to coverage, focus on open); main pins it at `b35a495`, its shots byte-identical
+  to `d02b2b40`'s on Windows.
 - SDL built by `scripts/linux.py` on Linux (2026-11-12, task 076), Wayland and X11 both,
   in place of the release's X11-only `libSDL3.a`: on Wayland the window is sharp at a
   fractional scale and gets 9 to 19% more frames uncapped than through XWayland, for
@@ -127,6 +139,35 @@ Up to four players share one device, local only: no accounts, network, or passwo
 (2026-11-09). A player is a badge, an optional name, their game in progress, and the
 computer's skill against them (or `ai::adapt` would follow neither child); the language
 is the device's. One file per player, so a change rewrites only that one.
+
+Up to eight players, replacing four (2026-12-08, tasks 115 and 116): four was tight for a
+larger family or a classroom.
+
+- Each player's animal stays their own: no two players share one, so the animals bound
+  the players. Sixteen animals: the six, then ten new ones (squirrel, moose, boar, wolf,
+  beaver, lynx, deer, stoat, badger, stork) appended, so every saved index keeps its
+  animal (the file names it anyway). The badge wolf is a playful whole body; the hounds'
+  howling head stays theirs, as `assets/badges/howling-wolf.svg`.
+- Every animal is framed to a common size inside the man's groove: centred three
+  quarters on its box's centre and a quarter on its centroid, an ink area of 0.42 of the
+  radius squared where it stays within 0.57 of the radius, the hare as it was. The owl and
+  the hedgehog come out 8% smaller, the hedgehog lower. Rejected: crossing the groove or
+  a larger `BADGE_HALF` to grow the sprawling animals, which changes the piece's look.
+- Who's playing keeps wrapping the faces into rows; on a landscape phone, where two rows
+  are taller than the screen, the faces shrink (to half the tile at least).
+- The sheet's pictures in pages (`prototypes/players.html`, its default take): as many as
+  fit without scrolling at 88 to 112 dp, eight at most, a phone's page three rows at
+  most; a thin arrow each side of the page where width is spare (a tablet, a landscape
+  phone), the arrows under the page either side of its dots where beside it they would
+  cost a column (a portrait phone, the iPad's smallest window). Eight at most since
+  2026-12-09: sixteen at once on a tablet was too much to choose from; it replaces all
+  sixteen on one page, with no arrows, where they fit. The arrows, a swipe, or the keys' focus moving past a page's edge slide a
+  page; the sheet opens on the chosen animal's page. A page index and a slide, drawing
+  nothing at rest. Rejected: every animal in a grid scrolling down where they don't fit,
+  and a strip scrolling sideways, which `gui` doesn't have and which shows fewest at once
+  on a phone.
+- Later, not now: a classroom's many children on one tablet would need more players,
+  perhaps sharing animals, and who's playing paged too.
 
 ## The app's lifecycle
 

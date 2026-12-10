@@ -135,15 +135,84 @@ nothing, so a loss could be dodged and never reached the rating.
   stronger side with at most two, or three against a lone king on the long diagonal.
   Rejected: a search of its own for the answer, a wait for an answer that the last
   search already gives.
+- **No score, the material alone (2026-12-08)**: the answer and the offer go by the score
+  only when the computer searched its last reply since the position was set, else by
+  `offer::dead_draw` alone (`offer::NO_SCORE`). With one legal move it doesn't search, and
+  a game set up from a position starts with no search, so on the tablet it accepted
+  four kings against two before its first move and offered a draw after a forced capture
+  left four against one. Rejected: a short search of its own for the answer, which the
+  decision above already set aside and which would make the answer wait on the worker.
+  A score kept across undo still answers, as the last search's.
 - **A refusal** keeps the tile dim for the child's next five moves, so tapping until yes
   doesn't work.
 - **The computer offers** a draw once a game (`offer::offers_draw`), after its own move, when
   both sides have a king and the material is a dead draw, or only kings stand and its
   score is within a fifth of a man of even. Play on says the child wants to win, so it
   never asks again; the child can still offer.
+- **Play on is lit on the offer's card (2026-12-08)**, so the first Enter or gamepad A
+  plays on: with Draw lit, a stray key agreed a draw the child hadn't chosen. Rejected:
+  Draw lit, the card's first answer.
 - **An agreed draw** counts as a draw: ½ for the rating, the skill left as it is, a line
   in the history. In a friend's game the draw tile ends the game at once with no second
   player's say, and undo takes it back as it takes back any ending; asking the other
   player first was a lot of code for a corner case.
 - Each counts once: an ending taken back by undo and ended again counts no more, as a
   win taken back does.
+
+## Mini-games (2026-12-05, task 113)
+
+- **One search for every goal**: the end of a mini-game is `rules::result`'s, and
+  `ai::evaluate` matches on the row's goal. Race to king values a position as a game does
+  (its runaways are what a race is about); Give-away turns the material round; King's
+  chase scores men home against men taken and a man's way home. A narrower King's chase
+  win is worth less, so the computer plays for the largest score. Rejected: an
+  evaluation per game tuned by hand, before play shows it is needed.
+- **The levels are a game's**, their skill moved by a mini-game's end as by a game's
+  (a first choice, to revisit once played; replaced below). Each aim has a tuning test:
+  positions where the goal changes the good move, with every level's choice and a deep
+  search's score of it (`test/ai/aims`).
+- **Solved where small (2026-12-05, task 113's 07)**: Hare and hounds is solved whole the
+  first time the search values one of its positions (`ai/hare.goose`, about 1.8 million
+  positions in a second), and Catch the king's 8×8 positions of one to three kings
+  against one by a retrograde table (`ai/three_kings.goose`, about 350,000). The
+  evaluation is then the solved value, a win the fastest and a loss the slowest, scaled
+  so the levels' margins let the easier ones slip: easy's hounds never beat the solved
+  hare, hard's always do, and easy's and medium's kings draw against themselves by the
+  count where hard's win. Rejected: the solved move played outright, which would have no
+  levels.
+- **Mini draughts** plays with a game's evaluation, its advance table cut to the 6×6
+  board's rows; **Two ahead** with a game's, black's first king ending it as a win.
+- **The skill read-only in a mini-game (2026-12-05)**, replacing "their skill moved by a
+  mini-game's end" above: a mini-game against the computer plays at its level's skill,
+  which sets the computer's strength, and its end leaves the skill and the games played
+  on the level as they were. The skill follows the player's games; a mini-game's goals,
+  boards and starts say little about how the player plays one, and a few wins at Race to
+  king would otherwise make the next game harder (`test/shell/adapt`).
+- **Every level beatable by good play (the user, 2026-12-05)**, on both sides of every
+  mini-game, hard still clearly stronger than medium. It replaces, in "Solved where small"
+  above, the levels reading the whole solved table, with which hard's hounds never
+  slipped and hard's kings always caught the king, and it caps the skill the levels'
+  adapting may reach (decision 21's skill, read but never moved by a mini-game):
+  - A mini-game plays at most at skill 80 (`ai::MINI_TOP`, `ai::mini_skill`), hard's
+    skill above it as 80: depth 10 and a margin of 12 rather than 13 to 15 plies, so a
+    strong player wins a drawn game (Mini draughts, Fewer men's one row, King's chase as
+    the men) now and then, which at 90 to 100 they never did.
+  - Two ahead on 8×8 at most at 65 (`AHEAD_TOP`): two men up wins there against all but a
+    slip, and the side behind won 2 of 30 at 70, 0 at 75; at 65, 6 and 3 of 30
+    (Brazilian, Russian), medium's start 9 and 7.
+  - A level reads a solved table only for ends within `Params.sight` plies past its
+    search, skill less 68 (`SIGHT_FROM`): hard's 12 at 80, none for easy and medium. A
+    position whose end lies further is valued as it stands: Hare and hounds by the hare's
+    row, its steps and the hounds behind it (`hare_guess`), Catch the king by the kings'
+    places, under any win seen. At 12 the solved hare beats hard's hounds 2 of 10, the
+    solved lone king holds 2 of 10 against hard's kings; at 16 neither, at 8 the hare 4
+    and the lone king every game.
+  - Measured with `tools/minimatch.goose`: the strong player the solved side or a search
+    at skill 100 with 3 million nodes, every game, draughts, side and level at its start
+    and top ([task 113's 07](../../tasks/113-learn-puzzles-minigames/07-next-minigames.md#every-level-beatable-2026-12-05)).
+  Rejected: a slip rate, a new mechanism where the levels' skill already sets the depth
+  and the choice among moves; a per-game evaluation tuned by hand; the cap for every
+  game's own level, where nothing asked for it. Catch the king on 10×10 as the lone
+  king, whose four kings' start every level from about 30 won by search alone, got a
+  drawn start instead ([rules](rules.md)): the lone king holds against hard, and hard's
+  kings beat easy's lone king only.

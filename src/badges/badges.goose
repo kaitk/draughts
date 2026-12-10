@@ -10,14 +10,16 @@ import std;
 import vec;
 import math;
 
-let COUNT = 6;
+let COUNT = 16;
 let CELL = 96;              // texels a side of an animal's cell
 let SPREAD = 12.0;          // texels the distance runs either side of the edge, saturating past it
 let MAX_SEGS = 4096;        // straight pieces an animal's outline is flattened into, at most
 let MAX_DEPTH = 8;          // nested groups
 
-// The animals in players::ANIMALS's order, which a player's badge indexes.
-let NAMES = ["fox", "hare", "bear", "owl", "frog", "hedgehog"];
+// The animals in players::ANIMALS's order, which a player's badge indexes: a new one goes
+// at the end, so every index a player has keeps its animal.
+let NAMES = ["fox", "hare", "bear", "owl", "frog", "hedgehog", "squirrel", "moose", "boar", "wolf", "beaver", "lynx",
+             "deer", "stoat", "badger", "stork"];
 
 // Animal k's SVG file, as it was when the app was built.
 fn svg(k: i64) -> const u8[:] {
@@ -26,7 +28,17 @@ fn svg(k: i64) -> const u8[:] {
     if k == 2 { return embed_file("../../assets/badges/bear.svg"); }
     if k == 3 { return embed_file("../../assets/badges/owl.svg"); }
     if k == 4 { return embed_file("../../assets/badges/frog.svg"); }
-    return embed_file("../../assets/badges/hedgehog.svg");
+    if k == 5 { return embed_file("../../assets/badges/hedgehog.svg"); }
+    if k == 6 { return embed_file("../../assets/badges/squirrel.svg"); }
+    if k == 7 { return embed_file("../../assets/badges/moose.svg"); }
+    if k == 8 { return embed_file("../../assets/badges/boar.svg"); }
+    if k == 9 { return embed_file("../../assets/badges/wolf.svg"); }
+    if k == 10 { return embed_file("../../assets/badges/beaver.svg"); }
+    if k == 11 { return embed_file("../../assets/badges/lynx.svg"); }
+    if k == 12 { return embed_file("../../assets/badges/deer.svg"); }
+    if k == 13 { return embed_file("../../assets/badges/stoat.svg"); }
+    if k == 14 { return embed_file("../../assets/badges/badger.svg"); }
+    return embed_file("../../assets/badges/stork.svg");
 }
 
 // An affine map: x' = a x + c y + e, y' = b x + d y + f, as SVG's matrix().
@@ -387,36 +399,39 @@ fn dist(p: float2, s: float4) -> f32 {
     return length(pa - ba * t);
 }
 
-// Bakes sh into `out`, CELL × CELL bytes, row by row from the top: the signed distance to
-// its outline in texels, negative inside, as 128 + d × 127 / SPREAD clamped to 0..255. The
-// viewBox's longer side spans the cell, centred. Each piece reaches only the texels within
-// SPREAD of it; inside and out come from crossings along each row (even-odd).
-fn bake(sh: Shape&, out: u8[:]) {
-    assert(out.len == CELL * CELL);
+// Bakes sh into `out`, n × n bytes (n CELL + 2 margin), row by row from the top: the
+// signed distance to its outline in texels, negative inside, as 128 + d × 127 / SPREAD
+// clamped to 0..255. The viewBox's longer side spans CELL texels, centred, `margin` more
+// round it. Each piece reaches only the texels within SPREAD of it; inside and out come
+// from crossings along each row (even-odd).
+fn bake(sh: Shape&, out: u8[:], margin: i64 = 0) {
+    let n = CELL + 2 * margin;
+    assert(out.len == n * n);
     let side = max(sh.box.z, sh.box.w);
     let k = CELL / side;
-    let o = float2 { sh.box.x - 0.5 * (side - sh.box.z), sh.box.y - 0.5 * (side - sh.box.w) };
+    let m = margin / k;
+    let o = float2 { sh.box.x - 0.5 * (side - sh.box.z) - m, sh.box.y - 0.5 * (side - sh.box.w) - m };
     var d: f32[>..] = [];
-    for n in CELL * CELL { d.push(SPREAD); }
+    for i in n * n { d.push(SPREAD); }
     var segs: float4[>..] = [];
     for s in sh.segs {
         segs.push(float4 { (s.x - o.x) * k, (s.y - o.y) * k, (s.z - o.x) * k, (s.w - o.y) * k });
     }
     for s in segs {
         let x0 = max(floor(min(s.x, s.z) - SPREAD) as i64, 0);
-        let x1 = min(ceil(max(s.x, s.z) + SPREAD) as i64, CELL - 1);
+        let x1 = min(ceil(max(s.x, s.z) + SPREAD) as i64, n - 1);
         let y0 = max(floor(min(s.y, s.w) - SPREAD) as i64, 0);
-        let y1 = min(ceil(max(s.y, s.w) + SPREAD) as i64, CELL - 1);
+        let y1 = min(ceil(max(s.y, s.w) + SPREAD) as i64, n - 1);
         for y in y0..y1 + 1 {
             for x in x0..x1 + 1 {
                 let v = dist(float2 { x + 0.5, y + 0.5 }, s);
-                let at = y * CELL + x;
+                let at = y * n + x;
                 if v < d[at] { d[at] = v; }
             }
         }
     }
     var cross: f32[..MAX_SEGS] = [];
-    for y in CELL {
+    for y in n {
         let py = y as f32 + 0.5;
         cross.clear();
         for s in segs {
@@ -425,14 +440,42 @@ fn bake(sh: Shape&, out: u8[:]) {
         }
         sort(cross) { a, b => a < b };
         var c = 0;
-        for x in CELL {
+        for x in n {
             let px = x as f32 + 0.5;
             while c < cross.len && cross[c] < px { c++; }
-            let at = y * CELL + x;
+            let at = y * n + x;
             let v = if c % 2 == 1 { -d[at] } else { d[at] };
             out[at] = clamp(128.0 + v * 127.0 / SPREAD + 0.5, 0.0, 255.0) as u8;
         }
     }
+}
+
+// The pieces' icons (board::HARE, HOUND), baked as the animals are, top to bottom in
+// PIECE_ICONS cells: Hare and hounds' hare, the hare badge's own; and the hounds', a
+// howling wolf's head (assets/badges/howling-wolf.svg), not the wolf badge's. Each cell is ICON_CELL square, the
+// animal's CELL with SPREAD texels round it, so its field is fully outside at its border
+// wherever the shape reaches, and the 3D board's crown map (shaders::CROWN_FRAG) reads
+// no jump there.
+let PIECE_ICONS = 2;
+let ICON_MARGIN = 12;                       // SPREAD, in whole texels
+let ICON_CELL = CELL + 2 * ICON_MARGIN;
+
+fn piece_icon_svg(k: i64) -> const u8[:] {
+    if k == 0 { return svg(1); }
+    return embed_file("../../assets/badges/howling-wolf.svg");
+}
+
+fn piece_icons() -> u8[>..] {
+    let n = ICON_CELL * ICON_CELL;
+    var px: u8[>..] = [];
+    for i in PIECE_ICONS * n { px.push(255); }
+    var shapes: Shape[>..] = [];
+    let sh .= shapes.push(Shape {});
+    for k in PIECE_ICONS {
+        guard read(piece_icon_svg(k), sh) else { continue; }
+        bake(sh, px[k * n..(k + 1) * n], ICON_MARGIN);
+    }
+    return px;
 }
 
 // Every animal from its SVG file, each baked into its CELL × CELL cell, top to bottom in

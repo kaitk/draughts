@@ -46,7 +46,7 @@ fn switch_player(sh: Shell&, index: i64) {
 }
 
 // Adds a player with `picture` and `name` and switches to them, every setting at its
-// default (the season by the date). False, changing nothing, with four players.
+// default (the season by the date). False, changing nothing, when there are players::MAX_PLAYERS.
 fn add_player(sh: Shell&, picture: i64, name: players::Name) -> bool {
     let ps .= sh.players;
     let id = players::free_id(ps);

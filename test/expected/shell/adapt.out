@@ -17,3 +17,7 @@ a file from before: skills 8 44 90, played 0 3 0
   no games on easy yet: skills 8 33, played 0 2
 restored: true
   against 1 at level 0, asks true at skill 22
+before the mini-games: skills 22 25 90, played 4 7 1, changed false
+a mini-game: the game at skill 22, number 10; games 11
+the child won Race to king on easy: winner 0, skills 22 25 90, played 4 7 1, changed true
+the computer won Race to king on medium: winner 1, skills 22 25 90, played 4 7 1, changed true

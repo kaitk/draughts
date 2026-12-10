@@ -4,6 +4,8 @@
 //   goose build -o build/perft tools/perft.goose
 //   build/perft russian|international|english|brazilian DEPTH [FEN] [--divide | --moves]
 //
+// A name with 6 after it (russian6) is that draughts' Mini draughts row, 6×6.
+//
 // Prints each depth's count and time up to DEPTH. --divide prints the count
 // below each move at DEPTH instead, one "move count" per line. --moves prints
 // each legal move as its start, its end, and the squares it takes, sorted by
@@ -20,7 +22,9 @@ fn usage() {
 fn main() {
     let a = args();
     if a.len < 3 { usage(); }
-    let variant, vok = rules::variant_named(a[1]);
+    let small = a[1].len > 1 && a[1][a[1].len - 1] == '6';
+    let named, vok = rules::variant_named(if small { a[1][..a[1].len - 1] } else { a[1] });
+    let variant = if small { rules::small_row(named) } else { named };
     let depth, dok = parse_int(a[2]);
     if !vok || !dok || depth < 1 { usage(); }
     var p = rules::start(variant);

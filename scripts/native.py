@@ -3,6 +3,7 @@ Goose program to C, the patched copies of goose_gfx and SDL (android.py, ios.py)
 release's copy with gfx rebuilt (mac.py, linux.py, windows.py), and the launcher's name
 per language. Not run by itself.
 """
+import filecmp
 import hashlib
 import os
 import re
@@ -13,10 +14,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 WINDOWS = sys.platform == "win32"
-GOOSE = Path(os.environ.get("GOOSE", ROOT / ("build/goose-v2026.4-windows-x64/goose.exe" if WINDOWS
-                                             else "build/goose-v2026.4-linux-x64/goose"
+GOOSE = Path(os.environ.get("GOOSE", ROOT / ("build/goose-v2026.6-windows-x64/goose.exe" if WINDOWS
+                                             else "build/goose-v2026.6-linux-x64/goose"
                                              if sys.platform.startswith("linux")
-                                             else "build/goose-v2026.4-macos-arm64/goose")))
+                                             else "build/goose-v2026.6-macos-arm64/goose")))
 SDL = ROOT / "third_party/goose_gfx/third_party/SDL"
 # The application id on Android (2026-11-08): Play fixes it for good at the first upload.
 # iOS has its own, scripts/ios.py's BUNDLE_ID. Another program (tools/pace.goose) gets
@@ -24,7 +25,7 @@ SDL = ROOT / "third_party/goose_gfx/third_party/SDL"
 APP_ID = "io.github.kaitk.draughts"
 # The version people see: Android's versionName and iOS's CFBundleShortVersionString.
 # Each platform's build number is its own script's (VERSION_CODE, BUILD_NUMBER).
-VERSION_NAME = "0.9.4"
+VERSION_NAME = "1.0.0"
 # The shipped season's 1024 px icon, in git, for the iOS bundle: tools/assets/icon.py
 # writes it when the shipped season changes.
 IOS_ICON = ROOT / "platform/ios/icon-1024.png"
@@ -125,25 +126,34 @@ def app_id_of(program, base=APP_ID):
 
 
 def goose_to_c(program, gen, *flags):
-    """The program's C (gen/program.c) and the runtime's (gen/goose_runtime.c), by a copy of
-    the Goose release with the fork's gfx.goose (forked_goose), as the C it calls is the
-    fork's (copy_gfx)."""
+    """The program's C (gen/program.c) and the runtime's (gen/goose_runtime.c)."""
     write_version()
     gen.mkdir(parents=True, exist_ok=True)
-    goose = forked_goose(gen.parent)
+    goose = GOOSE   # a GOOSE outside a release's folder is taken as it is
+    if (GOOSE.parent / "pkg/gfx/gfx.goose").exists():
+        goose = release_copy(GOOSE.parent, ROOT / "build/goose-fork" / GOOSE.parent.name, GOOSE.name)
     run(goose, "-o", gen / "program.c", *flags, program, cwd=program.parent)
     run(goose, "--emit-runtime", gen / "goose_runtime.c")
 
 
-def forked_goose(out):
-    """out/goose_c/: the Goose release with the fork's gfx.goose in its gfx package, so a
-    struct the fork widened (PipelineDesc's alpha_to_coverage) has the layout the fork's C
-    reads; the release's own is older. Copied once, gfx.goose each time."""
-    goose = out / "goose_c"
+# goose reads a blessed package's Goose from its own pkg/: gfx's bindings must be the
+# submodule's, whose structs the C compiled from the submodule reads (PipelineDesc's
+# alpha_to_coverage). ui's and audio's stay the release's, as their libraries do.
+FORK_GFX_GOOSE = ROOT / "third_party/goose_gfx/gfx.goose"
+
+
+def release_copy(release, goose, exe, section="Toolchain"):
+    """goose/: a copy of the Goose release with the submodule's gfx.goose, made again when
+    the release's executable changes. Returns the copy's executable."""
+    if not (release / exe).exists():
+        sys.exit(f"no Goose release at {release} (docs/development.md, {section})")
+    if goose.exists() and not filecmp.cmp(release / exe, goose / exe, shallow=False):
+        shutil.rmtree(goose)
     if not goose.exists():
-        shutil.copytree(GOOSE.parent, goose, symlinks=not WINDOWS)
-    shutil.copy(ROOT / "third_party/goose_gfx/gfx.goose", goose / "pkg/gfx/gfx.goose")
-    return goose / GOOSE.name
+        shutil.copytree(release, goose, symlinks=not WINDOWS)
+    if not filecmp.cmp(FORK_GFX_GOOSE, goose / "pkg/gfx/gfx.goose", shallow=False):
+        shutil.copy(FORK_GFX_GOOSE, goose / "pkg/gfx/gfx.goose")
+    return goose / exe
 
 
 def sdl_stamp():
@@ -180,22 +190,17 @@ GFX_SOURCES = ["gfx_device", "gfx_resources", "gfx_pipeline", "gfx_draw"]
 
 
 def patched_goose(out, release, exe, lib, compile, archive, obj=".o", section="Toolchain"):
-    """out/goose/: a copy of the Goose release whose gfx library (pkg/gfx/lib/<lib>) is
-    rebuilt from the submodule's sources, as the desktop scripts (mac.py, linux.py,
-    windows.py) build with. compile(c, o) and archive(lib, objs) give the platform's
-    commands. The library is rebuilt only when the sources (gfx's and SDL's version) or the
-    commands change: a stamp beside it holds their hash. Returns the copy's goose."""
+    """out/goose/: a copy of the Goose release (release_copy) whose gfx library
+    (pkg/gfx/lib/<lib>) is rebuilt from the submodule's sources, as the desktop scripts
+    (mac.py, linux.py, windows.py) build with. compile(c, o) and archive(lib, objs) give the
+    platform's commands. The library is rebuilt only when the sources (gfx's and SDL's
+    version) or the commands change: a stamp beside it holds their hash. Returns the copy's
+    goose."""
     write_version()
     goose = out / "goose"
-    if not goose.exists():
-        if not (release / exe).exists():
-            sys.exit(f"no Goose release at {release} (docs/development.md, {section})")
-        shutil.copytree(release, goose, symlinks=not WINDOWS)
+    release_copy(release, goose, exe, section)
     src = copy_gfx(out)
     shutil.copytree(src / "gfx", goose / "pkg/gfx/src/gfx", dirs_exist_ok=True)
-    # The fork's Goose side with its C, so a struct the fork widened (PipelineDesc's
-    # alpha_to_coverage) has the layout the C reads.
-    shutil.copy(ROOT / "third_party/goose_gfx/gfx.goose", goose / "pkg/gfx/gfx.goose")
     objs, target = out / "obj", goose / "pkg/gfx/lib" / lib
     stamp = hashlib.sha256(repr([compile(Path("c"), Path("o")), archive(Path("lib"), [])]).encode())
     for f in sorted(p for p in src.rglob("*") if p.is_file()):

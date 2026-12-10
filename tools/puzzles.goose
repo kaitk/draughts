@@ -544,12 +544,37 @@ fn motif(pz: puzzles::Puzzle&) -> i64, i64 {
 let KEPT = 20000;
 var kept: u64[..KEPT];
 
+// On 8x8 a one-move line keys a puzzle with the men within NEAR squares of the move's
+// ends, as the board has too few one-move lines for the line alone: one safe move, crown
+// or capture in one a line kept 8x8's to about 40 each (task 097's 08).
+let NEAR = 2;
+
 fn line_key(pz: puzzles::Puzzle&) -> u64 {
     var h: u64 = 0xcbf29ce484222325;
     for ply in pz.lines[0].plies {
         h = (h ^ (ply.from)) * 0x100000001b3;
         h = (h ^ (ply.to)) * 0x100000001b3;
         h = (h ^ ply.captured) * 0x100000001b3;
+    }
+    let v .= rules::VARIANTS[pz.start.variant];
+    if v.size == 8 && pz.lines[0].plies.len == 1 {
+        let ply = pz.lines[0].plies[0];
+        var near: u64 = 0;
+        for b in 64 {
+            guard v.mask & rules::bit(b) != 0 else { continue; }
+            let x = v.x_of[b] as i64;
+            let y = v.y_of[b] as i64;
+            let fx = v.x_of[ply.from] as i64;
+            let fy = v.y_of[ply.from] as i64;
+            let tx = v.x_of[ply.to] as i64;
+            let ty = v.y_of[ply.to] as i64;
+            if (abs(x - fx) <= NEAR && abs(y - fy) <= NEAR) || (abs(x - tx) <= NEAR && abs(y - ty) <= NEAR) {
+                near |= rules::bit(b);
+            }
+        }
+        h = (h ^ (pz.start.pieces[0] & near)) * 0x100000001b3;
+        h = (h ^ (pz.start.pieces[1] & near)) * 0x100000001b3;
+        h = (h ^ (pz.start.kings & near)) * 0x100000001b3;
     }
     return h ^ (pz.start.side);
 }
@@ -607,10 +632,11 @@ struct Kind {
     kings:    i64,
     first:    i64,
     share:    i64,          // batch keeps PER times this many: the hard kinds more, so the library reaches far past the course
-    trap:     i64 = 0,      // a trap puzzle of these kinds (tempts' bits), else 0
-    runners:  i64 = 0,      // men of the solver's placed `short_by` rows short of crowning, round which the camps go
-    short_by: i64 = 1,
-    baits:    i64 = 0,      // men of the other side's placed where the solver's men can take them (bait)
+    trap:     i64  = 0,     // a trap puzzle of these kinds (tempts' bits), else 0
+    runners:  i64  = 0,     // men of the solver's placed `short_by` rows short of crowning, round which the camps go
+    short_by: i64  = 1,
+    baits:    i64  = 0,     // men of the other side's placed where the solver's men can take them (bait)
+    small:    bool = false, // 8x8 alone, its men as written (the other kinds' men are scaled to 8x8)
 }
 
 // The kinds batch runs, easy to hard: more men round a motif make it harder to see, and
@@ -636,6 +662,17 @@ let KINDS: Kind[] = [
     Kind { name: "king3-12", goal: "take 2", k: 3, mine: 12, theirs: 13, kings: 1, first: SHOT, share: 3, .. },
     Kind { name: "safe-10", goal: "safe", k: 1, mine: 10, theirs: 10, kings: 0, first: SHOT, share: 1, .. },
     Kind { name: "safe-15", goal: "safe", k: 1, mine: 15, theirs: 15, kings: 0, first: SHOT, share: 3, .. },
+    // 8x8's own (task 097's 08): more men than the scaled kinds' 5 to 9, as its camps repeat.
+    Kind { name: "small-king1-7", goal: "take 3", k: 1, mine: 7, theirs: 8, kings: 1, first: SHOT, share: 1, small: true, .. },
+    Kind { name: "small-king2-8", goal: "take 2", k: 2, mine: 8, theirs: 9, kings: 1, first: SHOT, share: 1, small: true, .. },
+    Kind { name: "small-king2t-8", goal: "take 3", k: 2, mine: 8, theirs: 9, kings: 1, first: SHOT, share: 1, small: true, .. },
+    Kind { name: "small-king3-9", goal: "take 2", k: 3, mine: 9, theirs: 10, kings: 1, first: SHOT, share: 3, small: true, .. },
+    Kind { name: "small-king3t-9", goal: "take 3", k: 3, mine: 9, theirs: 10, kings: 1, first: SHOT, share: 3, small: true, .. },
+    Kind { name: "small-safe-8", goal: "safe", k: 1, mine: 8, theirs: 8, kings: 0, first: SHOT, share: 1, small: true, .. },
+    Kind { name: "small-safe-10", goal: "safe", k: 1, mine: 10, theirs: 10, kings: 0, first: SHOT, share: 1, small: true, .. },
+    Kind { name: "small-safe-11", goal: "safe", k: 1, mine: 11, theirs: 11, kings: 0, first: SHOT, share: 1, small: true, .. },
+    Kind { name: "small-safe-9x11", goal: "safe", k: 1, mine: 9, theirs: 11, kings: 0, first: SHOT, share: 1, small: true, .. },
+    Kind { name: "small-safe-11x9", goal: "safe", k: 1, mine: 11, theirs: 9, kings: 0, first: SHOT, share: 1, small: true, .. },
 ];
 
 // The trap puzzles' kinds (task 088, "the obvious move is wrong"), which batch runs with
@@ -668,9 +705,10 @@ let TRAP_KINDS: Kind[] = [
            runners: 1, short_by: 2 },
 ];
 
-// Runs every kind (KINDS; on 8x8 its men scaled to the board) for `seconds` each, keeping `per` puzzles of a kind
-// at most, a third of them turned for black, each new (fresh): one a line (entry), and
-// each kind's pass rates and cost on stderr.
+// Runs every kind (KINDS; on 8x8 its men scaled to the board, and 8x8's own kinds there
+// alone) for `seconds` each, keeping `per` puzzles of a kind at most, a third of them
+// turned for black, each new (fresh): one a line (entry), and each kind's pass rates and
+// cost on stderr.
 fn batch(seed: u64, per: i64, seconds: f64) {
     var r = rng { seed };
     var s = puzzles::Solver { moves: [], stack: [] };
@@ -683,8 +721,9 @@ fn batch(seed: u64, per: i64, seconds: f64) {
         guard ok && (only_kinds.len == 0 || named(only_kinds, kind.name)) else { continue; }
         // Only Russian's captures are a free choice: elsewhere the most must be taken.
         guard kind.trap != BIGGER || variant == rules::RUSSIAN else { continue; }
-        let mine = if small { (kind.mine * 12 + 10) / 20 } else { kind.mine };
-        let theirs = if small { (kind.theirs * 12 + 10) / 20 } else { kind.theirs };
+        guard !kind.small || small else { continue; }
+        let mine = if small && !kind.small { (kind.mine * 12 + 10) / 20 } else { kind.mine };
+        let theirs = if small && !kind.small { (kind.theirs * 12 + 10) / 20 } else { kind.theirs };
         var st = Stages { .. };
         var found = 0;
         var dups = 0;

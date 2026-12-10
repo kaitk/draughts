@@ -165,7 +165,7 @@ h1, h2, h3, p { margin: 0; font-weight: 400; }
    shadow; a king wears a crown. */
 .piece { position: absolute; inset: 11%; z-index: 1; border-radius: 50%; --face: var(--w-face);
   --side: color-mix(in srgb, var(--face), #000 28%);
-  background: radial-gradient(circle, transparent 61%, rgb(0 0 0 / 0.16) 63% 66%, rgb(255 255 255 / 0.16) 68% 72%, transparent 75%),
+  background: radial-gradient(closest-side, transparent 61%, rgb(0 0 0 / 0.16) 63% 66%, rgb(255 255 255 / 0.16) 68% 72%, transparent 75%),
     radial-gradient(circle at 38% 32%, color-mix(in srgb, var(--face), #fff 22%), var(--face) 60%, color-mix(in srgb, var(--face), #000 14%));
   --s: 0.8px; box-shadow: 0 calc(0.6 * var(--s)) 0 calc(0.1 * var(--s)) var(--side), 0 calc(1.2 * var(--s)) calc(1.8 * var(--s)) rgb(0 0 0 / 0.45); }
 .board .piece { --s: var(--u); }

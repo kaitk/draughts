@@ -12,7 +12,7 @@ work.
   area as the architecture has
 - Task tracking: `tasks/` (see `tasks/README.md`)
 - The language: `agents/goose.md` first, which sums up what writing Goose here needs;
-  the pinned release's `build/goose-v2026.4-macos-arm64/docs/` for the rest. Write
+  the pinned release's `build/goose-v2026.6-macos-arm64/docs/` for the rest. Write
   Goose the way the release's `samples/` and `stdlib/` do. goose-http (another Goose
   project by the same user) is a model for layout and tests.
 - Toolchain, building, and running on the Mac and the tablet: `docs/development.md`

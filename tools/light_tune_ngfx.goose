@@ -19,6 +19,7 @@ import strings from "../strings";
 import board from "../src/board";
 import model3d from "../src/model3d";
 import render3d from "../src/render3d";
+import badges from "../src/badges";
 import gpu_ngfx from "../src/ngfx";
 import .light_tune;
 

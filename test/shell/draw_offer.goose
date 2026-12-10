@@ -7,7 +7,11 @@
 // once: Play on closes the card and it never asks again. From the child's fifth move
 // start over asks to give up: Keep playing goes on, Give up is the computer's win,
 // counted once though taken back and given up again. In a friend's game Draw ends the
-// game at once, and undo takes it back.
+// game at once, and undo takes it back. A game set up from a position with no search
+// since has no score: four kings against two the computer refuses before its first move;
+// its forced capture (one legal move, not searched) leaving four against one, it doesn't
+// offer, though the score before was even. A draw agreed there before any move leaves
+// undo move dim, with nothing to take back; one agreed after a move each leaves it lit.
 import std;
 import vec;
 import rules from "../../src/rules";
@@ -161,6 +165,34 @@ fn main() {
     drive::tap(sh, g, icon_tile(g, gui::FLAG, true), t + 0.5);
     t = rest(sh, g, t + 0.6);
     state(sh, "given up again: nothing counted again");
+
+    // Set up from a position, nothing searched: four kings against two, it refuses.
+    play(sh, rules::BLACK, "W:WKc1,Kh2:BKa7,Kb8,Kd8,Kf8");
+    t = rest(sh, g, 40.0);
+    drive::tap(sh, g, icon_tile(g, gui::HANDSHAKE, false), t);
+    state(sh, "four kings against two, set up, offered");
+    // Its only move, a capture, leaves four against one: no offer on the score kept.
+    play(sh, rules::BLACK, "B:WKc3,Kh2:BKa7,Kb8,Kb2,Ke5");
+    sh.game.score = 0;
+    t = rest(sh, g, 50.0);
+    answer(sh, e);
+    t = rest(sh, g, t + 1.0);
+    state(sh, "its forced capture made");
+
+    // Two kings against one set up, agreed before a move: nothing for undo to take back.
+    play(sh, rules::BLACK, "W:WKc1,Ke1:BKa7");
+    t = rest(sh, g, 70.0);
+    print("  undo lit before the offer ", game::help(sh.game).undo);
+    drive::tap(sh, g, icon_tile(g, gui::HANDSHAKE, false), t);
+    t = rest(sh, g, t + 0.1);
+    state(sh, "agreed before a move");
+    print("  undo lit ", game::help(sh.game).undo);
+    play(sh, rules::BLACK, "W:WKc1,Ke1:BKa7");
+    t = both_move(sh, g, e, rest(sh, g, t + 1.0));
+    drive::tap(sh, g, icon_tile(g, gui::HANDSHAKE, false), t);
+    t = rest(sh, g, t + 0.1);
+    state(sh, "agreed after a move each");
+    print("  undo lit ", game::help(sh.game).undo);
 
     // A friend's game: Draw ends it at once; undo takes it back.
     play(sh, -1, "W:WKc1,Ke1:BKa7");

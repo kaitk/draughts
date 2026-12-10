@@ -22,6 +22,10 @@ moves" (05 to 07, and 04's real choice).
 - 05 [Today's themes by rating](05-themes-by-rating.md): done.
 - 06 [A faster ramp for a flawless record](06-flawless-ramp.md): done.
 - 07 [One-glance captures and International 32](07-one-glance-and-32.md): done.
+- 08 [King shots and safe moves in the 8×8 libraries](08-8x8-king-shots-and-safe-moves.md):
+  done: 155 king shots and 45 or 46 safe moves added to each, and the 2 crowning 1 and
+  captures 1 short; built before their courses had either theme, and an 8×8 one-move line
+  now keyed with the men near it; the 1600+ band back to its count before 097.
 
 ## Acceptance criteria
 
