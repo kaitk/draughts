@@ -668,6 +668,15 @@ position W:W20,24,25,30,47:B10,13,15,19,21,23
 line 20-14
 source own, motif: the safe move against a shot; found by tools/puzzles.goose find from game-like camps, verified by the engine
 
+# every other move allows white a shot
+id 101
+theme safe-move
+level 1
+goal safe
+position B:W25,28,32,36,38,41:B5,10,21,26,27,31
+line 31-37
+source own, motif: the safe move against a shot; found by tools/puzzles.goose find black from game-like camps, verified by the engine
+
 # every other move allows a shot
 id 87
 theme safe-move
@@ -704,6 +713,24 @@ position W:W20,21,24,25,30,31,39,44:B6,9,13,14,15,18,19,23
 line 39-34
 source own, motif: the safe move against a shot; found by tools/puzzles.goose find from game-like camps, verified by the engine
 
+# every other move allows white a shot
+id 102
+theme safe-move
+level 2
+goal safe
+position B:W25,30,34,35,40,45,50:B9,13,18,23,26,28,29
+line 9-14
+source own, motif: the safe move against a shot; found by tools/puzzles.goose find black from game-like camps, verified by the engine
+
+# every other move allows white a shot
+id 103
+theme safe-move
+level 2
+goal safe
+position B:W32,34,37,38,40,42,43,49:B4,5,9,16,23,28,29,33
+line 33-39
+source own, motif: the safe move against a shot; found by tools/puzzles.goose find black from game-like camps, verified by the engine
+
 # every other move allows a shot
 id 91
 theme safe-move
@@ -739,33 +766,6 @@ goal safe
 position W:W21,22,25,32,41,43,45,47:B5,10,14,15,19,20,24,29
 line 32-28
 source own, motif: the safe move against a shot; found by tools/puzzles.goose find from game-like camps, verified by the engine
-
-# every other move allows white a shot
-id 101
-theme safe-move
-level 1
-goal safe
-position B:W25,28,32,36,38,41:B5,10,21,26,27,31
-line 31-37
-source own, motif: the safe move against a shot; found by tools/puzzles.goose find black from game-like camps, verified by the engine
-
-# every other move allows white a shot
-id 102
-theme safe-move
-level 2
-goal safe
-position B:W25,30,34,35,40,45,50:B9,13,18,23,26,28,29
-line 9-14
-source own, motif: the safe move against a shot; found by tools/puzzles.goose find black from game-like camps, verified by the engine
-
-# every other move allows white a shot
-id 103
-theme safe-move
-level 2
-goal safe
-position B:W32,34,37,38,40,42,43,49:B4,5,9,16,23,28,29,33
-line 33-39
-source own, motif: the safe move against a shot; found by tools/puzzles.goose find black from game-like camps, verified by the engine
 
 # every other move allows white a shot
 id 104
