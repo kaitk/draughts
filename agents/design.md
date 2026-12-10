@@ -127,7 +127,7 @@ Local IRL Estonian October reference photographs stay in `design/manor/outside/r
 - Tuning a 3D look with sliders: the 3D prototype's panel (P, V or Print prints the
   values) no longer builds against `src/render3d/`, so run it from the tree it last built
   in: `git archive 29ae796^ | tar -x -C <scratch>`, link `third_party/goose_gfx`,
-  `third_party/smaa`, and `build/goose-v2026.4-macos-arm64` into it, copy the look's
+  `third_party/smaa`, and `build/goose-v2026.6-macos-arm64` into it, copy the look's
   current lines from `src/model3d/looks.goose` and the shader's in, then from its
   `poc/3d` `goose build -o board3d board3d.goose` and `board3d --theme summer --summer 6
   --panel` (the flags in its header). Its renderer is the older one, so carry back the
@@ -164,7 +164,7 @@ Local IRL Estonian October reference photographs stay in `design/manor/outside/r
   (rooms::Room's, the room's surfaces only), so the board's stays as it is (task 104's
   notes, `build/notes/room-oak-2/`). Before-and-after pairs of the tuner from an older
   commit: `git archive` it into a scratch folder, link `third_party/*`,
-  `build/goose-v2026.4-macos-arm64` and `build/mac/goose` into it, and build there.
+  `build/goose-v2026.6-macos-arm64` and `build/mac/goose` into it, and build there.
 - The light tuner's gusts (`rooms::Room.gust`): `--gust-strength K`, `--gust-length S`,
   `--gust-every S` (the wind's seconds), `--gust-reach K` (how much of the crown, 1 all),
   on sliders under Wind and printed by P. A sequence of a gust: shots at `--wind-time`

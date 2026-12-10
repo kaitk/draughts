@@ -1,6 +1,7 @@
 # 091: Small fixes
 
-Status: in-progress (all four built 2026-11-17; the drag on Windows not yet checked)
+Status: in-progress (all four built 2026-11-17; the drag checked on Windows 2026-12-08, the
+fit's shrink through a drag left to the user's eye)
 
 Small bugs and follow-ups noted on 2026-11-16, none urgent.
 
@@ -51,10 +52,35 @@ Small bugs and follow-ups noted on 2026-11-16, none urgent.
    On the tablet the new build runs; its profile has a game in progress, so the row
    wasn't shown there rather than writing a played game into it.
 
+## Windows (2026-12-08, `4af4ebc2`)
+
+The gfx build on Goose v2026.6, the RTX 4090 PC at 165 Hz, a 1600 × 900 window on home's
+3D board, from a copy with a temporary line in `shell::drag_board` printing each frame's
+time, pointer, turn, tip, asked angles, and fitted scale (not committed). The real
+cursor moved by wall-clock time at 1500 px/s (`SetCursorPos` every millisecond, the left
+button held through `mouse_event`), 600 px left, 1200 right, back, then 300 down, 600 up,
+back, through both limits each way:
+
+- The turn always equals the asked angle clamped (`rig::Rig.asked`), and the asked angle
+  always equals the pointer's path times the drag rate: 0 frames off in 401, no jump at
+  the limits or on the way back from them.
+- Frames 6.05 ms apart at the P50 (P99 7.95 to 10.5), the pointer 9 px a frame (13 at
+  most), the turn 2.4° a frame (3.5° at most, as the pointer's own steps vary).
+- PresentMon over a second run: 492 presents, composed flip in the window, none dropped,
+  2 held for one refresh (12 ms) mid-drag; the other long gaps are the script's pauses
+  at the press and release.
+- The fit shrinks the board as it turns: k 1272 at rest to 920 at the 35° limit, up to
+  4.8% a frame at this pace. That is the "may read as a wobble" above, the same on
+  Windows; still left to the user's judgment.
+
+Not tried: a physical mouse by hand, the game's showcase and settings' board (the same
+`rig::drive`).
+
 ## Acceptance criteria
 
-- [ ] A mouse drag on home's board follows the pointer smoothly on Windows and the Mac:
-      the Mac logged even, the limits fixed; Windows to check
+- [x] A mouse drag on home's board follows the pointer smoothly on Windows and the Mac:
+      the Mac logged even, the limits fixed; Windows logged even 2026-12-08 (above), the
+      fit's shrink through a drag for the user to judge by hand
 - [x] No piece shows off the board while switching between players of different board
       sizes
 - [x] A game lost on time says so, or a recorded decision not to

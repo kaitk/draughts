@@ -31,7 +31,7 @@ fn new(f: flags::Flags&) -> Dev { Dev { go: f.go, .. } }
 // At launch, before the saved game is brought back: the game, settings, position,
 // screen, setup, and puzzle the flags give. Their settings are written only if a tap writes them.
 fn setup(f: flags::Flags&, sh: shell::Shell&, prefs: settings::Settings) {
-    if f.clock >= 0 || f.computer >= 0 {
+    if (f.clock >= 0 || f.computer >= 0) && f.mini < 0 {
         let lv = if f.level >= 0 { f.level } else { prefs.level };
         game::start(sh.game, sh.game.b.variant, max(f.clock, 0), f.computer, lv, prefs.skill[lv], prefs.games);
     }
@@ -55,13 +55,13 @@ fn setup(f: flags::Flags&, sh: shell::Shell&, prefs: settings::Settings) {
     }
     if f.pieces >= 0 { sh.prefs.classic = f.pieces == 1; }
     let fen .= f.fen;
-    if fen.len > 0 {
+    if fen.len > 0 && f.mini < 0 {
         let b .= sh.game.b;
         let p, ok = rules::parse_fen(fen, b.variant);
         guard ok else { abort(str("not a position: ", fen)); }
         board::set(b, p);
     }
-    sh.screen = if f.screen >= 0 { f.screen } else if fen.len > 0 || f.taps.len > 0 || f.clock >= 0 || f.computer >= 0 { shell::GAME } else { shell::HOME };
+    sh.screen = if f.screen >= 0 { f.screen } else if f.mini >= 0 { shell::HOME } else if fen.len > 0 || f.taps.len > 0 || f.clock >= 0 || f.computer >= 0 { shell::GAME } else { shell::HOME };
     // A replay: the newest game of the history read (--history's, else the player's), where
     // it opens or at --ply's move, opened from the results screen as its row's tap does.
     if f.history.len > 0 { sh.history_file.append(f.history[..]); }
@@ -83,7 +83,7 @@ fn setup(f: flags::Flags&, sh: shell::Shell&, prefs: settings::Settings) {
     // a new player's question over home.
     if sh.screen == shell::TUTORIAL {
         if f.variant >= 0 { sh.prefs.variant = f.variant; }
-        shell::learn(sh, shell::HOME, 0.0);
+        shell::open_how_to_play(sh, shell::HOME, 0.0);
         let v = sh.prefs.variant as u8;
         if f.step >= 1 { tutorial::open(sh.lesson, v, f.step - 1); }
         if f.step == flags::STEP_END {
@@ -91,8 +91,27 @@ fn setup(f: flags::Flags&, sh: shell::Shell&, prefs: settings::Settings) {
             sh.lesson.state = tutorial::END;
         }
     }
+    // A First steps level: --set's set (else Walk) at --step's level, else the next to play.
+    if sh.screen == shell::FIRST_STEPS {
+        if f.variant >= 0 { sh.prefs.variant = f.variant; }
+        let set = max(f.set, 0);
+        shell::open_first_steps(sh, set, 0.0);
+        if f.step >= 1 { first_steps::open(sh.first, set, f.step - 1, sh.prefs.variant); }
+    }
     if f.ask { sh.player_card.state = player_card::ASKING; }
+    if f.who == 0 { player_card::open(sh.player_card); }
+    if f.who > 0 { player_card::sheet_for(sh.player_card, sh.players, if f.who == 1 { sh.players.playing } else { -1 }); }
     sh.setup = f.setup;
+    if f.mini >= 0 {
+        sh.setup = home::MINI_PICK;
+        sh.prefs.mini = f.mini;
+        if f.friend >= 0 { sh.prefs.friend = f.friend == 1; }
+        if f.computer >= 0 { sh.prefs.friend = false; }
+        if f.variant >= 0 { sh.prefs.variant = f.variant; }
+        if f.computer >= 0 { sh.prefs.mini_side = 1 - f.computer; }
+        if f.level >= 0 { sh.prefs.level = f.level; }
+        if f.rows >= 1 { sh.prefs.mini_rows = f.rows; }
+    }
     // The settings file stays as it is unless a tap in the setup writes it.
     if f.setup != home::NO_SETUP {
         if f.friend >= 0 { sh.prefs.friend = f.friend == 1; }
@@ -103,12 +122,17 @@ fn setup(f: flags::Flags&, sh: shell::Shell&, prefs: settings::Settings) {
     // The puzzles are of the flags' draughts, loaded at launch, so home doesn't load the
     // player's set back on the way.
     let to_puzzles = sh.screen == shell::PICKER || sh.screen == shell::PUZZLE || f.go == shell::PICKER
-                     || f.go == shell::PUZZLE || f.puzzle >= 0 || f.library >= 1;
+                     || f.go == shell::PUZZLE || f.puzzle >= 0 || f.library >= 1 || f.page >= 0 || f.practice >= 0;
     if f.variant >= 0 && to_puzzles { sh.prefs.variant = f.variant; }
     if f.puzzle >= 0 && puzzles::find(puzzles::all, f.puzzle) >= 0 && f.go != shell::PUZZLE {
         shell::play_puzzle(sh, puzzles::find(puzzles::all, f.puzzle));
     }
     if f.library >= 1 { shell::play_library(sh, f.library - 1); }
+    if f.page >= 0 {
+        sh.screen = shell::PICKER;
+        sh.theme = f.page;
+    }
+    if f.practice >= 0 { shell::play_practice(sh, f.practice); }
 }
 
 // --puzzler: the player named `name` playing, made if there is none, their Learn solved
@@ -152,7 +176,17 @@ fn puzzler(sh: shell::Shell&, name: const u8[:], rating: i64, variant: i64) {
 fn before(dv: Dev&, f: flags::Flags&, sh: shell::Shell&, now: f64) {
     if dv.go >= 0 && host::frame_count() >= 2 && dv.tapped >= f.taps.len && !sh.game.b.moving
        && (f.win < 0.0 || ((sh.game.won_at >= 0.0 || sh.game.drawn_at >= 0.0) && now > f.win)) {
-        if dv.go == flags::GO_PLAY {
+        if dv.go == flags::GO_PLAY && sh.setup == home::MINI_PICK {
+            // A mini-game as its setup's play, from --fen's position where given.
+            shell::play_mini(sh, now);
+            let b .= sh.game.b;
+            let p, ok = rules::parse_fen(f.fen[..], b.variant);
+            if f.fen.len > 0 && ok {
+                board::set(b, p);
+                sh.game.turn = p.side;
+            }
+            sh.changed = false;
+        } else if dv.go == flags::GO_PLAY {
             // As the setup's play, leaving settings.txt as it is.
             shell::play(sh, now);
             sh.changed = false;
@@ -209,6 +243,14 @@ fn after_shell(dv: Dev&, f: flags::Flags&, sh: shell::Shell&, g: gui::Gui&, r: r
         let v .= rules::VARIANTS[sh.lesson.b.variant];
         let sq, ok = rules::parse_square(v, f.taps[dv.tapped]);
         if ok { tutorial::tap(sh.lesson, l, board::center(l, v, sq), now); }
+        dv.tapped++;
+        dirty = true;
+        g.acted = true;
+    }
+    if dv.tapped < f.taps.len && sh.screen == shell::FIRST_STEPS && first_steps::ready(sh.first) {
+        let v .= rules::VARIANTS[sh.first.b.variant];
+        let sq, ok = rules::parse_square(v, f.taps[dv.tapped]);
+        if ok { first_steps::tap(sh.first, l, board::center(l, v, sq), now); }
         dv.tapped++;
         dirty = true;
         g.acted = true;

@@ -175,10 +175,16 @@ fn card_end(g: gui::Gui&, row: float4, fit: f32, button: f32, u: f32, first: i64
     if gui::tile(g, gui::CARD_IDS + 1, gui::cell(row, 2, 1, button * u, gui::tap_size() * u, gap, 1), gui::RESTART, gui::PRIMARY, 22.0) {
         ask = panel::RESTART;
     }
+    return ask, card_settle(g, u, first, k);
+}
+
+// A card's quads from `first` on, faded in k of the way and still the drop it returns,
+// in pixels, below its place, on the board. Its taps are where it is at rest.
+fn card_settle(g: gui::Gui&, u: f32, first: i64, k: f64) -> f32 {
     let drop = floor((1.0 - k) * SLIDE * u + 0.5) as f32;
     gui::fade(g, first, g.quads.len, k as f32, float2 { 0.0, drop });
     gui::on_board(g, first, g.quads.len);
-    return ask, drop;
+    return drop;
 }
 
 // The win's card: the winner's crowned piece and who won over back and play again.
@@ -304,7 +310,8 @@ fn middle_of(card: i64) -> Middle {
         REFUSED_CARD => Middle { icons: [gui::HANDSHAKE_OFF, gui::NO_ICON], title: strings::REFUSED_TITLE,
                                  note: strings::REFUSED_NOTE, answers: [strings::HOME_CONTINUE, -1], .. },
         OFFER_CARD => Middle { icons: [gui::COMPUTER, gui::HANDSHAKE], title: strings::OFFER_TITLE,
-                               answers: [strings::DRAW, strings::OFFER_PLAY_ON], marks: [gui::HANDSHAKE, gui::NEXT], .. },
+                               answers: [strings::DRAW, strings::OFFER_PLAY_ON], marks: [gui::HANDSHAKE, gui::NEXT],
+                               primary: 1 },
         _ => Middle { icons: [gui::FLAG, gui::NO_ICON], title: strings::GIVE_UP_TITLE, note: strings::GIVE_UP_NOTE,
                       answers: [strings::GIVE_UP_YES, strings::GIVE_UP_NO], marks: [gui::FLAG, gui::NEXT], primary: 1 },
     };
@@ -363,6 +370,8 @@ fn middle_card(gm: Game&, g: gui::Gui&, pl: panel::Layout, card: i64) -> i64 {
         if gui::labelled(g, gui::CARD_IDS + 2 + i, t, m.marks[i], 28.0, strings::get(m.answers[i]), gui::HEADING, gui::MIDDLE, style) {
             chosen = i;
         }
+        // The lit answer takes the first key, not the side panel's back.
+        if m.primary == i { gui::mark_primary(g, gui::CARD_IDS + 2 + i); }
     }
     gui::on_board(g, first, g.quads.len);
     return chosen;

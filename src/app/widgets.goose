@@ -11,8 +11,9 @@ import badges from "../badges";
 
 // screen: width, height in pixels, z: 0 page color, 1 photograph, 2 plain fade, w: the
 // hole's height (0 as tall as wide). hole: the board's rect (x, y, size, corner radius)
-// where a transition hides the UI, size 0 at rest. clip: where gui::CLIP quads show.
-struct View { screen: float4, hole: float4, clip: float4 }
+// where a transition hides the UI, size 0 at rest. clip: where gui::CLIP quads show, page:
+// where gui::PAGE_CLIP quads do.
+struct View { screen: float4, hole: float4, clip: float4, page: float4 }
 
 struct Widgets {
     upload: gui::Quad[gui::MAX_QUADS],
@@ -66,10 +67,10 @@ fn bake_badges<B>(be: B&) -> gpu::Texture {
 // changed. The UI stands still on most frames that draw, so once the quads, view, theme,
 // and textures match the last frame's they are drawn once into a screen-sized layer,
 // which frame() lays with one fetch a pixel; a changing UI is drawn as it comes.
-fn prepare<B>(be: B&, w: Widgets&, quads: const gui::Quad[:], clip: float4, s: scene::Scene&, t: theme::Theme, width: f32,
+fn prepare<B>(be: B&, w: Widgets&, quads: const gui::Quad[:], clip: float4, page: float4, s: scene::Scene&, t: theme::Theme, width: f32,
            height: f32, hole: float4, tall: f32 = 0.0) {
     let n = quads.len;
-    let view = view_of(clip, s, width, height, hole, tall);
+    let view = view_of(clip, page, s, width, height, hole, tall);
     let ids: i64[4] = [s.glass.id, w.atlas.id, w.thumbs.id, w.badges.id];
     var same = !w.stale && n == w.count && same_bytes(bytes_of([view]), bytes_of([w.view]))
                && same_bytes(bytes_of([t]), bytes_of([w.theme]));
@@ -105,19 +106,19 @@ fn prepare<B>(be: B&, w: Widgets&, quads: const gui::Quad[:], clip: float4, s: s
 
 // Draws the frame's quads in the open pass, none inside `hole` but those on the board
 // (gui::on_board), or the kept layer.
-fn frame<B>(be: B&, w: Widgets&, quads: const gui::Quad[:], clip: float4, s: scene::Scene&, t: theme::Theme, width: f32,
+fn frame<B>(be: B&, w: Widgets&, quads: const gui::Quad[:], clip: float4, page: float4, s: scene::Scene&, t: theme::Theme, width: f32,
          height: f32, hole: float4, tall: f32 = 0.0) {
     guard quads.len > 0 else { return; }
     if w.kept {
         be.widgets.compose_layer(w.layer, s.sampler);
         return;
     }
-    draw_quads(be, w, quads.len, s, t, view_of(clip, s, width, height, hole, tall));
+    draw_quads(be, w, quads.len, s, t, view_of(clip, page, s, width, height, hole, tall));
 }
 
-fn view_of(clip: float4, s: scene::Scene&, width: f32, height: f32, hole: float4, tall: f32) -> View {
+fn view_of(clip: float4, page: float4, s: scene::Scene&, width: f32, height: f32, hole: float4, tall: f32) -> View {
     let behind: f32 = if s.plain { 2.0 } else if s.has { 1.0 } else { 0.0 };
-    return View { screen: float4 { width, height, behind, tall }, hole: hole, clip: clip };
+    return View { screen: float4 { width, height, behind, tall }, hole: hole, clip: clip, page: page };
 }
 
 fn same_bytes(a: const u8[:], b: const u8[:]) -> bool {

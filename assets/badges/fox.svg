@@ -1,7 +1,7 @@
 <svg version="1.0" xmlns="http://www.w3.org/2000/svg"
- viewBox="139.1 141.8 992.4 992.4"
+ viewBox="148.3 163.9 980.2 980.2"
  preserveAspectRatio="xMidYMid meet">
-<!-- Traced from Minimalist Sitting Fox Silhouette.png by tools/badge_trace.py; the viewBox is the square round the shape's enclosing circle. -->
+<!-- Traced from Minimalist Sitting Fox Silhouette.png by tools/assets/badge_trace.py; framed as the other badges are: centred three quarters on its bounding box's centre and a quarter on its centroid, sized to an ink area of 0.42 of the piece's radius squared where it stays within 0.57 of the radius. -->
 <g transform="translate(0.000000,1254.000000) scale(0.100000,-0.100000)"
 fill="#000000" stroke="none">
 <path d="M7297 10770 c-71 -48 -219 -209 -290 -317 -129 -195 -216 -396 -272

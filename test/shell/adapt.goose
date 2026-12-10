@@ -8,7 +8,8 @@
 // skill as it is now, and counts it as home's play does. A skill in the file stays within
 // its level's band, and a file from before the games per level were kept starts a skill
 // still where its level started then afresh, as does one on a level no game has ended on
-// yet. A game restored after the level's skill moved still plays at its own.
+// yet. A game restored after the level's skill moved still plays at its own. A mini-game
+// against the computer plays at its level's skill but, won or lost, moves none of it.
 import std;
 import vec;
 import rules from "../../src/rules";
@@ -196,4 +197,39 @@ fn main() {
     let ask = game::asking(later.game);
     print("  against ", later.game.computer, " at level ", later.game.level, ", asks ", ask.id != 0, " at skill ",
           ask.skill);
+
+    // Race to king against the computer on easy, the child white: crowning on b8 wins it,
+    // and the skill and the games played on easy stay as they were.
+    print("before the mini-games: ", skills(sh));
+    sh.prefs.mini = game::MINI_RACE;
+    sh.prefs.mini_side = rules::WHITE;
+    sh.prefs.friend = false;
+    sh.prefs.level = game::EASY;
+    sh.prefs.variant = rules::RUSSIAN;
+    mini(sh, g, "W:Wc7:Bh4", 40.0);
+    print("a mini-game: ", current(sh));
+    drive::tap(sh, g, drive::at(sh.out.layout, "c7"), 41.1);
+    drive::tap(sh, g, drive::at(sh.out.layout, "b8"), 41.2);
+    drive::idle(sh, g, 42.0);
+    print("the child won Race to king on easy: winner ", game::winner(sh.game), ", ", skills(sh));
+    // Lost on medium: the computer, black, crowns on c1 or e1.
+    sh.prefs.level = game::MEDIUM;
+    mini(sh, g, "B:Wh6:Bd2", 50.0);
+    answer(sh, e);
+    drive::idle(sh, g, 53.0);
+    drive::idle(sh, g, 55.0);
+    print("the computer won Race to king on medium: winner ", game::winner(sh.game), ", ", skills(sh));
+}
+
+// Starts the mini-game the settings choose as Mini-games' play does at `now`, past its
+// transition from `fen` in its row.
+fn mini(sh: shell::Shell&, g: gui::Gui&, fen: const u8[:], now: f64) {
+    shell::play_mini(sh, now);
+    drive::idle(sh, g, now + 0.1);
+    drive::idle(sh, g, now + 1.0);
+    let p, ok = rules::parse_fen(fen, sh.game.b.variant);
+    assert(ok);
+    board::set(sh.game.b, p);
+    drive::idle(sh, g, now + 1.05);
+    sh.changed = false;
 }

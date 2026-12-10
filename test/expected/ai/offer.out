@@ -32,3 +32,13 @@ brazilian W:WKc1,Ke1,Kh2:BKa7  three against one off it: declines
   score 620, dead draw false, accepts false, offers false
 brazilian W:WKb2,c3,e3:BKa7  a king and two men against a king: declines
   score 224, dead draw false, accepts false, offers false
+russian B:WKc1,Kh2:BKa7,Kb8,Kd8,Kf8  unsearched, four kings against two: declines, no offer
+  dead draw false, accepts false, offers false
+russian B:WKh2:BKa7,Kb8,Kd8,Kf8  unsearched, four kings against one: declines, no offer
+  dead draw false, accepts false, offers false
+russian B:WKc1,Ke1:BKh8,Ka7  unsearched, two kings each: accepts and offers
+  dead draw true, accepts true, offers true
+russian W:WKc1,Ke1,Kg1:BKb8,Kd8,Kf8  unsearched, three kings each: declines, no offer
+  dead draw false, accepts false, offers false
+international W:WK48,K49:BK11  unsearched, two kings against one: accepts
+  dead draw true, accepts true, offers true

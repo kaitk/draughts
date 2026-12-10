@@ -8,7 +8,7 @@ How to run everything: `docs/development.md`, "Test the rules".
   `src/board/` or `src/game/`, after a merge, and before pushing. A test named on the
   command line runs under `--ui` or `--logic` whatever its area.
 - In a separate working tree, make `build/` a real directory holding only a symlink to
-  the main checkout's `build/goose-v2026.4-macos-arm64`, never a link to all of `build/`:
+  the main checkout's `build/goose-v2026.6-macos-arm64`, never a link to all of `build/`:
   tests and tools write `build/perft`, `build/test/`, and the like.
 - `scripts/test.sh` first runs `goose check` on the app, which compiles every shader its
   `embed_shader` calls reach (a GLSL error is a compile error) in half a second.
@@ -50,7 +50,10 @@ How to run everything: `docs/development.md`, "Test the rules".
     layouts. `sizes` lays every screen out at many phone, tablet, iPad, and desktop sizes
     with insets, checking taps of 88 dp, the safe area, and overlap; it exits non-zero on
     any failure not on its `ALLOWED` list (add an entry only for a failure the user
-    accepted, with its reason). `faces` checks the title and clock faces hold every
+    accepted, with its reason). `player_sizes` does the same for who's playing and a
+    player's sheet with eight players, printing each sheet's pages to compare with the
+    prototype's (task 116's table); `player_pages` drives the
+    pages' arrows, swipes, and keys. `faces` checks the title and clock faces hold every
     character drawn in them.
   - `strings`: every language file has every key.
   - `badges`: each badge's SVG baked into its distance field; bless after replacing one.
@@ -59,7 +62,8 @@ How to run everything: `docs/development.md`, "Test the rules".
     (`overlook`), draws.
   - `model3d`: the 3D board's bake plan, each season's material, and the board's
     measures in the shaders' GLSL equal to the mesh's (`geometry`), as the glazed case's
-    and the sitting group's are in `ROOM_FRAG` (`glazed`, `suite`).
+    and the sitting group's are in `ROOM_FRAG` (`glazed`, `suite`), and the slow board's
+    fallback on Android (`frame_pace`).
   - `puzzles`: the file format and refusals, `puzzles::check`, goals, and every built-in
     set (`set`, `russian_set`, `brazilian_set`) with its counts by theme and level.
 - `test/perft.py`: an independent generator sharing no code with `rules/`, and the only
@@ -150,9 +154,11 @@ How to run everything: `docs/development.md`, "Test the rules".
   `--tap` takes up to 256 taps.
 - A windowed run reads and may write the Mac's settings in `~/Library/Application
   Support/kaitk/draughts/` (`settings.txt` names the player, `player-N.txt` their
-  settings, `game-N.bin` the game). Copy the folder aside before any run that taps or
-  presses Enter in settings, plays out a game against the computer (its skill moves), or
-  runs without flags, and put it back after. A run with flags leaves `game-N.bin` alone.
+  settings, `game-N.bin` the game). Run it with `DRAUGHTS_DATA=<a scratch folder>`, which
+  the app then uses instead; without it, copy the folder aside before any run that taps
+  or presses Enter in settings, plays out a game against the computer (its skill moves),
+  or runs without flags, and put it back after. A run with flags leaves `game-N.bin`
+  alone. A headless run never touches it (below).
 - Setups come from flags: `--screen computer --variant russian --computer white`; add
   `--lang en` when the Mac's settings name another language. Open settings' language list
   with `--languages open`, About with `--about open`; pick the board with `--board` and `--material`. Settings with no
@@ -188,7 +194,9 @@ How to run everything: `docs/development.md`, "Test the rules".
 ### Headless and byte-identical shots
 
 - `GOOSE_GFX_HEADLESS=1` makes both renderers headless: `--frames N` saves the PNG in the
-  working folder and exits, with no window in the user's way. Headless loops run fast, so
+  working folder and exits, with no window in the user's way. Its settings and games are
+  in `draughts-data/` in the working folder, never the player's (`host::storage`): a shot
+  starts as a new player, unless that folder holds a player's files from before. Headless loops run fast, so
   shoot the 3D board settled at `--frames 20000`. Sizes are real pixels.
 - A headless run can differ from a rerun of the same build too: builder 31's first game
   shot differed from its reruns in 845 pixels (gfx) and 2302 (ngfx), by 2 levels at
@@ -198,7 +206,7 @@ How to run everything: `docs/development.md`, "Test the rules".
   byte-identical checks, build a headless copy with a fixed clock (`host::time()` adding
   1/60 s a call) and `dirty = true;` heading the loop, so `--frames N` is N loops at the
   same moments. To compare two commits, `git archive` each into the scratchpad with
-  `third_party/goose_gfx` and `build/goose-v2026.4-macos-arm64` linked in and build each
+  `third_party/goose_gfx` and `build/goose-v2026.6-macos-arm64` linked in and build each
   from its `src/main` with `build/mac/goose/goose build`. Never commit such copies.
 - State with no flag (a daily puzzle, a scrolled list, the camera, a season mid-run, a
   held piece) is set from a temporary flag in the copy only, never committed.
@@ -261,7 +269,7 @@ process, "owned unmapped (graphics)" GPU-only heaps and textures.
 - `--bench 60` and `--rest 4` run headless too; `--rest` keeps running after its line:
   take `footprint` then and kill it. Compare medians of five runs, builds in turn.
 - In a worktree on Windows, the tuner builds (`scripts/windows.py tools/light_tune.goose`)
-  with junctions (`mklink /J`) to the main checkout's `build/goose-v2026.4-windows-x64`,
+  with junctions (`mklink /J`) to the main checkout's `build/goose-v2026.6-windows-x64`,
   `build/windows/goose` and `third_party/goose_gfx`; the last breaks every git command
   (its `.git` file points nowhere), so take it out with `cmd /c rmdir` (never
   `Remove-Item`, which may follow it) before committing. The tuner's `--shot` runs
@@ -272,8 +280,8 @@ process, "owned unmapped (graphics)" GPU-only heaps and textures.
 - A real window is driven from Python with ctypes: `SetProcessDPIAware()`, find the window
   by process id (`EnumWindows`), `SetForegroundWindow`, then real clicks (`SetCursorPos`,
   `mouse_event`; posted messages don't arrive), `SetWindowPos` to resize, and
-  `PIL.ImageGrab.grab(bbox=..., all_screens=True)`. Changing settings writes
-  `%APPDATA%\kaitk\draughts\`: copy it aside first.
+  `PIL.ImageGrab.grab(bbox=..., all_screens=True)`. Run it with `DRAUGHTS_DATA` set to a
+  scratch folder, or changing settings writes `%APPDATA%\kaitk\draughts\`.
 
 ## Linux
 

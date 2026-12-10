@@ -3,6 +3,7 @@
 
     tools/library.py merge OUT IN...     joins `batch`/`games` outputs, keeping each puzzle once:
                                          by its position, and by its line and side to move
+                                         (on 8x8 a one-move line with the men near it: keys)
     tools/library.py split IN N PREFIX   splits a merged file into N for `rate` to run in parallel
     tools/library.py candidates OUT LIB IN...
                                          `rate` outputs as a library file for `build/puzzles kings
@@ -67,18 +68,41 @@ def entries(paths):
                 yield variant, [x.strip() for x in line.split("|")]
 
 
+NEAR = 2                    # puzzles.goose's NEAR: an 8x8 one-move line is keyed with the men this near
+
+
+def keys(fen, line):
+    """The keys a puzzle is kept once by: its position, and its line with the side to move.
+    On 8x8 a one-move line is keyed with the men within NEAR squares of its ends, as the
+    board has too few one-move lines for the line alone (puzzles.goose's line_key)."""
+    key = ("line", fen[0], line)
+    squares = [(part[0], sq) for part in fen.split(":")[1:] for sq in part[1:].split(",") if sq]
+    small = any(sq.lstrip("K")[:1].isalpha() for _, sq in squares)
+    if small and " " not in line:
+        stops = line.replace(":", "-").split("-")
+        ends = [(ord(q[0]) - 97, int(q[1:]) - 1) for q in (stops[0], stops[-1])]
+        near = []
+        for side, sq in squares:
+            q = sq.lstrip("K")
+            x, y = ord(q[0]) - 97, int(q[1:]) - 1
+            if any(abs(x - ex) <= NEAR and abs(y - ey) <= NEAR for ex, ey in ends):
+                near.append((side, sq))
+        key = key + (tuple(sorted(near)),)
+    return (("fen", fen), key)
+
+
 def merge(out, paths):
     seen, kept, dropped, variant = set(), [], 0, None
     for variant, f in entries(paths):
         # theme level | goal in k | FEN | line | source
         fen, line = f[2], f[3]
-        keys = (("fen", fen), ("line", fen[0], line))
-        if any(k in seen for k in keys):
+        ks = keys(fen, line)
+        if any(k in seen for k in ks):
             dropped += 1
             continue
-        seen.update(keys)
+        seen.update(ks)
         kept.append(" | ".join(f))
-    with open(out, "w", encoding="utf-8") as o:
+    with open(out, "w", encoding="utf-8", newline="\n") as o:
         o.write(f"variant {variant}\n")
         o.writelines(k + "\n" for k in kept)
     print(f"{len(kept)} kept, {dropped} seen before", file=sys.stderr)
@@ -89,7 +113,7 @@ def split(path, n, prefix):
     for variant, f in entries([path]):
         rows.append(" | ".join(f))
     for i in range(n):
-        with open(f"{prefix}-{i}.txt", "w", encoding="utf-8") as o:
+        with open(f"{prefix}-{i}.txt", "w", encoding="utf-8", newline="\n") as o:
             o.write(f"variant {variant}\n")
             o.writelines(r + "\n" for r in rows[i::n])
 
@@ -123,17 +147,17 @@ def rated(f):
 def candidates(out, lib, paths):
     known = set()
     for r in library(lib):
-        known.update((("fen", r[4]), ("line", r[4][0], r[5])))
+        known.update(keys(r[4], r[5]))
     variant, rows, left = None, [], 0
     for variant, f in entries(paths):
         row = rated(f)
         if row is None:
             continue
-        keys = () if row == "no choice" else (("fen", row[3]), ("line", row[3][0], row[4]))
-        if row == "no choice" or any(k in known for k in keys):
+        ks = () if row == "no choice" else keys(row[3], row[4])
+        if row == "no choice" or any(k in known for k in ks):
             left += 1
             continue
-        known.update(keys)
+        known.update(ks)
         rows.append((len(rows),) + row)
     if len(rows) > MAX_ID:
         sys.exit(f"{len(rows)} candidates, past the {MAX_ID} a library file holds: give fewer IN")
@@ -165,7 +189,7 @@ def assemble(out, variant, paths):
     old = library(out)
     known = set()
     for r in old:
-        known.update((("fen", r[4]), ("line", r[4][0], r[5])))
+        known.update(keys(r[4], r[5]))
     if len({r[0] for r in old}) != len(old):
         sys.exit(f"{out}: an id given twice")
     new, dropped, no_choice = [], 0, 0
@@ -178,11 +202,11 @@ def assemble(out, variant, paths):
         if row == "no choice":
             no_choice += 1
             continue
-        keys = (("fen", row[3]), ("line", row[3][0], row[4]))
-        if any(k in known for k in keys):
+        ks = keys(row[3], row[4])
+        if any(k in known for k in ks):
             dropped += 1
             continue
-        known.update(keys)
+        known.update(ks)
         new.append(row)
     # The index holds puzzles::MAX_LIBRARY (4096): past CAP, thin the new puzzles' fullest
     # bands of BAND, the easy middle the camps give most of, and keep the rarer hard end
@@ -241,7 +265,7 @@ def write(out, variant, rows, sort=True):
     """The library file: its rows sorted by difficulty, then position."""
     if sort:
         rows.sort(key=lambda r: (r[1], r[4]))
-    with open(out, "w", encoding="utf-8") as o:
+    with open(out, "w", encoding="utf-8", newline="\n") as o:
         o.write("# Daily puzzles, generated by tools/puzzles.goose (batch, games) and rated by its\n")
         o.write("# `rate`; built by tools/library.py. One a line, by difficulty:\n")
         o.write("# id | difficulty | theme level | goal in moves | position | line\n")

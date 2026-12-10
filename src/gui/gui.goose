@@ -142,6 +142,15 @@ let REPLAY = 55;            // home's Replay: restart's arrow round a clock's ha
 let HANDSHAKE = 56;         // a draw: two hands shaking,
 let HANDSHAKE_OFF = 57;     // and refused, crossed out
 let FLAG = 58;              // giving up: a flag
+let GAMES = 59;             // the mini-games: four men over a ring
+let RACE = 60;              // Race to king: a crown over two men
+let FEWER = 61;             // Fewer men: two men each side of a line
+let GIVE = 62;              // Give-away: a man flung to the other side (and First steps' Take them all)
+let WALK = 63;              // First steps' Walk: a man, its way up, and a star
+let SMALL_BOARD = 64;       // Mini draughts: a small board
+let CATCH = 65;             // Catch the king: a crown in a ring, and a dark man
+let AHEAD = 66;             // Two ahead: a plus, and two dark men
+let HARE = 67;              // Hare and hounds: the hare badge's animal, as on its piece
 
 // Text faces (rendering.md, "Fonts"): one size each, in dp, baked by the app at the
 // screen's pixel size.
@@ -291,6 +300,7 @@ struct Gui {
     // The screen's one vertical scroll (scroll_begin): which list, its offset in pixels,
     // the press it may become a drag from, and whether it has.
     scroll: Scroll = Scroll {},
+    page_view: float4 = float4 { 0.0, 0.0, 0.0, 0.0 }, // where PAGE_CLIP quads show
     // The keys' focus (rendering.md, "Keys"): the control an arrow key moved to, lit as
     // the mouse's hover lights one, which Enter presses; 0 while the mouse or a touch
     // leads. `spots` are the controls this frame offers it, in the order declared, which
@@ -351,15 +361,19 @@ let PICKER_IDS = 600;       // the puzzles to pick from: the library, a theme's 
 let RESULTS_IDS = 1300;     // the games played
 let REPLAY_IDS = 1600;      // a past game's replay
 let TUTORIAL_IDS = 2200;    // how to play: its panel and its end's card
+let MINIS_IDS = 2300;       // the mini-games' list
+let LEARN_IDS = 2320;       // Learn's page
+let FIRST_STEPS_IDS = 2340; // a First steps level: its offer
 
 // One scrolling list a frame (rendering.md, "Scrolling"): what scroll_begin
 // keeps across frames. A plain drag and the wheel, no fling.
 let SCROLL_ID = 9000;       // the drag's id while it holds the pointer
 let IDS = [PANEL_IDS, CARD_IDS, HOME_IDS, SETTINGS_IDS, WHO_IDS, PICKER_IDS, RESULTS_IDS, REPLAY_IDS, TUTORIAL_IDS,
-           SCROLL_ID];
-let IDS_SPAN = [20, 2, 71, 81, 50, 600, 211, 522, 10, 1];
+           MINIS_IDS, LEARN_IDS, FIRST_STEPS_IDS, SCROLL_ID];
+let IDS_SPAN = [20, 5, 74, 81, 50, 600, 211, 522, 10, 13, 10, 1, 1];
 let SLOP = 10.0;            // dp a press moves before it is a drag, not a tap
-let CLIP = 4.0;             // added to a quad's extra.z: drawn only inside the list's view
+let CLIP = 4.0;             // added to a quad's extra.z: drawn only inside the list's view,
+let PAGE_CLIP = 8.0;        // or only inside a sliding page's (clip_page)
 let WHEEL = 40.0;           // dp a wheel's step scrolls
 struct Scroll {
     id:       i64    = 0,     // the list the offset is of; another list starts at its top
@@ -431,6 +445,14 @@ fn scroll_end(g: Gui&) {
     for k in s.first..g.quads.len { g.quads[k].extra.z += CLIP; }
     g.input = s.saved;
     s.open = false;
+}
+
+// Draws the quads from `first` (as g.quads.len counted them) only inside `view`: a part
+// that slides inside a view of its own (a player's sheet's pages), apart from a scrolling
+// list's view, which the screen under a card may declare the same frame.
+fn clip_page(g: Gui&, first: i64, view: float4) {
+    for k in first..g.quads.len { g.quads[k].extra.z += PAGE_CLIP; }
+    g.page_view = view;
 }
 
 // Fades the quads from `first` (as g.quads.len counted them) near a scrolling list's
@@ -1148,7 +1170,29 @@ fn labelled(g: Gui&, id: i64, r: float4, icon: i64, size: f32, label: const u8[:
         return clicked;
     }
     let gap = PAD * u;
-    let shown = face_that_fits(g, face, label, r.z - labelled_width(g, size, "", face));
+    let room = r.z - labelled_width(g, size, "", face);
+    let shown = face_that_fits(g, face, label, room);
+    // Too wide even in the small face ("Võta käik tagasi" on a phone's play panel, task
+    // 113's testers): two lines beside the icon, in the largest face that holds them.
+    if text_width(g, shown, label) > room {
+        var two = face;
+        var cut = lines_at(g, two, label, room, r.w);
+        while two < SMALL && cut < 0 {
+            two++;
+            cut = lines_at(g, two, label, room, r.w);
+        }
+        if cut >= 0 {
+            let line = g.faces[two].ascent - g.faces[two].descent;
+            let wide = max(text_width(g, two, label[..cut]), text_width(g, two, label[cut + 1..]));
+            var c = center(r, s + gap + wide, r.w);
+            glyph_icon(g, center(cut_left(c, s), s, s), icon, PLAIN, p, a);
+            cut_left(c, gap);
+            var words = center(c, c.z, 2.0 * line);
+            text(g, two, cut_top(words, line), label[..cut], a, 0.0, LEFT);
+            text(g, two, words, label[cut + 1..], a, 0.0, LEFT);
+            return clicked;
+        }
+    }
     var c = center(r, s + gap + text_width(g, shown, label), r.w);
     glyph_icon(g, center(cut_left(c, s), s, s), icon, PLAIN, p, a);
     cut_left(c, gap);

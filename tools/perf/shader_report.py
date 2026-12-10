@@ -47,7 +47,7 @@ SHADERS = [
     ("show", "frag", ["SHOW_FS", "SHOW_BLOCK", "SHOW_FRAG"]),
     ("kept", "frag", ["KEPT_FRAG"]),
     ("bake", "frag", ["BAKE_FRAG"]),
-    ("crown", "frag", ["CROWN_FN", "CROWN_FRAG"]),
+    ("crown", "frag", ["CROWN_FN", "PIECE_ICONS_FN", "CROWN_FRAG"]),
     # The room as the phone's tier draws it (render3d_gpu.goose's make_room_tier and room_frag:
     # no screen maps, the window's light map, the sharp box on the floor and metals).
     ("room", "vert", ["VS_SET", "FRAME", "ROOM_VERT"]),

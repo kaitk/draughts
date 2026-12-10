@@ -25,6 +25,38 @@ GameController framework's change handler.
 3. A focused control scrolled into view (`test/gui/scroll`) never seen in the app, as no
    list scrolled at the sizes tried.
 
+## Windows (2026-12-08, `4af4ebc2`)
+
+The gfx build on Goose v2026.6, the RTX 4090 PC. Headless shots with `--keys` at
+2560 × 1440 (no player's data touched), and one windowed run with real key events
+(`keybd_event` with scan codes; without them SDL drops the arrows) and `DRAUGHTS_DATA` set
+to a scratch folder:
+
+- The focus moves and shows on home (the rows; Enter on Continue opens the game with the
+  board's cursor), settings (the look's tiles; Tab to the next group), Mini-games (the
+  first key on Back, then the cards, right across, Enter opens a setup), Learn, Puzzles,
+  a theme's page, Results, First steps, the game (Tab to the side panel, up and right
+  across it, flat and 3D), and the About card (Tab to Copy).
+- Real keys, windowed: a tap shows the focus on Back, Down held 1.2 s repeats down the
+  cards to the last row and stops there, Escape goes home with the focus on Continue.
+- **The middle cards:** with Give up?, No draw, or Draw? up, the first key focuses the side
+  panel's Back, not the card; Enter on it leaves the game for home with the question
+  dropped. The card's answers are reached by arrows (down, down, right, right from Back)
+  and Enter on Keep playing resumes the game. `ending::middle_card` marks none of its
+  answers primary. The end cards leave the first key on the side Back likewise, which does
+  what their own back does. Not changed: where the first key lands is the user's call.
+- The PS5 pad (DualSense, USB `054C:0CE6`) is known to Windows but wasn't connected:
+  `Get-PnpDevice` lists it not present, and SDL's `SDL_GetJoysticks` and
+  `SDL_GetGamepads` (a scratch program linking the release's SDL) list none. goose_gfx's
+  own window test at the pinned `d02b2b40` passes here: the virtual pad fills a slot, a
+  press let go before `frame()` counts, an event at 200 ms ends the idle wait at 201 ms,
+  and with a pad open the wait is 15 ms. (The clone's `main`, `15de5e0`, holds a newer
+  test expecting a full second's wait with a pad open; run against `d02b2b40`'s library
+  it fails three wait checks, as it should.)
+
+Left for hands: the pad connected (USB or Bluetooth), its buttons, D-pad, stick, and
+shoulders through the menus and the board, and `--rest 25` with it connected.
+
 ## Acceptance criteria
 
 - [x] Home's menu worked with the arrow keys and Enter on the Mac, the focus visible and

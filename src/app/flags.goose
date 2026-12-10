@@ -62,19 +62,35 @@ struct Flags {
     // game's board or the puzzle's
     taps:   u8[..3][..MAX_TAPS],
     frames: i64 = -1,       // --frames N: stop after N frames and save draughts.png
-    // --screen home|game|settings|puzzles|results|replay: where the run opens (home unless
+    // --screen home|game|settings|puzzles|results|replay|minis: where the run opens (home unless
     // a position, taps, a clock, or the computer are given); replay the newest game's
     screen: i64 = -1,
     // --screen friend|computer|setup: home with the setup open (home::NEW_GAME), against
     // a friend or the computer, or as the player's file has it
-    setup:   i64 = home::NO_SETUP,
-    friend:  i64 = -1,      // 1 for --screen friend, 0 for computer
+    setup:  i64 = home::NO_SETUP,
+    friend: i64 = -1,       // 1 for --screen friend, 0 for computer
+    // --mini race|chase|giveaway|fewer|hare|small|catch|two_ahead (game::MINI's ids): home's
+    // setup in the mini-games' mode for that game (home::MINI_PICK), its side the one
+    // --computer leaves, and --rows N Fewer men's rows;
+    // --go play starts it, from --fen's position where that is given
+    mini:    i64 = -1,
+    rows:    i64 = -1,
     puzzle:  i64 = -1,      // --puzzle ID: that puzzle, its taps on its board
     library: i64 = -1,      // --library N: the draughts' daily library puzzle of id N - 1 (tools/puzzles.goose tempt's N), as a puzzle
+    // --page THEME: the puzzles' page of that theme (puzzles::THEME_NAMES); --practice
+    // THEME: a Practice puzzle of it, marked had in the player's file
+    page:     i64 = -1,
+    practice: i64 = -1,
     // --step N: how to play's step N (from 1), its taps on its board; --step end its end's
     // card (STEP_END). --screen tutorial opens it, --screen ask a new player's question.
     step: i64  = -1,
     ask:  bool = false,
+    // --screen players: who's playing over home; --screen sheet: the playing player's sheet,
+    // --screen new-player: a new player's (0, 1, 2; -1 none)
+    who: i64 = -1,
+    // --screen learn: Learn's page; --screen steps --set walk|king|take: First steps' set at
+    // --step's level (from 1), its taps on its board
+    set: i64 = -1,
     // --history FILE: the games the results screen and a replay read, in place of the
     // playing player's history (a history file's lines, shell/history.goose)
     history: u8[..512],
@@ -250,11 +266,21 @@ fn parse(argv: u8[:][>..]) -> Flags {
             f.screen = if v == "game" { shell::GAME } else if v == "settings" { shell::SETTINGS }
                        else if v == "puzzles" { shell::PICKER } else if v == "results" { shell::RESULTS }
                        else if v == "replay" { shell::REPLAY } else if v == "tutorial" { shell::TUTORIAL }
+                       else if v == "minis" { shell::MINIS } else if v == "learn" { shell::LEARN }
+                       else if v == "steps" { shell::FIRST_STEPS }
                        else { shell::HOME };
             if v == "ask" { f.ask = true; }
+            if v == "players" { f.who = 0; }
+            if v == "sheet" { f.who = 1; }
+            if v == "new-player" { f.who = 2; }
             if v == "friend" || v == "computer" || v == "setup" { f.setup = home::NEW_GAME; }
             if v == "friend" { f.friend = 1; }
             if v == "computer" { f.friend = 0; }
+        }
+        if a == "--mini" { for m, i in game::MINI { if v == m.id { f.mini = i; } } }
+        if a == "--rows" {
+            let n, ok = parse_int(v);
+            if ok { f.rows = n; }
         }
         if a == "--history" && v.len < 512 {
             f.history.clear();
@@ -281,6 +307,9 @@ fn parse(argv: u8[:][>..]) -> Flags {
             let n, ok = parse_int(v);
             if ok && n >= 1 { f.library = n; }
         }
+        if a == "--set" { for id, i in first_steps::IDS { if v == id { f.set = i; } } }
+        if a == "--page" { for name, i in puzzles::THEME_NAMES { if v == name { f.page = i; } } }
+        if a == "--practice" { for name, i in puzzles::THEME_NAMES { if v == name { f.practice = i; } } }
         if a == "--step" {
             let n, ok = parse_int(v);
             if ok && n >= 1 { f.step = n; }

@@ -277,6 +277,7 @@ import strings from "../strings";
 import board from "../src/board";
 import model3d from "../src/model3d";
 import render3d from "../src/render3d";
+import badges from "../src/badges";
 import .wood_pictures;
 import .room_woods;
 

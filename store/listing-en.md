@@ -54,7 +54,7 @@ PUZZLES
 • Up to three stars a puzzle, one fewer for each mistake; a solved puzzle can be played again for all three.
 
 PLAYERS
-• Up to four players on one device, each with an animal picture and a name if they want one.
+• Up to eight players on one device, each with an animal picture and a name if they want one.
 • Each player keeps their own look, move hints, stars, computer level, and saved game.
 • Switching player takes two taps from the home screen.
 

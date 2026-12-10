@@ -6,6 +6,7 @@ import vec;
 import gfx;
 
 import board from "../board";
+import badges from "../badges";
 
 // Seconds, and y the hole's height (0 as tall as wide); and for the pieces over the UI,
 // the board's rect where a transition hides them, as it does the UI (widgets.goose), size
@@ -43,7 +44,7 @@ let BOARD_FRAG = """
     layout(location = 0) out vec4 result;
     layout(set = 3, binding = 1) uniform BoardUniforms {
         vec4 screen; vec4 rect; vec4 inner; vec4 scene; vec4 wrong;
-        uvec4 last; uvec4 target; uvec4 via; uvec4 next; uvec4 shade;
+        uvec4 last; uvec4 target; uvec4 via; uvec4 next; uvec4 shade; uvec4 star; uvec4 rock;
     };
     layout(set = 2, binding = 0) uniform sampler2D photo;       // blurred
     layout(set = 2, binding = 1) uniform sampler2D sharp_photo;
@@ -58,6 +59,21 @@ let BOARD_FRAG = """
         f = f * f * (3.0 - 2.0 * f);
         return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
                    mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+    }
+    // A five-pointed star's distance at p (y up), its points r out and its inner corners
+    // f of the way to them.
+    float star_shape(vec2 p, float r, float f) {
+        vec2 k1 = vec2(0.809016994, -0.587785252);
+        vec2 k2 = vec2(-k1.x, k1.y);
+        p.x = abs(p.x);
+        p -= 2.0 * max(dot(k1, p), 0.0) * k1;
+        p -= 2.0 * max(dot(k2, p), 0.0) * k2;
+        p.x = abs(p.x);
+        p.y -= r;
+        vec2 ba = f * vec2(-k1.y, k1.x) - vec2(0.0, 1.0);
+        float h = clamp(dot(p, ba) / dot(ba, ba), 0.0, r);
+        float d = length(p - ba * h);
+        return p.y * ba.x - p.x * ba.y > 0.0 ? d : -d;
     }
     // A ring of radius r and half width w around a point d pixels away, with a glow
     // that falls off over g pixels.
@@ -144,6 +160,25 @@ let BOARD_FRAG = """
             if (has(shade, sq)) {
                 vec2 e2 = min(fq, 1.0 - fq);
                 s = mix(s, vec3(0.3, 0.03, 0.02), 0.3 + 0.32 * (1.0 - smoothstep(0.0, 0.25, min(e2.x, e2.y))));
+            }
+            // First steps' rock: a grey stone, lit from the top left, an uneven round over
+            // its shadow; and its star, in the glow, with a soft halo.
+            if (has(rock, sq)) {
+                vec2 rp = (fq - vec2(0.5, 0.47)) * inner.w;
+                float ang = atan(rp.y, rp.x);
+                float rr = 0.36 * inner.w * (1.0 + 0.06 * sin(3.0 * ang + 1.3) + 0.04 * sin(5.0 * ang + 0.4));
+                float sh = length((fq - vec2(0.5, 0.53)) * inner.w) - rr;
+                s *= 1.0 - 0.5 * (1.0 - smoothstep(-0.04 * inner.w, 0.1 * inner.w, sh));
+                float t = clamp(length(fq - vec2(0.36, 0.3)) / 0.5, 0.0, 1.0);
+                vec3 rc = mix(vec3(0.725, 0.702, 0.659), vec3(0.49, 0.467, 0.427), smoothstep(0.0, 0.55, t));
+                rc = mix(rc, vec3(0.31, 0.29, 0.263), smoothstep(0.55, 1.0, t));
+                rc *= 0.9 + 0.2 * noise(fq * 9.0 + 3.0 * h);
+                s = mix(s, rc, clamp(0.5 - (length(rp) - rr), 0.0, 1.0));
+            }
+            if (has(star, sq)) {
+                float sd = star_shape(vec2(fq.x - 0.5, 0.52 - fq.y) * inner.w, 0.3 * inner.w, 0.45);
+                s += glow.rgb * 0.35 * exp(-max(sd, 0.0) / (1.6 * u));
+                s = mix(s, glow.rgb, clamp(0.5 - sd, 0.0, 1.0));
             }
             // A legal target: a glowing dot; a capture's stop: a ring.
             float r = length(fq - 0.5) * inner.w;
@@ -244,7 +279,7 @@ let PIECE_VERT = """
         float side = screen.z;
         // A quad around the disc in units of its radius, room for the lift, a stacked
         // king's upper disc, the side, the rings, and the shadow.
-        float up = p[i + 1].y > 1.5 ? STACK * side : 0.0;
+        float up = abs(p[i + 1].y - 2.0) < 0.5 ? STACK * side : 0.0;
         vec2 l = mix(vec2(-1.9, -1.9 - lift - up), vec2(1.9, 2.1 + side), CORNERS[gl_VertexIndex]);
         vec2 px = at.xy + l * r;
         gl_Position = vec4(px.x / screen.x * 2.0 - 1.0, 1.0 - px.y / screen.y * 2.0, 0.0, 1.0);
@@ -258,7 +293,7 @@ let PIECE_VERT = """
 
 let PIECE_FRAG = """
     layout(location = 0) in vec2 v_local;
-    layout(location = 1) flat in vec4 v_look;     // black, king (0, 1 crown, 2 stack), selected, opacity
+    layout(location = 1) flat in vec4 v_look;     // black, look (0, 1 crown, 2 stack, 3 the hare, 4 a hound), selected, opacity
     layout(location = 2) flat in vec4 v_extra;    // must capture (1 pulsing, 2 still), lift, side, one pixel
     layout(location = 3) flat in vec4 v_ring;     // y: a glow ring tight round it, 0 to 1; w: 1 drained, -1 light
     layout(location = 4) flat in vec4 v_win;      // a win: x dimmed by; y its square lit; z the square's half side; w 1 on the board
@@ -394,7 +429,7 @@ let PIECE_FRAG = """
         if (sel > 0.0) over(glow.rgb, sel * 0.4 * exp(-max(r - 1.0, 0.0) * 5.0));
         // A man or a crowned king is one disc; a stacked king two plain ones, the upper
         // one as deep as it sits above the lower.
-        bool stack = v_look.y > 1.5;
+        bool stack = abs(v_look.y - 2.0) < 0.5;
         for (int k = 0; k < 2; k++) {
             if (k == 1 && !stack) break;
             float up = k == 1 ? STACK * side : 0.0;
@@ -408,10 +443,10 @@ let PIECE_FRAG = """
             vec3 sc = sidec * (0.8 + 0.25 * sqrt(max(1.0 - f.x * f.x, 0.0))) * (1.0 - 0.25 * foot);
             over(marked(sc, v_ring.w), fill(length(vec2(f.x, sy)) - 1.0, w));
             vec3 col = man_top(face, f, r, dir, black);
-            if (v_look.y > 0.5 && !stack) {
-                vec3 cc = black ? vec3(0.914, 0.769, 0.416) : crown_w.rgb;
-                col = mix(col, cc, fill(0.56 * crown(f / 0.56), w));
-            }
+            // A crown, or a piece's icon (PIECE_ICONS_FN: look 3 the hare, 4 a hound).
+            vec3 cc = black ? vec3(0.914, 0.769, 0.416) : crown_w.rgb;
+            if (v_look.y > 0.5 && v_look.y < 1.5) col = mix(col, cc, fill(0.56 * crown(f / 0.56), w));
+            if (v_look.y > 2.5) col = mix(col, cc, fill(piece_icon(f, int(v_look.y + 0.5) - 2), w));
             over(marked(col, v_ring.w), fill(r - 1.0, w));
             if (k == 0) rings(r, sel, v_extra.x, w);
         }
@@ -431,15 +466,22 @@ struct Gpu {
     piece_pipeline: gfx::Pipeline,
     pieces:         gfx::Buffer,
     overlay:        gfx::Buffer,
+    icons:          gfx::Texture,      // the pieces' icons (badges::piece_icons)
+    sampler:        gfx::Sampler,
 }
 
 fn init(g: Gpu&) {
     let board_fs = embed_shader("frag", shaders::FADE_FN, THEME_BLOCK, SHARED_BLOCK, BOARD_FRAG);
     let piece_vs = embed_shader("vert", SHARED_BLOCK, STACK_BLOCK, PIECE_VERT);
-    let piece_fs = embed_shader("frag", shaders::FADE_FN, THEME_BLOCK, SHARED_BLOCK, MAN_BLOCK, STACK_BLOCK, PIECE_FRAG);
+    let piece_fs = embed_shader("frag", shaders::FADE_FN, THEME_BLOCK, SHARED_BLOCK, MAN_BLOCK, shaders::PIECE_ICONS_FN, STACK_BLOCK,
+                                PIECE_FRAG);
     g = Gpu { board_pipeline: gfx::pipeline(gpu::full_vert(), board_fs, gfx::PipelineDesc {}),
                  piece_pipeline: gfx::pipeline(piece_vs, piece_fs, gfx::PipelineDesc { blend: gfx::BLEND_PREMULTIPLIED }),
-                 pieces: gfx::Buffer { 0 }, overlay: gfx::Buffer { 0 } };
+                 pieces: gfx::Buffer { 0 }, overlay: gfx::Buffer { 0 },
+                 icons: gfx::texture2d(badges::ICON_CELL, badges::PIECE_ICONS * badges::ICON_CELL, gfx::R8, gfx::SAMPLED),
+                 sampler: gfx::sampler(gfx::LINEAR, gfx::CLAMP) };
+    let px = badges::piece_icons();
+    gfx::update_texture(g.icons, px[..]);
 }
 
 // The pieces' buffers, as large as the drawer's arrays.
@@ -471,5 +513,6 @@ fn men(g: Gpu&, over_ui: bool, t: theme::Theme, view: draw::View, time: float4, 
     gfx::uniforms(gfx::VERTEX, 0, view);
     gfx::uniforms(gfx::FRAGMENT, 0, t);
     gfx::uniforms(gfx::FRAGMENT, 1, Clock { time: time, hole: hole });
+    gfx::bind_texture(gfx::FRAGMENT, 0, g.icons, g.sampler);
     gfx::draw_instanced(6, n);
 }

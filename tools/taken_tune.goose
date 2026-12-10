@@ -23,6 +23,7 @@ import strings from "../strings";
 import board from "../src/board";
 import model3d from "../src/model3d";
 import render3d from "../src/render3d";
+import badges from "../src/badges";
 
 let PANEL_W: f32 = 340.0;
 let ROW:     f32 = 20.0;

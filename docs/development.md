@@ -26,7 +26,7 @@ On the Mac:
 
 | Tool | Where | Version |
 | --- | --- | --- |
-| Goose | `build/goose-v2026.4-macos-arm64/`, from the [release](https://github.com/aardappel/goose/releases/tag/v2026.4); `GOOSE` overrides it | v2026.4, with gfx, ui, and audio built in |
+| Goose | `build/goose-v2026.6-macos-arm64/`, from the [release](https://github.com/aardappel/goose/releases/tag/v2026.6); `GOOSE` overrides it | v2026.6, with gfx, ui, and audio built in |
 | goose_gfx | `third_party/goose_gfx` submodule (the fork `kaitk/goose_gfx`), with SDL and Nuklear as its submodules | its `main` |
 | Android SDK | `~/Library/Android/sdk`; `ANDROID_HOME` overrides it | platform 36, build-tools 36.0.0, platform-tools |
 | Android NDK | `$ANDROID_HOME/ndk/29.0.14206865`; `ANDROID_NDK` overrides it | r29 |
@@ -45,8 +45,8 @@ Set up from a fresh clone:
 ```sh
 git submodule update --init --recursive --depth 1
 mkdir -p build && cd build
-gh release download v2026.4 -R aardappel/goose -p 'goose-v2026.4-macos-arm64.tar.gz'
-tar -xzf goose-v2026.4-macos-arm64.tar.gz && rm goose-v2026.4-macos-arm64.tar.gz
+gh release download v2026.6 -R aardappel/goose -p 'goose-v2026.6-macos-arm64.tar.gz'
+tar -xzf goose-v2026.6-macos-arm64.tar.gz && rm goose-v2026.6-macos-arm64.tar.gz
 gh release download 5.7.0 -R ARM-software/astc-encoder -p 'astcenc-5.7.0-macos-universal.zip'
 unzip -q astcenc-5.7.0-macos-universal.zip -d astcenc-5.7.0 && rm astcenc-5.7.0-macos-universal.zip
 cd ..
@@ -78,7 +78,10 @@ The app is built, not run through `goose run`, which refuses a program that star
 thread (the computer thinks on one, `src/app/think.goose`). `scripts/mac.py` builds
 goose_gfx from the submodule into a copy of the release (`build/mac/goose/`), as every
 platform's script does, then the program with that copy's `goose`, in about 13 s; the gfx sources are compiled
-again only when they, SDL's version, or their flags change. A plain
+again only when they, SDL's version, or their flags change. The copy takes goose_gfx's
+`gfx.goose` too, since goose reads a blessed package's Goose from its own `pkg/`, so the
+bindings match the C compiled with them; Android's and iOS's scripts translate through
+such a copy (`build/goose-fork/`). A plain
 `goose build` works too, but the release's gfx presents every frame, so at rest it spins
 at the display's rate ([rendering](architecture/rendering.md#frames-and-battery)).
 
@@ -103,8 +106,9 @@ common ones:
 | `--theme`, `--lang`, `--hints`, `--background photo\|plain\|table`, `--pieces matching\|classic`, `--board 3d\|flat`, `--material`, `--moves` | override the settings for the run without writing them |
 | `--fen POS`, `--tap c3` | a game from a position, squares tapped on the first frames |
 | `--variant`, `--clock 5+3`, `--computer white\|black`, `--level` | a new game of that kind |
-| `--screen NAME` | open a screen: `game`, `settings`, `setup`, `friend`, `computer`, `puzzles`, `results`, `tutorial` (`--step N`), `ask`, `replay` (`--ply N`, `--history FILE`, `--best on`) |
+| `--screen NAME` | open a screen: `game`, `settings`, `setup`, `friend`, `computer`, `puzzles`, `results`, `tutorial` (`--step N`), `ask`, `players` (who's playing), `sheet` (the playing player's), `new-player`, `replay` (`--ply N`, `--history FILE`, `--best on`) |
 | `--puzzle ID` | open a puzzle; its taps go to its board |
+| `--page THEME`, `--practice THEME` | open a theme's page (`captures`, `shots`, ...), or a Practice puzzle of it, marked had in the player's file |
 | `--go NAME`, `--hold 0.4` | switch screens through the transition on the second frame; hold it part of the way |
 | `--win 1.2` | hold a win's celebration at that time |
 | `--card refused\|offer\|give-up\|gave-up\|agreed` | the game's card in the middle from the second frame, or its end given up or agreed (a game against the computer that ends moves the player's rating) |
@@ -124,6 +128,11 @@ depend on the last session. `--reset-skill` puts the playing player back to easy
 A game against the computer that ends in such a run still moves the playing player's
 rating, skill, and games played in `player-N.txt`: for a shot of an ended game, a
 friend's (no `--computer`) moves nothing but `--history`'s file.
+
+A headless run (`GOOSE_GFX_HEADLESS=1`, as tests and shots are) keeps its own storage
+folder instead, `draughts-data/` in the working folder, so it never reads or writes the
+player's; `DRAUGHTS_DATA=FOLDER` names another for any run, a windowed one too. A store
+build reads neither.
 
 The App Store's build (`scripts/ios.py --release`) reads none of them, nor the renderer's
 test variables (`docs/decisions/layout.md`, "The App Store's build reads no development
@@ -147,8 +156,8 @@ or goose_gfx's build stops at a missing `SDL_version.h`.
 ```sh
 git submodule update --init --recursive --depth 1
 mkdir -p build && cd build
-curl -sLO https://github.com/aardappel/goose/releases/download/v2026.4/goose-v2026.4-windows-x64.zip
-unzip -q goose-v2026.4-windows-x64.zip && rm goose-v2026.4-windows-x64.zip
+curl -sLO https://github.com/aardappel/goose/releases/download/v2026.6/goose-v2026.6-windows-x64.zip
+unzip -q goose-v2026.6-windows-x64.zip && rm goose-v2026.6-windows-x64.zip
 cd ..
 python scripts/windows.py                 # build/windows/draughts_ngfx.exe
 python scripts/windows.py --run -- --board 3d --screen game
@@ -159,12 +168,13 @@ Windows. Git for Windows' `git worktree remove` followed that junction out of a 
 and deleted the checkout (2026-11-26 and 11-27): remove the junction first (`cmd //c rmdir
 build\ngfx\goose-ngfx` in the worktree), and never remove a worktree with `--force`.
 
-The script builds goose_gfx into `build/windows/goose/` (delete it after the release
-changes); SDL is the release's, linked statically. The app draws through Vulkan; Direct3D
+The script builds goose_gfx into `build/windows/goose/`, a copy of the release made again
+when the release changes; SDL is the release's, linked statically. The app draws through Vulkan; Direct3D
 12 needs a patched Goose, built as the `direct3d12` branch's copy of this section says
 ([decision](decisions/README.md#the-stack)). `--rest`
 leaves the app running after its line, so close it; a `--bench` run quits by itself. The
-settings are in `%APPDATA%\kaitk\draughts\`. `test/run_tests.py` takes the Windows
+settings are in `%APPDATA%\kaitk\draughts\`, but a headless run's in `draughts-data\` in
+its working folder. `test/run_tests.py` takes the Windows
 release there.
 
 The light tuner builds the same way, `python scripts/windows.py tools/light_tune.goose`
@@ -180,8 +190,8 @@ loader, and, for SDL, CMake and the Wayland and X11 headers:
 ```sh
 git submodule update --init --recursive
 mkdir -p build && cd build
-curl -sLO https://github.com/aardappel/goose/releases/download/v2026.4/goose-v2026.4-linux-x64.tar.gz
-tar xzf goose-v2026.4-linux-x64.tar.gz && rm goose-v2026.4-linux-x64.tar.gz
+curl -sLO https://github.com/aardappel/goose/releases/download/v2026.6/goose-v2026.6-linux-x64.tar.gz
+tar xzf goose-v2026.6-linux-x64.tar.gz && rm goose-v2026.6-linux-x64.tar.gz
 cd ..
 scripts/linux.py                # build/linux/draughts
 scripts/linux.py --run -- --board 3d --screen game

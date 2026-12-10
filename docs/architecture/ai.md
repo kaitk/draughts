@@ -121,12 +121,15 @@ On a worker the frame loop draws as it would without the computer
   (`offer::accepts_draw`): it accepts unless it is half a man or more ahead. A check on the
   material comes first, for the kings' endings the score misjudges (`offer::dead_draw`):
   with only kings on the board, the stronger side's two or fewer, or three against a lone
-  king on the long diagonal (a1–h8, a1–j10), are a draw whatever the score says. A
-  refusal shows a card, "No draw", and keeps the tile dim for the child's next five
-  moves.
+  king on the long diagonal (a1–h8, a1–j10), are a draw whatever the score says. With no
+  score, before the computer's first search of a game set up or started over, or after
+  a reply it didn't search (its only legal move), the material's check alone answers
+  (`offer::NO_SCORE`). A refusal shows a card, "No draw", and keeps the tile dim for the
+  child's next five moves.
 - **The computer offers** a draw once a game, after its move (`offer::offers_draw`): both
   sides have a king, and the material is a dead draw, or only kings stand and its score
-  is within a fifth of a man of even. Play on keeps it from asking again that game.
+  is within a fifth of a man of even; after a reply it didn't search, on a dead draw
+  only. Play on keeps it from asking again that game.
 - **Giving up**: from the child's fifth move, start over asks first, and giving up ends
   the game as the computer's win, which the history, the rating, and the skill count.
 - An agreed draw counts as any draw. Each ending counts once, as any ending does.
@@ -440,6 +443,48 @@ costs 25 ms to judge on average on the M1 Pro, 43 at most (`build/judgebench`,
 moves are read off the game's record (`rules::Record`), so a move taken back loses its mark and a
 saved game brought back is judged again.
 
+## Mini-games
+
+The computer plays a mini-game with the same search and levels as a game; only the end
+and the evaluation follow the row's goal ([rules](rules.md#mini-games)). The search ends
+a line where `rules::result` says the game is over. `ai::evaluate` matches on the goal:
+
+- A game and Race to king: material and the side's runaways, as a game.
+- Give-away: the material turned round, fewer pieces being better.
+- King's chase, for the men: men home less men taken, and each man still out worth more
+  the nearer home it stands. A won King's chase is worth less the narrower it is, so the
+  computer plays for the largest score.
+- Hare and hounds: its solved value (`ai/hare.goose`). The game is small (the hounds'
+  four squares among 32, the hare's, the side to move) and can't go round, since the
+  hounds only step forward, so the first position valued is solved depth first into a
+  table of a byte each (35,960 × 32 × 2): win or loss, and the plies to the end. From
+  every start the hounds win in 44 plies.
+- Catch the king on 8×8: the solved value of one to three kings against a lone king
+  (`ai/three_kings.goose`), a retrograde table built the first time such a position is
+  valued, again for another draughts (Brazilian's lone king must take the most,
+  Russian's may not): positions with no move or only captures are decided first, from
+  the tables of fewer kings, then the rest back from them in order of their plies. The
+  start is a win in 21 plies, the longest 25. On 10×10 the search alone finds the four
+  kings' win.
+- Mini draughts and Two ahead: a game's evaluation, on 6×6 with its own advance table.
+
+Every level is beatable by good play from either side
+([decision](../decisions/ai.md#mini-games-2026-12-05-task-113)), so a mini-game plays at
+most at skill 80 (`ai::mini_skill`, Two ahead on 8×8 at 65), and a level reads a solved
+table only for ends within `Params.sight` plies past its search (skill less 68: hard 12,
+easy and medium none). Further off, Hare and hounds is valued by the hare's row and steps
+and the hounds behind it (`hare_guess`) and Catch the king by the kings' places, both
+under any win seen. In `test/ai/hare` hard's hounds beat every computer hare and the
+solved hare beats them 2 games in 10. `tools/minimatch.goose` measures a strong player
+(the solved side, or a search at skill 100 with 3 million nodes) against each level, side
+and draughts.
+
+The search's key hashes the men home. A mini-game against the computer plays at its
+level's skill but never moves it: only a game's end does (`ai::adapt`). `test/ai/aims` checks each aim on positions where the goal
+changes the good move, and `test/ai/chase` plays King's chase against itself from each
+draughts' start: at the deepest search it ends two each in all three. `test/ai/hare`,
+`test/ai/catch` and `test/ai/two_ahead` play the next four's at each level.
+
 ## Ratings
 
 The computer's rating at a skill (`ai::skill_rating`) comes from self-play between
@@ -459,4 +504,4 @@ computer `R + K · (S − E)`, E the expected score against the computer's ratin
 game's skill, S 1, ½, or 0, K 40 over the player's first 20 rated games of that
 draughts and 20 after, never under 100. A friend's game on one tablet has no second
 rated player, and moves no rating. An agreed draw is ½, a game given up 0. Nor does a game played on from a replay's move, which
-isn't written to the history either.
+isn't written to the history either, or a mini-game.

@@ -26,8 +26,8 @@ A release (docs/development.md, "Desktop releases") is a folder, Draughts/, hold
 executable, a .desktop file, the icon, and install.sh, which puts the three in ~/.local
 for the desktop's menu, tarred. It is not signed.
 
-The copy is made once; delete build/linux/goose/ after the release changes. The compiler
-is cc, or CC; the release is build/goose-v2026.4-linux-x64/, or GOOSE_RELEASE.
+The copy is made again when the release changes, with goose_gfx's gfx.goose. The compiler
+is cc, or CC; the release is build/goose-v2026.6-linux-x64/, or GOOSE_RELEASE.
 """
 import argparse
 import os
@@ -40,7 +40,7 @@ from pathlib import Path
 import native
 import ngfx
 
-RELEASE = Path(os.environ.get("GOOSE_RELEASE", native.ROOT / "build/goose-v2026.4-linux-x64"))
+RELEASE = Path(os.environ.get("GOOSE_RELEASE", native.ROOT / "build/goose-v2026.6-linux-x64"))
 OUT = native.ROOT / "build/linux"
 # The Goose release's own SDL options (its pkg/gfx/CMakeLists.txt), with Wayland and X11
 # both required. SDL loads every library it uses at run time, the X11 and Wayland ones too.

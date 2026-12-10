@@ -4,6 +4,7 @@
 namespace host;
 import std;
 import vec;
+import os;
 import gfx;
 
 import gui from "../gui";
@@ -52,10 +53,10 @@ extern fn draughts_leave();
 extern fn draughts_release_memory();
 // Asks iOS for the ambient audio session before audio opens (sound.c).
 extern fn draughts_sound_session();
-// Android: times the 3D board's frames against the display; 1, once, when they first
-// can't keep up, and if still slow asks for 60 Hz while it draws. `drawing` is 1 when
-// this pass drew it.
-extern fn draughts_pace_3d(drawing: i64, now: f64) -> i64;
+// Android: the display's refresh rate (0 elsewhere or unknown), and the display asked for
+// 60 Hz while `on` is 1, for a slow 3D board (model3d's frame_pace).
+extern fn draughts_display_hz() -> f32;
+extern fn draughts_ask_60(on: i64);
 // Settings' About (about.c): "version|commit|date" of the build, the system's name and
 // version with the CPU's, and the GPU's name, each returning how many bytes; and the
 // display's refresh rate in Hz, 0 where unknown.
@@ -184,7 +185,24 @@ fn keyboard(h: Host&, typing: bool, tap: i64) {
 
 fn screenshot(path: const u8[:]) { backend::with() { be => be.host.screenshot(path) } }
 
-fn storage(out: u8[:]) -> const u8[:] { out[..draughts_storage(out)] }
+// The storage folder: the player's, from SDL, except in a development run headless
+// (GOOSE_GFX_HEADLESS, as the tests' and screenshots' runs are), which keeps its own in
+// `draughts-data/` in the working folder, and in one given DRAUGHTS_DATA, the folder it
+// names. So no such run reads or writes the player's settings and games.
+fn storage(out: u8[:]) -> const u8[:] {
+    var dir: u8[>..] = [];
+    if dev_args() && !(env("DRAUGHTS_DATA", dir) && dir.len > 0) {
+        dir.clear();
+        var headless: u8[>..] = [];
+        if env("GOOSE_GFX_HEADLESS", headless) && headless.len > 0 && headless != "0" { dir.append("draughts-data"); }
+    }
+    guard dir.len > 0 else { return out[..draughts_storage(out)]; }
+    if dir[dir.len - 1] != '/' && dir[dir.len - 1] != '\\' { dir.push('/'); }
+    guard dir.len <= out.len && make_dir(dir[..dir.len - 1]) else { return out[..0]; }
+    for c, i in dir { out[i] = c; }
+    return out[..dir.len];
+}
+
 fn locales(out: u8[:]) -> const u8[:] { out[..draughts_locales(out)] }
 fn local_day() -> i64 { draughts_local_day() }
 fn utc_offset() -> i64 { draughts_utc_offset() }
@@ -211,4 +229,12 @@ fn first_frame() { draughts_first_frame(); }
 fn close_app() { draughts_close(); }
 fn leave() { draughts_leave(); }
 fn release_memory() { draughts_release_memory(); }
-fn pace_3d(drawing: bool, now: f64) -> bool { draughts_pace_3d(if drawing { 1 } else { 0 }, now) != 0 }
+// Times the 3D board's frames against the display (Android only): true, once, when they
+// first miss refreshes, and if still slow asks for 60 Hz while it draws. `drawing` is true
+// when this pass drew it.
+fn pace_3d(p: frame_pace::Pace&, drawing: bool, now: f64) -> bool {
+    let hz = if drawing { draughts_display_hz() } else { 0.0 };
+    let fewer = frame_pace::step(p, drawing, now, hz);
+    draughts_ask_60(if frame_pace::wants_60(p, drawing) { 1 } else { 0 });
+    return fewer;
+}

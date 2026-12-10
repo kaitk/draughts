@@ -144,8 +144,8 @@ goal.take_one = Win a man
 puzzle.white_to_move = White to move
 puzzle.black_to_move = Black to move
 
-# The themes' names, in puzzles::THEME_NAMES' order.
-theme.learn = Learn
+# The themes' names, in puzzles::THEME_NAMES' order, but the first, Rules in action, which is
+# learn.rules wherever it shows.
 theme.captures = Captures
 theme.crowning = Crowning
 theme.shots = Shots
@@ -155,8 +155,14 @@ theme.safe_move = Safe move
 puzzles.level1 = Easy
 puzzles.level2 = Harder
 puzzles.level3 = Hardest
-# "{}", the puzzles still to solve in Learn to open a theme.
-puzzles.locked = Solve {} more in Learn
+# A theme's Practice, beside its levels (under them in portrait): its title, its line,
+# and its tile, which plays the theme's library puzzles at the player's rating, one
+# after another.
+puzzles.practice = Practice
+puzzles.practice_line = At your level, one after another.
+puzzles.practice_play = Play
+# The puzzle rating beside the library's and a theme's title, after its number.
+puzzles.rating = rating
 # Where the 3D board goes while it gets ready.
 board.preparing = Setting up the board…
 
@@ -302,50 +308,50 @@ how.ask = Do you know how to play?
 how.show = Show me
 how.known = I know how
 how.steps = {} short steps
-how.done = You know the moves!
+how.done = Ready to play
 how.finish = Done
 how.step_count = {} / {} steps
 how.home = Home
 how.back = Previous
-how.move_reply = Now the other side moves.
-how.move_again = Your turn again. Move a piece forward.
+how.move_reply = Dark replies.
+how.move_again = Your turn. Move another piece forward.
 # The steps, three keys each from how.move (strings::HOW_STEP): the rule's name, its
 # line, and what is said once it is played; in the order tutorial::STEPS names them.
 how.move = Move
-how.move_line = Tap your piece, then a lit square. A piece steps one square forward on the diagonal.
-how.move_well = That is the game: you move, then they move.
+how.move_line = A piece moves one square diagonally forward. Tap a piece, then a lit square.
+how.move_well = The sides take turns.
 how.jump = Jump to take
-how.jump_line = A dark piece is next to yours. Jump over it onto the empty square behind it.
-how.jump_well = You took it!
-how.must = You must take
-how.must_line = If you can take, you have to. The piece that must take pulses red.
-how.must_well = Right: taking comes first.
+how.jump_line = Jump over a dark piece onto the empty square behind it.
+how.jump_well = Piece taken.
+how.must = Taking is compulsory
+how.must_line = If a piece can take, it must. That piece pulses red.
+how.must_well = Taking always comes first.
 how.chain = Keep jumping
-how.chain_line = Keep taking as long as you can, backwards too. One move can take many pieces.
-how.chain_well = Three in one move!
+how.chain_line = A piece must keep taking while it can, including backwards.
+how.chain_well = Three pieces in one move.
 how.most = Take the most
-how.most_line = Both of your pieces can take. Take with the one that takes more.
-how.most_well = Two is more than one.
+how.most_line = Where there is a choice, take the most pieces.
+how.most_well = Two taken instead of one.
 how.any = Choose any
-how.any_line = Both of your pieces can take. In Russian draughts you choose how many to take.
-how.any_well = Either was right in Russian draughts.
+how.any_line = In Russian draughts, taking the most is not required. Choose either.
+how.any_well = Either was allowed.
 how.king = Become a king
-how.king_line = Reach the far side and your piece becomes a king.
-how.king_well = A king! It wears a crown.
-how.fly = Kings fly
-how.fly_line = A king moves any number of squares on a diagonal, forward or back.
+how.king_line = A piece that reaches the far side becomes a king.
+how.king_well = Crowned.
+how.fly = How kings move
+how.fly_line = A king moves any distance diagonally, forwards or backwards.
 how.fly_well = Kings go far.
-how.afar = Kings take from afar
-how.afar_line = A king takes a piece far along its line, and lands on any free square behind it.
+how.afar = Kings take at a distance
+how.afar_line = A king can take from a distance and land on any empty square beyond.
 how.afar_well = Taken from across the board.
-how.king_chain = Kings jump on too
-how.king_chain_line = After a king takes, it can take again. Land where it can jump the next piece.
-how.king_chain_well = Two in one move, as a king.
+how.king_chain = Kings keep jumping
+how.king_chain_line = A king must keep taking too. Land on a square in line with the next piece.
+how.king_chain_well = Two pieces taken by a king.
 how.way = Crowned on the way
-how.way_line = Reach the far side in a capture and you are a king at once: go on jumping as a king.
-how.way_well = Crowned, and on as a king.
+how.way_line = A piece that reaches the far side mid-move is crowned at once and goes on taking as a king.
+how.way_well = Crowned mid-move.
 how.win = Win
-how.win_line = Take all the other side’s pieces, or leave them no move. Take the last one!
+how.win_line = The game is won by taking every piece or leaving none able to move. Take the last one.
 how.win_well = You won!
 
 # The daily puzzles: the library's Today row, its note, and settings' row.
@@ -402,3 +408,138 @@ about.capped = Frames capped at 60 Hz
 about.lowered = Lowered: the device draws too slowly for 4×
 # Under the 3D board's group while the board is flat.
 about.not_in_use = Not in use: the board is flat.
+# Home's Mini-games row (home::menu), and the mini-games' list's title (minis.goose).
+home.minigames = Mini-games
+# Each mini-game's name, its idea in a line on the list, and its goal over its choices
+# (game::MINI), in the order race, chase, give-away, fewer men, hare and hounds, mini
+# draughts, catch the king, two ahead; minis.goose steps through them by offset
+# (MINI_RACE + 3 * game).
+mini.race = Race to king
+mini.race_idea = The first king wins
+mini.race_goal = Make a king before the other side does.
+mini.chase = King's chase
+mini.chase_idea = One king against four men
+mini.chase_goal = The men try to get home, the king to take them.
+mini.giveaway = Give-away
+mini.giveaway_idea = Lose all your pieces to win
+mini.giveaway_goal = Give all your pieces away. You must still take!
+mini.fewer = Fewer men
+mini.fewer_idea = A short game with fewer men
+mini.fewer_goal = A real game with fewer men: take them all to win.
+mini.hare = Hare and hounds
+mini.hare_idea = Four hounds against one hare
+mini.hare_goal = The hare tries to get through, the hounds to trap it.
+mini.small = Mini draughts
+mini.small_idea = A whole game on a small board
+mini.small_goal = A real game on a 6×6 board: take them all to win.
+mini.catch = Catch the king
+mini.catch_idea = Kings against a lone king
+mini.catch_goal = The kings try to catch the lone king, which holds out for a draw.
+mini.two_ahead = Two ahead
+mini.two_ahead_idea = Two men up: finish the win
+mini.two_ahead_goal = Two men up. Win before they get a king.
+# The list's best where there is no win kept: none played yet, or none won.
+mini.not_played = Not played yet
+mini.not_won = Not won yet
+# King's chase's best on the list, each side's men of four; and on its sides' tiles.
+mini.of_four = {} / 4
+mini.best = Best {} / 4
+# The choice before a game (home's setup): the side in a game whose sides differ,
+# King's chase's king or men, Hare and hounds', Catch the king's, and Two ahead's.
+mini.play_as = Play as
+mini.the_king = The king
+mini.the_men = The men
+mini.the_hounds = The hounds
+mini.the_hare = The hare
+mini.the_kings = The kings
+mini.the_lone_king = The lone king
+mini.ahead = Two ahead
+mini.behind = Two behind
+# Fewer men's rows of men, each tile's count.
+mini.rows = Rows of men
+mini.one_row = 1 row
+mini.rows_count = {} rows
+# King's chase's score in the game's panel: men home, men taken.
+mini.score = {} home, {} taken
+# The end's card against the computer: who won, or King's chase's score from the
+# player's side; and under it the best kept, "{}" a level as pick.easy.., or men of four.
+mini.won = You won!
+mini.lost = The computer won
+mini.men_home = {} of 4 men home
+mini.king_took = You took {} of 4
+mini.beaten = Beaten so far: {}
+mini.first_beat = First win on {}!
+mini.best_score = Your best: {} of 4
+mini.new_score = New best: {} of 4!
+# The end's tiles: play again, and against the computer the other side next, a game
+# whose sides differ by its side's name, one whose sides are alike by its color.
+mini.play_again = Play again
+mini.play_king = Play the king
+mini.play_men = Play the men
+mini.play_hounds = Play the hounds
+mini.play_hare = Play the hare
+mini.play_kings = Play the kings
+mini.play_lone_king = Play the lone king
+mini.play_ahead = Play two ahead
+mini.play_behind = Play two behind
+mini.play_white = Play white
+mini.play_black = Play black
+# A friend's King's chase's end: who won, the winner's score first, or the draw.
+mini.men_win_score = The men win, {} to {}
+mini.king_wins_score = The king wins, {} to {}
+mini.draw_score = Draw, {} to {}
+# A game whose sides differ names them where a game says White and Black: who won, on
+# the play panel and a friend's end card, and whose turn it is (game::Mini.wins and
+# .turns), King's chase's men and king, Hare and hounds', Catch the king's, and Two
+# ahead's.
+mini.men_win = The men win
+mini.king_wins = The king wins
+mini.hounds_win = The hounds win
+mini.hare_wins = The hare wins
+mini.kings_win = The kings win
+mini.lone_king_wins = The lone king wins
+mini.ahead_wins = The side ahead wins
+mini.behind_wins = The side behind wins
+mini.men_turn = The men's turn
+mini.king_turn = The king's turn
+mini.hounds_turn = The hounds' turn
+mini.hare_turn = The hare's turn
+mini.kings_turn = The kings' turn
+mini.lone_king_turn = The lone king's turn
+mini.ahead_turn = The side ahead's turn
+mini.behind_turn = The side behind's turn
+# Learn (learn.goose): home's door, lit while the player is learning, and its page's
+# title; its rows' lines, Rules in action (the puzzles' Learn theme) its second row, and
+# First steps' heading with its line.
+learn.title = Learn
+learn.how_line = The rules, step by step
+learn.rules = Rules in action
+learn.rules_line = Practise the rules on your own
+learn.first = First steps
+learn.first_line = Slow and simple, for the youngest
+# First steps' sets (first_steps.goose), in the order walk, king walk, take them all,
+# read by offset (STEPS_WALK + 5 * set): the name, its line on Learn, the goal, the line
+# under it in the level, and what a level done says.
+steps.walk = Walk
+steps.walk_idea = A piece collects the stars
+steps.walk_goal = Collect every star
+steps.walk_line = Move one square diagonally forward. Go round the rocks.
+steps.walk_well = All stars collected.
+steps.king = King walk
+steps.king_idea = A king moves far
+steps.king_goal = Collect every star
+steps.king_line = A king moves any distance diagonally. Stop on each star.
+steps.king_well = All stars collected.
+steps.take = Take them all
+steps.take_idea = Take pieces one by one
+steps.take_goal = Take every piece
+steps.take_line = Jump over a dark piece onto the empty square behind it, forwards or backwards.
+steps.take_well = All pieces taken.
+# A move from which the goal can no longer be met, while it slides back.
+steps.no_star = From there a star is out of reach. Try another way.
+steps.no_take = From there a piece is out of reach. Try another way.
+# A set's last level done: the mini-game that teaches the same, "{}" its name.
+steps.play = Play {}
+# How to play's end card: the lines under its ways on, Rules in action and Fewer men.
+how.rules_note = Practise on your own
+how.fewer_note = A short first game

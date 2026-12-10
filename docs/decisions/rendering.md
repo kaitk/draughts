@@ -385,6 +385,75 @@ Task 026, `tutorial.html`, 2026-11-13, replacing the earlier first-start pages:
   dot, each about 25 dp to hit.
 - Russian has its own steps where its rules differ.
 
+### Learn
+
+Task 113, `learn.html`, `learn-level.html`, `home-learn.html`, 2026-12-05:
+
+- **Learn's row on home, after New game, for good**, replacing How to play's row, which
+  showed only while the player was learning: the doors keep their places, and the rules
+  stay one tap away once known. While the player is still learning
+  (`shell::past_basics`, unchanged) the row is lit and its note is How to play's steps
+  played. The lit look is the glow's faint fill with a ring in it, which both renderers'
+  widget shaders already draw. Rejected: a row style of its own for one row.
+- **Results and Learn change places past the basics** (2026-12-05, `home-learn.html`'s
+  base take): while the player is learning, Learn is third, after New game, and Results
+  last; once they are past the basics (`shell::past_basics`, unchanged: How to play
+  played to its end in any draughts, a game won against the computer, or half of a Rules
+  in action set solved; a win against a friend still doesn't count), Results is third and
+  Learn last. It replaces "after New game, for good" above: once the rules are known the
+  games played are opened more often, and Learn stays one tap away as the last row, the
+  one a phone's menu scrolls to. Not taken from the same prototype: Learn, Puzzles and
+  Mini-games as one row of three tiles, or folded under a Practice row.
+- **Every home row fits on an upright tablet, the portrait board as large as the room
+  left** (2026-12-05, `home-learn.html`'s `fit` take). In portrait the menu's last row
+  joins the sheet wherever that leaves the board a room under the row of the player's
+  chip and the X at least 48% of the width tall (`home::BOARD_LEAST`); else it scrolls
+  under the fade as before. The board then takes the whole room: across the width less
+  24 dp each side, from 16 dp under that row to 16 dp above the sheet, or rising into the
+  row between the chip and the X, 16 dp from each, where that makes it larger. The 3D
+  board, narrower at its far edge, rises until its outline at the row's foot comes within
+  16 dp of them (`home::menu_board`). The chip keeps its name unless the room under the
+  row is under the line and the badge alone makes the board an eighth larger at least.
+  It replaces, in portrait, "where the row would shrink the board, the menu scrolls"
+  (2026-11-12) and the board's caps there (80% of the width, 60% of the height, 40 dp
+  above and below), which left the 3D board a room only as tall as the flat square. The
+  line at 48%: the tablet less its 48 dp navigation bar leaves the board 50% of the width
+  with every row, and 16 dp of slack; the iPhone 13 mini, 500 × 1083 dp, would leave it
+  28% with Continue's row (139 dp, a 3D board 200 dp across of 500) and 46% without, too
+  small, so there the last row stays under the fade and the board keeps 229 dp with
+  Continue. At 800 × 1280 the flat board goes from 502 dp (the last row scrolled) to 448
+  with every row, the 3D board from 732 × 502 to 653 × 448 beside a name and about
+  724 × 496 beside a badge alone. A 20:9 phone 540 dp across (the Pixel 7a) fits every
+  row too, its flat board 349 dp → 284. The setup's board in portrait and landscape are
+  as they were.
+- **Learn's page** holds How to play, Rules in action, and First steps' three sets, on
+  the mini-games' list's pattern (back, the title, the draughts switch). How to play is
+  lit while it isn't played to its end. Rules in action shows its stars, as a theme in the
+  library does; First steps' sets show their levels done as dots.
+- **Rules in action is the puzzles' Learn theme**, played on the puzzle screen, its back
+  and its end going to Learn (`Shell.puzzle_from`, as `lesson_from` does for How to play).
+- **How to play's end card** offers Rules in action (lit, the keys' first), New game with
+  the opponent its setup keeps, and Fewer men, with back to Learn under them. It replaces
+  Puzzles, New game, and Home: the Learn puzzles it opened are Rules in action now, and
+  Fewer men is a short first game for a child who has just learned the moves. Opened from
+  Learn, How to play's back goes to Learn.
+- **First steps** copies How to play's screen: the board in a puzzle's layout, the panel
+  with the set's name, its levels as dots, the goal, its line, and what is left of it.
+  One side moves; the moves are lit on a set's first two levels. A move from which the
+  goal can't be met any more slides back as a puzzle's wrong move does, costing nothing;
+  a search of the one side's moves finds it, a few hundred positions at most. A man
+  crowned on the way goes no further in that search unless the crowning meets the goal:
+  else a man stepped past a star could crown and come back for it as a king, and nothing
+  would ever slide back. Rocks stop a quiet move that ends on one or passes one; a capture
+  ignores them, and the levels keep rocks out of capture lines. A level done needs no
+  score. The levels done are kept per set, not per draughts (`first_steps.walk = 3`):
+  every draughts plays them on 8×8 with the same goals.
+- **Stars and rocks** on the board: a gold star with a soft halo, and a grey stone with
+  its shadow, drawn by the board shader on the flat board and by the still marks' pass on
+  the 3D board, in both renderers. A star goes once a piece stops on it.
+- On the 3D board's shorter panel, a level's line under the goal is left out where it
+  doesn't fit beside the last level's offer, rather than run under it.
+
 ### The lookout and the hint
 
 `coach.html` round 3 take a (2026-11-09). In compact, hint and undo go to icons where
@@ -413,6 +482,12 @@ would have cost the board's shadows a third of their resolution and cut the towe
 its edge. In portrait the table beside the board is off screen; nothing lies in front
 of or behind it, where the controls are.
 The panels' counts stay: in portrait the table beside the board is off screen.
+
+What each side has taken counts against the draughts' full start, not the game's own
+(2026-12-05, task 113): a game set up mid-way or played on from a replay still shows the
+pieces gone from the full set as taken, as a player sees them. Counting against the
+record's start, tried the same day, showed only what was taken since and was rejected as
+wrong.
 
 ### The moves panel and the results screen
 
@@ -463,6 +538,107 @@ Task 074 (2026-11-11) and 078 (2026-11-13):
   read before the board, as what the position is for. It replaced, the same day, a pill
   on the way out, a note under the button, an info sign with a card, and a line under
   the board (`git log --grep 'replay' --since 2026-11-13`).
+- Mini-games (2026-12-05, task 113): a door on home of their own, a list screen as the
+  puzzles' library is laid out, and the choice before a game as home's setup in another
+  mode, its groups (against, sides, turns) lifted into functions both modes call; back
+  from it goes to the list. A mini-game is played on the game screen as a game from a
+  replay is (a trial game): the game in progress set aside, nothing saved, nothing in
+  Results or the history, no rating moved. Its goal takes the hint's place in the panel,
+  and there is no lookout or moves' marks, since the point is to work the goal out. Its
+  end card says won or lost, and the best kept so far. Rejected: a game screen of its
+  own, which would repeat the board, the panel and the moves.
+- A mini-game's end (2026-12-05, task 113's 07): the card's tiles carry their words as
+  the prototype has them (Mini-games, Play again, and against the computer the other
+  side, in every mini-game since each plays from either side), replacing the game end's
+  two icon tiles, which said too little on a card a child reads. Once it has ended, undo
+  move is dimmed and takes no tap, as the hint is at a game's end: a mini-game's end is
+  kept at once, its best with it, and its card says what comes next. A game's undo
+  still takes its ending back ([ai](ai.md)).
+- A mini-game's back goes where its setup was opened from (the user, 2026-12-05):
+  opened from First steps' set end or How to play's end card, the setup's back and the
+  game's way out go to Learn, and the end card's way back says Learn; from the
+  mini-games' list, back to it. It replaces back from a setup always going to the list
+  (above), which took a learner who never opened the list there.
+- No count in Give-away (the user, 2026-12-05): its panel shows none of the draw's
+  counts, as "White must win in 3 moves" names as the side to win the one losing.
+  Checked against the rest: Race to king ends at the first king, so no count can start;
+  King's chase and Hare and hounds run none; in Catch the king the lone king's count is
+  the goal itself; Fewer men, Mini draughts and Two ahead are games whose counts mean
+  what they say. A draw in Give-away comes unannounced, kept so (the user, 2026-12-05):
+  a side that wants to lose can always give its pieces to a king, so the draw only
+  meets one trying to win.
+- Catch the king's lone king holding out is its win (the user, 2026-12-05): a draw in
+  that game is the lone king's goal met, so the end card says won (with a friend, "The
+  lone king wins") and the best keeps the level beaten (`game::mini_winner`). It replaces
+  bests keeping wins only, under which the lone king's side said "Not won yet" whatever
+  it held. Every other mini-game's draw still keeps nothing.
+- King's chase's "new best" only above 0 (2026-12-05): a first result of none taken or
+  home said "New best: 0 of 4!"; it now says the best as it stands.
+- The testers' layout faults (2026-12-05): a mini-game's setup fits its groups, play
+  included, where it ran past the foot: its draughts' tiles go short (96 dp) before
+  anything scrolls, and on a phone in landscape the groups after the draughts and play
+  go to a second column (at most 300 dp) rather than scroll, as the name stays in the
+  head; on a phone in portrait the board shows above, smaller, as in the other setups,
+  rather than going. Fewer men's rows tiles are a stacked tap tall, not a board's. A goal
+  too long for one line even in the small face wraps to two, the rest kept on one as
+  before. How to play's end card in portrait sits between the top bar and the
+  foot over the panel. A theme's page with its head a column keeps the name over the
+  levels and the count in the body face on glass. A side-by-side tile's word too wide
+  even in the small face breaks onto two lines beside its icon (Estonian's undo).
+- The next four mini-games (2026-12-05, task 113's 07) join the list as rows of their
+  own, eight in all, with icons drawn as the others': Hare and hounds the Mini-games
+  door's (`03-games`, four hounds over the hare; since replaced by the hare, below), Catch the king the concept's endgame
+  icon (`06-endgame`), Mini draughts a small board, Two ahead a plus and two men. A
+  game's sides, their names and how their pieces look are data on `game::Mini`, so the setup's
+  tiles and the end's other side need no code per game. Mini draughts' 6×6 board needed
+  nothing new on either board: both are sized by the row.
+- A mini-game's sides by their names (2026-12-05): where its sides differ, the play
+  panel and the end card say whose turn it is and who won by the sides' names ("The
+  hounds win", a friend's King's chase "The men win, 3 to 1"), and show each side's
+  piece as the board has it, rather than a game's White and Black and a crowned winner,
+  which showed the hounds' win as a crowned light piece under "White wins".
+- The draughts in a mini-game's setup (2026-12-05), replacing the draughts switch on the
+  mini-games' list: the list's games don't all depend on the draughts, and a switch over
+  Hare and hounds said otherwise. The setup offers the draughts beside whom to play and
+  the side for each game whose board or rules depend on them: Race to king, King's chase,
+  Give-away, Fewer men and Two ahead (the board), and Catch the king (three kings in
+  both, their places and the counts differing). Hare and hounds is the same game in every draughts, 8×8 with no
+  captures, and shows none. Mini draughts plays Russian's rules only (the user, the same
+  day, replacing a choice of three that played Russian's 6×6 and the others' alike), so
+  it shows none either and its list's best is its Russian best (`game::Mini.base`). The
+  list shows each game's best over every draughts, which is honest whichever draughts was
+  played and needs nothing remembered about the last setup; the bests are still kept per
+  draughts. The setup's draughts is settings' own, as the switch's was.
+- King's chase's side tiles are 100 dp tall (2026-12-05, `home::SIDE_NOTED_H`): their
+  piece, the side's name and its best ("Best 2 / 4") need about 80 dp, and a stacked
+  tile's 72 put the piece over the tile's top and clipped the best at its foot. The other
+  games' side tiles, a piece and a name, keep the 72.
+- No moves in a mini-game (2026-12-05), replacing its moves' list: a mini-game keeps no
+  moves, so its list said "No moves yet" above the board all game, even at the end. It
+  is laid out as a game with the moves hidden is, whatever the Moves setting.
+- Hare and hounds' pieces carry icons (2026-12-05), replacing a crowned black hare and
+  white hounds: the hare is a white piece with the players' hare badge's animal on its
+  face in the crown's place and color, on both boards and wherever its piece shows alone
+  (the setup, the panel, the end card); the hounds are black men with a howling wolf's
+  head there (2026-12-05: `assets/badges/wolf.svg`, since 2026-12-08 `howling-wolf.svg`, the
+  name `wolf` going to the badge's; traced from the user's drawing, its
+  mouth smooth and open, with no teeth). The
+  game's icon in the list, the setup and the panel is the same hare (`gui::HARE`),
+  replacing four men over a ring, which stays the Mini-games door's. The user chose the
+  badge's hare over a new drawing. The icons are baked as the badges are
+  (`badges::piece_icons`, a distance field per icon from its SVG), into a small texture
+  the flat pieces' pipeline reads and the 3D board bakes into the crown's map, in its
+  other channels (RGBA16F); the UI's icon reads the badges' own texture. The wolf is its
+  SVG named in `badges::piece_icon_svg`, the crown's map's third channel. A piece's look takes two values for them
+  (`board::HARE`, `HOUND`), its own whatever the Kings setting, so the hare is one disc
+  with its icon on a board of stacked kings too. Rejected: a hare drawn in strokes for
+  the purpose, which the user set aside for the badge's. Each icon's cell is the
+  animal's with the distance's spread round it (`badges::ICON_CELL`, 2026-12-05): the
+  cell ended inside the crown's map, its distance jumping there to the outside value, and
+  the face's screen derivative across the jump filled stripes along the cell's edge in
+  the crown's color on the hounds and lit a square round the hare. Rejected: clamping
+  the icon's distance in the shader, which leaves the jump where a shape nears its cell's
+  edge.
 
 ### Board and pieces
 
@@ -600,11 +776,23 @@ power-of-two RGBA took 16 MiB.
   desktop's first SMAA runs also skipped HDR). The light tuner's default; the app shows no
   room yet, so its default stays MSAA until it does.
   ngfx's FXAA is gone: it blurred surfaces.
-- 2× MSAA for a slow device (task 081, 2026-11-13): on Android, once 60 frames of the
-  ready 3D board average over 1.25 refreshes, the pass drops to 2×
-  (`render3d::FEW_SAMPLES`), and asks for 60 Hz only if still that slow. The A33's
-  Mali-G68 draws 2× a quarter cheaper; the Pixel 7a and tablet keep 4×. Rejected: a list
-  of slow GPUs, SMAA or none as the fallback, switching back mid-game.
+- 2× MSAA for a slow device (task 081, 2026-11-13): on Android, a 3D board too slow for
+  the display drops the pass to 2× (`render3d::FEW_SAMPLES`), and asks for 60 Hz only if
+  still slow. The A33's Mali-G68 draws 2× a quarter cheaper. Rejected: a list of slow
+  GPUs, SMAA or none as the fallback, switching back mid-game. Slow was 60 frames
+  averaging over 1.25 refreshes until 2026-12-08 (below).
+- Slow is missing refreshes (2026-12-08, task 114), replacing task 081's average over
+  1.25 refreshes: over 60 frames of the ready 3D board, the display's refreshes in that
+  time less the frames drawn, more than one in twenty, each gap counted as at most three
+  refreshes so one long frame can't (`frame_pace`, now in Goose and tested headless; the
+  C only reads the rate and asks for 60 Hz). On the Galaxy Tab A11+ in
+  portrait the turned wood's frames at 2× came 13.6 ms apart, 1.22 refreshes, so the old
+  rule kept 90 Hz and a quarter of the frames showed for two refreshes; a steady 60 looks
+  smoother than 90 missing one refresh in four. One in ten was tried first: with the
+  pieces' finest figure left out on Android (below), portrait's 2× missed about one in 14
+  and stayed at 90 Hz with 9% of its frames dropped. A board missing one in twenty or
+  fewer keeps the display's rate (the tablet's winter stones at 2×, about 1 to 3%). Rejected: counting each gap over 1.5 refreshes as a miss
+  (the loop's clock jitters a gap long and the next short with nothing missed).
 
 ## The 3D board on devices
 
@@ -4046,6 +4234,16 @@ to be is in tasks 042, 059, 071, 081, and 086.
   floor with its map don't change; the old and new stove glazes lose some sheen on their shaded
   faces (a close-up: 200k pixels over 8, up to 111 levels), the floor on the box (`--refl off`)
   a little (382 over 8).
+- Android's phones and tablets leave out the pieces' finest figure (2026-12-08, task 114):
+  the turned wood's fibres, streaks, and pores (four of its ten noise lookups) and the black
+  marble's finer veins (a second cell search), in the lit shader's variants without
+  `SHADOW_MANY`; desktops and iOS keep them. The turned wood had taken the Galaxy Tab A11+'s
+  3D board from about 9.5 to 17.7 ms a frame; without them it draws in 14.4 ms
+  (landscape, `--bench`), winter's stones 12.3 → 11.7. The rings, the broad figure, the
+  end grain, and the varnish stay; at playing size the tablet's screenshots differ by at
+  most 14 of 255, and zoomed in the maple and walnut faces lose a fine streaky texture.
+  Rejected for now: baking each piece's figure at prepare (no look cost, more memory and
+  a longer prepare), Classic pieces by default on slow devices.
 - Open: at rest the tablet's 3D board spends about 2.7 ms CPU a wakeup against the flat
   board's 0.3 (task 042).
 
@@ -4104,3 +4302,12 @@ blit.
   still).
 - A running clock has its own wake timer (2026-11-08): without it the tablet drew the
   clock 6 ms later each second and skipped a second every two and a half minutes.
+- goose_gfx `d02b2b40` (2026-12-08, task 114), from `6fbd1c1f`: a drawn frame that got
+  no image is tried again at each wakeup of the idle wait, not dropped; the idle wait
+  happens only with `WAIT_WHEN_IDLE`, and `delta_time()` leaves out just the wait's own
+  time; window events count only for gfx's own window; the window is raised as it opens
+  (SDL on macOS 14+ opened it unfocused); Android's poll sentinel is turned off after
+  video starts, as `close()` resets it. `PipelineDesc.alpha_to_coverage` and
+  `samples_supported` are there, unused. The gamepad's idle wait, `frame()` ending on a
+  lost device, `WINDOW_ONLY`, and the MSAA resolve without storing samples were in
+  `6fbd1c1f` already.

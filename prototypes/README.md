@@ -16,9 +16,15 @@ no build step. Fonts load from the jsDelivr CDN, so they need internet access. S
 | `puzzle.html` | One puzzle in the game's layout; `?daily=1` one of today's as built, today's dots over next (at its left in portrait) and the warm-up's or the stretch's word under the goal (none for the middle ones); `&slot=0..n-1` the one playing (1), `&n=4\|10` puzzles a day, `&lang=et` in Estonian |
 | `results.html` | The results: the rating per draughts, by level, the games played |
 | `replay.html` | A past game at move 20, its steps working, with the whole list and the marks' legend; the move shown (a faded piece where it started, its way in dots, the squares it stood on shaded) and the best move ( on the board only when asked for); `?ply=60` a king's capture; a desktop's larger column |
-| `players.html` | Who's playing, over home |
+| `players.html` | Who's playing, over home; task 116's takes on more players and badges: `?n=1..8` players, `&max=4\|6\|8` the limit; `&view=sheet` a player's sheet (`&who=K`, `&new=1`) with its sixteen pictures in pages, as chosen (arrows beside the page on a landscape phone, under it on a narrow screen; `&per=N` at most N to a page), or the takes set aside, `&pick=grid\|strip`; `&animals=20`; `&rule=app` the faces' rows as built, overflowing a landscape phone. The ten animals in `placeholder-badges/` are placeholders until task 115's are drawn |
 | `settings.html` | Settings beside the preview board: Look, Sound (the Volume row: a speaker and a slider), and Game, with About at its foot; one group at a time on a phone; `?about=mac\|tablet\|a33\|iphone\|flat` About's card open with a device's sample values |
 | `tutorial.html` | How to play: a new player's question (`?view=ask`), the steps played on the board (`?view=step&step=N`, `&v=intl\|brazilian\|russian`), and the end's ways on (`?view=done`) |
+| `home-learn.html` | Task 113's home: Learn after New game, lit with How to play's steps as its note while the player is learning (`?learning=1`); past the basics Results third and Learn last (`?swap=0` not); Mini-games after Puzzles; portrait laid out as `home.goose` does, the last row scrolling under the fade where it would shrink the board. Takes on the crowding: `?group=tiles` (the three one row of tiles), `?group=fold` (under Practice, opening in place, open while learning), `?fit=1` (portrait: every row fits, the board's old size dashed with both in dp); `?device=mini-portrait` the iPhone 13 mini in the app's dp (500 across) |
+| `learn.html` | Task 113's Learn: How to play (lit until played to its end, `?howto=N` steps done), Rules in action, and First steps' Walk, King walk and Take them all, each with its icon and progress; `?view=done` How to play's end card with its ways on (Rules in action, New game, Fewer men) |
+| `learn-level.html` | One First steps level, playable: `?set=walk\|king\|take`, `&level=1..6` (moves lit on 1 and 2), `&solved=1`; the last level done offers the mini-game teaching the same (King's chase, Give-away) |
+| `puzzles-practice.html` | Task 113's puzzles: Today at the head, open from the start, a row per theme; `?view=theme&theme=captures` a theme's course levels laid out as `picker::page` does, Practice a row under them, its label and one tile with its line beside, as built; `&lang=et` the page in Estonian. The rating beside the title; `?today=N` solved of 4, all solved the moon with no set after it |
+| `minigames.html` | Task 113's mini-games: the list (icon, the idea, the best result per side); `?view=pick&game=race\|chase\|giveaway\|fewer` whom to play as New game (a friend, or the computer at a level; `&friend=1`), the side against the computer or the board's turning with a friend, Fewer men's rows, beside the start; `&v=brazilian\|russian` 8 × 8 |
+| `minigame.html` | King's chase on the board, its goal and score in the panel: `?side=men\|king` against the computer, `?friend=1` a friend's game, `&view=end` the end's card |
 
 Every page takes the same few parameters, none needed:
 
@@ -29,7 +35,10 @@ Every page takes the same few parameters, none needed:
   `mac|desktop|ultrawide`, a MacBook's, a 27" screen's, and a 34" ultrawide's full window
   in a desktop's dp. Without it the window is the screen. A desktop's large window
   (`min-width: 1700px` and `min-height: 1000px`) lays out no wider than 1.9 times its
-  height, as `gui::safe` does.
+  height, as `gui::safe` does. `test/shell/sizes`' others, each with `-portrait` too:
+  `fold` (999 × 800), `ipad43` (1067 × 800), `pixel540` (1200 × 540) and `phone169`
+  (853 × 480), the two with the Pixel's insets, and `ipadwin-portrait`, the 11" iPad's
+  smallest window (499 × 645).
 
 Each page lays out by the size of its screen with container queries: landscape, a phone
 in landscape (under 600 dp tall), and portrait. They are drawn from the app's screens and

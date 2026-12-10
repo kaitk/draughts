@@ -38,6 +38,7 @@ import binary;
 import gfx;
 import model3d from "../src/model3d";
 import render3d from "../src/render3d";
+import badges from "../src/badges";
 import .room_scene;
 import .room_woods;
 

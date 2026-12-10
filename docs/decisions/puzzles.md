@@ -25,6 +25,60 @@ goal is the balance.
 ## On the screen
 
 - Learn is open, and the other themes open once half of Learn is solved (2026-11-08).
+  Replaced by "nothing locked" below (2026-12-05).
+- **Learn's theme is Rules in action** on Learn's page (2026-12-05, task 113), played on
+  the puzzle screen with its back and its end going to Learn, replacing the course's
+  Learn theme as a theme only the library opens. The ids and the stars stay
+  (`stars.<draughts>`), so no player's file changes, and half of it still opens the other
+  themes. The library keeps its Learn row for now.
+- **Nothing locked** (2026-12-05, task 113, decision 11): every theme and Today are open
+  from the start, as the daily puzzles of lichess, chess.com, and lidraughts are; no app
+  studied keeps its puzzles behind its daily one. It replaces both gates: the other themes
+  opening at half of Learn (2026-11-08), and Today opening once Learn is solved in any
+  draughts (2026-11-14), which made a grown-up who knew draughts solve 12 easy puzzles to
+  reach it. The day's pick still keeps to the themes opened (Captures, a theme with a
+  course puzzle solved, the rest by the rating), so a beginner still gets easy captures.
+  The library no longer lists Learn's theme or How to play: both open from Learn. Half of
+  Rules in action solved still marks a player past the basics (`shell::past_basics`).
+- **A theme's Practice** (2026-12-05, task 113): under or beside its course levels, the
+  theme's library puzzles at the player's rating, one after another, as lichess's themes
+  run its feed; the course's levels stay as they are, unrated. It is the way to play on
+  at the player's level once the day's set is done (decision 16: no More after Today).
+  Its pick is the day's (`puzzles::pick`) for one puzzle of the theme, so a band run dry
+  steps to the nearest left. Once a theme's puzzles are all had, a puzzle had before
+  comes again, unrated, rather than Practice going dark.
+- **Practice a row under the levels** (2026-12-06, task 113's 08): on a theme's page
+  Practice is one more row after the hardest level, its label the levels' bars, all lit
+  in the glow, over "Practice", then one tile a puzzle's size where the levels' first
+  tiles start and its line beside it, so the player reads down the levels to the one at
+  their level. It replaces 06's placement (2026-12-05): a column at the right in
+  landscape and a row at the foot in portrait, which read as something apart from the
+  levels. Where the page is too tall for the extra row in landscape (Captures on a phone,
+  Shots on the tablet), the theme's name stands under back with the mark, the count, and
+  the rating, rather than a line over the levels. Rejected in the prototype
+  (`prototypes/puzzles-practice.html`): a single tile as wide as the levels' tiles with
+  the line in it (`wide`), and the line in the middle with the tile at the right
+  (`centre`), whose tile ends the row instead of standing where the levels start.
+- **Leaving a puzzle that can't be continued is a miss** (the user, 2026-12-05, task 113):
+  where leaving an unsolved puzzle means it can't be come back to and finished, its
+  first try failed, and the rating moves as for a miss (no stars). A theme's Practice
+  puzzle not had before is marked had as it opens and never comes again rated, so it
+  counts as a miss as it opens, which leaving it, or the app closed or killed on it,
+  leaves standing; its first solve puts the rating back and moves it by the solve. It
+  replaces a Practice puzzle left unsolved moving nothing, which let a player skip what
+  they couldn't solve and keep their rating. Today's puzzles stay in their slots all day
+  and can be come back to and finished, so leaving one counts nothing yet. Rejected:
+  counting the miss on leaving the screen, which a closed or killed app never reaches.
+- **Practice's puzzles again in turn** (2026-12-05, task 113): once a theme's puzzles
+  are all had, Play opens the theme's next in the library's order after the one just
+  played, wrapping round, so each comes again before any comes twice. It replaces the
+  day's pick less the one just played, which, being a fixed function of the day, the
+  player and the rating, alternated two puzzles for good (International's Captures, ids
+  54 and 55). Nothing new is kept: the puzzle playing is the place in the turn.
+- **The rating beside the title** (2026-12-05, task 113, decision 18): on the library
+  and a theme's page, the results' bars and the number; still not on the puzzle screen,
+  where a number would weigh on each move. It replaces "Not shown as a number on the
+  puzzle screen" being shown nowhere.
 - No puzzle shows a selected piece's targets, whatever the move hints setting
   (2026-11-08): the child is to find the move ([product](../product.md)).
 - Captures of many jumps are made by hand (2026-11-08), as children often make them jump
@@ -115,6 +169,7 @@ over thousands on home would only discourage. So (2026-11-14, task 088):
 
 - **The themed sets stay as the course**: they teach the motifs in order, are checked by
   hand, and keep the stars by id. They gate the daily puzzles and seed the puzzle rating.
+  (The gate went on 2026-12-05, "Nothing locked" above.)
 - **A few puzzles a day from a large library**, picked by the local date and the player,
   so a child can't do too many at once and none pile up on a missed day. 4 a day by
   default; 3, 6, or 8 in settings (2026-11-16). They were 3, 5, and 10 from 2026-11-14:
@@ -136,8 +191,9 @@ over thousands on home would only discourage. So (2026-11-14, task 088):
   library reaches well past its hardest, and a child's rating climbs fast at first.
 - **A puzzle rating per player and draughts**, Elo's against the puzzle's difficulty,
   stars a partial score (3 = 1.0, 2 = 0.6, 1 = 0.3), the step large while it is new;
-  seeded from the course's stars; moved only by a puzzle's first try. Not shown as a
-  number on the puzzle screen.
+  seeded from the course's stars; moved only by a puzzle's first try, of today's or, from
+  2026-12-05, a theme's Practice (decision 12 of task 113). Not shown as a number on the
+  puzzle screen.
 - **A day's shape**: a warm-up below the rating, the middle at it, a stretch above.
 - **A capture the goal names is easy** (2026-11-19): a puzzle of one move where only one
   legal move meets the goal at a glance, the one capture that crowns or takes the goal's
@@ -172,11 +228,13 @@ On the screen (2026-11-14, prototyped and chosen):
   bars and its stars; the row's mark turns to the moon once all are solved. A page of its
   own for today was rejected as not needed.
 - Today opens once Learn is solved, all of it: Learn is the rules, which a daily puzzle
-  may use. Gating on the other themes too was rejected as too strict (a young child would
+  may use (replaced 2026-12-05: "Nothing locked" above). Gating on the other themes too was rejected as too strict (a young child would
   stall on Safe move); the pick keeps to the themes opened instead. Until then How to play
   heads the library and the locked Today ends it; once it opens, Today heads the list and
   How to play is a tile beside the title in landscape, the list's last row in portrait.
-- No "one more" after the day's set: the moon ends the day.
+  (Replaced 2026-12-05: Today always heads the list, and How to play opens from Learn.)
+- No "one more" after the day's set: the moon ends the day. Kept on 2026-12-05 (task 113,
+  decision 16): a theme's Practice is the way to play on.
 - **Today opens in every draughts once Learn is solved in any one** (2026-11-14,
   replacing the same day's "Today opens once Learn is solved" per draughts): a player
   who knows the rules from one draughts shouldn't grind another's simple Learn puzzles
@@ -185,7 +243,8 @@ On the screen (2026-11-14, prototyped and chosen):
   the player has in any draughts, a rating there or one from its course's stars, so it
   doesn't start at the floor of a course not played; its large first steps correct it.
   Rejected: seeding from the draughts' own course alone, which puts a player who
-  learned elsewhere back on the easiest puzzles.
+  learned elsewhere back on the easiest puzzles. (The gate went on 2026-12-05; the first
+  rating from the best in any draughts stays.)
 - Today's row opens a puzzle (2026-11-14): the first unsolved, or the first once all
   are, as a replay for stars. A tap there did nothing, though the mark looks like a theme
   row's, which opens. The whole row is the tile, lit whole under the mouse; the puzzles'
@@ -221,3 +280,14 @@ A tester found the easy daily puzzles "just forced moves" (2026-11-19, task 097)
   moving the rating up to its stretch, a jump past what the player has shown; and
   starting the fall from 96 at the first miss, which keeps the step large just when the
   rating has met the player's level.
+- **On 8×8 a one-move puzzle is kept once by its line and the men near it** (2026-12-06):
+  the generator and `tools/library.py` keep each puzzle once by its position and by its
+  line with the side to move, but on 8×8 a one-move line (a safe move, a crown or a
+  capture in one) is keyed with the men within two squares of its ends. 8×8 has about a
+  hundred quiet man moves, so keyed by the line alone each one-move theme stopped near
+  40 puzzles whatever the run's length: safe moves 41 and 43 distinct in 160 found, a
+  crown in 1 and a capture in 1 the same 9 to 12 every seed (task 097's 08). Two puzzles
+  with the same move and different men round it are different puzzles to read; men two
+  squares away still count, so the same move among the same near men stays one puzzle.
+  International keys as before. Rejected: keying by the position alone, which keeps
+  camps that differ only in a man far from the move.

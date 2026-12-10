@@ -48,6 +48,7 @@ import .door_handle;
 import .chairs;
 import .sitting_group;
 import .prop_occlusion;
+import .frame_pace;
 
 // The baked surfaces' targets: the plan (the field and the frame's top seen from above),
 // `side` texels square, and the frame map, `side` wide. BAKE_SIDE, or PHONE_BAKE_SIDE on

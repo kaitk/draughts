@@ -118,12 +118,42 @@ let CROWN_FN = """
     }
     """;
 
-// The crown's distance into its map: CROWN_SIZE texels over ±CROWN_SPAN of the radius.
+// The pieces' icons (badges::piece_icons): Hare and hounds' hare, the players' hare
+// badge, and the hounds' howling wolf's head. Baked as the badges are,
+// a signed distance field in an ICON_CELL-square cell each, stacked, bound as `icons`;
+// each animal placed in the crown's room, as the badges' animals are on home's king
+// (widgets_gpu's animal), its cell a margin wider, so the 3D board's map reads no jump.
+// The flat pieces (draw_gpu::PIECE_FRAG) read it in each pixel, the 3D board from the
+// crown's map (CROWN_FRAG).
+let PIECE_ICONS_FN = """
+    layout(set = 2, binding = 0) uniform sampler2D icons;
+    const float ICON_CELL = 120.0;      // badges::ICON_CELL
+    const float ICON_SPREAD = 12.0;     // badges::SPREAD
+    const float ICON_COUNT = 2.0;       // badges::PIECE_ICONS
+    const float ICON_HALF = 0.7;        // the cell spans 2 ICON_HALF radii, its animal 2 × 0.56
+    // Icon k's signed distance (1 the hare, 2 the hounds') at f, in a piece's radii, y
+    // down: negative inside, 1 outside its cell.
+    float piece_icon(vec2 f, int k) {
+        vec2 t = f / (2.0 * ICON_HALF) + 0.5;
+        if (t.x < 0.0 || t.y < 0.0 || t.x > 1.0 || t.y > 1.0) return 1.0;
+        t.y = clamp(t.y, 0.5 / ICON_CELL, 1.0 - 0.5 / ICON_CELL);
+        float v = textureLod(icons, vec2(t.x, (float(k - 1) + t.y) / ICON_COUNT), 0.0).r;
+        return (v * 255.0 - 128.0) / 127.0 * ICON_SPREAD * 2.0 * ICON_HALF / ICON_CELL;
+    }
+    """;
+
+// The crown's distance into its map, and the pieces' icons' (PIECE_ICONS_FN): CROWN_SIZE
+// texels over ±CROWN_SPAN of the radius, the crown in r, the hare in g, the hounds' in
+// b, each held within ±1 of the radius.
 let CROWN_FRAG = """
     layout(location = 0) out vec4 result;
     const float CROWN_SPAN = 0.6;       // render3d::crown_map
     const float CROWN_SIZE = 256.0;
-    void main() { result = vec4(crown((gl_FragCoord.xy / CROWN_SIZE - 0.5) * (2.0 * CROWN_SPAN)), 0.0, 0.0, 1.0); }
+    void main() {
+        vec2 c = (gl_FragCoord.xy / CROWN_SIZE - 0.5) * (2.0 * CROWN_SPAN);
+        vec2 f = vec2(c.x, -c.y);       // the icons' y runs down, the crown's up
+        result = vec4(crown(c), min(piece_icon(f, 1), 1.0), min(piece_icon(f, 2), 1.0), 1.0);
+    }
     """;
 
 // LIT_FRAG's inputs and textures, before LIGHT_FN, which reads the tree's map.
@@ -145,7 +175,8 @@ let LIT_HEAD = """
     layout(set = 2, binding = 4) uniform sampler2DShadow shadow_map;
     // The pieces' occlusion of the field (OCC_FRAG), over the plan's extent.
     layout(set = 2, binding = 5) uniform sampler2D field_occ;
-    // The crown's distance over ±CROWN_SPAN of the piece's radius (CROWN_FRAG).
+    // The crown's distance over ±CROWN_SPAN of the piece's radius, and the pieces'
+    // icons' (CROWN_FRAG).
     layout(set = 2, binding = 6) uniform sampler2D crown_map;
     // The tree outside as the sun sees it (trees::draw_map).
     layout(set = 2, binding = 7) uniform sampler2D tree_map;
@@ -334,8 +365,12 @@ let LIT_FRAG = """
              * (1.0 - 0.5 * (1.0 - d.y / sqrt(d.y * d.y + h * h)));
     }
 
-    // The crown's signed distance (CROWN_FN), from its map (CROWN_FRAG).
-    float crown(vec2 p) { return texture(crown_map, p * (0.5 / CROWN_SPAN) + 0.5).r; }
+    // The signed distance of the mark on a king's face, the crown (CROWN_FN), or a piece's
+    // icon (PIECE_ICONS_FN, k 1 the hare, 2 the hounds'), from their map (CROWN_FRAG).
+    float face_mark(vec2 p, int k) {
+        vec4 m = texture(crown_map, p * (0.5 / CROWN_SPAN) + 0.5);
+        return k == 2 ? m.b : (k == 1 ? m.g : m.r);
+    }
 
     // The piece's top as mesh::top_height and mesh::top_ao have it: keep them in step.
     float top_height(float u) {
@@ -406,6 +441,7 @@ let LIT_FRAG = """
         // (in across and the height), long along, three widths, each fading to its mean
         // where it is finer than a pixel; at playing size the middle one is the streaks
         // the squares show.
+    #ifdef SHADOW_MANY
         vec3 fq = vec3(across * 150.0, lp.y * 150.0, along * 2.0);
         float fine = 1.0 - smoothstep(0.5, 1.2, fwidth(fq.x) + fwidth(fq.y));
         float fibre = 0.5 + fine * (0.6 * noise3(fq + o) + 0.4 * noise3(fq * vec3(0.37, 0.37, 0.35) + o.yzx) - 0.5);
@@ -419,6 +455,14 @@ let LIT_FRAG = """
         vec3 pq = vec3(across * 110.0, lp.y * 110.0, along * 9.0);
         float pore = smoothstep(0.8, 0.92, noise3(pq + o.zxy)) * pores * mix(0.6, 1.4, early);
         pore *= 1.0 - smoothstep(0.6, 1.4, fwidth(pq.x) + fwidth(pq.y));
+    #else
+        // Android's phones and tablets (SHADOW_FEW and the 9) leave out the fibres, the
+        // streaks, and the pores, about a pixel or finer at playing size: four of the ten
+        // noise lookups, their means in their place. Rings and broad figure stay.
+        float fibre = 0.5;
+        float streak = 0.5;
+        float pore = 0.0;
+    #endif
         float broad = noise3(vec3(across * 1.2, lp.y * 1.2, along * 0.25) + o);
         // End grain: where the turned side faces along the grain, soaking the finish.
         float end = abs(dot(ng.xz, dir)) * (1.0 - abs(ng.y));
@@ -512,12 +556,16 @@ let LIT_FRAG = """
         float core = (1.0 - smoothstep(0.5 * wide, wide + texel, d1)) * min(wide / texel, 1.0);
         float halo = exp(-d1 / 0.02) * 0.12;
         float v = max(core, halo) * shown;
-        // The finer ones only near a shown main vein, broken into short lengths.
+        // The finer ones only near a shown main vein, broken into short lengths. Android's
+        // phones and tablets leave them out: under a pixel wide at playing size, and their
+        // cells cost as much as the main veins'.
+    #ifdef SHADOW_MANY
         vec2 c2 = piece_cells(j1 * 4.0 + 17.0);
         float d2 = (c2.y - c2.x) * 0.5 / 4.0;
         float near_main = shown * exp(-d1 / 0.08);
         float some = near_main * smoothstep(0.5, 0.65, noise3(vec3(p * 5.0, 3.0)));
         v = max(v, 0.4 * some * (1.0 - smoothstep(0.0015, 0.003 + texel, d2)) * min(0.003 / texel, 1.0));
+    #endif
         float cloud = noise3(vec3(p * 1.3, 51.0)) - 0.5;
         v = clamp(v * figure * 2.0 * share, 0.0, 1.0);
         rough += 0.04 * v;
@@ -872,16 +920,18 @@ let LIT_FRAG = """
                 top_var = (1.0 - r) / max(r, 1e-3);
             }
             if (v_kind.y > 0.75 && lp.y > 0.5 * HEIGHT) {
-                // The crown debossed in a crowned king's face, filled with the crown's
-                // color, its walls sloping in, crisp by its distance's screen derivative
-                // (taken over the whole top: a branch on the radius left specks where a
-                // pixel quad straddled it).
+                // The crown debossed in a crowned king's face, or a piece's icon (kind's
+                // y 2 the hare, 3 the hounds'), filled with the crown's color, its walls
+                // sloping in, crisp by its distance's screen derivative (taken over the
+                // whole top: a branch on the radius left specks where a pixel quad
+                // straddled it).
+                int mk = v_kind.y > 2.5 ? 2 : (v_kind.y > 1.5 ? 1 : 0);
                 float k = RADIUS;
                 vec2 c = vec2(lp.x, -lp.z) / k;
-                float d = crown(c) * k;
+                float d = face_mark(c, mk) * k;
                 float e = 0.002;
-                vec2 grad = vec2(crown(c + vec2(e / k, 0.0)) * k - d,
-                                 crown(c + vec2(0.0, e / k)) * k - d) / e;
+                vec2 grad = vec2(face_mark(c + vec2(e / k, 0.0), mk) * k - d,
+                                 face_mark(c + vec2(0.0, e / k), mk) * k - d) / e;
                 float w = fwidth(d);
                 float inside = (1.0 - smoothstep(-w, w, d)) * step(u, 0.6);
                 float wall = inside * smoothstep(-0.012 - w, -0.012 + w, d);
@@ -904,7 +954,7 @@ let LIT_FRAG = """
             // so a lifted piece doesn't) or, for a king and a piece on the table, its own
             // foot; a stack's lower disc darkens under the upper.
             float foot = p.y - lp.y * (8.0 / params.w);
-            float h = v_kind.y > 0.25 || foot < -0.5 ? lp.y : p.y;
+            float h = (v_kind.y > 0.25 && v_kind.y < 2.5) || foot < -0.5 ? lp.y : p.y;
             ao *= mix(0.6, 1.0, smoothstep(0.0, 0.035, h));
             if (v_kind.z > 1.5) ao *= mix(1.0, 0.65, smoothstep(HEIGHT - 0.05, HEIGHT, lp.y));
         }
@@ -1215,6 +1265,21 @@ let MARKS_FRAG = """
     }
     // Paints col at coverage a over acc, premultiplied.
     void over(inout vec4 acc, vec3 col, float a) { acc = vec4(col * a, a) + acc * (1.0 - a); }
+    // A five-pointed star's distance at p (y up), its points r out and its inner corners
+    // f of the way to them, as the flat board's (src/gfx/draw_gpu.goose).
+    float star_shape(vec2 p, float r, float f) {
+        vec2 k1 = vec2(0.809016994, -0.587785252);
+        vec2 k2 = vec2(-k1.x, k1.y);
+        p.x = abs(p.x);
+        p -= 2.0 * max(dot(k1, p), 0.0) * k1;
+        p -= 2.0 * max(dot(k2, p), 0.0) * k2;
+        p.x = abs(p.x);
+        p.y -= r;
+        vec2 ba = f * vec2(-k1.y, k1.x) - vec2(0.0, 1.0);
+        float h = clamp(dot(p, ba) / dot(ba, ba), 0.0, r);
+        float d = length(p - ba * h);
+        return p.y * ba.x - p.x * ba.y > 0.0 ? d : -d;
+    }
     // How many pieces a piece takes (lit.z), as the flat board's pips: one per piece, light
     // with a red rim, 22 degrees apart round the piece at 0.6 of a square, on the must-
     // capture ring, centred on the side toward the eye, which the piece doesn't hide (its
@@ -1279,9 +1344,28 @@ let MARKS_FRAG = """
             if (m.x > 0.5) c += glow.rgb * 0.10;
             // The lookout's crowning square (w 1): shaded toward a deep red for danger,
             // darkest along its edges, as an inset shadow, under the dark ghost king on it.
-            if (m.w > 0.5) {
+            if (m.w > 0.5 && m.w < 1.5) {
                 vec2 e2 = min(fract(g), 1.0 - fract(g));
                 over(shade, vec3(0.3, 0.03, 0.02), 0.3 + 0.32 * (1.0 - smoothstep(0.0, 0.25, min(e2.x, e2.y))));
+            }
+            // First steps' star (w 2), in the glow, and its rock (w 3), a grey stone lit from
+            // the far left over its shadow, as the flat board draws them.
+            if (m.w > 1.5 && m.w < 2.5) {
+                vec2 f = fract(g) - 0.5;
+                float sd = star_shape(vec2(f.x, -0.02 - f.y), 0.3, 0.45);
+                c += glow.rgb * 0.3 * exp(-max(sd, 0.0) / 0.05);
+                over(shade, glow.rgb, 1.0 - smoothstep(-w, w, sd));
+            }
+            if (m.w > 2.5) {
+                vec2 rp = fract(g) - vec2(0.5, 0.47);
+                float ang = atan(rp.y, rp.x);
+                float rr = 0.36 * (1.0 + 0.06 * sin(3.0 * ang + 1.3) + 0.04 * sin(5.0 * ang + 0.4));
+                float under = length(fract(g) - vec2(0.5, 0.53)) - rr;
+                over(shade, vec3(0.0), 0.5 * (1.0 - smoothstep(-0.04, 0.1, under)));
+                float t = clamp(length(fract(g) - vec2(0.36, 0.3)) / 0.5, 0.0, 1.0);
+                vec3 rc = mix(vec3(0.725, 0.702, 0.659), vec3(0.49, 0.467, 0.427), smoothstep(0.0, 0.55, t));
+                rc = mix(rc, vec3(0.31, 0.29, 0.263), smoothstep(0.55, 1.0, t));
+                over(shade, rc, 1.0 - smoothstep(-w, w, length(rp) - rr));
             }
             if (m.y > 0.5 && m.y < 1.5) c += glow.rgb * dot_at(r, w);
             if (m.y > 1.5) c += glow.rgb * 0.9 * thin_ring(r - 0.18, w);
