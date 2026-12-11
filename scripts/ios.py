@@ -460,6 +460,14 @@ def main():
 
     # 1. Goose to C.
     goose_to_c(program, gen, "--stack-reserve", STACK_RESERVE)
+    # Goose's runtime takes getentropy from <sys/random.h>, which the iOS SDK lacks; iOS's
+    # own is arc4random_buf (docs/goose-findings.md).
+    runtime = gen / "goose_runtime.c"
+    c = runtime.read_text()
+    if c.count("#include <sys/random.h>") != 1:
+        sys.exit("goose_runtime.c changed: check its getentropy patch for iOS")
+    runtime.write_text(c.replace("#include <sys/random.h>",
+        "#include <stdlib.h>\n#define getentropy(p, n) (arc4random_buf((p), (n)), 0)"))
 
     # 2. goose_gfx's C layers and SDL, patched copies (native.py), then the executable.
     gfx_src, sdl_src = copy_sources(out, ROOT / "build/ios/SDL_src")

@@ -21,6 +21,16 @@ a newer SDL fixes it. SDL `main` still had every entry below on 2026-11-18 (rele
 
 ## Goose
 
+### The runtime's `getentropy` doesn't build for iOS
+
+`--emit-runtime`'s C includes `<sys/random.h>` for `getentropy` on every Apple platform,
+but the iOS SDK has neither the header nor a declaration (Xcode 27.2, 2026-12-11, v2026.6),
+so an iOS build stops at the include.
+
+- Here: `scripts/ios.py` swaps the include for `<stdlib.h>` and `arc4random_buf`, iOS's
+  own call, and stops if the include it replaces changes.
+- Upstream: `arc4random_buf` on Apple platforms (macOS has it too), `getentropy` on Linux.
+
 ### A blessed package's Goose comes only from the release's own `pkg/`
 
 goose reads `gfx.goose` from beside its executable, with no flag or environment variable
