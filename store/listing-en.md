@@ -25,13 +25,15 @@ text names no age, since the hard level and puzzles are hard for grown-ups too
 Draughts in 2D or 3D: play the computer or a friend, solve daily puzzles.
 ```
 
-## Full description (3,723 of 4,000)
+## Full description (3,988 of 4,000)
 
 ```text
 A calm draughts game to play and learn: big pieces, a flat 2D or a 3D board, and nothing to distract from the game.
 
 LEARN
-• New to draughts? How to play teaches it in short steps played on the board, for each kind of draughts, then leads on to the puzzles or a first game.
+• New to draughts? How to play teaches it in short steps played on the board, for each kind of draughts, then leads on to the rules in action or a first game.
+• Rules in action: 12 short puzzles for each kind of draughts, one rule at a time.
+• First steps: three slow sets for the youngest, where one piece collects stars or takes every piece on the board.
 
 PLAY
 • Play the computer at three levels: easy, medium, and hard. It adjusts a little after each game, so it stays a fair match.
@@ -40,17 +42,21 @@ PLAY
 • Move by tapping a piece and its square, or by dragging it. Undo a move, or start over.
 • Play without a clock, or with 5 or 10 minutes each, plus 3 or 5 seconds a move.
 
+MINI-GAMES
+• Eight short games with one rule changed, against a friend or the computer: Race to king, King's chase, Give-away, Fewer men, Hare and hounds, Mini draughts on 6 × 6, Catch the king, and Two ahead.
+
 YOUR GAMES
 • Results keeps your past games and a rating against the computer.
 • Replay any of them move by move, each move marked from best to mistake, and play on from any move to try another line.
 • Once a game has ended, Replay on the home screen opens it where it turned: at your worst move, or where a lost game slipped away, with the best move shown.
 
 PUZZLES
-• Daily puzzles: once Learn is solved, a few puzzles a day at your level (4 by default; 3, 6, or 8 in settings): a warm-up, puzzles at your level, and one a bit harder. They come from nearly 8,000 for International, Russian, and Brazilian draughts, among them traps that punish a careless move, and none repeats.
+• Every theme and the daily puzzles are open from the start.
+• Today's puzzles: a few a day at your level (4 by default; 3, 6, or 8 in settings): a warm-up, puzzles at your level, and one a bit harder. They come from more than 8,500, among them traps that punish a careless move.
 • A puzzle rating for each player and kind of draughts, which moves fast at first and settles with time.
-• The course: 216 puzzles in six themes (Learn, Captures, Crowning, Shots, King shots, and Safe move) for each kind of draughts: 84 for International, among them the Haarlem shot and a coup Philippe, and 66 each for Russian and Brazilian.
+• 180 more in five themes (Captures, Crowning, Shots, King shots, and Safe move): 72 for International, among them the Haarlem shot and a coup Philippe, and 54 each for Russian and Brazilian.
+• Practice in every theme: its puzzles at your rating, one after another.
 • Each theme goes from easy to harder, and some puzzles are played with black.
-• Learn comes first and shows the rules in action; the other themes open once half of it is solved, and the daily puzzles once all of it is.
 • Up to three stars a puzzle, one fewer for each mistake; a solved puzzle can be played again for all three.
 
 PLAYERS
@@ -92,16 +98,12 @@ before an upload:
   `strings/en.txt`. The computer comes first and a friend second, on one device: there is
   no online play.
 - "It adjusts after each game": `ai::adapt` (`docs/architecture/ai.md`), per player.
-- Puzzles: `src/puzzles/international.txt`, 74 in six themes (Learn 12, Captures 10,
-  Crowning 12, Shots 20, King shots 10, Safe move 10), and `src/puzzles/russian.txt`, 46
-  in four (Learn 12, Captures 10, Crowning 10, Shots 14), counted 2026-11-09, and
-  `src/puzzles/brazilian.txt`, 46 in the same four (Learn 12, Captures 10, Crowning 10,
-  Shots 14; task 037, 2026-11-10); the app shows the set of the player's draughts
-  (`puzzles::set_of`). The themes opening at half of
-  Learn, and the stars (three at stake, a miss puts one out down to one, the best kept):
-  `docs/architecture/puzzles.md`. Shots has two levels so far, the others three, so the
-  text says "from easy to harder".
-- Players: four at most, six badges, an optional name of up to 12 characters, and what
+- Puzzles (counted 2026-12-12, 1.0.0): International 84 (12 of them Rules in action's, 72 in
+  five themes), Russian and Brazilian 66 each (12 and 54); the libraries hold 3,662, 2,553,
+  and 2,321. Nothing is locked, and the stars (three at stake, a miss puts one out down to
+  one, the best kept): `docs/architecture/puzzles.md`.
+- Mini-games: the eight of `game::MINI`, named by `mini.*`.
+- Players: eight at most, sixteen badges, an optional name of up to 12 characters, and what
   each keeps: `docs/architecture/README.md`, "Players", and task 038. Switching is home's
   chip, then a face on the card: two taps.
 - Hints and the pips on a piece that must capture: `docs/product.md`, "Principles";

@@ -20,13 +20,15 @@ The same as the launcher's name (`strings/et.txt`), as the English is "Draughts"
 Kabe 2D- või 3D-laual: mängi arvuti või sõbraga, lahenda ülesandeid iga päev.
 ```
 
-## Full description (3,985 of 4,000)
+## Full description (3,986 of 4,000)
 
 ```text
 Rahulik kabemäng nii mängimiseks kui ka õppimiseks: suured nupud, tasapinnaline 2D- või ruumiline 3D-laud ja ei midagi, mis mõtet mängult kõrvale viiks.
 
 ÕPI
-• Kabe on sulle uus? „Kuidas mängida“ teeb iga kabeliigi reeglid laual lühikeste sammudega selgeks ning juhatab sind edasi ülesannete või esimese partii juurde.
+• Kabe on sulle uus? „Kuidas mängida“ teeb iga kabeliigi reeglid laual lühikeste sammudega selgeks ning juhatab sind edasi.
+• Reeglid mängus: 12 lühikest ülesannet iga kabeliigi reeglite harjutamiseks.
+• Alustuseks: aeglaselt ja lihtsalt, kõige väiksematele – üks nupp korjab tähti või võtab laualt kõik nupud.
 
 MÄNGI
 • Mängi arvuti vastu kolmel raskusastmel: kerge, keskmine ja raske. Iga partii järel kohandub arvuti pisut, et mäng püsiks tasavägine.
@@ -35,27 +37,30 @@ MÄNGI
 • Käimiseks puuduta nuppu ja seejärel ruutu või lohista nupp kohale. Käigu saab tagasi võtta ja partii uuesti alustada.
 • Mängi ilma kellata või ajaga: mõlemal 5 või 10 minutit ning igale käigule 3 või 5 lisasekundit.
 
+MINIMÄNGUD
+• Kaheksa lühikest mängu, sõbraga või arvuti vastu: Kes saab tammiks?, Põgene tammi eest, Äraandmine, Vähem ridu, Jänes ja hundid, Minikabe, Tammijaht ja Kahega ees.
+
 SINU MÄNGUD
 • Tulemuste alt leiad oma varasemad partiid ja reitingu arvuti vastu.
 • Vaata partiisid käik-käigult uuesti: iga käik on hinnatud parimast kuni veani ning igast seisust saad edasi mängida, et proovida teist jätku.
 • Pärast partii lõppu avab avalehe „Kordus“ mängu murdepunktis – sinu halvima käigu juures või hetkes, mil kaotatud partii käest libises – ja näitab ka parimat käiku.
 
 ÜLESANDED
-• Tänased ülesanded: kui teema Õpi on läbitud, ootab sind iga päev mõni sinu tasemele vastav ülesanne (vaikimisi 4; Seadetes 3, 6 või 8) – soojendus, sinu tasemel ülesanded ja üks pisut raskem. Need tulevad ligi 8000 ülesande seast kolmes kabeliigis, nende hulgas hooletut käiku karistavad lõksud, ja ükski ei kordu.
+• Kõik teemad ja tänased ülesanded on kohe avatud.
+• Tänased ülesanded: iga päev mõni sinu tasemele vastav ülesanne (vaikimisi 4; Seadetes 3, 6 või 8) – soojendus, sinu tasemel ülesanded ja üks pisut raskem. Need tulevad enam kui 8500 ülesande seast, nende hulgas hooletut käiku karistavad lõksud.
 • Igal mängijal ja kabeliigil on oma ülesannete reiting, mis alguses muutub kiiremini ja ajapikku stabiliseerub.
-• Kursus: 216 ülesannet kuues teemas (Õpi, Löömine, Tammiks, Kombinatsioonid, Tammi löögid ja Ohutu käik) iga kabeliigi jaoks – 84 rahvusvahelises kabes, sealhulgas Haarlemi löök ja Philippe'i löök, ning 66 nii vene kui ka Brasiilia kabes.
+• Veel 180 ülesannet viies teemas (Võtmine, Tammiks, Löögid, Tammi löögid ja Ohutu käik): 72 rahvusvahelises kabes ning 54 nii vene kui ka Brasiilia kabes.
+• Harjuta: iga teema all veel ülesandeid sinu tasemel.
 • Iga teema läheb lihtsamast keerulisemaks ja osa ülesandeid mängitakse mustadega.
-• Esimene on Õpi, mis tutvustab reegleid mängu käigus; teised teemad avanevad, kui sellest on pool lahendatud, ning Tänased ülesanded siis, kui kogu teema on läbitud.
 • Iga ülesande eest kuni kolm tähte, iga eksimus võtab ühe vähemaks; lahendatud ülesannet saab kolme tähe nimel uuesti mängida.
 
 MÄNGIJAD
 • Kuni kaheksa mängijat ühes seadmes, igaühel oma loomapilt ja soovi korral nimi.
 • Igal mängijal säilivad oma kujundus, käiguvihjed, tähed, arvuti tase ja pooleliolev partii.
-• Mängija vahetamine käib avalehel kahe puudutusega.
 
 KÄIGUVIHJED
 • Vihjed, mis toetavad, aga ei mõtle sinu eest: vaikimisi ei ütle mäng midagi enne, kui teed vale käigu – siis näitab see ruutu ja selgitab põhjust. Esimesteks partiideks saab sisse lülitada ka kõigi võimalike käikude kuvamise.
-• Löömine on kohustuslik: nupp, millega tuleb lüüa, on tähistatud ning iga löödavat nuppu märgib täpp.
+• Võtmine on kohustuslik: nupp, millega tuleb võtta, on tähistatud ning iga võetavat nuppu märgib täpp.
 
 KABELAUD
 • Tasapinnaline laud või valguse ja pehmete varjudega ruumiline 3D-laud, mida saad sõrmega pöörata.
@@ -63,7 +68,7 @@ KABELAUD
 • Aastaaeg vahetub kuupäeva järgi või püsib sinu valitul; või vali laua toonides ühevärviline taust.
 
 HELI
-• Mõned rahulikud helid: puidune klõps käigul, kandlehelid tammiks saamisel ja võidu korral ning madalad pehmed puidused noodid ülesande lahendamisel. Vaikimisi väljas, sisse saab lülitada Seadetes.
+• Mõned rahulikud helid: puidune klõps käigul ja kandlehelid tammiks saamisel ja võidu korral. Vaikimisi väljas, sisse saab lülitada Seadetes.
 
 KÕIGILE
 • Suured nupud ja pildid, et ka laps, kes veel lugeda ei oska, leiaks ise tee.
@@ -82,8 +87,9 @@ Kabe on avatud lähtekoodiga (MIT või Apache 2.0 litsents): github.com/kaitk/dr
 
 - "Nupp" is both a draughts piece and a button, so the text says "nupud" only of pieces
   and "ikoonid" of the controls.
-- The themes are named as the library names them (`theme.*` in `strings/et.txt`): Õpi,
-  Löömine, Tammiks, Kombinatsioonid, Tammi löögid, Ohutu käik. The section on hints is
+- The themes are named as the library names them (`theme.*` in `strings/et.txt`): Võtmine,
+  Tammiks, Löögid, Tammi löögid, Ohutu käik; Learn's and the mini-games' names are the
+  app's too (`learn.*`, `mini.*`, 1.0.0). The section on hints is
   "Õpi mängides" (learn while playing), apart from the theme Õpi.
 - "Mõnes ülesandes mängid mustadega": a side in the plural, as `color.black` (Mustad).
 - "Loomapilt" (animal picture) for the badge, after `players.picture` (Pilt); "mängija"
