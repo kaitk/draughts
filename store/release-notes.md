@@ -57,26 +57,24 @@ SHA-256:
 - `Draughts-1.0.0-linux-x64.tar.gz`: `ea140c08680571daf9c98ff32474556666d812967a8ca2a372b3557d2a79fd81`
 ```
 
-### Play, en-GB (397 of 500)
+### Play, en-GB (270 of 500)
 
 ```text
-• Up to eight players, with sixteen animal pictures
-• King shots and Safe move in Russian and Brazilian draughts now have Practice and show up in today's puzzles
-• Practice sits right under a theme's levels
+• Up to eight player profiles
+• More puzzles for Russian and Brazilian draughts
 • Fixed: today's puzzles could run out for good
 • Fixed: the computer could offer or accept a draw while clearly ahead
-• Steadier 3D board on tablets
+• Smoother 3D board on tablets
 • Open source: github.com/kaitk/draughts
 ```
 
-### Play, et (420 of 500)
+### Play, et (302 of 500)
 
 ```text
-• Kuni kaheksa mängijat, kuueteistkümne loomapildiga
-• Tammi löögid ja Ohutu käik on nüüd ka vene ja Brasiilia kabes, koos Harjutamise ja tänaste ülesannetega
-• Harjuta asub teema tasemete all
+• Kuni kaheksa mängija profiili
+• Lisaülesandeid vene ja Brasiilia kabele
 • Parandatud: tänased ülesanded võisid jäädavalt otsa saada
-• Parandatud: arvuti võis pakkuda viiki või sellega nõustuda, kuigi oli selgelt eespool
+• Parandatud: arvuti võis pakkuda viiki või sellega nõustuda, kuigi oli selgelt juhtimas
 • Sujuvam 3D-laud tahvelarvutites
 • Avatud lähtekood: github.com/kaitk/draughts
 ```
