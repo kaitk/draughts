@@ -46,14 +46,14 @@ read 2026-11-09: name 2 to 30 characters, subtitle 30, promotional text 170 (cha
 without a new version), description 4000, keywords 100 bytes with each keyword over 2
 characters, What's New 4000 (from the second version), review notes 4000 bytes.
 
-### Promotional text (166 of 170)
+### Promotional text (164 of 170)
 
 ```text
-Play draughts on a flat or 3D board against the computer or a friend, and learn with puzzles: themes open as you solve Learn, then new ones each day. No ads, offline.
+Play draughts on a flat or 3D board against the computer or a friend, learn in slow steps, and try mini-games and puzzles, all open from the start. No ads, offline.
 ```
 
-Since 0.9.4 (2026-11-27) it says up front that the themes and the daily puzzles open as Learn is
-solved, after two rejections under 5.6 for features hidden during review.
+From 1.0.0 nothing is locked (`docs/decisions/puzzles.md`, "Nothing locked"), so it says so; 0.9.4's said
+that themes opened as Learn was solved, after two rejections under 5.6 for features hidden during review.
 
 ### Keywords (88 of 100 bytes)
 
@@ -65,13 +65,15 @@ Not repeated: the name's word (draughts), which Apple indexes anyway. No "kids",
 outside the Kids category would imply the audience (5.1.4(b)). No other app's name.
 "kabe" for people in Estonia searching the English storefront.
 
-### Description (3,659 of 4,000)
+### Description (3,991 of 4,000)
 
 ```text
 A calm draughts game to play and learn: big pieces, a flat 2D or a 3D board, and nothing to distract from the game.
 
 LEARN
-• New to draughts? How to play teaches it in short steps played on the board, for each kind of draughts, then leads on to the puzzles or a first game.
+• New to draughts? How to play teaches it in short steps played on the board, for each kind of draughts, then leads on to the rules in action or a first game.
+• Rules in action: 12 short puzzles for each kind of draughts, one rule at a time.
+• First steps: three slow sets for the youngest, where one piece collects stars or takes every piece on the board.
 
 PLAY
 • Play the computer at three levels: easy, medium, and hard. It adjusts a little after each game, so it stays a fair match.
@@ -80,17 +82,21 @@ PLAY
 • Move by tapping a piece and its square, or by dragging it. Undo a move, or start over.
 • Play without a clock, or with 5 or 10 minutes each, plus 3 or 5 seconds a move.
 
+MINI-GAMES
+• Eight short games with one rule changed, against a friend or the computer at three levels: Race to king, King's chase, Give-away, Fewer men, Hare and hounds, Mini draughts on 6 × 6, Catch the king, and Two ahead.
+
 YOUR GAMES
 • Results keeps your past games and a rating against the computer.
 • Replay any of them move by move, each move marked from best to mistake, and play on from any move to try another line.
 • Once a game has ended, Replay on the home screen opens it where it turned: at your worst move, or where a lost game slipped away, with the best move shown.
 
 PUZZLES
-• Daily puzzles: once Learn is solved, a few puzzles a day at your level (4 by default; 3, 6, or 8 in settings): a warm-up, puzzles at your level, and one a bit harder. They come from nearly 8,000 for International, Russian, and Brazilian draughts, among them traps that punish a careless move, and none repeats.
+• Every theme and the daily puzzles are open from the start.
+• Today's puzzles: a few a day at your level (4 by default; 3, 6, or 8 in settings): a warm-up, puzzles at your level, and one a bit harder. They come from more than 8,500 for International, Russian, and Brazilian draughts, among them traps that punish a careless move.
 • A puzzle rating for each player and kind of draughts, which moves fast at first and settles with time.
-• The course: 216 puzzles in six themes (Learn, Captures, Crowning, Shots, King shots, and Safe move) for each kind of draughts: 84 for International, among them the Haarlem shot and a coup Philippe, and 66 each for Russian and Brazilian.
+• 180 more in five themes (Captures, Crowning, Shots, King shots, and Safe move): 72 for International, among them the Haarlem shot and a coup Philippe, and 54 each for Russian and Brazilian.
+• Practice in every theme: its puzzles at your rating, one after another.
 • Each theme goes from easy to harder, and some puzzles are played with black.
-• Learn comes first and shows the rules in action; the other themes open once half of it is solved, and the daily puzzles once all of it is.
 • Up to three stars a puzzle, one fewer for each mistake; a solved puzzle can be played again for all three.
 
 PLAYERS
@@ -210,18 +216,21 @@ release build (`docs/development.md`, "Run on iOS").
 ```text
 Draughts is a board game for all ages, simple enough for young children. It is open source (MIT or Apache 2.0), written by one developer in Goose, a small systems language, with the code at https://github.com/kaitk/draughts.
 
-It has no network code, no accounts, no ads, no purchases, no links out of the app, and no third-party SDKs; everything a player makes (an optional name, settings, stars, saved and past games) stays in the app's container. Every part is reached from the home screen, as below; some open as the player goes on, as said.
+It has no network code, no accounts, no ads, no purchases, no links out of the app, and no third-party SDKs; everything a player makes (an optional name, settings, stars, saved and past games) stays in the app's container. Every part is reached from the home screen, as below, and everything is open from the first start: nothing is locked.
 
-- First start: the app asks "Do you know how to play?"; "Show me" starts a short lesson played on the board. It is also under Puzzles, "How to play".
+- First start: the app asks "Do you know how to play?"; "Show me" starts a short lesson played on the board, also under Learn, "How to play".
 - New game: the computer at three levels, or a friend on the same device; the kind of draughts, your pieces, and a clock.
 - Continue: the game in progress. Once a game has ended, "Replay" takes its place.
 - Results: past games and a rating against the computer; each game replays move by move.
-- Puzzles: "Learn" is open from the start, 12 short puzzles of one or two moves for each kind of draughts. The other themes open once half of Learn is solved, and "Today's puzzles" (the daily puzzles) once all 12 are solved in any one kind of draughts.
+- Learn: "How to play", the lesson; "Rules in action", 12 short puzzles for each kind of draughts; and "First steps", three slow sets for the youngest.
+- Puzzles: "Today's puzzles", a few a day at the player's level, and five themes, each with its levels and, under them, "Practice".
+- Mini-games: eight short games with one rule changed, against a friend or the computer.
+- Players (the picture at the top of the home screen): up to eight on the device, each with an animal picture and an optional name.
 - Settings (the gear on the home screen), Look: Theme picks the season's picture and board (Winter, Spring, Summer, Autumn, or By date), Board picks the flat 2D board or a 3D one (Raised, Wood, Stone, Carved), and Background the photograph or a plain colour. The screenshots show these looks, each chosen there. Below them: Sound, move hints, and the language.
 
 Two things change by design. The background's season follows the date unless a season is chosen in Settings, Theme, so the picture depends on the day. Sound is off until turned up in Settings, Sound.
 
-Drawing adapts to the device (Metal 4 on iOS 26 with a recent GPU, otherwise Metal through SDL), with the same look either way. A keyboard only moves and confirms the focus (arrows, Tab, Enter, Escape); there are no shortcuts. This build reads no launch arguments or environment variables: the development options used to make screenshots and run tests are left out of it. Its exact source is tagged ios-0.9.4 (https://github.com/kaitk/draughts/tree/ios-0.9.4), and docs/development.md there says how to build it ("Run on iOS"; the App Store's build is scripts/ios.py --release, on a Mac with Xcode).
+Drawing adapts to the device (Metal 4 on iOS 26 with a recent GPU, otherwise Metal through SDL), with the same look either way. A keyboard only moves and confirms the focus (arrows, Tab, Enter, Escape); there are no shortcuts. This build reads no launch arguments or environment variables: the development options used to make screenshots and run tests are left out of it. Its exact source is tagged ios-1.0.0 (https://github.com/kaitk/draughts/tree/ios-1.0.0), and docs/development.md there says how to build it ("Run on iOS"; the App Store's build is scripts/ios.py --release, on a Mac with Xcode).
 ```
 
 The tag names the commit each upload was built from (`ios-0.9.4` at the commit of 0.9.4 (7),
