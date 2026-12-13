@@ -4,23 +4,27 @@ A calm draughts game for tablets and phones, on a flat 2D or a 3D board. Play th
 computer or a friend, or solve puzzles. No ads, no accounts, no tracking, and no network.
 
 <p align="center">
-  <img src="docs/images/home-winter.webp" alt="Home on a tablet over the winter photograph: continue, a friend, the computer, puzzles, and settings beside the 3D stone board" width="49%" />
-  <img src="docs/images/game-autumn.webp" alt="A game on the flat board over the autumn photograph: a selected piece that must capture two, and the squares of its capture" width="49%" />
+  <img src="docs/images/home-winter.webp" alt="Home on a tablet over the winter photograph: continue, new game, learn, puzzles, mini-games, results, and settings beside the 3D stone board" width="49%" />
+  <img src="docs/images/game-autumn.webp" alt="A Russian draughts game on the 3D wooden board in the autumn look, on a table with the taken pieces stacked beside it" width="49%" />
 </p>
 
 ## Features
 
-- A flat 2D board, or a 3D one with light and shadow, its camera turned by hand on home
-- International draughts on the 10 × 10 board, and Brazilian and Russian on 8 × 8
-- Play the computer at three levels, or a friend on the same device; with no clock, or
-  5 or 10 minutes each
-- 166 puzzles in themes, from the rules in action to multi-piece shots, with stars
-- Up to eight players on one device, each with an animal badge, their own look, hints,
-  stars, and saved game
-- Move hints that wait until a move is wrong, then show the square and why
-- Four seasonal looks, each a photograph with its own board: autumn wood, winter stone,
-  spring carved stone, and summer sunset
-- No ads and no in-app purchases; nothing leaves the device
+- **Boards:** a flat 2D one, or a 3D one with light and shadow that turns by hand
+- **Three kinds of draughts:** International on 10 × 10, Brazilian and Russian on 8 × 8
+- **Play** the computer at three levels or a friend on the same device, with or without a
+  clock
+- **Learn:** how to play in short steps, the rules in action, and first steps for the
+  youngest
+- **Mini-games:** eight short games with one rule changed, such as Give-away and Hare and
+  hounds
+- **Puzzles:** a few each day at your level, from more than 8,500, and five themes with
+  practice
+- **Results:** past games replayed move by move, each move marked from best to mistake
+- **Help that teaches:** hints wait until a move is wrong, then show the square and why
+- **Up to eight players** on one device, each with their own look, stars, and saved game
+- **Four seasons,** each a photograph with its own board
+- No ads, purchases, or accounts; nothing leaves the device
 - English and Estonian
 
 ## Get the app
