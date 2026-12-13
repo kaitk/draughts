@@ -465,6 +465,17 @@ Every pass of the wait pushes a new poll sentinel, whose wakeup ends the wait at
 - Here: gfx sets `SDL_HINT_POLL_SENTINEL` to `"0"` on Android before video init.
 - Upstream: no sentinel pushed, or no wakeup sent for it, inside the wait loop.
 
+### A portrait view in a landscape window on iOS 27
+
+`UIKit_ComputeViewFrame` turns the window's bounds by `statusBarOrientation`, which iOS 27
+always answers as unknown. Opened in landscape, or at the keyboard's showing in landscape, the
+view is portrait: gfx draws a portrait picture at the left, and goose-ngfx stays black, as the
+layer's size never matches the screen's and no size event tells of it (SDL 3.4.16, on the iPad
+Simulator with iOS 27.2 and an iPhone 13 mini, 2026-12-13).
+
+- Here: `patches/SDL/0008`, which leaves the bounds as they are.
+- Upstream: fixed in `release-3.4.x` after 3.4.16; the patch goes with the update.
+
 ### `SDL_WaitEventTimeout` polls every millisecond on iOS
 
 UIKit has no `WaitEventTimeout` or `SendWakeupEvent`, so the wait polls with a 1 ms sleep
