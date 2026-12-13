@@ -52,6 +52,10 @@ All images stay outside git in `~/Downloads/draughts-store/`. Upload from its `u
 the sets flattened to 24-bit RGB, since both stores refuse alpha, with
 `magick IN -background black -alpha remove -alpha off -type TrueColor OUT`.
 
+The Mac App Store's set for 1.0.0 is in `2026-12-13/`: `upload/app-store/mac/` (2560 × 1600),
+`upload/app-store/mac-text/` (the texts as files to paste), a contact sheet, and `scripts/`
+(`app-store.md`, "The Mac's screenshots").
+
 The App Store's set for 0.9.4, from `main` at `f03173a8`, is in `2026-11-27/`:
 `app-store/iphone-6.9/` (and `-raw/`) and `app-store/ipad-13-landscape/`, with `upload/`
 (the iPhone 6.3" set among them), contact sheets, `check.txt`, and `scripts/` with a

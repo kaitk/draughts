@@ -305,6 +305,122 @@ A macOS platform on this record, with the same bundle id. Apple's pages, read 20
 | [CFBundleVersion](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundleversion): raised before each distributed build | `BUILD_NUMBER` |
 | [Screenshots](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications): 1 to 10 at 16:10, 1280 × 800, 1440 × 900, 2560 × 1600, or 2880 × 1800, PNG or JPEG, no alpha | 2560 × 1600 is the default window on a Retina display |
 
+### The Mac's promotional text (167 of 170)
+
+```text
+Play draughts on a flat or 3D board against the computer or a friend, learn in slow steps, and try mini-games and puzzles, in a window or full screen. No ads, offline.
+```
+
+### The Mac's description (3,979 of 4,000)
+
+The iPhone and iPad's, with the Mac's ways to play and no other device named.
+
+```text
+A calm draughts game to play and learn: big pieces, a flat 2D or a 3D board, and nothing to distract from the game.
+
+LEARN
+• New to draughts? How to play teaches it in short steps played on the board, for each kind of draughts, then leads on to the rules in action or a first game.
+• Rules in action: 12 short puzzles for each kind of draughts, one rule at a time.
+• First steps: three slow sets for the youngest, where one piece collects stars or takes every piece on the board.
+
+PLAY
+• Play the computer at three levels: easy, medium, and hard. It adjusts a little after each game, so it stays a fair match.
+• Or play a friend on the same Mac, taking turns (not online), the board turning to whoever plays or staying put.
+• Three kinds of draughts: International on the 10 × 10 board, and Brazilian and Russian on 8 × 8.
+• Move by clicking or dragging a piece, or with the keyboard or a game controller. Undo a move, or start over.
+• Play without a clock, or with 5 or 10 minutes each, plus 3 or 5 seconds a move.
+
+MINI-GAMES
+• Eight short games with one rule changed, against a friend or the computer at three levels: Race to king, King's chase, Give-away, Fewer men, Hare and hounds, Mini draughts on 6 × 6, Catch the king, and Two ahead.
+
+YOUR GAMES
+• Results keeps your past games and a rating against the computer.
+• Replay any of them move by move, each move marked from best to mistake, and play on from any move to try another line.
+• Once a game has ended, Replay on the home screen opens it where it turned: at your worst move, or where a lost game slipped away, with the best move shown.
+
+PUZZLES
+• Every theme and the daily puzzles are open from the start.
+• Today's puzzles: a few a day at your level (4 by default; 3, 6, or 8 in settings): a warm-up, puzzles at your level, and one a bit harder. They come from more than 8,500 for International, Russian, and Brazilian draughts, among them traps that punish a careless move.
+• A puzzle rating for each player and kind of draughts, which moves fast at first and settles with time.
+• 180 more in five themes (Captures, Crowning, Shots, King shots, and Safe move): 72 for International, among them the Haarlem shot and a coup Philippe, and 54 each for Russian and Brazilian.
+• Practice in every theme: its puzzles at your rating, one after another.
+• Each theme goes from easy to harder, and some puzzles are played with black.
+• Up to three stars a puzzle, one fewer for each mistake; a solved puzzle can be played again for all three.
+
+PLAYERS
+• Up to eight players on one Mac, each with an animal picture and a name if they want one.
+• Each player keeps their own look, move hints, stars, computer level, and saved game.
+• Switching player takes two clicks from the home screen.
+
+MOVE HINTS
+• Hints that help without doing the thinking: by default the game says nothing until a move is wrong, then shows the square and why. Showing every possible move can be turned on for the very first games.
+• Capturing is compulsory: the piece that must capture is marked, with a dot for each piece it will take.
+
+THE BOARD
+• A flat board, or a 3D one with light and soft shadows, which you can turn by hand.
+• Four seasons, each a picture with its own board in wood, stone, or carved.
+• The season follows the date, or stays on the one you choose; or a plain background in the colours of the board.
+
+SOUND
+• A few calm sounds: a wooden knock for a move, a kannel's notes for a crowning and a win, and low mallet notes for a solved puzzle. The volume is in Settings.
+
+FOR EVERYONE
+• Large buttons and pictures, so even players who can't read yet find their way.
+• Simple enough for a first game, while the hard level and the hardest puzzles test grown-ups too.
+• In English and Estonian, following the Mac's language.
+• No ads, no purchases, and no internet needed.
+
+Draughts runs in a window or full screen, on Macs with Apple silicon.
+
+Draughts is open source, under the MIT or Apache 2.0 licence: github.com/kaitk/draughts
+```
+
+### The Mac's What's New (417 of 4,000)
+
+App Store Connect asks for it from the second version on (above); this is for the field if it
+shows with a platform's first.
+
+```text
+The first release on the Mac:
+• Draughts on a flat or a 3D board, against the computer at three levels or a friend on the same Mac
+• International, Brazilian, and Russian draughts
+• Learn: How to play, Rules in action, and First steps for the youngest
+• Today's puzzles, and five themes with Practice
+• Eight mini-games
+• Up to eight players
+• Mouse, trackpad, keyboard, or game controller, in a window or full screen
+```
+
+### The Mac's review notes (2,934 of 4,000 bytes)
+
+The tag `mac-1.0.0` names the commit of the build submitted: push it before the submission.
+
+```text
+Draughts is a board game for all ages, simple enough for young children. It is open source (MIT or Apache 2.0), written by one developer in Goose, a small systems language, with the code at https://github.com/kaitk/draughts.
+
+It has no network code, no accounts, no ads, no purchases, no links out of the app, and no third-party SDKs; everything a player makes (an optional name, settings, stars, saved and past games) stays in the app's container; the App Sandbox is the only capability it asks for. Every part is reached from the home screen, as below, and everything is open from the first start: nothing is locked.
+
+- First start: the app asks "Do you know how to play?"; "Show me" starts a short lesson played on the board, also under Learn, "How to play".
+- New game: the computer at three levels, or a friend on the same Mac; the kind of draughts, your pieces, and a clock.
+- Continue: the game in progress. Once a game has ended, "Replay" takes its place.
+- Results: past games and a rating against the computer; each game replays move by move.
+- Learn: "How to play", the lesson; "Rules in action", 12 short puzzles for each kind of draughts; and "First steps", three slow sets for the youngest.
+- Puzzles: "Today's puzzles", a few a day at the player's level, and five themes, each with its levels and, under them, "Practice".
+- Mini-games: eight short games with one rule changed, against a friend or the computer.
+- Players (the picture at the top of the home screen): up to eight on the Mac, each with an animal picture and an optional name.
+- Settings (the gear on the home screen), Look: Theme picks the season's picture and board (Winter, Spring, Summer, Autumn, or By date), Board picks the flat 2D board or a 3D one (Raised, Wood, Stone, Carved), and Background the photograph or a plain colour. The screenshots show these looks, each chosen there. Below them: Sound, move hints, and the language.
+
+Two things change by design. The background's season follows the date unless a season is chosen in Settings, Theme, so the picture depends on the day. A new player starts on the 3D board, with the sound at half; both are changed in Settings.
+
+Drawing adapts to the system (Metal 4 from macOS 26, otherwise Metal through SDL), with the same look either way. A keyboard moves and confirms the focus (arrows, Tab, Enter or Space, Escape to go back), as does a game controller (D-pad or left stick, A, B, the shoulders); F11 or Option and Enter switches full screen. It runs on Apple silicon, from macOS 13.3. This build reads no launch arguments or environment variables: the development options used to make screenshots and run tests are left out of it. Its exact source is tagged mac-1.0.0 (https://github.com/kaitk/draughts/tree/mac-1.0.0), and docs/development.md there says how to build it ("The Mac App Store build": scripts/mac.py --store, on a Mac with Xcode). The same app is on this record for iPhone and iPad.
+```
+
+### The Mac's screenshots
+
+Nine at 2560 × 1600, in `~/Downloads/draughts-store/2026-12-13/upload/app-store/mac/`, to upload
+in their numbers' order: the 2026-12-12 sets' scenes, seasons, and player, laid out as the app's
+own window (`scripts/shoot-mac.sh` there).
+
 ## Screenshots
 
 From [Screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications),

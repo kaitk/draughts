@@ -44,7 +44,7 @@ mounted.
 - The `.pkg` (15.6 MB, built and its signatures checked): its upload and the TestFlight
   install.
 - Progress from the GitHub version: whether to import it.
-- The listing: description, review notes, 16:10 screenshots.
+- The tag `mac-1.0.0` pushed, which the review notes name.
 
 ## Acceptance criteria
 
@@ -53,5 +53,5 @@ mounted.
 - [x] `scripts/mac.py --release` and `scripts/ios.py --release` build what they did
 - [ ] The on-screen checks done
 - [ ] A signed `.pkg` accepted by App Store Connect and tried through TestFlight
-- [ ] The listing and screenshots in `store/`
+- [x] The listing in `store/`, and the screenshots
 - [ ] Approved and released
