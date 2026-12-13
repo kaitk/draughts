@@ -497,7 +497,7 @@ own is the App Sandbox, so it keeps its settings and games in
 apart from the disk image's app. Raise `BUILD_NUMBER` in `scripts/mac.py` for every upload;
 it counts apart from iOS's.
 
-A `--local` build needs no certificate or profile. It has an id of its own
+A `--local` build, `build/mac/store-local/Draughts.app`, needs no certificate or profile. It has an id of its own
 (`io.github.kaitk.draughts.app.local`), so its container is never the store app's; delete
 the app and that container to start afresh. To see what the sandbox refuses
 (by its full path, as zsh has a `log` of its own):

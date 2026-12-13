@@ -1,7 +1,7 @@
 # 164: Draughts on the Mac App Store
 
-Status: in-progress (the sandboxed build runs here; the profile and the on-screen checks
-are left, 2026-12-13)
+Status: in-progress (the signed `.pkg` builds, not uploaded; the on-screen checks are left,
+2026-12-13)
 
 A macOS platform on the App Store record the iPhone and iPad app has, so one page and one
 link serve all three (a universal purchase). Apple's rules, read 2026-12-13, are in
@@ -39,9 +39,10 @@ mounted.
 
 ## What is left
 
-- The user: the Mac App Store profile; the on-screen checks; Add Platform, its forms, and the
+- The user: the on-screen checks; Add Platform, its forms, and the
   submission.
-- The signed `.pkg`, its upload, and the TestFlight install.
+- The `.pkg` (15.6 MB, built and its signatures checked): its upload and the TestFlight
+  install.
 - Progress from the GitHub version: whether to import it.
 - The listing: description, review notes, 16:10 screenshots.
 

@@ -305,9 +305,9 @@ def store_signing(local):
 def store(program, local, dev):
     """The Mac App Store's Draughts.app, and its signed .pkg unless local (the module's
     docstring). Returns the one or the other. dev: a local app that reads the development
-    flags, in a folder of its own."""
+    flags. Each kind has a folder of its own, as the store's app doesn't open here."""
     who, installer, profile, entitlements = store_signing(local)
-    out = OUT / ("store-dev" if dev else "store")
+    out = OUT / ("store-dev" if dev else "store-local" if local else "store")
     out.mkdir(parents=True, exist_ok=True)
     native.goose_to_c(program, out / "gen")
     exe = apple.cmake_build(native.ROOT / "platform/mac", out / "native", program, out / "gen", out,
