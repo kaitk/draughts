@@ -54,7 +54,7 @@ from apple import BUNDLE_ID
 from native import (IOS_ICON, ROOT, VERSION_NAME, add_program_args, app_id_of, app_names,
                     goose_to_c, program_name, program_to_build, run)
 
-BUILD_NUMBER = "9"        # CFBundleVersion, raised for every upload
+BUILD_NUMBER = "10"        # CFBundleVersion, raised for every upload
 # A release build's App Store profile, outside the repo (docs/development.md, "Release
 # builds"); DRAUGHTS_IOS_PROFILE.
 RELEASE_PROFILE = "~/.config/draughts/draughts-app-store.mobileprovision"

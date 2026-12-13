@@ -230,7 +230,7 @@ It has no network code, no accounts, no ads, no purchases, no links out of the a
 
 Two things change by design. The background's season follows the date unless a season is chosen in Settings, Theme, so the picture depends on the day. Sound is off until turned up in Settings, Sound.
 
-Drawing adapts to the device (Metal 4 on iOS 26 with a recent GPU, otherwise Metal through SDL), with the same look either way. A keyboard only moves and confirms the focus (arrows, Tab, Enter, Escape); there are no shortcuts. This build reads no launch arguments or environment variables: the development options used to make screenshots and run tests are left out of it. Its exact source is tagged ios-1.0.0 (https://github.com/kaitk/draughts/tree/ios-1.0.0), and docs/development.md there says how to build it ("Run on iOS"; the App Store's build is scripts/ios.py --release, on a Mac with Xcode).
+Drawing adapts to the device (Metal 4 on iOS 26 with a recent GPU, otherwise Metal through SDL), with the same look either way. A keyboard only moves and confirms the focus (arrows, Tab, Enter, Escape); there are no shortcuts. This build reads no launch arguments or environment variables: the development options used to make screenshots and run tests are left out of it. Its exact source is tagged ios-1.0.1 (https://github.com/kaitk/draughts/tree/ios-1.0.1), and docs/development.md there says how to build it ("Run on iOS"; the App Store's build is scripts/ios.py --release, on a Mac with Xcode).
 ```
 
 The tag names the commit each upload was built from (`ios-0.9.4` at the commit of 0.9.4 (7),

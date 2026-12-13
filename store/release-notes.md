@@ -4,6 +4,17 @@ Each version's notes for the GitHub release (the desktop builds) and the stores'
 new": Play's in en-GB and et (500 characters each), the App Store's in en-GB alone (no
 App Store localization yet, `app-store.md`). Newest first.
 
+## 1.0.1 (iPhone and iPad)
+
+iOS 27 alone: opened in landscape the screen stayed black or showed a portrait picture at the
+left, which the keyboard's opening also did (`patches/SDL/0008`). Nothing else changed.
+
+### App Store, en-GB
+
+```text
+Fixed: on iOS 27 the game could open to a black screen, or fill only part of it, in landscape.
+```
+
 ## 1.0.0 (2026-12-13)
 
 Practice moved under a theme's levels, King shots and Safe move filled in for Russian and
