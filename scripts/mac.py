@@ -322,7 +322,10 @@ def store(program, local, dev):
                            # SDL's own defaults for the app's keyboard and menus (Cocoa_RegisterApp).
                            NSPrivacyAccessedAPICategoryUserDefaults=["CA92.1"])
     if profile:
-        shutil.copy(profile, app / "Contents/embedded.provisionprofile")
+        # Readable by all, or App Store Connect refuses the package (90255): the .pkg installs
+        # it as root's, with the permissions it has here, and one kept private is 0600.
+        (app / "Contents/embedded.provisionprofile").write_bytes(profile.read_bytes())
+        (app / "Contents/embedded.provisionprofile").chmod(0o644)
     # App Store Connect refuses a file still marked as downloaded (com.apple.quarantine).
     native.run("xattr", "-cr", app)
     with open(out / "entitlements.plist", "wb") as f:
