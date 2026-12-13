@@ -1,7 +1,7 @@
 # 164: Draughts on the Mac App Store
 
-Status: in-progress (1.0.0 build 1 uploaded from 0862b1d8, 2026-12-13; the on-screen checks and
-the submission are left)
+Status: in-progress (1.0.0 build 1, from 0862b1d8, submitted for review 2026-12-13, its release
+manual; the on-screen checks in TestFlight are left before it)
 
 A macOS platform on the App Store record the iPhone and iPad app has, so one page and one
 link serve all three (a universal purchase). Apple's rules, read 2026-12-13, are in
