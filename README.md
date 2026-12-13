@@ -23,6 +23,23 @@ computer or a friend, or solve puzzles. No ads, no accounts, no tracking, and no
 - No ads and no in-app purchases; nothing leaves the device
 - English and Estonian
 
+## Get the app
+
+Free, from the stores or as a download of version 1.0.0:
+
+| System | Get it | Needs |
+| --- | --- | --- |
+| iPhone and iPad | [App Store](https://apps.apple.com/app/id6833900623) | iOS or iPadOS 16 |
+| Android | Google Play, pending review | Android 10, Vulkan |
+| Mac | [Disk image](https://github.com/kaitk/draughts/releases/download/v1.0.0/Draughts-1.0.0-macos-arm64.dmg), signed and notarized; [Mac App Store](https://apps.apple.com/app/id6833900623), coming soon | Apple silicon, macOS 13.3 |
+| Windows | [Installer](https://github.com/kaitk/draughts/releases/download/v1.0.0/Draughts-1.0.0-windows-x64-setup.exe) or [zip](https://github.com/kaitk/draughts/releases/download/v1.0.0/Draughts-1.0.0-windows-x64.zip), **unsigned** | 64-bit Windows 10, Vulkan |
+| Linux | [tar.gz](https://github.com/kaitk/draughts/releases/download/v1.0.0/Draughts-1.0.0-linux-x64.tar.gz) | 64-bit, glibc 2.35, Vulkan |
+
+Each system's version is the oldest that works. As the Windows app is unsigned, Windows
+shows "Windows protected your PC" the first time: choose **More info**, then **Run anyway**.
+Checksums, what's new, and earlier versions are in the
+[releases](https://github.com/kaitk/draughts/releases).
+
 ## Tested on
 
 Every phone and tablet below is arm64. The app needs Android 10 (API 29) or later with
