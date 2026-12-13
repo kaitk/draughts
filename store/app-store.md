@@ -287,6 +287,24 @@ the desktop and Android release.
   development builds; an upload's app-specific password or API key stays in the
   Keychain.
 
+## The Mac
+
+A macOS platform on this record, with the same bundle id. Apple's pages, read 2026-12-13:
+
+| Rule | What it means here |
+| --- | --- |
+| [Add platforms](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-platforms): the Mac app takes the iOS app's bundle id, and may have its own version and build numbers. Once two platforms are approved it is a universal purchase, and one can't be taken off the record again | `scripts/mac.py --store`, `BUILD_NUMBER` its own. **Adding it is for good once approved** |
+| The same page: the metadata is copied to the new platform, but for the promotional text, description, and screenshots | Those three are written for the Mac |
+| [Guidelines](https://developer.apple.com/app-store/review/guidelines/) 2.4.5: sandboxed, self-contained, nothing at login, no updater, no licence screen; 2.5.1: public APIs; 2.5.2: nothing written outside the container; 2.5.19: no hidden or undocumented features | The sandbox is the one entitlement; no flags in the executable |
+| [Sandbox](https://developer.apple.com/documentation/xcode/configuring-the-macos-app-sandbox): each resource beyond the container is an entitlement | None asked for: sound out, Metal, and pads through GameController need none |
+| [Upload builds](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds): a macOS app built with Xcode 6 or later; [upcoming requirements](https://developer.apple.com/support/upcoming-requirements/) name no macOS SDK | Built with Xcode 27.2 |
+| The same list: no file may carry `com.apple.quarantine` | The script clears it |
+| [News, 2026-09-09](https://developer.apple.com/news/?id=k1mtkt1k): an app may be limited to Apple silicon, built for arm64 alone | arm64, macOS 13.3. The press reports macOS 13 as the least such an app may ask for; Apple's page doesn't say |
+| [Packaging](https://developer.apple.com/documentation/xcode/packaging-mac-software-for-distribution): a `.pkg` from `productbuild`, signed with a Mac Installer Distribution identity; the app with Apple Distribution and a profile in `Contents/embedded.provisionprofile` | No notarizing: that is for apps outside the store |
+| [Required reason APIs](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api) name iOS, iPadOS, tvOS, visionOS, and watchOS, not macOS | The manifest goes in anyway, in `Contents/Resources/`, with user defaults (`CA92.1`), which SDL's Mac code sets |
+| [CFBundleVersion](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundleversion): raised before each distributed build | `BUILD_NUMBER` |
+| [Screenshots](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications): 1 to 10 at 16:10, 1280 × 800, 1440 × 900, 2560 × 1600, or 2880 × 1800, PNG or JPEG, no alpha | 2560 × 1600 is the default window on a Retina display |
+
 ## Screenshots
 
 From [Screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications),

@@ -40,7 +40,7 @@ number ("task 004"), not by path.
 Done and cancelled tasks are listed in `000-archive/README.md`; the MVP in
 `docs/product.md` is built.
 
-- Release: 114 the toolchain for 1.0 (Goose v2026.6, NoGraphicsAPI after petafab), 096 ngfx shipped on Mac, iOS and Windows as 0.9.1, 029 Google Play (closed test running), 046 the App Store (in review), 036 the
+- Release: 114 the toolchain for 1.0 (Goose v2026.6, NoGraphicsAPI after petafab), 096 ngfx shipped on Mac, iOS and Windows as 0.9.1, 029 Google Play (closed test running), 046 the App Store (in review), 164 the Mac App Store, 036 the
   announcement after the Play release, 075 the Linux build, 064 Steam (low priority,
   scoped only; the board under the mouse first).
 - Content and play: 115 more badges, then 116 more players (the prototype first); 113 Learn, Puzzles and Mini-games (an epic; the prototype next); 112 offering a draw and giving up; 038 the badges' final silhouettes; 097 testers' puzzle feedback (kings in
