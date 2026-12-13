@@ -1,4 +1,4 @@
-# scripts/test.sh on Linux, then the app built as scripts/linux.py builds it, on the
+# scripts/test.sh on Linux, then the app built with gfx alone by scripts/linux.py, on the
 # Ubuntu 22.04 a Linux release is built on (docs/development.md, "Desktop releases").
 name: Test
 
@@ -52,7 +52,8 @@ jobs:
           NGFX: ${{ github.workspace }}/../goose-ngfx
         run: scripts/test.sh
 
+      # gfx alone: goose-ngfx's build needs slangc and the Vulkan SDK (docs/decisions/layout.md).
       - name: Build the app
         env:
           CC: clang-20
-        run: scripts/linux.py
+        run: scripts/linux.py --gfx-only
