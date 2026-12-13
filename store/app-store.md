@@ -375,21 +375,12 @@ Draughts runs in a window or full screen, on Macs with Apple silicon.
 Draughts is open source, under the MIT or Apache 2.0 licence: github.com/kaitk/draughts
 ```
 
-### The Mac's What's New (417 of 4,000)
+### The Mac's What's New
 
-App Store Connect asks for it from the second version on (above); this is for the field if it
-shows with a platform's first.
-
-```text
-The first release on the Mac:
-• Draughts on a flat or a 3D board, against the computer at three levels or a friend on the same Mac
-• International, Brazilian, and Russian draughts
-• Learn: How to play, Rules in action, and First steps for the youngest
-• Today's puzzles, and five themes with Practice
-• Eight mini-games
-• Up to eight players
-• Mouse, trackpad, keyboard, or game controller, in a window or full screen
-```
+None for the first version: leave the field empty. App Store Connect refuses any text in it
+("Attribute 'whatsNew' cannot be edited at this time"), and with it the description and
+promotional text saved at the same time; Save only turns red (2026-12-13). From the second
+version on it is required.
 
 ### The Mac's review notes (2,934 of 4,000 bytes)
 
