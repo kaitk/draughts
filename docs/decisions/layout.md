@@ -164,6 +164,27 @@ split is in [the code's layout](README.md#the-codes-layout).
   what 5.6 forbids; ignoring the arguments at run time alone, which keeps every flag's
   name in the binary.
 
+## The Mac App Store's build goes through CMake, as iOS's does (2026-12-13)
+
+- `scripts/mac.py --store` takes the program's C from Goose and builds it with CMake
+  (`platform/mac/CMakeLists.txt`), sharing `platform/apple.cmake` and `scripts/apple.py`
+  with iOS: `DRAUGHTS_STORE`, link-time optimization, and SDL without HIDAPI and Vulkan. The
+  store switch moved there from `platform/ios/CMakeLists.txt`. The disk image and every
+  other Mac build stay `goose build`'s.
+- Why: `goose build` has no link-time optimization for the program's C, which is what takes
+  the development flags' names out (above), and links the release's own SDL, which looks for
+  Vulkan and reads pads by HID, for which the sandbox wants USB and Bluetooth entitlements.
+- Rejected: `goose build -D DRAUGHTS_STORE=1`, which reaches the generated C but not
+  `src/native/`; a second sidecar with the define, which leaves the flags' names in.
+- gfx and goose-ngfx read test variables of their own (`GOOSE_GFX_HEADLESS`,
+  `GOOSE_NGFX_SYNC`). In a store build their `getenv` is `launch.c`'s `draughts_no_env`,
+  which finds none; on iOS too, from the next upload.
+- SDL's dynamic API is off in the patched copy on the Mac (`patches/SDL/0007`), as SDL has it
+  on iOS: it kept all of SDL in the executable, `SDL_CreateProcess` with it, and loads
+  another SDL that the environment names.
+- A local build is signed ad hoc under `BUNDLE_ID.local`: a container belongs to the
+  signature that made it, so a trial under the store's id would stand in the store app's way.
+
 ## Rejected (2026-11-18)
 
 - Dropping `src/` and putting the packages at the root: the root would mix the

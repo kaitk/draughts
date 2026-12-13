@@ -38,7 +38,6 @@ DRAUGHTS_IOS_DEVICE (a device's name, identifier, or UDID), DRAUGHTS_IOS_TEAM (t
 signing team's id or Apple ID, when the Mac has several development identities).
 """
 import argparse
-import hashlib
 import json
 import os
 import plistlib
@@ -49,20 +48,16 @@ import sys
 import time
 from pathlib import Path
 
+import apple
 import ngfx
+from apple import BUNDLE_ID
 from native import (IOS_ICON, ROOT, VERSION_NAME, add_program_args, app_id_of, app_names,
-                    copy_sources, goose_to_c, program_name, program_to_build, run, sidecar)
+                    goose_to_c, program_name, program_to_build, run)
 
-# The bundle id, not Android's native.APP_ID: a free team on a locked Apple ID holds that
-# one, and this one is kept for good (2026-11-12, tasks/046-app-store-release.md). Another
-# program gets BUNDLE_ID.<name> (native.app_id_of). CFBundleShortVersionString is
-# native.VERSION_NAME.
-BUNDLE_ID = "io.github.kaitk.draughts.app"
 BUILD_NUMBER = "9"        # CFBundleVersion, raised for every upload
-# A release build's App Store profile and the upload's API key ids, outside the repo
-# (docs/development.md, "Release builds"); DRAUGHTS_IOS_PROFILE, DRAUGHTS_ASC_PROPERTIES.
+# A release build's App Store profile, outside the repo (docs/development.md, "Release
+# builds"); DRAUGHTS_IOS_PROFILE.
 RELEASE_PROFILE = "~/.config/draughts/draughts-app-store.mobileprovision"
-UPLOAD_PROPERTIES = "~/.config/draughts/app-store-connect.properties"
 MIN_IOS = "16.0"
 # Each data stack's address space. Goose reserves 2 GB a stack by default, and the app
 # has 26 (goose build --stacks): 52 GB, more than an iOS process may map. 128 MB each is
@@ -74,15 +69,6 @@ SIM_TYPE = "com.apple.CoreSimulator.SimDeviceType.iPhone-13-mini"
 # The asset catalog's names: the icon, and the launch screen's colour.
 APP_ICON = "AppIcon"
 LAUNCH_COLOR = "LaunchBackground"
-# The privacy manifest (store/app-store.md, "Privacy manifest"): the "required reason"
-# APIs the binary imports, each with Apple's reason code; `nm -u` on a build lists them
-# (docs/development.md). No tracking, no tracking domains, no data collected.
-PRIVACY_APIS = {
-    # stat, fstat: the metadata of files in the app's container (the players' files).
-    "NSPrivacyAccessedAPICategoryFileTimestamp": ["C617.1"],
-    # mach_absolute_time: time between events in the app (frames, animations, clocks).
-    "NSPrivacyAccessedAPICategorySystemBootTime": ["35F9.1"],
-}
 
 
 def icon_background():
@@ -125,20 +111,6 @@ def asset_catalog(work, app, device):
         return plistlib.load(f)
 
 
-def privacy_manifest(app):
-    """PrivacyInfo.xcprivacy at the bundle's root: Apple refuses an upload without it."""
-    manifest = {
-        "NSPrivacyTracking": False,
-        "NSPrivacyTrackingDomains": [],
-        "NSPrivacyCollectedDataTypes": [],
-        "NSPrivacyAccessedAPITypes": [
-            {"NSPrivacyAccessedAPIType": api, "NSPrivacyAccessedAPITypeReasons": reasons}
-            for api, reasons in PRIVACY_APIS.items()],
-    }
-    with open(app / "PrivacyInfo.xcprivacy", "wb") as f:
-        plistlib.dump(manifest, f)
-
-
 def write_bundle(app, exe, app_id, title, device):
     """The .app: the executable, Info.plist, the launcher's name per language, the icon
     and the launch screen's colour (Assets.car), and the privacy manifest."""
@@ -147,16 +119,10 @@ def write_bundle(app, exe, app_id, title, device):
     app.mkdir(parents=True)
     shutil.copy(exe, app / title)
     assets = asset_catalog(app.parent, app, device)
-    privacy_manifest(app)
+    apple.privacy_manifest(app)
     names = app_names()
     platform = "iPhoneOS" if device else "iPhoneSimulator"
     sdk = "iphoneos" if device else "iphonesimulator"
-    sdk_version = run("xcrun", "--sdk", sdk, "--show-sdk-version", capture=True).strip()
-    sdk_build = run("xcrun", "--sdk", sdk, "--show-sdk-build-version", capture=True).strip()
-    # Xcode's version and build, as Xcode writes them ("2640", "17E192"): App Store
-    # Connect reads them to hold uploads to its minimum Xcode and SDK.
-    xcode = run("xcodebuild", "-version", capture=True).split()
-    major, minor = (xcode[1].split(".") + ["0", "0"])[:2]
     info = {
         "CFBundleDevelopmentRegion": "en",
         "CFBundleExecutable": title,
@@ -168,16 +134,6 @@ def write_bundle(app, exe, app_id, title, device):
         "CFBundlePackageType": "APPL",
         "CFBundleShortVersionString": VERSION_NAME,
         "CFBundleVersion": BUILD_NUMBER,
-        "CFBundleSupportedPlatforms": [platform],
-        "DTPlatformName": sdk,
-        "DTSDKName": f"{sdk}{sdk_version}",
-        "DTPlatformVersion": sdk_version,
-        "DTPlatformBuild": sdk_build,
-        "DTSDKBuild": sdk_build,
-        "DTXcode": f"{int(major):02d}{minor}0",
-        "DTXcodeBuild": xcode[-1],
-        "DTCompiler": "com.apple.compilers.llvm.clang.1_0",
-        "BuildMachineOSBuild": run("sw_vers", "-buildVersion", capture=True).strip(),
         "LSRequiresIPhoneOS": True,
         "MinimumOSVersion": MIN_IOS,
         "UIDeviceFamily": [1, 2],
@@ -197,7 +153,7 @@ def write_bundle(app, exe, app_id, title, device):
         "UISupportedInterfaceOrientations~ipad": [
             "UIInterfaceOrientationPortrait", "UIInterfaceOrientationPortraitUpsideDown",
             "UIInterfaceOrientationLandscapeLeft", "UIInterfaceOrientationLandscapeRight"],
-        "ITSAppUsesNonExemptEncryption": False,
+        **apple.built_with(sdk, platform),
         **assets,
     }
     with open(app / "Info.plist", "wb") as f:
@@ -259,23 +215,6 @@ def device():
             sys.exit("the device's Developer Mode is off: Settings → Privacy & Security")
         return d["identifier"], hw["udid"]
     sys.exit("no iPhone or iPad attached")
-
-
-def goose_h(ngfx_dir):
-    """The folder of the goose.h the compiler wrote for goose-ngfx's build on the Mac,
-    which the ngfx build's C includes: Goose writes it only for the native parts it builds
-    itself, so ngfx's Mac build (its blob compiler's, ngfx.prepare) comes first."""
-    home = Path(os.environ.get("GOOSE_HOME", Path.home() / ".goose"))
-    found = []
-    for jit in home.glob("build/pkg/local/*/*/goose_jit_ngfx.dylib"):
-        cache = jit.parent / "cmake/CMakeCache.txt"
-        header = jit.parent / "include/goose.h"
-        if header.exists() and cache.exists() and str(ngfx_dir) in cache.read_text(errors="replace"):
-            found.append(header)
-    if not found:
-        sys.exit(f"no goose.h from a Mac build of {ngfx_dir}: "
-                 "build the app with scripts/mac.py first")
-    return max(found, key=lambda h: h.stat().st_mtime).parent
 
 
 def identity():
@@ -370,23 +309,8 @@ def release_signing(app, out, app_id):
     the profile names; the entitlements the app needs from the profile's, without its
     keychain wildcard. Neither file is in the repo."""
     path = Path(os.environ.get("DRAUGHTS_IOS_PROFILE", RELEASE_PROFILE)).expanduser()
-    if not path.exists():
-        sys.exit(f"no App Store profile at {path} (docs/development.md, \"Release builds\")")
-    prof = plistlib.loads(run("security", "cms", "-D", "-i", path, capture=True).encode())
-    ents = prof["Entitlements"]
-    team = ents["com.apple.developer.team-identifier"]
-    if ents["application-identifier"] != f"{team}.{app_id}" or prof.get("ProvisionedDevices") \
-            or ents.get("get-task-allow"):
-        sys.exit(f"{path} isn't an App Store profile for {app_id}")
-    if prof["ExpirationDate"].timestamp() < time.time():
-        sys.exit(f"{path} expired: make another (Certificates, Identifiers & Profiles)")
-    # The profile's certificates' SHA-1s; the keychain's identity that is one of them.
-    certs = {hashlib.sha1(c).hexdigest().upper() for c in prof["DeveloperCertificates"]}
-    out_ids = run("security", "find-identity", "-v", "-p", "codesigning", capture=True)
-    sha1 = next((h for h in re.findall(r"([0-9A-F]{40}) \"Apple Distribution", out_ids)
-                 if h in certs), None)
-    if not sha1:
-        sys.exit(f"no Apple Distribution identity in the keychain for {path}'s certificate")
+    prof = apple.store_profile(path, app_id)
+    ents, sha1 = prof["Entitlements"], apple.distribution_identity(prof, path)
     shutil.copy(path, app / "embedded.mobileprovision")
     entitlements = out / "release-entitlements.plist"
     with open(entitlements, "wb") as f:
@@ -408,17 +332,6 @@ def ipa(app, out):
     dest.unlink(missing_ok=True)
     run("ditto", "-c", "-k", "--norsrc", "--keepParent", work / "Payload", dest)
     return dest
-
-
-def upload(ipa_path):
-    """Uploads the .ipa to App Store Connect with the API key whose ids
-    UPLOAD_PROPERTIES holds; altool finds the key itself in ~/.private_keys/."""
-    props = Path(os.environ.get("DRAUGHTS_ASC_PROPERTIES", UPLOAD_PROPERTIES)).expanduser()
-    if not props.exists():
-        sys.exit(f"no {props}: key_id= and issuer_id= of an App Store Connect API key")
-    conf = dict(line.split("=", 1) for line in props.read_text().split() if "=" in line)
-    run("xcrun", "altool", "--upload-app", "-t", "ios", "-f", ipa_path,
-        "--apiKey", conf["key_id"], "--apiIssuer", conf["issuer_id"])
 
 
 def main():
@@ -450,11 +363,9 @@ def main():
     app_id = app_id_of(program, BUNDLE_ID)
     title = "Draughts" if program_name(program) == "draughts" else name
     out = ROOT / "build/ios" / name
-    ngfx_cmake = []
-    if ngfx.prepare(program, "iphoneos"):
-        # From MIN_IOS too: NoGraphicsAPI links Metal 4 weakly and fails at run time before
-        # iOS 26, where gfx draws (docs/decisions/README.md, the stack).
-        ngfx_cmake = [f"-DGOOSE_NGFX={ngfx.NGFX}", f"-DGOOSE_H_DIR={goose_h(ngfx.NGFX)}"]
+    # From MIN_IOS too: NoGraphicsAPI links Metal 4 weakly and fails at run time before
+    # iOS 26, where gfx draws (docs/decisions/README.md, the stack).
+    ngfx_dir = ngfx.NGFX if ngfx.prepare(program, "iphoneos") else None
     plat = "release" if args.release else "device" if args.device else "sim"
     gen, native = out / "gen", out / plat / "native"
 
@@ -470,25 +381,14 @@ def main():
         "#include <stdlib.h>\n#define getentropy(p, n) (arc4random_buf((p), (n)), 0)"))
 
     # 2. goose_gfx's C layers and SDL, patched copies (native.py), then the executable.
-    gfx_src, sdl_src = copy_sources(out, ROOT / "build/ios/SDL_src")
-    run("cmake", "-S", ROOT / "platform/ios", "-B", native, "-G", "Ninja",
-        "-DCMAKE_SYSTEM_NAME=iOS",
-        f"-DCMAKE_OSX_SYSROOT={'iphoneos' if args.device else 'iphonesimulator'}",
-        "-DCMAKE_OSX_ARCHITECTURES=arm64",
-        f"-DCMAKE_OSX_DEPLOYMENT_TARGET={MIN_IOS}",
-        "-DCMAKE_BUILD_TYPE=Release", *ngfx_cmake,
-        f"-DDRAUGHTS_STORE={'ON' if args.release else 'OFF'}",
-        f"-DGOOSE_PROGRAM_C={gen / 'program.c'}",
-        f"-DGOOSE_RUNTIME_C={gen / 'goose_runtime.c'}",
-        f"-DGOOSE_GFX_SRC={gfx_src}",
-        f"-DSDL_SRC={sdl_src}",
-        "-DGOOSE_PROGRAM_SOURCES=" + ";".join(map(str, sidecar(program, "c_sources"))),
-        "-DGOOSE_PROGRAM_INCLUDE=" + ";".join(map(str, sidecar(program, "c_include"))))
-    run("cmake", "--build", native, "--target", "main")
+    exe = apple.cmake_build(ROOT / "platform/ios", native, program, gen, out, ngfx_dir, args.release,
+                            "-DCMAKE_SYSTEM_NAME=iOS",
+                            f"-DCMAKE_OSX_SYSROOT={'iphoneos' if args.device else 'iphonesimulator'}",
+                            f"-DCMAKE_OSX_DEPLOYMENT_TARGET={MIN_IOS}")
 
     # 3. The bundle, signed.
     app = out / plat / f"{title}.app"
-    write_bundle(app, native / "main", app_id, title, args.device)
+    write_bundle(app, exe, app_id, title, args.device)
     if args.release:
         release_signing(app, out / plat, app_id)
     elif args.device:
@@ -523,7 +423,7 @@ def main():
         dest = ipa(app, out)
         print(f"{dest} ({dest.stat().st_size // 1024} KB), {VERSION_NAME} ({BUILD_NUMBER})")
         if args.upload:
-            upload(dest)
+            apple.upload(dest, "ios")
         return
 
     # 4. Install and start it on the device.

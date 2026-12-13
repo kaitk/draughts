@@ -16,6 +16,9 @@
 // renderer's test variables are read, 0 in a store build (DRAUGHTS_STORE), where launch
 // arguments and the environment change nothing.
 //
+// draughts_no_env: what gfx and goose-ngfx call for getenv in a store build
+// (platform/apple.cmake), so their test variables change nothing either.
+//
 // draughts_platform: which platform the program runs on, which Goose can't ask
 // (docs/goose-findings.md): 0 a desktop, 1 Android, 2 iOS.
 
@@ -29,6 +32,13 @@ int64_t draughts_dev_args(void) {
     return 1;
 #endif
 }
+
+#if DRAUGHTS_STORE
+char *draughts_no_env(const char *name) {
+    (void)name;
+    return 0;
+}
+#endif
 
 int64_t draughts_platform(void) {
 #if defined(__ANDROID__)

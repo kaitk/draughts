@@ -133,7 +133,7 @@ folder instead, `draughts-data/` in the working folder, so it never reads or wri
 player's; `DRAUGHTS_DATA=FOLDER` names another for any run, a windowed one too. A store
 build reads neither.
 
-The App Store's build (`scripts/ios.py --release`) reads none of them, nor the renderer's
+The App Store's builds (`scripts/ios.py --release`, `scripts/mac.py --store`) read none of them, nor the renderer's
 test variables (`docs/decisions/layout.md`, "The App Store's build reads no development
 flags"); try a flag on the simulator or with `--device`.
 
@@ -407,7 +407,7 @@ stack is reserved at 128 MB (`--stack-reserve 128M`): a stack that outgrows it s
 program.
 
 The privacy manifest declares a reason for each "required reason" API the binary imports
-(`ios.py`'s `PRIVACY_APIS`). Check the list again after an SDL or Goose update:
+(`apple.py`'s `PRIVACY_APIS`). Check the list again after an SDL or Goose update:
 
 ```sh
 nm -u build/ios/draughts/device/Draughts.app/Draughts | grep -E \
@@ -479,6 +479,42 @@ repo:
 | `~/.config/draughts/draughts-app-store.mobileprovision` | An App Store distribution profile for the bundle id; `DRAUGHTS_IOS_PROFILE` overrides it |
 | `~/.config/draughts/app-store-connect.properties` | `key_id=` and `issuer_id=` of an App Store Connect API key; `DRAUGHTS_ASC_PROPERTIES` overrides it |
 | `~/.private_keys/AuthKey_<key id>.p8` | The key itself, where `altool` looks for it |
+
+### The Mac App Store build
+
+```sh
+scripts/mac.py --store --local --run      # sandboxed, signed ad hoc, to try here
+scripts/mac.py --store --local --dev --run -- --screen game   # the same, reading flags
+scripts/mac.py --store                    # build/mac/store/Draughts-VERSION-BUILD.pkg
+scripts/mac.py --store --upload           # and upload it to App Store Connect
+```
+
+The Mac's app on the iPhone and iPad's App Store record, with their bundle id. Goose writes
+the C and CMake builds it with SDL from source (`platform/mac/CMakeLists.txt`, sharing
+`platform/apple.cmake` with iOS), reading no development flags. Its one entitlement of its
+own is the App Sandbox, so it keeps its settings and games in
+`~/Library/Containers/io.github.kaitk.draughts.app/Data/Library/Application Support/kaitk/draughts/`,
+apart from the disk image's app. Raise `BUILD_NUMBER` in `scripts/mac.py` for every upload;
+it counts apart from iOS's.
+
+A `--local` build needs no certificate or profile. It has an id of its own
+(`io.github.kaitk.draughts.app.local`), so its container is never the store app's; delete
+the app and that container to start afresh. To see what the sandbox refuses:
+
+```sh
+log show --last 5m --predicate "eventMessage CONTAINS 'deny(1)' AND eventMessage CONTAINS ': Draughts('"
+```
+
+The store's build also needs, outside the repo:
+
+| What | Where |
+| --- | --- |
+| The Apple Distribution identity | The login keychain; iOS's serves |
+| The Mac Installer Distribution identity | The login keychain, as "3rd Party Mac Developer Installer" |
+| A Mac App Store profile for the bundle id | `~/.config/draughts/draughts-mac-app-store.provisionprofile`; `DRAUGHTS_MAC_PROFILE` overrides it |
+| The API key | As for [iOS](#the-app-store-build) |
+
+A package signed for the store doesn't open on this Mac: TestFlight installs it.
 
 ## Desktop releases
 

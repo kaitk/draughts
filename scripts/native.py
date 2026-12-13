@@ -72,11 +72,15 @@ def sidecar_text(program):
     return re.sub(r"//[^\n]*", "", build.read_text()) if build.exists() else ""
 
 
+def sidecar_list(program, key):
+    """The strings of a list in the program's .build sidecar."""
+    m = re.search(rf"\b{key}\s*=\s*\[([^\]]*)\]", sidecar_text(program))
+    return re.findall(r'"([^"]*)"', m.group(1)) if m else []
+
+
 def sidecar(program, key):
     """The paths a list in the program's .build sidecar names, made absolute."""
-    m = re.search(rf"\b{key}\s*=\s*\[([^\]]*)\]", sidecar_text(program))
-    names = re.findall(r'"([^"]*)"', m.group(1)) if m else []
-    return [(program.parent / n).resolve() for n in names]
+    return [(program.parent / n).resolve() for n in sidecar_list(program, key)]
 
 
 def program_name(program):

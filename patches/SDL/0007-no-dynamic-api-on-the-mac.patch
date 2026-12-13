@@ -1,0 +1,12 @@
+--- a/src/dynapi/SDL_dynapi.h	2026-12-13 11:43:11
++++ b/src/dynapi/SDL_dynapi.h	2026-12-13 11:43:11
+@@ -47,6 +47,9 @@
+ #define SDL_DYNAMIC_API 0
+ #elif defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE // probably not useful on iOS.
+ #define SDL_DYNAMIC_API 0
++#elif defined(SDL_PLATFORM_MACOS) // Draughts' Mac App Store build: SDL is linked in, loads no
++// other library named in the environment, and what nothing calls (SDL_CreateProcess) goes.
++#define SDL_DYNAMIC_API 0
+ #elif defined(SDL_PLATFORM_ANDROID) // probably not useful on Android.
+ #define SDL_DYNAMIC_API 0
+ #elif defined(SDL_PLATFORM_EMSCRIPTEN) // probably not useful on Emscripten.
