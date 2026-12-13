@@ -32,6 +32,10 @@ The preparation notes are in git at 314c3b5.
 
 ## What is left
 
+- 1.0.1 (10), uploaded from 1b878187 on 2026-12-13: the landscape fix on iOS 27
+  (`docs/goose-findings.md`, "A portrait view in a landscape window on iOS 27"). Tried on the
+  iPad Simulator with gfx and on an iPhone with ngfx; left are a real iPad through TestFlight,
+  the tag `ios-1.0.1` pushed, which the review notes name, and the submission.
 - Approval, then release by hand (Pending Developer Release → Release This Version).
 - TestFlight on the iPhone 13 mini.
 - The iPhone screenshots retaken from today's app (Results, the move list); no new build
