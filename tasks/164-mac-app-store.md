@@ -44,7 +44,6 @@ mounted.
 - The TestFlight install of build 1 (a first upload was refused, 90255: the profile in the
   app was readable by its owner alone).
 - Progress from the GitHub version: whether to import it.
-- The tag `mac-1.0.0` on 0862b1d8 pushed, which the review notes name.
 
 ## Acceptance criteria
 
