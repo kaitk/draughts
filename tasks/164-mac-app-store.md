@@ -15,7 +15,8 @@ The `--store --local` app, and `--dev` where a flag is named. Entitlement: the s
 | What | Result |
 | --- | --- |
 | First launch | opens on ngfx (Metal 4); saves go to the container's `Library/Application Support/kaitk/draughts/` |
-| Denials in the system log | one, `mach-lookup com.apple.cmio.registerassistantservice.system-extensions`, once at the first launch, from the system's audio framework; not seen in later runs |
+| Denials in the system log | one, `mach-lookup com.apple.cmio.registerassistantservice.system-extensions`, once at each of 14 launches: CoreMediaIO's, which the app doesn't call, as the audio starts; nothing fails by it |
+| Permissions | no prompt: CoreAudio asks for the microphone's state without prompting as the output opens |
 | Saves after a relaunch | the game and the player's file kept |
 | Launch arguments, `GOOSE_GFX_HEADLESS`, `DRAUGHTS_DATA`, `DRAUGHTS_RENDERER_TEST` | change nothing in the store build |
 | gfx | drawn with `--renderer gfx` (home, the 3D board, About); the store build falls back to it from the crash marker |

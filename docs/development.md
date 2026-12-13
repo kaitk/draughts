@@ -499,10 +499,11 @@ it counts apart from iOS's.
 
 A `--local` build needs no certificate or profile. It has an id of its own
 (`io.github.kaitk.draughts.app.local`), so its container is never the store app's; delete
-the app and that container to start afresh. To see what the sandbox refuses:
+the app and that container to start afresh. To see what the sandbox refuses
+(by its full path, as zsh has a `log` of its own):
 
 ```sh
-log show --last 5m --predicate "eventMessage CONTAINS 'deny(1)' AND eventMessage CONTAINS ': Draughts('"
+/usr/bin/log show --last 5m --predicate "eventMessage CONTAINS 'deny(1)' AND eventMessage CONTAINS ': Draughts('"
 ```
 
 The store's build also needs, outside the repo:
