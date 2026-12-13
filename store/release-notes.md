@@ -4,7 +4,7 @@ Each version's notes for the GitHub release (the desktop builds) and the stores'
 new": Play's in en-GB and et (500 characters each), the App Store's in en-GB alone (no
 App Store localization yet, `app-store.md`). Newest first.
 
-## 1.0.0 (date TBD)
+## 1.0.0 (2026-12-13)
 
 Practice moved under a theme's levels, King shots and Safe move filled in for Russian and
 Brazilian draughts (tasks 113 and 097), the draw offer's fixes (task 112), eight players
@@ -53,7 +53,7 @@ Draughts is open source, under the MIT or Apache 2.0 licence: the code is here, 
 SHA-256:
 - `Draughts-1.0.0-windows-x64-setup.exe`: `9fcfeb0ce269514a97fd0f1b2970ae4c85ebc6407808c2fa452530b4a5b07c3d`
 - `Draughts-1.0.0-windows-x64.zip`: `8e8bebd817ae5c41a4e9ecbd04acc596d01d30e9af0288ae1d8885e5e5bd805b`
-- `Draughts-1.0.0-macos-arm64.dmg`: `TBD`
+- `Draughts-1.0.0-macos-arm64.dmg`: `8fa5ac5fe250ef33f7619b7e8126dc239454346c9dac493fa2c4bcd07375e6d6`
 - `Draughts-1.0.0-linux-x64.tar.gz`: `ea140c08680571daf9c98ff32474556666d812967a8ca2a372b3557d2a79fd81`
 ```
 
