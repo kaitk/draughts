@@ -131,7 +131,7 @@ Implementation:
       `--renderer ngfx` exits with a diagnostic
 - [x] On the PC's RTX 4090, `auto` still picks ngfx, and a `--bench` run's GPU frame time
       is within 2% of the build before the change
-- [ ] The decision is recorded next to the renderer-selection one
+- [x] The decision is recorded next to the renderer-selection one
       (`docs/decisions/README.md`, the renderer chosen at start) with
       `docs/decisions/rendering.md` and `docs/architecture/` to match; the build notes in
       `docs/development.md`; the upstream proposal in `docs/goose-findings.md`

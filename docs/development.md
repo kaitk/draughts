@@ -546,7 +546,11 @@ the script signs ad hoc and stops before notarizing.
 **Windows.** `python scripts/windows.py --release` zips the
 executable alone into `build/windows/release/Draughts-VERSION-windows-x64.zip`: SDL and
 the C runtime are linked in, the icon `platform/windows/draughts.ico` embedded, and it is marked a
-GUI program. Beside it, Inno Setup 6 (`winget install JRSoftware.InnoSetup`) builds
+GUI program. Every Windows build links `vulkan-1.dll` delay-loaded (`/DELAYLOAD`, passed
+to MSVC's linker in `LINK`, which Goose's build hands on), so a Vulkan loader older than
+1.4 doesn't stop the app before it can choose gfx, and the script stops if the
+executable's normal import table names `vulkan-1.dll`
+([decision](decisions/README.md#the-codes-layout)). Beside it, Inno Setup 6 (`winget install JRSoftware.InnoSetup`) builds
 `Draughts-VERSION-windows-x64-setup.exe` from `platform/windows/draughts.iss`: per user, so no
 administrator is asked for, with a Start menu entry and an uninstaller. Both are unsigned
 (2026-11-16): SmartScreen warns once, at the installer, or at the zip's first run, and the

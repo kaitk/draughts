@@ -101,6 +101,17 @@ One file per area, as the architecture has:
   DriverCrashGuard: a start that finds it takes gfx until one of them changes. Not
   caught: a device lost after the first frame. Rejected: handing one window from ngfx to
   gfx.
+- The Windows build delay-loads `vulkan-1.dll` (2026-12-15, task 165): NoGraphicsAPI calls
+  Vulkan 1.3 and 1.4 functions straight from the loader, and as static imports a loader
+  older than 1.4 stopped 1.0.0 before `main` ("vkCmdBindIndexBuffer2 could not be
+  located"), before `auto` could take gfx. Delay-loaded, they resolve at ngfx's first call;
+  `scripts/windows.py` passes the linker flags in `LINK`, as Goose's build has no key for
+  them, and fails the build if `vulkan-1.dll` is back in the normal import table.
+  `--renderer ngfx` checks the loader alone (1.4 or later) and exits with why if not;
+  `auto`'s GPU checks stay off that path, so it still forces ngfx for development.
+  Rejected: rewriting the executable's import table after linking; NoGraphicsAPI loading
+  every function through `vkGetInstanceProcAddr` (the right fix, proposed upstream,
+  [findings](../goose-findings.md#vulkan-functions-are-static-imports)).
 - The ngfx build's 2D shaders are written from gfx's GLSL at each build
   (`scripts/ngfx_2d_shaders.py`, beside the 3D one, over `ngfx_glsl.py`; 2026-11-12, task
   073), replacing about 1,000 lines of hand ports in Slang. Each 2D module has its own

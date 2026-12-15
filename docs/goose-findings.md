@@ -419,6 +419,21 @@ tablet 207.5 MB, 138.9 without).
 
 ## NoGraphicsAPI and goose-ngfx
 
+### Vulkan functions are static imports
+
+NoGraphicsAPI links `Vulkan::Vulkan` and calls the prototypes (`vkCmdBindIndexBuffer2`,
+`vkQueueSubmit2`, ...), so every executable holding it imports about 100 functions from
+the loader, 1.3 and 1.4 core among them. On Windows those resolve at process load: with a
+`vulkan-1.dll` older than 1.4 the Draughts 1.0.0 release died before `main` (task 165),
+even where it would have drawn with gfx. Without any loader it won't start either.
+
+- Here: the Windows build delay-loads `vulkan-1.dll` and checks the import table
+  (`scripts/windows.py`); `--renderer ngfx` checks the loader is 1.4 first.
+- Upstream, in NoGraphicsAPI: build with `VK_NO_PROTOTYPES` and load every function
+  through `vkGetInstanceProcAddr` / `vkGetDeviceProcAddr` (volk, or a table of its own),
+  so nothing holding it imports Vulkan statically and an old or missing loader fails at
+  device creation, as an error the program can take.
+
 ### Metal's root alignment hint shades every sample of an MSAA pass
 
 `GPU_ROOT`'s `__builtin_assume((ptr & 15) == 0)` on Metal makes Apple's compiler run a

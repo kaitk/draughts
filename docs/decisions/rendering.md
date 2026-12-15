@@ -28,6 +28,12 @@ each renderer replays (the wrapper over single GPU calls rejected 2026-11-10, pl
 of every draw's data); and the facades kept in the repository, needing a forwarding
 facade per recorder in the gfx build too.
 
+The executable holding both mustn't need ngfx's Vulkan to start (2026-12-15, task 165):
+on Windows `vulkan-1.dll` is delay-loaded, so a loader older than 1.4 reaches the
+renderer's choice and `auto` takes gfx, and `--renderer ngfx` exits with why on such a
+loader instead of ending at its first missing function
+([decisions](README.md#the-codes-layout)). Linux binds lazily already (no `BIND_NOW`).
+
 ## UI layer
 
 - The UI's shader is built three times (base kinds, icons, players' faces), each at 32

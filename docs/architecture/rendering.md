@@ -48,6 +48,13 @@ backend; `src/ngfx/backend.goose`, in the second root `src/main/draughts_ngfx.go
 makes the choice ([architecture](README.md#code-layout)) and holds both. Both roots run
 `src/app/app.goose`'s program.
 
+Nothing calls ngfx's Vulkan before the choice. NoGraphicsAPI calls the loader's functions
+directly; on Windows `vulkan-1.dll` is delay-loaded (`scripts/windows.py`), and on Linux
+they bind at first call, so a loader older than 1.4 still starts the app, where `auto`
+takes gfx (gfx reaches Vulkan through SDL, which loads it itself). `--renderer ngfx`
+skips `auto`'s checks but asks the loader's version (`draughts_ngfx_loader` in
+`src/native/renderer.c`) and exits with why if it is older than 1.4.
+
 goose-ngfx's shaders are gfx's GLSL, written as Slang at each build into
 `build/ngfx/shaders/` (`scripts/ngfx_2d_shaders.py`, `ngfx_3d_shaders.py`) and compiled
 ahead into `build/ngfx/blobs/`, which `src/ngfx/` embeds. `scripts/ngfx.py` also links the
