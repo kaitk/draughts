@@ -33,9 +33,9 @@ Draughts is open source, under the MIT or Apache 2.0 licence: the code is here, 
 **Android and iPhone/iPad:** from Google Play and the App Store.
 
 SHA-256:
-- `Draughts-1.0.1-windows-x64-setup.exe`: `TBD`
-- `Draughts-1.0.1-windows-x64.zip`: `TBD`
-- `Draughts-1.0.1-linux-x64.tar.gz`: `TBD`
+- `Draughts-1.0.1-windows-x64-setup.exe`: `a537cd968968b4ee7f658d7e9c6973e92028d5a9467c90cd0f4c2b58f2f172ac`
+- `Draughts-1.0.1-windows-x64.zip`: `ae6d9e31a43a0351aac3e68b1f545a949f007e7a7138bff9a2cdf5e10e0c032a`
+- `Draughts-1.0.1-linux-x64.tar.gz`: `b31756fd909468ad3bd9b2c8f74cb16539f2d539b267f349c84a375d8b9c7d90`
 ```
 
 ## 1.0.1 (iPhone and iPad)
