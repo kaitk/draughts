@@ -228,14 +228,15 @@ It has no network code, no accounts, no ads, no purchases, no links out of the a
 - Players (the picture at the top of the home screen): up to eight on the device, each with an animal picture and an optional name.
 - Settings (the gear on the home screen), Look: Theme picks the season's picture and board (Winter, Spring, Summer, Autumn, or By date), Board picks the flat 2D board or a 3D one (Raised, Wood, Stone, Carved), and Background the photograph or a plain colour. The screenshots show these looks, each chosen there. Below them: Sound, move hints, and the language.
 
-Two things change by design. The background's season follows the date unless a season is chosen in Settings, Theme, so the picture depends on the day. Sound is off until turned up in Settings, Sound.
+Three things change by design. The background's season follows the date unless a season is chosen in Settings, Theme, so the picture depends on the day. Sound is off until turned up in Settings, Sound. Home's rows change order once the player is past the basics (How to play finished, a game won against the computer, or half of Rules in action solved): Results moves up to third and Learn to last.
 
 Drawing adapts to the device (Metal 4 on iOS 26 with a recent GPU, otherwise Metal through SDL), with the same look either way. A keyboard only moves and confirms the focus (arrows, Tab, Enter, Escape); there are no shortcuts. This build reads no launch arguments or environment variables: the development options used to make screenshots and run tests are left out of it. Its exact source is tagged ios-1.0.1 (https://github.com/kaitk/draughts/tree/ios-1.0.1), and docs/development.md there says how to build it ("Run on iOS"; the App Store's build is scripts/ios.py --release, on a Mac with Xcode).
 ```
 
-The tag names the commit each upload was built from (`ios-0.9.4` at the commit of 0.9.4 (7),
-uploaded 2026-11-27; 0.9.4 (6), uploaded first, kept the A key and Vulkan), so the notes' link shows the very source reviewed; `v0.9.4` stays on
-the desktop and Android release.
+The tag names the commit each upload was built from (`ios-1.0.1` at 1b878187, 1.0.1 (10)'s,
+pushed before it is submitted; `ios-0.9.4` at the commit of 0.9.4 (7), uploaded 2026-11-27; 0.9.4 (6),
+uploaded first, kept the A key and Vulkan), so the notes' link shows the very source
+reviewed; `v1.0.0` and `v0.9.4` stay on the desktop and Android releases.
 
 ### Rejections
 
@@ -441,5 +442,5 @@ for "iPhone with Dynamic Island (medium display)", 6.1" and 6.3", at 1206 × 262
 | --- | --- |
 | Name | `Kabe` |
 | Subtitle | `Mängi ja lahenda ülesandeid` (27) |
-| Promotional text | `Mängi kabet 2D- või 3D-laual arvuti või sõbraga ühes seadmes ja lahenda 166 ülesannet. Rahvusvaheline, Brasiilia ja vene kabe. Reklaamideta, töötab internetita.` (160) |
+| Promotional text | `Kabe 2D- või 3D-laual arvuti või sõbraga: õpi reegleid, lahenda iga päev ülesandeid ja proovi kaheksat minimängu. Kõik on kohe avatud. Reklaamideta, töötab internetita.` (168) |
 | Description | `listing-et.md`'s, with "tahvelarvutis või telefonis" as "iPhone'is või iPadis", the section "Mitte midagi liigset" replaced by a last bullet under "Kõigile", "Reklaamide ja ostudeta, töötab internetita.", and the last line "Kabe töötab iPhone'is ja iPadis, nii püst- kui ka rõhtpaigutuses." |
