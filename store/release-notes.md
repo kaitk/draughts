@@ -4,6 +4,40 @@ Each version's notes for the GitHub release (the desktop builds) and the stores'
 new": Play's in en-GB and et (500 characters each), the App Store's in en-GB alone (no
 App Store localization yet, `app-store.md`). Newest first.
 
+## 1.0.1 (Windows and Linux)
+
+Windows alone: 1.0.0 didn't start on a PC whose Vulkan loader (`vulkan-1.dll`) is older
+than 1.4 (task 165). Linux's build carries the same code; it started there already, and
+only `--renderer ngfx` on such a loader changes, exiting with why. Since v1.0.0 nothing
+else reaches the desktop builds: the other commits are iOS 1.0.1's fix (an SDL patch iOS
+alone applies), the Mac App Store's build, CI, and docs. The macOS download stays 1.0.0.
+
+### GitHub release
+
+```markdown
+A fix for Windows: Draughts 1.0.0 wouldn't start on some PCs, stopping at once with "The procedure entry point vkCmdBindIndexBuffer2 could not be located". Nothing else changes.
+
+Draughts is open source, under the MIT or Apache 2.0 licence: the code is here, at [github.com/kaitk/draughts](https://github.com/kaitk/draughts). No ads, no tracking, no accounts; it works offline.
+
+**Fixed**
+
+- **Windows:** Draughts now starts where the graphics driver's Vulkan loader is older than 1.4. There it draws through SDL_GPU, as 1.0.0 meant to, but Windows stopped it before it could choose. With a loader of 1.4 or later nothing changes.
+- `--renderer ngfx`, which forces [NoGraphicsAPI](https://github.com/sebbbi/NoGraphicsAPI), now exits with a line saying why on a Vulkan loader older than 1.4, on Windows and Linux, instead of crashing.
+
+**Windows** (64-bit, Windows 10 or 11): download `Draughts-1.0.1-windows-x64-setup.exe` and run it (no administrator needed; it adds Draughts to the Start menu, and Settings › Apps removes it; it updates 1.0.0 in place), or download `Draughts-1.0.1-windows-x64.zip`, extract it, and run `Draughts.exe`. Your graphics driver must support Vulkan, which current NVIDIA, AMD, and Intel drivers do. The app is not signed, so Windows shows "Windows protected your PC" once: choose **More info**, then **Run anyway**.
+
+**macOS:** unchanged; Draughts 1.0.0 from the [Mac App Store](https://apps.apple.com/app/id6833900623) or [the 1.0.0 release](https://github.com/kaitk/draughts/releases/tag/v1.0.0).
+
+**Linux** (64-bit, glibc 2.35 or later: Ubuntu 22.04, Debian 12, Fedora 36, SteamOS, and their successors): download `Draughts-1.0.1-linux-x64.tar.gz`, extract it, and run `Draughts/draughts`. To add it to your applications menu, run `Draughts/install.sh` (`install.sh --remove` takes it away). Your graphics driver must support Vulkan, which Mesa and NVIDIA's driver do. Draughts draws through SDL_GPU (Vulkan) here; `Draughts/draughts --renderer ngfx` tries [NoGraphicsAPI](https://github.com/sebbbi/NoGraphicsAPI) instead, which needs `VK_EXT_descriptor_heap` (Mesa RADV 26.2 or later, or NVIDIA's driver).
+
+**Android and iPhone/iPad:** from Google Play and the App Store.
+
+SHA-256:
+- `Draughts-1.0.1-windows-x64-setup.exe`: `TBD`
+- `Draughts-1.0.1-windows-x64.zip`: `TBD`
+- `Draughts-1.0.1-linux-x64.tar.gz`: `TBD`
+```
+
 ## 1.0.1 (iPhone and iPad)
 
 iOS 27 alone: opened in landscape the screen stayed black or showed a portrait picture at the
