@@ -1,7 +1,7 @@
 # 164: Draughts on the Mac App Store
 
-Status: in-progress (1.0.0 build 1, from 0862b1d8, submitted for review 2026-12-13, its release
-manual; the on-screen checks in TestFlight are left before it)
+Status: in-progress (1.0.0 build 1, from 0862b1d8, submitted for review 2026-12-13 and
+released by 2026-12-15; the on-screen checks are not recorded)
 
 A macOS platform on the App Store record the iPhone and iPad app has, so one page and one
 link serve all three (a universal purchase). Apple's rules, read 2026-12-13, are in
@@ -39,8 +39,7 @@ mounted.
 
 ## What is left
 
-- The user: the on-screen checks; Add Platform, its forms, and the
-  submission.
+- The user: the on-screen checks.
 - The TestFlight install of build 1 (a first upload was refused, 90255: the profile in the
   app was readable by its owner alone).
 - Progress from the GitHub version: whether to import it.
@@ -53,4 +52,4 @@ mounted.
 - [ ] The on-screen checks done
 - [ ] A signed `.pkg` accepted by App Store Connect and tried through TestFlight
 - [x] The listing in `store/`, and the screenshots
-- [ ] Approved and released
+- [x] Approved and released
