@@ -18,6 +18,7 @@ import gfx;
 // renderer.c's.
 extern fn draughts_os() -> i64;
 extern fn draughts_ngfx_check(out: u8[:]) -> i64;
+extern fn draughts_ngfx_loader(out: u8[:]) -> i64;
 
 // auto's first choice per system (renderer.c's draughts_os: macOS, Windows, Linux, iOS),
 // the faster renderer on each.
@@ -75,6 +76,14 @@ fn open(title: const u8[:], width: i64, height: i64, flags: i64, no_vsync: bool)
     if wanted == "gfx" {
         why = str("--renderer gfx");
     } else if wanted == "ngfx" {
+        // auto's GPU checks don't apply, but a loader older than 1.4 would end the program
+        // at ngfx's first Vulkan call.
+        var text: u8[512] = [0; 512];
+        let n = draughts_ngfx_loader(text);
+        if n < 0 {
+            print("renderer: --renderer ngfx can't run here: ", text[..-n]);
+            exit(1);
+        }
         delete_file(marker_path);
         on = true;
         why = str("--renderer ngfx");

@@ -129,6 +129,54 @@ def gui_subsystem(exe):
     exe.write_bytes(data)
 
 
+def imported_dlls(exe):
+    """The DLLs the exe's normal import table names, and those its delay-import table
+    names, lower-cased."""
+    data = exe.read_bytes()
+    pe = struct.unpack_from("<I", data, 0x3C)[0]
+    if data[pe:pe + 4] != b"PE\0\0":
+        sys.exit(f"{exe}: not a PE file")
+    sections, optional_size = struct.unpack_from("<H12xH", data, pe + 6)
+    optional = pe + 24
+    if struct.unpack_from("<H", data, optional)[0] != 0x20B:
+        sys.exit(f"{exe}: not a 64-bit PE file")
+    table = [(va, max(virtual, size), raw) for virtual, va, size, raw in
+             (struct.unpack_from("<8xIIII", data, optional + optional_size + 40 * i) for i in range(sections))]
+
+    def offset(rva):
+        for va, size, raw in table:
+            if va <= rva < va + size:
+                return rva - va + raw
+        sys.exit(f"{exe}: RVA {rva:#x} in no section")
+
+    def name_at(rva):
+        at = offset(rva)
+        return data[at:data.index(b"\0", at)].decode().lower()
+
+    def names(directory, entry_size, name_field):
+        rva, size = struct.unpack_from("<II", data, optional + 112 + 8 * directory)
+        found = []
+        if not rva:
+            return found
+        at = offset(rva)
+        while any(data[at:at + entry_size]):
+            found.append(name_at(struct.unpack_from("<I", data, at + name_field)[0]))
+            at += entry_size
+        return found
+
+    return names(1, 20, 12), names(13, 32, 4)
+
+
+def check_vulkan_delay_loaded(exe):
+    """Fail the build if vulkan-1.dll is in the exe's normal import table: Windows resolves
+    those before main, so a loader older than 1.4 would stop the app starting (task 165).
+    The delay-import table is fine; this PC's own 1.4 loader would hide the difference."""
+    normal, delayed = imported_dlls(exe)
+    if "vulkan-1.dll" in normal:
+        sys.exit(f"{exe}: vulkan-1.dll is in the normal import table, not delay-loaded")
+    return "vulkan-1.dll" in delayed
+
+
 def iscc():
     """Inno Setup 6's compiler, or None."""
     if os.environ.get("ISCC"):
@@ -149,7 +197,14 @@ def main():
     program = native.program_to_build(a, ngfx_ships=True)
     ngfx.prepare(program)
     exe = OUT / f"{program.stem}.exe"
-    native.run(patched_goose(), "build", "-o", exe, program.name, cwd=program.parent)
+    # goose-ngfx's NoGraphicsAPI imports Vulkan 1.4's functions directly; delay-loaded, they
+    # are resolved at their first call, after the renderer is chosen, so a loader older
+    # than 1.4 can't stop the app starting (task 165). Goose's build has no key for linker
+    # flags, and its clang-cl links with MSVC's link.exe, which takes them from LINK.
+    link = {"LINK": " ".join(filter(None, [os.environ.get("LINK"), "/DELAYLOAD:vulkan-1.dll delayimp.lib"]))}
+    native.run(patched_goose(), "build", "-o", exe, program.name, cwd=program.parent, env=link)
+    if check_vulkan_delay_loaded(exe):
+        print(f"{exe.name}: vulkan-1.dll delay-loaded")
     embed_icon(exe)
     if a.release:
         gui_subsystem(exe)

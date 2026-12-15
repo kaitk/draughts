@@ -63,6 +63,12 @@ int64_t draughts_ngfx_check(draughts_bytes out) {
     ((void (*)(void *, SEL))objc_msgSend)(device, sel_registerName("release"));
     return ok ? put(out, text) : -put(out, text);
 }
+
+// --renderer ngfx's check: nothing to ask of Metal before it opens.
+int64_t draughts_ngfx_loader(draughts_bytes out) {
+    (void)out;
+    return 0;
+}
 #else
 #define VK_NO_PROTOTYPES
 #include "vulkan/vulkan_core.h"
@@ -94,6 +100,28 @@ static bool has_all(VkPhysicalDevice device, PFN_vkEnumerateDeviceExtensionPrope
     return true;
 }
 
+// Whether the loader is 1.4 or later: NoGraphicsAPI calls 1.3 and 1.4 core functions
+// straight from it, delay-loaded on Windows (scripts/windows.py), so an older one would
+// end the program at the first one missing.
+static bool loader_14(void *lib) {
+    PFN_vkGetInstanceProcAddr proc = (PFN_vkGetInstanceProcAddr)VULKAN_PROC(lib, "vkGetInstanceProcAddr");
+    PFN_vkEnumerateInstanceVersion instance_version =
+        proc ? (PFN_vkEnumerateInstanceVersion)proc(0, "vkEnumerateInstanceVersion") : 0;
+    uint32_t api = 0;
+    return instance_version && instance_version(&api) == VK_SUCCESS && api >= VK_MAKE_API_VERSION(0, 1, 4, 0);
+}
+
+// --renderer ngfx's check, the loader's alone, so the flag still forces ngfx on a GPU
+// auto would pass over: writes why ngfx can't open into out and returns its length,
+// negative, or 0 when the loader is 1.4 or later.
+int64_t draughts_ngfx_loader(draughts_bytes out) {
+    void *lib = LOAD_VULKAN();
+    if (!lib) return -put(out, "no Vulkan loader");
+    bool ok = loader_14(lib);
+    FREE_VULKAN(lib);
+    return ok ? 0 : -put(out, "Vulkan's loader is older than 1.4");
+}
+
 // NoGraphicsAPI's Vulkan backend needs a 1.4 loader and a 1.4 device with its three
 // extensions; the rest (swapchain maintenance with a surface, the core features) it checks
 // as it makes its device. Writes "GPU|driver|app" of the device that passes, a discrete GPU
@@ -103,13 +131,10 @@ int64_t draughts_ngfx_check(draughts_bytes out) {
     void *lib = LOAD_VULKAN();
     if (!lib) return -put(out, "no Vulkan loader");
     PFN_vkGetInstanceProcAddr proc = (PFN_vkGetInstanceProcAddr)VULKAN_PROC(lib, "vkGetInstanceProcAddr");
-    PFN_vkEnumerateInstanceVersion instance_version =
-        proc ? (PFN_vkEnumerateInstanceVersion)proc(0, "vkEnumerateInstanceVersion") : 0;
-    uint32_t api = 0;
     const uint32_t v14 = VK_MAKE_API_VERSION(0, 1, 4, 0);
     char text[512];
     int64_t result;
-    if (!instance_version || instance_version(&api) != VK_SUCCESS || api < v14) {
+    if (!loader_14(lib)) {
         result = -put(out, "Vulkan's loader is older than 1.4");
         FREE_VULKAN(lib);
         return result;
