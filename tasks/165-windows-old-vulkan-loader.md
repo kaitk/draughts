@@ -138,9 +138,9 @@ Implementation:
 
 Release:
 
-Draft GitHub release "Draughts 1.0.1" (id 482799611, tag v1.0.1 on publish, target
-dd19d9c4) holds the Windows zip and setup and the Linux tarball, built from 672f6832
-(2026-12-15); the user publishes it.
+GitHub release "Draughts 1.0.1" (tag v1.0.1 at dd19d9c4), published 2026-12-16: the
+Windows zip and setup and the Linux tarball (2026-12-15), and the notarized Mac disk image
+(2026-12-16), all built from 672f6832.
 
-- [ ] A Windows release with the fix is out
+- [x] A Windows release with the fix is out
 - [ ] The tester confirms it starts

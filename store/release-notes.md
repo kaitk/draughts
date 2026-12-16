@@ -4,13 +4,14 @@ Each version's notes for the GitHub release (the desktop builds) and the stores'
 new": Play's in en-GB and et (500 characters each), the App Store's in en-GB alone (no
 App Store localization yet, `app-store.md`). Newest first.
 
-## 1.0.1 (Windows and Linux)
+## 1.0.1 (Windows, macOS, and Linux, 2026-12-16)
 
 Windows alone: 1.0.0 didn't start on a PC whose Vulkan loader (`vulkan-1.dll`) is older
 than 1.4 (task 165). Linux's build carries the same code; it started there already, and
 only `--renderer ngfx` on such a loader changes, exiting with why. Since v1.0.0 nothing
 else reaches the desktop builds: the other commits are iOS 1.0.1's fix (an SDL patch iOS
-alone applies), the Mac App Store's build, CI, and docs. The macOS download stays 1.0.0.
+alone applies), the Mac App Store's build, CI, and docs. The macOS disk image is built
+again only so that the release has every desktop download; it plays as 1.0.0 does.
 
 ### GitHub release
 
@@ -26,7 +27,7 @@ Draughts is open source, under the MIT or Apache 2.0 licence: the code is here, 
 
 **Windows** (64-bit, Windows 10 or 11): download `Draughts-1.0.1-windows-x64-setup.exe` and run it (no administrator needed; it adds Draughts to the Start menu, and Settings › Apps removes it; it updates 1.0.0 in place), or download `Draughts-1.0.1-windows-x64.zip`, extract it, and run `Draughts.exe`. Your graphics driver must support Vulkan, which current NVIDIA, AMD, and Intel drivers do. The app is not signed, so Windows shows "Windows protected your PC" once: choose **More info**, then **Run anyway**.
 
-**macOS:** unchanged; Draughts 1.0.0 from the [Mac App Store](https://apps.apple.com/app/id6833900623) or [the 1.0.0 release](https://github.com/kaitk/draughts/releases/tag/v1.0.0).
+**macOS** (Apple silicon, macOS 13.3 or later): download `Draughts-1.0.1-macos-arm64.dmg`, open it, and drag Draughts to Applications. It is signed and notarized. It plays the same as 1.0.0, so there is no need to update; Draughts is also on the [Mac App Store](https://apps.apple.com/app/id6833900623).
 
 **Linux** (64-bit, glibc 2.35 or later: Ubuntu 22.04, Debian 12, Fedora 36, SteamOS, and their successors): download `Draughts-1.0.1-linux-x64.tar.gz`, extract it, and run `Draughts/draughts`. To add it to your applications menu, run `Draughts/install.sh` (`install.sh --remove` takes it away). Your graphics driver must support Vulkan, which Mesa and NVIDIA's driver do. Draughts draws through SDL_GPU (Vulkan) here; `Draughts/draughts --renderer ngfx` tries [NoGraphicsAPI](https://github.com/sebbbi/NoGraphicsAPI) instead, which needs `VK_EXT_descriptor_heap` (Mesa RADV 26.2 or later, or NVIDIA's driver).
 
@@ -35,6 +36,7 @@ Draughts is open source, under the MIT or Apache 2.0 licence: the code is here, 
 SHA-256:
 - `Draughts-1.0.1-windows-x64-setup.exe`: `a537cd968968b4ee7f658d7e9c6973e92028d5a9467c90cd0f4c2b58f2f172ac`
 - `Draughts-1.0.1-windows-x64.zip`: `ae6d9e31a43a0351aac3e68b1f545a949f007e7a7138bff9a2cdf5e10e0c032a`
+- `Draughts-1.0.1-macos-arm64.dmg`: `4c2d7ffb3f1c276ae9d4e180bfc772349b15ff013d66ee8cf4e2cac5dced431f`
 - `Draughts-1.0.1-linux-x64.tar.gz`: `b31756fd909468ad3bd9b2c8f74cb16539f2d539b267f349c84a375d8b9c7d90`
 ```
 
