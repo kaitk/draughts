@@ -1,7 +1,7 @@
 # 029: Release on Google Play
 
-Status: in-progress (on Play from 2026-11-10; the closed test running since its review
-passed, seen 2026-11-12)
+Status: in-progress (public on Play with 1.0.0, seen 2026-12-16 from Estonia and the US;
+what is left is below)
 
 The app on Google Play under the Families Policy: for all ages, no ads, no tracking, no
 accounts, no network (`docs/product.md`). Play's rules change yearly: check each against
@@ -21,8 +21,6 @@ its current help, not this file. The App Store is task 046.
 
 ## What is left
 
-- The closed test's 14 days with 12 testers opted in, then apply for production. Play
-  doesn't mail testers: send them the opt-in link from the Testers tab.
 - Production countries: all proposed (free, offline, collects nothing); the user wants at
   least the main English-speaking ones.
 - Move the A33 from its sideloaded debug build to Play's (a `run-as` backup and
@@ -38,4 +36,4 @@ its current help, not this file. The App Store is task 046.
 - [x] Task 030 done, so phones and larger tablets are listed
 - [x] Store listing in English and Estonian, with icon, feature graphic, and screenshots
 - [x] Target audience, content rating, Data safety, and privacy policy filled in
-- [ ] Closed test run as Play requires, then the app published
+- [x] Closed test run as Play requires, then the app published

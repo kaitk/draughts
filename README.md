@@ -34,7 +34,7 @@ Free, from the stores or as a download of version 1.0.1:
 | System | Get it | Needs |
 | --- | --- | --- |
 | iPhone and iPad | [App Store](https://apps.apple.com/app/id6833900623) | iOS or iPadOS 16 |
-| Android | [Google Play](https://play.google.com/store/apps/details?id=io.github.kaitk.draughts), still pending review | Android 10, Vulkan |
+| Android | [Google Play](https://play.google.com/store/apps/details?id=io.github.kaitk.draughts) | Android 10, Vulkan |
 | Mac | [Mac App Store](https://apps.apple.com/app/id6833900623), or a [disk image](https://github.com/kaitk/draughts/releases/download/v1.0.1/Draughts-1.0.1-macos-arm64.dmg), signed and notarized | Apple silicon, macOS 13.3 |
 | Windows | [Installer](https://github.com/kaitk/draughts/releases/download/v1.0.1/Draughts-1.0.1-windows-x64-setup.exe) or [zip](https://github.com/kaitk/draughts/releases/download/v1.0.1/Draughts-1.0.1-windows-x64.zip), **unsigned** | 64-bit Windows 10, Vulkan |
 | Linux | [tar.gz](https://github.com/kaitk/draughts/releases/download/v1.0.1/Draughts-1.0.1-linux-x64.tar.gz) | 64-bit, glibc 2.35, Vulkan |
