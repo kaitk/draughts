@@ -1,6 +1,6 @@
 # 036: Announce the app
 
-Status: todo (after the Play release, task 029)
+Status: todo (the Play release, task 029, is out)
 
 What the user needs to announce Draughts once it is on Google Play: a tweet, a post in
 the Goose Discord's demos channel, later a short video, and a thread on how it is built.

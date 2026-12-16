@@ -328,3 +328,14 @@ and the commit that last has it.
   found them faker, the detail wrong, and kept the originals. The work, its 4K desktop
   loading, and the results are on branch `bg-4k`; Windows and Linux dropped ASTC from it.
   `014-upscale-backgrounds.md`, `063ba7b` (branch `bg-4k`)
+- 029: Release on Google Play. Done: public with 1.0.0 (seen 2026-12-16), after internal
+  testing and the closed test, under the Families Policy for all ages; the answers are in
+  `store/play-console.md`, the build in `docs/development.md`.
+  `029-play-store-release.md`, `69035847`
+- 046: Release on the App Store. Done: on iPhone and iPad, 1.0.1 out 2026-12-14 with the
+  landscape fix for iOS 27, in Games → Puzzle at 4+; the listing and answers are in
+  `store/app-store.md`. `046-app-store-release.md`, `69035847`
+- 164: Draughts on the Mac App Store. Done: 1.0.0 released by 2026-12-15 on the iOS app's
+  record, sandboxed, built through CMake. Closed by the user 2026-12-16 with the on-screen
+  checks and the TestFlight install unrecorded, and importing the GitHub version's progress
+  undecided. `164-mac-app-store.md`, `69035847`

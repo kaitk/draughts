@@ -15,7 +15,7 @@ import native
 from native import run
 
 # The bundle id, not Android's native.APP_ID: a free team on a locked Apple ID holds that
-# one, and this one is kept for good (2026-11-12, tasks/046-app-store-release.md). The
+# one, and this one is kept for good (2026-11-12, task 046). The
 # Mac's is the same, which puts it on the same App Store record (a universal purchase).
 # Another program gets BUNDLE_ID.<name> (native.app_id_of). CFBundleShortVersionString is
 # native.VERSION_NAME.

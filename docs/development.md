@@ -440,6 +440,9 @@ by bundletool with its libraries on 16 KB pages. Build where
 photographs. The target SDK is 36, as Play requires; raise `VERSION_CODE` for every
 upload.
 
+Play's pre-launch report may run on SwiftShader, which has no ASTC: the page color with no
+photograph there is the expected fallback (`docs/architecture/rendering.md`).
+
 ### The upload key
 
 Play App Signing holds the key users' devices see; the upload key only proves an upload
