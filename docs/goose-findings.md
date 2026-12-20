@@ -30,6 +30,8 @@ so an iOS build stops at the include.
 - Here: `scripts/ios.py` swaps the include for `<stdlib.h>` and `arc4random_buf`, iOS's
   own call, and stops if the include it replaces changes.
 - Upstream: `arc4random_buf` on Apple platforms (macOS has it too), `getentropy` on Linux.
+- On Goose's master, after v2026.6: `arc4random_buf` on Apple platforms (#540,
+  `54ae773`), so the swap can go with the next release.
 
 ### A blessed package's Goose comes only from the release's own `pkg/`
 
@@ -57,6 +59,8 @@ would not start before macOS 26.
   imports a Metal 4 class strongly.
 - Upstream: a dependency file per object (`-MD`) for `c_sources`, and the deployment
   target (and the compiler's other environment) in the native build's cache key.
+- On Goose's master, after v2026.6: a package's C builds again when a header it includes
+  changes (#444, `fc17fb2`). The deployment target is still not in the key.
 
 ### Direct3D 12: `gl_InstanceIndex` leaves out the draw's first instance
 
@@ -200,6 +204,9 @@ cute_spirv refuses `float(bool)` and `bvec2(vec2)` and has no `textureLodOffset`
   macros onto `textureLod`.
 - Upstream: the two conversions and two functions in cute_spirv; an inout swizzle copied
   through a temporary in the MSL.
+- In the v2026.6 release: constructors convert between bool and the numeric types
+  (`float(b)`, `bvec2(v)`). Not yet: `textureLodOffset`, `textureGather`, and the inout
+  swizzle, whose MSL still binds `v.xy` to a `thread float2&`.
 
 ### An `export fn` called back from C inside an `extern` call overwrites the caller's data stack
 
@@ -222,6 +229,8 @@ The export's wrapper seems to start from the data stacks' base rather than their
 - Here: no callbacks into Goose; the background's decoder (`src/native/background.c`) hands
   the photograph to the renderer's C (`src/native/photo.c`).
 - Upstream: a re-entrant export continues from the stacks' tops, or the spec forbids it.
+- In the v2026.6 release: the spec forbids it (§7.11), and the call stops the program with
+  a runtime error that names the export.
 
 ### No way to ask which platform the program runs on
 
